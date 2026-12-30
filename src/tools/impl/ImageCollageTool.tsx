@@ -27,9 +27,11 @@ import {
   Sparkles,
   Subtitles,
   Trash2,
+  Upload,
   Wand2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent } from 'react'
 import {
   ToolButton,
   ToolField,
@@ -40,10 +42,11 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { CheckerboardStage } from '#/tools/image/ImageDropzone'
 import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
+  CANVAS_ASPECT_MAP,
   COLLAGE_GRADIENTS,
   COLLAGE_TEMPLATES,
   SOLID_SWATCHES,
@@ -66,6 +69,7 @@ import type {
   LayoutMode,
   StitchSizeMode,
 } from '#/tools/image/collageLayout'
+import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -75,6 +79,11 @@ import {
   loadImageFromFile,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
+import {
+  clearRecentFileRelayMeta,
+  useRelayedFiles,
+  useToolRelayScope,
+} from '#/tools/omni/payloadRelay'
 
 type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp'
 type SidebarTab = 'layout' | 'style' | 'export'
@@ -91,11 +100,27 @@ const ASPECT_OPTIONS: readonly CanvasAspectKey[] = [
   '2:3',
 ]
 
+const LANDING_ASPECT_OPTIONS: readonly CanvasAspectKey[] = [
+  '4:3',
+  '1:1',
+  '4:5',
+  '16:9',
+  '9:16',
+  '3:2',
+]
+
 const OUTPUT_WIDTH_PRESETS = [1080, 1440, 1920, 2400] as const
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || IMAGE_EXT_RE.test(file.name)
+}
 
 interface CollageCopy {
-  dropTitle: string
-  dropSub: string
+  stageEyebrow: string
+  dropHint: string
+  uploadPhotos: string
+  dropOverlay: string
   loadDemoBtn: string
   loadingDemo: string
   addMore: string
@@ -196,8 +221,10 @@ interface CollageCopy {
 
 const COPY: Record<LocaleId, CollageCopy> = {
   en: {
-    dropTitle: 'Drop images to stitch long strips, Bento collages, masonry, or movie subtitles',
-    dropSub: 'Supports drag-to-pan, swap, overlap trim & high-res export',
+    stageEyebrow: 'Collage Stage',
+    dropHint: 'Drop multiple photos or paste (⌘V / Ctrl+V)',
+    uploadPhotos: 'Upload Photos',
+    dropOverlay: 'Drop photos to add to collage',
     loadDemoBtn: 'Load 4 Demo Photos',
     loadingDemo: 'Creating demos…',
     addMore: 'Add Images',
@@ -298,8 +325,10 @@ const COPY: Record<LocaleId, CollageCopy> = {
     queueDragHint: 'Drag cards to reorder · Click to edit',
   },
   'zh-CN': {
-    dropTitle: '拖入多张图片，制作长图拼接、杂志模板拼图、瀑布流或电影台词长图',
-    dropSub: '支持画布内拖拽构图、拖拽互换、滚动截图智能去重与高清导出',
+    stageEyebrow: '拼图画布',
+    dropHint: '拖入多张照片、点击选择或直接粘贴 (⌘V / Ctrl+V)',
+    uploadPhotos: '上传多张照片',
+    dropOverlay: '松开即可载入拼图照片',
     loadDemoBtn: '加载 4 张示例图体验',
     loadingDemo: '生成示例图…',
     addMore: '继续添加',
@@ -399,8 +428,10 @@ const COPY: Record<LocaleId, CollageCopy> = {
     queueDragHint: '拖拽卡片调整顺序 · 点击选中微调',
   },
   ja: {
-    dropTitle: '複数画像から縦長連結・テンプレートコラージュ・メイソンリー・字幕連結を作成',
-    dropSub: 'ドラッグ位置調整・入れ替え・重複自動カット・高画質出力に対応',
+    stageEyebrow: 'コラージュステージ',
+    dropHint: '複数画像をドロップ、選択、または貼り付け (⌘V / Ctrl+V)',
+    uploadPhotos: '写真をアップロード',
+    dropOverlay: 'ドロップしてコラージュに追加',
     loadDemoBtn: 'サンプル4枚で試す',
     loadingDemo: 'サンプル生成中…',
     addMore: '画像を追加',
@@ -598,15 +629,22 @@ export function ImageCollageTool() {
   // Drag reorder & canvas pan/swap refs
   const [draggingQueueId, setDraggingQueueId] = useState<string | null>(null)
   const [swapHoverId, setSwapHoverId] = useState<string | null>(null)
-  const [stageDragging, setStageDragging] = useState(false)
+  const [draggingFile, setDraggingFile] = useState(false)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const addInputRef = useRef<HTMLInputElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const dragDepthRef = useRef(0)
+  const userPickedTemplateRef = useRef(false)
   const itemsRef = useRef<CollageItem[]>(items)
   itemsRef.current = items
   const unmountedRef = useRef(false)
   const loadRunRef = useRef(0)
   const estimateRunRef = useRef(0)
+
+  const relayScope = useToolRelayScope()
+  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
+  const relayEnabled = items.length === 0 && (relayScope ? relayScope.isPrimaryStage : true)
 
   const panSessionRef = useRef<{
     itemId: string
@@ -753,13 +791,15 @@ export function ImageCollageTool() {
   }, [items, selectedId])
 
   const appendFiles = useCallback(async (files: File[]) => {
+    const valid = files.filter(isImageFile)
+    if (valid.length === 0) return
     const runId = ++loadRunRef.current
     setErrorMsg(null)
     setNotice(null)
     const loaded: CollageItem[] = []
-    for (let i = 0; i < files.length; i++) {
+    for (let i = 0; i < valid.length; i++) {
       try {
-        const img = await loadImageFromFile(files[i])
+        const img = await loadImageFromFile(valid[i])
         if (unmountedRef.current || loadRunRef.current !== runId) {
           revokeLoadedImage(img)
           continue
@@ -779,14 +819,34 @@ export function ImageCollageTool() {
       setItems((prev) => [...prev, ...loaded])
       if (prevCount === 0) {
         setSelectedId(loaded[0].id)
-        setTemplateId(pickRecommendedTemplateId(nextCount))
+        if (!userPickedTemplateRef.current) {
+          setTemplateId(pickRecommendedTemplateId(nextCount))
+        }
       }
     }
   }, [])
 
-  // Keep global Ctrl/Cmd+V image paste active even after ImageDropzone collapses
+  const acceptIncomingFiles = useCallback(
+    (raw: readonly File[]) => {
+      const valid = raw.filter(isImageFile)
+      if (valid.length === 0) return
+      clearRecentFileRelayMeta(relayTargetId)
+      void appendFiles(valid)
+    },
+    [appendFiles, relayTargetId],
+  )
+
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      const valid = files.filter(isImageFile)
+      if (valid.length > 0) void appendFiles(valid)
+    },
+    { disabled: !relayEnabled },
+  )
+
+  // Keep global Ctrl/Cmd+V image paste active in both landing and active workspace
   useEffect(() => {
-    if (items.length === 0) return
     const onPaste = (e: ClipboardEvent) => {
       const clipItems = e.clipboardData?.items
       if (!clipItems) return
@@ -799,7 +859,7 @@ export function ImageCollageTool() {
       }
       if (pasted.length > 0) {
         e.preventDefault()
-        void appendFiles(pasted)
+        acceptIncomingFiles(pasted)
       }
     }
     const onGlobalPointerUp = () => {
@@ -813,13 +873,49 @@ export function ImageCollageTool() {
       window.removeEventListener('paste', onPaste)
       window.removeEventListener('pointerup', onGlobalPointerUp)
     }
-  }, [items.length, appendFiles])
+  }, [acceptIncomingFiles])
+
+  const rootDragProps = {
+    onDragEnter: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current += 1
+      setDraggingFile(true)
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setDraggingFile(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = 0
+      setDraggingFile(false)
+      if (e.dataTransfer.files.length > 0) {
+        acceptIncomingFiles(Array.from(e.dataTransfer.files))
+      }
+    },
+  }
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      acceptIncomingFiles(Array.from(e.target.files))
+    }
+    e.target.value = ''
+  }
 
   const handleLoadDemo = async () => {
     if (loadingDemo) return
     setLoadingDemo(true)
     setErrorMsg(null)
     try {
+      clearRecentFileRelayMeta(relayTargetId)
       const demoFiles = await createCollageDemoFiles()
       if (!unmountedRef.current) {
         await appendFiles(demoFiles)
@@ -970,7 +1066,9 @@ export function ImageCollageTool() {
     setLayout(nextMode)
     setNotice(null)
     if (nextMode === 'template') {
-      setTemplateId(pickRecommendedTemplateId(items.length))
+      if (items.length > 0) {
+        setTemplateId(pickRecommendedTemplateId(items.length))
+      }
     } else if (nextMode === 'subtitle') {
       setGap(0)
       setRadius(0)
@@ -1134,25 +1232,478 @@ export function ImageCollageTool() {
 
   const isStitchMode = layout === 'vertical' || layout === 'horizontal'
   const isFramableMode = layout === 'template' || layout === 'grid' || layout === 'masonry'
+  const activeModeMeta = layoutModes.find((m) => m.id === layout) ?? layoutModes[0]
+  const ActiveModeIcon = activeModeMeta.icon
+  const previewGapPx = Math.max(0, Math.min(10, Math.round(gap / 2.2)))
+  const previewPadPx = Math.max(0, Math.min(14, Math.round(padding / 2.2)))
+  const previewRadiusPx = Math.max(0, Math.min(10, Math.round(radius / 2)))
+  const previewCanvasAspectRatio = CANVAS_ASPECT_MAP[canvasAspect] ?? 4 / 3
+  const spacingPresetKey =
+    gap === 0 && padding === 0
+      ? 'seamless'
+      : gap <= 10 && padding <= 14
+        ? 'tight'
+        : 'editorial'
+
+  const previewTones = [
+    'linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)',
+    'linear-gradient(135deg, #f472b6 0%, #db2777 100%)',
+    'linear-gradient(135deg, #fbbf24 0%, #ea580c 100%)',
+    'linear-gradient(135deg, #34d399 0%, #059669 100%)',
+    'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)',
+    'linear-gradient(135deg, #fb7185 0%, #e11d48 100%)',
+  ] as const
 
   return (
-    <div className="space-y-4">
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...rootDragProps}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={handleFileInputChange}
+      />
+
+      {draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <LayoutTemplate className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropOverlay}
+          </div>
+        </div>
+      )}
+
       {items.length === 0 ? (
-        <div className="space-y-3">
-          <ImageDropzone
-            multiple
-            onFiles={appendFiles}
-            title={copy.dropTitle}
-            subtitle={copy.dropSub}
-          />
-          <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          {/* Desktop Centered Collage Stage Deck */}
+          <div className="hidden w-full max-w-5xl grid-cols-[minmax(0,1.1fr)_auto_minmax(0,1fr)] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live 4:3 Collage Hero Preview */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <ActiveModeIcon className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.stageEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {layout === 'template'
+                    ? `${canvasAspect} · GAP ${gap}px`
+                    : layout === 'grid' || layout === 'masonry'
+                      ? `${columns} COL · GAP ${gap}px`
+                      : layout === 'subtitle'
+                        ? `STRIP ${subtitleRatioPct}%`
+                        : `${activeModeMeta.label} · GAP ${gap}px`}
+                </span>
+              </div>
+
+              {/* 4:3 Fixed-Aspect Hero Frame clamped against svh */}
+              <div
+                className="relative mx-auto flex aspect-[4/3] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#141720] p-4"
+                style={{
+                  width: 'min(100%, calc((100svh - 24rem) * 1.333))',
+                  borderRadius: 'var(--pt-radius-input)',
+                }}
+              >
+                {layout === 'template' && (
+                  <div
+                    className="relative max-h-full max-w-full overflow-hidden border border-white/15 bg-[#f7f4ec] shadow-inner transition-all"
+                    style={{
+                      aspectRatio: String(previewCanvasAspectRatio),
+                      height: previewCanvasAspectRatio <= 1.2 ? '100%' : 'auto',
+                      width: previewCanvasAspectRatio > 1.2 ? '100%' : 'auto',
+                      padding: `${previewPadPx}px`,
+                      borderRadius: `${Math.max(4, previewRadiusPx)}px`,
+                    }}
+                  >
+                    <div className="relative h-full w-full">
+                      {activeTemplate.slots.map((slot, idx) => (
+                        <div
+                          key={idx}
+                          className="absolute flex items-center justify-center shadow-sm transition-all"
+                          style={{
+                            left: `calc(${slot.x * 100}% + ${slot.x > 0.001 ? previewGapPx / 2 : 0}px)`,
+                            top: `calc(${slot.y * 100}% + ${slot.y > 0.001 ? previewGapPx / 2 : 0}px)`,
+                            width: `calc(${slot.w * 100}% - ${(slot.x > 0.001 ? previewGapPx / 2 : 0) + (slot.x + slot.w < 0.999 ? previewGapPx / 2 : 0)}px)`,
+                            height: `calc(${slot.h * 100}% - ${(slot.y > 0.001 ? previewGapPx / 2 : 0) + (slot.y + slot.h < 0.999 ? previewGapPx / 2 : 0)}px)`,
+                            background: previewTones[idx % previewTones.length],
+                            borderRadius: `${previewRadiusPx}px`,
+                          }}
+                        >
+                          <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                            0{idx + 1}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {layout === 'vertical' && (
+                  <div
+                    className="flex h-full w-[58%] flex-col overflow-hidden border border-white/15 bg-[#f7f4ec] shadow-inner transition-all"
+                    style={{
+                      padding: `${previewPadPx}px`,
+                      gap: `${previewGapPx}px`,
+                      borderRadius: `${Math.max(4, previewRadiusPx)}px`,
+                    }}
+                  >
+                    {[0, 1, 2].map((idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-1 items-center justify-center"
+                        style={{
+                          background: previewTones[idx],
+                          borderRadius: `${previewRadiusPx}px`,
+                        }}
+                      >
+                        <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                          0{idx + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {layout === 'horizontal' && (
+                  <div
+                    className="flex h-[68%] w-full overflow-hidden border border-white/15 bg-[#f7f4ec] shadow-inner transition-all"
+                    style={{
+                      padding: `${previewPadPx}px`,
+                      gap: `${previewGapPx}px`,
+                      borderRadius: `${Math.max(4, previewRadiusPx)}px`,
+                    }}
+                  >
+                    {[0, 1, 2].map((idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-1 items-center justify-center"
+                        style={{
+                          background: previewTones[idx],
+                          borderRadius: `${previewRadiusPx}px`,
+                        }}
+                      >
+                        <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                          0{idx + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {layout === 'grid' && (
+                  <div
+                    className="grid h-full w-full overflow-hidden border border-white/15 bg-[#f7f4ec] shadow-inner transition-all"
+                    style={{
+                      gridTemplateColumns: `repeat(${Math.min(4, columns)}, minmax(0, 1fr))`,
+                      padding: `${previewPadPx}px`,
+                      gap: `${previewGapPx}px`,
+                      borderRadius: `${Math.max(4, previewRadiusPx)}px`,
+                    }}
+                  >
+                    {Array.from({ length: Math.min(8, Math.min(4, columns) * 2) }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-center"
+                        style={{
+                          background: previewTones[idx % previewTones.length],
+                          borderRadius: `${previewRadiusPx}px`,
+                        }}
+                      >
+                        <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                          0{idx + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {layout === 'masonry' && (
+                  <div
+                    className="grid h-full w-full overflow-hidden border border-white/15 bg-[#f7f4ec] shadow-inner transition-all"
+                    style={{
+                      gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, columns))}, minmax(0, 1fr))`,
+                      padding: `${previewPadPx}px`,
+                      gap: `${previewGapPx}px`,
+                      borderRadius: `${Math.max(4, previewRadiusPx)}px`,
+                    }}
+                  >
+                    {Array.from({ length: Math.min(4, Math.max(2, columns)) }).map((_, colIdx) => (
+                      <div
+                        key={colIdx}
+                        className="flex flex-col"
+                        style={{ gap: `${previewGapPx}px` }}
+                      >
+                        <div
+                          className="flex items-center justify-center"
+                          style={{
+                            flex: colIdx % 2 === 0 ? 1.45 : 0.85,
+                            background: previewTones[colIdx % previewTones.length],
+                            borderRadius: `${previewRadiusPx}px`,
+                          }}
+                        >
+                          <span className="rounded bg-black/35 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
+                            0{colIdx + 1}
+                          </span>
+                        </div>
+                        <div
+                          className="flex items-center justify-center"
+                          style={{
+                            flex: colIdx % 2 === 0 ? 0.85 : 1.45,
+                            background: previewTones[(colIdx + 3) % previewTones.length],
+                            borderRadius: `${previewRadiusPx}px`,
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {layout === 'subtitle' && (
+                  <div className="flex h-full w-[76%] flex-col overflow-hidden rounded border border-white/20 bg-black shadow-inner">
+                    <div
+                      className="relative flex flex-[2.4] items-end justify-center pb-2"
+                      style={{ background: previewTones[0] }}
+                    >
+                      <span className="rounded bg-black/65 px-2.5 py-0.5 pt-mono text-[10px] font-semibold text-white">
+                        “Frame 01 · Full Scene”
+                      </span>
+                    </div>
+                    {[1, 2, 3].map((idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-1 items-center justify-center border-t border-white/25"
+                        style={{ background: previewTones[idx] }}
+                      >
+                        <span className="rounded bg-black/65 px-2 py-0.5 pt-mono text-[9px] font-semibold text-white">
+                          Subtitle Strip #{idx + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{copy.dropHint}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {copy.uploadPhotos} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <ActiveModeIcon className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {activeModeMeta.label}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Layout, Aspect & Spacing Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.tabLayout}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {layoutModes.map((m) => {
+                    const Icon = m.icon
+                    const active = layout === m.id
+                    return (
+                      <ToolButton
+                        key={m.id}
+                        size="sm"
+                        variant={active ? 'primary' : 'secondary'}
+                        onClick={() => handleLayoutChange(m.id)}
+                        className="justify-center px-2"
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{m.label}</span>
+                      </ToolButton>
+                    )
+                  })}
+                </div>
+              </ToolField>
+
+              {layout === 'template' && (
+                <ToolField label={copy.canvasAspectLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {LANDING_ASPECT_OPTIONS.map((asp) => (
+                      <ToolButton
+                        key={asp}
+                        size="sm"
+                        variant={canvasAspect === asp ? 'primary' : 'secondary'}
+                        onClick={() => setCanvasAspect(asp)}
+                        className="pt-mono"
+                      >
+                        {asp}
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+              )}
+
+              {(layout === 'grid' || layout === 'masonry') && (
+                <ToolField label={copy.columnsLabel}>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[2, 3, 4, 5].map((c) => (
+                      <ToolButton
+                        key={c}
+                        size="sm"
+                        variant={columns === c ? 'primary' : 'secondary'}
+                        onClick={() => setColumnsDraft(String(c))}
+                        className="pt-mono"
+                      >
+                        {c}
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+              )}
+
+              {isStitchMode && (
+                <ToolField label={copy.sizeModeLabel}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        ['max', copy.sizeMax],
+                        ['min', copy.sizeMin],
+                        ['original', copy.sizeOriginal],
+                        ['custom', copy.sizeCustom],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <ToolButton
+                        key={id}
+                        size="sm"
+                        variant={stitchSizeMode === id ? 'primary' : 'secondary'}
+                        onClick={() => setStitchSizeMode(id)}
+                        className="truncate px-2"
+                      >
+                        <span className="truncate">{label}</span>
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+              )}
+
+              {layout === 'subtitle' && (
+                <ToolField label={copy.subtitleHeightLabel(subtitleRatioPct)}>
+                  <input
+                    type="range"
+                    min={8}
+                    max={48}
+                    value={subtitleRatioPct}
+                    onChange={(e) => setSubtitleRatioPct(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              )}
+
+              <ToolField label={copy.spacingPresets}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={spacingPresetKey === 'seamless' ? 'primary' : 'secondary'}
+                    onClick={() => {
+                      setGap(0)
+                      setPadding(0)
+                      setRadius(0)
+                      setShadowStrength(0)
+                    }}
+                  >
+                    {copy.presetSeamless}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={spacingPresetKey === 'tight' ? 'primary' : 'secondary'}
+                    onClick={() => {
+                      setGap(8)
+                      setPadding(10)
+                      setRadius(6)
+                      setShadowStrength(10)
+                    }}
+                  >
+                    {copy.presetTight}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={spacingPresetKey === 'editorial' ? 'primary' : 'secondary'}
+                    onClick={() => {
+                      setGap(20)
+                      setPadding(28)
+                      setRadius(14)
+                      setShadowStrength(24)
+                    }}
+                  >
+                    {copy.presetEditorial}
+                  </ToolButton>
+                </div>
+              </ToolField>
+            </div>
+          </div>
+
+          {/* Mobile Compact Landing Card */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <LayoutTemplate className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropHint}</div>
+            </button>
+            <div className="grid grid-cols-3 gap-1.5">
+              {layoutModes.slice(0, 6).map((m) => (
+                <ToolButton
+                  key={m.id}
+                  size="sm"
+                  variant={layout === m.id ? 'primary' : 'secondary'}
+                  onClick={() => handleLayoutChange(m.id)}
+                  className="px-2"
+                >
+                  <span className="truncate">{m.label}</span>
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{copy.uploadPhotos}</span>
+            </ToolButton>
             <ToolButton
               variant="secondary"
-              size="sm"
+              className="px-4 py-2.5 text-sm"
               disabled={loadingDemo}
               onClick={() => void handleLoadDemo()}
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-4 w-4" />
               <span>{loadingDemo ? copy.loadingDemo : copy.loadDemoBtn}</span>
             </ToolButton>
           </div>
@@ -1161,33 +1712,14 @@ export function ImageCollageTool() {
         <>
           {/* Compact Top Action Bar */}
           <div
-            onDragOver={(e) => {
-              if (e.dataTransfer.types.includes('Files')) {
-                e.preventDefault()
-                setStageDragging(true)
-              }
-            }}
-            onDragLeave={() => setStageDragging(false)}
-            onDrop={(e) => {
-              if (e.dataTransfer.files?.length) {
-                e.preventDefault()
-                setStageDragging(false)
-                void appendFiles(Array.from(e.dataTransfer.files))
-              }
-            }}
-            className={cn(
-              'flex flex-wrap items-center justify-between gap-2 border px-3.5 py-2.5 transition-colors',
-              stageDragging
-                ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
-                : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]',
-            )}
+            className="flex flex-wrap items-center justify-between gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
           >
             <div className="flex flex-wrap items-center gap-2">
               <ToolButton
                 variant="secondary"
                 size="sm"
-                onClick={() => addInputRef.current?.click()}
+                onClick={() => fileInputRef.current?.click()}
               >
                 <ImagePlus className="h-3.5 w-3.5" />
                 <span>{copy.addMore}</span>
@@ -1216,20 +1748,6 @@ export function ImageCollageTool() {
                 <span>{copy.clearAll}</span>
               </ToolButton>
             </div>
-
-            <input
-              ref={addInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.length) {
-                  void appendFiles(Array.from(e.target.files))
-                }
-                e.target.value = ''
-              }}
-            />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
@@ -1317,7 +1835,10 @@ export function ImageCollageTool() {
                                 <button
                                   key={tpl.id}
                                   type="button"
-                                  onClick={() => setTemplateId(tpl.id)}
+                                  onClick={() => {
+                                    userPickedTemplateRef.current = true
+                                    setTemplateId(tpl.id)
+                                  }}
                                   title={`${tpl.slots.length} slots`}
                                   className={cn(
                                     'flex cursor-pointer items-center justify-center border p-1.5 transition-colors',

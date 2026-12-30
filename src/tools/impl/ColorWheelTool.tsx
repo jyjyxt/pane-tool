@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Shuffle,
   Sliders,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -15,7 +16,6 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import {
   CodeOutput,
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -380,12 +380,6 @@ const QUICK_SWATCHES = [
 const COPY: Record<
   LocaleId,
   {
-    step1Eyebrow: string
-    step1Title: string
-    step2Eyebrow: string
-    step2Title: string
-    step3Eyebrow: string
-    step3Title: string
     wheelHint: string
     pickHexLabel: string
     brightnessLabel: string
@@ -398,6 +392,8 @@ const COPY: Record<
     wheelRybHint: string
     randomize: string
     reset: string
+    settingsLabel: string
+    hexListLabel: string
     harmonies: Record<HarmonyId, { name: string; desc: string }>
     visionLabel: string
     visionNormal: string
@@ -408,10 +404,6 @@ const COPY: Record<
     copied: string
     setAsBase: string
     primaryTag: string
-    statHarmony: string
-    statBaseHex: string
-    statWheelModel: string
-    statBestContrast: string
     variationsEyebrow: string
     variationsTitle: string
     tintsLabel: string
@@ -425,8 +417,6 @@ const COPY: Record<
     previewSub: string
     previewCtaPrimary: string
     previewCtaSecondary: string
-    previewStatA: string
-    previewStatB: string
     exportEyebrow: string
     exportTitle: string
     exportCss: string
@@ -440,24 +430,20 @@ const COPY: Record<
   }
 > = {
   en: {
-    step1Eyebrow: 'Step 1 · Pick a Color',
-    step1Title: 'Interactive Color Wheel',
-    step2Eyebrow: 'Step 2 · Color Theory Harmony',
-    step2Title: 'Choose a Color Combination',
-    step3Eyebrow: 'Step 3 · Palette & Values',
-    step3Title: 'Your Color Combination',
     wheelHint: 'Drag any handle directly on the wheel to explore hues & saturation',
     pickHexLabel: 'Base Color (HEX)',
-    brightnessLabel: 'Brightness / Luminance',
+    brightnessLabel: 'Brightness',
     saturationLabel: 'Saturation',
-    spreadLabel: 'Harmony Spread Angle',
-    wheelModeLabel: 'Color Wheel Model',
-    wheelRgb: 'RGB (Digital)',
-    wheelRyb: 'RYB (Painter)',
+    spreadLabel: 'Spread Angle',
+    wheelModeLabel: 'Wheel Space',
+    wheelRgb: 'RGB',
+    wheelRyb: 'RYB',
     wheelRgbHint: 'Screen additive wheel (Red ↔ Cyan, Blue ↔ Yellow)',
     wheelRybHint: 'Traditional artist wheel (Red ↔ Green, Blue ↔ Orange, Yellow ↔ Purple)',
     randomize: 'Randomize',
     reset: 'Reset',
+    settingsLabel: 'Vision & Wheel Options',
+    hexListLabel: 'Copy HEX',
     harmonies: {
       complementary: {
         name: 'Complementary',
@@ -497,10 +483,6 @@ const COPY: Record<
     copied: 'Copied!',
     setAsBase: 'Use as Base',
     primaryTag: 'BASE',
-    statHarmony: 'Harmony Rule',
-    statBaseHex: 'Primary HEX',
-    statWheelModel: 'Wheel Space',
-    statBestContrast: 'Peak Contrast',
     variationsEyebrow: 'Tints · Shades · Tones',
     variationsTitle: 'Base Color Scale Explorer',
     tintsLabel: 'Tints (+ White)',
@@ -514,8 +496,6 @@ const COPY: Record<
     previewSub: 'Test contrast, focal hierarchy, and surface balance before exporting tokens.',
     previewCtaPrimary: 'Primary Action',
     previewCtaSecondary: 'Secondary',
-    previewStatA: 'Harmony',
-    previewStatB: 'Swatches',
     exportEyebrow: 'Export & Handoff',
     exportTitle: 'Code Tokens & Palette Card',
     exportCss: 'CSS Vars',
@@ -524,28 +504,24 @@ const COPY: Record<
     exportSvg: 'SVG',
     downloadPng: 'Download PNG Card',
     downloadSvg: 'Download SVG',
-    contrastOnWhite: 'vs White',
-    contrastOnBlack: 'vs Black',
+    contrastOnWhite: 'White',
+    contrastOnBlack: 'Black',
   },
   'zh-CN': {
-    step1Eyebrow: '第一步 · 选取主色',
-    step1Title: '交互式色轮取色器',
-    step2Eyebrow: '第二步 · 色彩理论规则',
-    step2Title: '选择配色和谐组合',
-    step3Eyebrow: '第三步 · 配色方案与色值',
-    step3Title: '生成的配色组合',
     wheelHint: '直接在色轮上拖拽任意圆点即可实时调节色相与饱和度',
-    pickHexLabel: '主色 HEX 色值',
-    brightnessLabel: '明度 / 亮度',
+    pickHexLabel: '主色 HEX',
+    brightnessLabel: '明度',
     saturationLabel: '饱和度',
     spreadLabel: '夹角展开度',
     wheelModeLabel: '色轮模型',
-    wheelRgb: 'RGB（屏幕数字）',
-    wheelRyb: 'RYB（美术颜料）',
+    wheelRgb: 'RGB',
+    wheelRyb: 'RYB',
     wheelRgbHint: '光学数字色轮（红↔青、蓝↔黄），适用于网页与 UI 设计',
     wheelRybHint: '传统伊顿绘画色轮（红↔绿、蓝↔橙、黄↔紫），贴合经典平面与艺术直觉',
     randomize: '随机灵感',
     reset: '重置',
+    settingsLabel: '色觉模拟与模型设置',
+    hexListLabel: '复制色值',
     harmonies: {
       complementary: {
         name: '互补色',
@@ -585,10 +561,6 @@ const COPY: Record<
     copied: '已复制',
     setAsBase: '设为主色',
     primaryTag: '主色',
-    statHarmony: '配色规则',
-    statBaseHex: '主色 HEX',
-    statWheelModel: '色轮空间',
-    statBestContrast: '最高对比度',
     variationsEyebrow: '浅色 · 深色 · 灰度调',
     variationsTitle: '主色阶梯扩展（Tints / Shades / Tones）',
     tintsLabel: '浅色阶 (+ 白)',
@@ -602,8 +574,6 @@ const COPY: Record<
     previewSub: '导出色板代码前，先直观检验主次层级、按钮高亮与背景对比是否舒服。',
     previewCtaPrimary: '主操作按钮',
     previewCtaSecondary: '次要按钮',
-    previewStatA: '和谐规则',
-    previewStatB: '色块数量',
     exportEyebrow: '导出与交付',
     exportTitle: '代码变量与高清色卡导出',
     exportCss: 'CSS 变量',
@@ -612,35 +582,31 @@ const COPY: Record<
     exportSvg: 'SVG',
     downloadPng: '下载 PNG 色卡',
     downloadSvg: '下载 SVG',
-    contrastOnWhite: '配白底',
-    contrastOnBlack: '配黑底',
+    contrastOnWhite: '白底',
+    contrastOnBlack: '黑底',
   },
   ja: {
-    step1Eyebrow: 'Step 1 · ベース色を選ぶ',
-    step1Title: 'インタラクティブ・カラーホイール',
-    step2Eyebrow: 'Step 2 · 色彩調和ルール',
-    step2Title: '配色の組み合わせを選択',
-    step3Eyebrow: 'Step 3 · パレット＆色コード',
-    step3Title: '生成されたカラーパレット',
     wheelHint: 'ホイール上の任意のハンドルをドラッグして色相と彩度を直感的に調整',
-    pickHexLabel: 'ベースカラー (HEX)',
-    brightnessLabel: '明度 (Brightness)',
-    saturationLabel: '彩度 (Saturation)',
-    spreadLabel: '調和の開き角度',
+    pickHexLabel: 'ベース HEX',
+    brightnessLabel: '明度',
+    saturationLabel: '彩度',
+    spreadLabel: '開き角度',
     wheelModeLabel: '色相環モデル',
-    wheelRgb: 'RGB（デジタル）',
-    wheelRyb: 'RYB（絵画・伝統）',
+    wheelRgb: 'RGB',
+    wheelRyb: 'RYB',
     wheelRgbHint: 'デジタル光の三原色環（赤↔シアン、青↔黄）',
     wheelRybHint: 'イッテン伝統絵画環（赤↔緑、青↔オレンジ、黄↔紫）',
     randomize: 'ランダム',
     reset: 'リセット',
+    settingsLabel: '色覚シミュレーション・詳細設定',
+    hexListLabel: 'HEXコピー',
     harmonies: {
       complementary: {
         name: '補色',
         desc: '色相環の正反対 180° に位置する2色。強いコントラストと高い視認性を生みます。',
       },
       monochromatic: {
-        name: 'モノクロマチック',
+        name: 'モノクロ',
         desc: '単一色相の明暗・彩度バリエーション。統一感があり洗練された印象に。',
       },
       analogous: {
@@ -673,10 +639,6 @@ const COPY: Record<
     copied: 'コピー済',
     setAsBase: 'ベースに設定',
     primaryTag: 'ベース',
-    statHarmony: '配色ルール',
-    statBaseHex: 'ベース HEX',
-    statWheelModel: 'ホイール空間',
-    statBestContrast: '最大コントラスト',
     variationsEyebrow: 'ティント・シェード・トーン',
     variationsTitle: 'ベース色の階調エクスプローラー',
     tintsLabel: 'ティント (+ 白)',
@@ -690,8 +652,6 @@ const COPY: Record<
     previewSub: 'トークンを書き出す前に、コントラスト・視認性・主従バランスを直感的に検証できます。',
     previewCtaPrimary: 'メインアクション',
     previewCtaSecondary: 'サブボタン',
-    previewStatA: '調和ルール',
-    previewStatB: '色数',
     exportEyebrow: '書き出し＆共有',
     exportTitle: 'コードトークン＆パレット画像',
     exportCss: 'CSS 変数',
@@ -700,13 +660,13 @@ const COPY: Record<
     exportSvg: 'SVG',
     downloadPng: 'PNG カード保存',
     downloadSvg: 'SVG 保存',
-    contrastOnWhite: '白背景比',
-    contrastOnBlack: '黒背景比',
+    contrastOnWhite: '白背景',
+    contrastOnBlack: '黒背景',
   },
 }
 
-const WHEEL_SIZE = 300
-const WHEEL_RADIUS = 134
+const WHEEL_SIZE = 360
+const WHEEL_RADIUS = 162
 const WHEEL_CENTER = WHEEL_SIZE / 2
 const MONO_SAT_SCALES = [1, 0.62, 1.08, 0.35] as const
 
@@ -726,6 +686,7 @@ export function ColorWheelTool() {
   const [roleShift, setRoleShift] = useState<number>(0)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [hexDraft, setHexDraft] = useState<string>('#337AE8')
+  const [showSettings, setShowSettings] = useState<boolean>(false)
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const wheelBoxRef = useRef<HTMLDivElement | null>(null)
@@ -799,7 +760,7 @@ export function ColorWheelTool() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || typeof window === 'undefined') return
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     const pxSize = Math.round(WHEEL_SIZE * dpr)
     if (canvas.width !== pxSize || canvas.height !== pxSize) {
       canvas.width = pxSize
@@ -1159,51 +1120,337 @@ export function ColorWheelTool() {
   }, [swatches])
 
   return (
-    <div className="space-y-5">
-      {/* Top KPI strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={t.statHarmony} value={t.harmonies[harmony].name} sub={`${swatches.length} colors`} />
-        <StatTile
-          label={t.statBaseHex}
-          value={primarySwatch.hex}
-          sub={`HSL ${primarySwatch.hsl.h}° ${primarySwatch.hsl.s}% ${primarySwatch.hsl.l}%`}
-        />
-        <StatTile
-          label={t.statWheelModel}
-          value={wheelMode.toUpperCase()}
-          sub={wheelMode === 'rgb' ? 'Digital HSV' : 'Artist RYB'}
-        />
-        <StatTile
-          label={t.statBestContrast}
-          value={`${peakContrast.toFixed(2)}:1`}
-          sub={peakContrast >= 4.5 ? 'WCAG AA Pair' : peakContrast >= 3 ? 'Large Text Pair' : 'Tonal / Soft'}
-        />
-      </div>
+    <div className="flex flex-1 flex-col gap-4">
+      {/* Primary Desktop Viewport Stage Studio */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border)] pb-3">
+          {/* Left: Harmony Rule Pills + RGB/RYB Model Switch */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {HARMONY_LIST.map((item) => {
+              const active = harmony === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setHarmony(item.id)}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 border px-2 py-1 text-xs font-semibold transition-colors',
+                    active
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                  )}
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <svg viewBox="0 0 28 28" className="hidden h-3.5 w-3.5 shrink-0 sm:block" aria-hidden="true">
+                    <circle
+                      cx="14"
+                      cy="14"
+                      r="11"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.4"
+                      strokeWidth="1.8"
+                    />
+                    {item.id === 'monochromatic' ? (
+                      <>
+                        <circle cx="14" cy="5.5" r="2.4" fill="currentColor" />
+                        <circle cx="14" cy="10.5" r="2" fill="currentColor" fillOpacity="0.7" />
+                        <circle cx="14" cy="15" r="1.7" fill="currentColor" fillOpacity="0.45" />
+                      </>
+                    ) : (
+                      item.offsets.map((off, idx) => {
+                        const rad = ((off - 90) * Math.PI) / 180
+                        const px = 14 + Math.cos(rad) * 10
+                        const py = 14 + Math.sin(rad) * 10
+                        return (
+                          <circle key={idx} cx={px} cy={py} r={idx === 0 ? 2.7 : 2.1} fill="currentColor" />
+                        )
+                      })
+                    )}
+                  </svg>
+                  <span>{t.harmonies[item.id].name}</span>
+                </button>
+              )
+            })}
 
-      {/* Main 2-column Canva-style Wheel + Controls */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(320px,420px)_1fr]">
-        {/* Step 1: Interactive Color Wheel */}
-        <ToolPanel
-          eyebrow={t.step1Eyebrow}
-          title={t.step1Title}
-          actions={
-            <div className="flex items-center gap-1.5">
-              <ToolButton size="sm" variant="secondary" onClick={handleRandomize}>
-                <Sparkles className="h-3.5 w-3.5" />
-                {t.randomize}
-              </ToolButton>
-              <ToolButton size="sm" variant="ghost" onClick={handleReset} title={t.reset}>
+            <div
+              className="ml-0.5 inline-flex items-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+              role="group"
+              aria-label={t.wheelModeLabel}
+            >
+              {(['rgb', 'ryb'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => handleSwitchWheelMode(m)}
+                  className={cn(
+                    'cursor-pointer px-2 py-0.5 pt-mono text-[11px] font-bold uppercase transition-colors',
+                    wheelMode === m
+                      ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                      : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                  )}
+                  style={{ borderRadius: 'calc(var(--pt-radius-input) - 2px)' }}
+                >
+                  {m === 'rgb' ? t.wheelRgb : t.wheelRyb}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: Telemetry + Randomize + Copy + Export + Settings Drawer */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="hidden items-center gap-1.5 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)] xl:inline-flex">
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-black/20"
+                style={{ backgroundColor: displaySwatches[0].simHex }}
+              />
+              <span>{primarySwatch.hex}</span>
+              <span className="text-[var(--pt-ink-muted)]">·</span>
+              <span>{peakContrast.toFixed(1)}:1</span>
+            </span>
+
+            <ToolButton size="sm" variant="secondary" onClick={handleRandomize}>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{t.randomize}</span>
+            </ToolButton>
+
+            <CopyButton value={swatches.map((s) => s.hex).join(', ')} label={t.hexListLabel} />
+
+            <ToolButton
+              size="sm"
+              variant="secondary"
+              onClick={handleDownloadPng}
+              title={t.downloadPng}
+              aria-label={t.downloadPng}
+            >
+              <Download className="h-3.5 w-3.5" />
+            </ToolButton>
+
+            <ToolButton
+              size="sm"
+              variant={showSettings || visionMode !== 'normal' ? 'primary' : 'secondary'}
+              onClick={() => setShowSettings((v) => !v)}
+              title={t.settingsLabel}
+              aria-label={t.settingsLabel}
+              aria-expanded={showSettings}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              {visionMode !== 'normal' && (
+                <span className="pt-mono text-[10px] uppercase">CVD</span>
+              )}
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Vision Simulation & Wheel Options Drawer */}
+        {showSettings && (
+          <div
+            className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 pt-label">
+                <Eye className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                {t.visionLabel}
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {(['normal', 'protanopia', 'deuteranopia', 'tritanopia'] as VisionMode[]).map(
+                  (vm) => (
+                    <button
+                      key={vm}
+                      type="button"
+                      onClick={() => setVisionMode(vm)}
+                      className={cn(
+                        'cursor-pointer border px-2 py-0.5 text-xs font-medium transition-colors',
+                        visionMode === vm
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                      )}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {vm === 'normal'
+                        ? t.visionNormal
+                        : vm === 'protanopia'
+                          ? t.visionProtan
+                          : vm === 'deuteranopia'
+                            ? t.visionDeutan
+                            : t.visionTritan}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-[var(--pt-ink-muted)]">
+                {wheelMode === 'rgb' ? t.wheelRgbHint : t.wheelRybHint}
+              </span>
+              <ToolButton size="sm" variant="ghost" onClick={handleReset}>
                 <RotateCcw className="h-3.5 w-3.5" />
+                <span>{t.reset}</span>
               </ToolButton>
             </div>
-          }
-        >
-          <div className="space-y-4">
-            {/* Base HEX input + quick presets */}
-            <div className="flex items-end gap-2.5">
-              <ToolField label={t.pickHexLabel} className="flex-1">
-                <div className="flex items-center gap-2">
-                  <label className="relative h-9 w-11 shrink-0 cursor-pointer overflow-hidden border border-[var(--pt-border)]">
+          </div>
+        )}
+
+        {/* Centered 2-Column Studio Body */}
+        <div className="grid gap-5 pt-4 pb-1 lg:my-auto lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center">
+          {/* Left Column: svh-Clamped Interactive Color Wheel + Value/Saturation */}
+          <div className="flex flex-col items-center gap-3.5">
+            <div
+              ref={wheelBoxRef}
+              onPointerDown={handleWheelPointerDown}
+              onPointerMove={handleWheelPointerMove}
+              onPointerUp={handleWheelPointerUp}
+              onPointerCancel={handleWheelPointerUp}
+              className="relative aspect-square max-w-full cursor-crosshair touch-none select-none"
+              style={{ width: 'clamp(250px, calc(100svh - 24rem), 400px)' }}
+            >
+              <canvas
+                ref={canvasRef}
+                width={WHEEL_SIZE}
+                height={WHEEL_SIZE}
+                className="h-full w-full rounded-full"
+              />
+
+              {/* SVG geometry connectors & guide ring */}
+              <svg
+                viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}
+                className="pointer-events-none absolute inset-0 h-full w-full"
+              >
+                <circle
+                  cx={WHEEL_CENTER}
+                  cy={WHEEL_CENTER}
+                  r={WHEEL_RADIUS}
+                  fill="none"
+                  stroke="rgba(128,128,128,0.28)"
+                  strokeWidth="1.5"
+                />
+
+                {harmony !== 'monochromatic' && handlePoints.length >= 3 && (
+                  <polygon
+                    points={handlePoints
+                      .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+                      .join(' ')}
+                    fill="rgba(255,255,255,0.08)"
+                    stroke="rgba(255,255,255,0.65)"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 3"
+                  />
+                )}
+
+                {handlePoints.map((pt, idx) => (
+                  <line
+                    key={pt.sw.id}
+                    x1={WHEEL_CENTER}
+                    y1={WHEEL_CENTER}
+                    x2={pt.x}
+                    y2={pt.y}
+                    stroke={idx === 0 ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.6)'}
+                    strokeWidth={idx === 0 ? 2 : 1.4}
+                  />
+                ))}
+
+                <circle
+                  cx={WHEEL_CENTER}
+                  cy={WHEEL_CENTER}
+                  r="4"
+                  fill="#FFFFFF"
+                  stroke="rgba(0,0,0,0.45)"
+                  strokeWidth="1.2"
+                />
+              </svg>
+
+              {/* Draggable handle buttons */}
+              {handlePoints.map((pt, idx) => {
+                const leftPct = (pt.x / WHEEL_SIZE) * 100
+                const topPct = (pt.y / WHEEL_SIZE) * 100
+                const size = idx === 0 ? 26 : 20
+                return (
+                  <div
+                    key={pt.sw.id}
+                    data-handle-index={idx}
+                    style={{
+                      left: `${leftPct}%`,
+                      top: `${topPct}%`,
+                      width: `${size}px`,
+                      height: `${size}px`,
+                      backgroundColor: pt.sw.simHex,
+                      transform: 'translate(-50%, -50%)',
+                    }}
+                    className={cn(
+                      'absolute cursor-grab rounded-full border-[3px] border-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-shadow active:cursor-grabbing',
+                      idx === 0 ? 'z-20 ring-2 ring-black/40' : 'z-10 ring-1 ring-black/30',
+                    )}
+                    title={`${pt.sw.role}: ${pt.sw.hex}`}
+                  />
+                )
+              })}
+            </div>
+
+            {/* Compact Brightness & Saturation Strip under Wheel */}
+            <div className="grid w-full max-w-[400px] grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="pt-label">{t.brightnessLabel}</span>
+                  <span className="pt-mono font-semibold text-[var(--pt-ink)]">
+                    {Math.round(val * 100)}%
+                  </span>
+                </div>
+                <div
+                  className="relative flex h-6 items-center rounded-full border border-[var(--pt-border)] px-2"
+                  style={{
+                    background: `linear-gradient(90deg, #000000 0%, ${fullBrightHex} 100%)`,
+                  }}
+                >
+                  <input
+                    type="range"
+                    min={0.08}
+                    max={1}
+                    step={0.01}
+                    value={val}
+                    onChange={(e) => setVal(Number(e.target.value))}
+                    className="h-full w-full cursor-pointer accent-white"
+                    aria-label={t.brightnessLabel}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="pt-label">{t.saturationLabel}</span>
+                  <span className="pt-mono font-semibold text-[var(--pt-ink)]">
+                    {Math.round(sat * 100)}%
+                  </span>
+                </div>
+                <div className="flex h-6 items-center">
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={sat}
+                    onChange={(e) => setSat(Number(e.target.value))}
+                    className="w-full cursor-pointer accent-[var(--pt-accent)]"
+                    aria-label={t.saturationLabel}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Base HEX Input + Harmony Controls + Live Swatches */}
+          <div className="space-y-3.5">
+            {/* Base Color Picker + Quick Swatch Dots */}
+            <div className="flex flex-wrap items-end gap-2.5">
+              <ToolField label={t.pickHexLabel} className="min-w-[200px] flex-1">
+                <div className="flex items-center gap-1.5">
+                  <label
+                    className="relative h-8 w-10 shrink-0 cursor-pointer overflow-hidden border border-[var(--pt-border)]"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
                     <input
                       type="color"
                       value={primarySwatch.hex}
@@ -1217,6 +1464,7 @@ export function ColorWheelTool() {
                     />
                   </label>
                   <ToolInput
+                    size="sm"
                     value={hexDraft}
                     onFocus={() => {
                       hexInputFocusedRef.current = true
@@ -1256,304 +1504,37 @@ export function ColorWheelTool() {
                   <CopyButton value={primarySwatch.hex} />
                 </div>
               </ToolField>
-            </div>
 
-            {/* Quick base color dots */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {QUICK_SWATCHES.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  onClick={() => applyHexColor(hex)}
-                  className={cn(
-                    'h-6 w-6 cursor-pointer rounded-full border-2 transition-transform hover:scale-110',
-                    primarySwatch.hex === hex
-                      ? 'border-[var(--pt-ink)] scale-110'
-                      : 'border-[var(--pt-surface-elevated)]',
-                  )}
-                  style={{ backgroundColor: hex }}
-                  title={hex}
-                  aria-label={hex}
-                />
-              ))}
-            </div>
-
-            {/* Interactive Canvas + SVG Handles Color Wheel */}
-            <div className="flex flex-col items-center">
-              <div
-                ref={wheelBoxRef}
-                onPointerDown={handleWheelPointerDown}
-                onPointerMove={handleWheelPointerMove}
-                onPointerUp={handleWheelPointerUp}
-                onPointerCancel={handleWheelPointerUp}
-                className="relative aspect-square w-full max-w-[300px] touch-none select-none cursor-crosshair"
-              >
-                <canvas
-                  ref={canvasRef}
-                  width={WHEEL_SIZE}
-                  height={WHEEL_SIZE}
-                  className="h-full w-full rounded-full"
-                />
-
-                {/* SVG geometry connectors & draggable handles */}
-                <svg
-                  viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                >
-                  {/* Subtle outer guide ring */}
-                  <circle
-                    cx={WHEEL_CENTER}
-                    cy={WHEEL_CENTER}
-                    r={WHEEL_RADIUS}
-                    fill="none"
-                    stroke="rgba(128,128,128,0.28)"
-                    strokeWidth="1.5"
-                  />
-
-                  {/* Connecting polygon for 3+ distinct hues */}
-                  {harmony !== 'monochromatic' && handlePoints.length >= 3 && (
-                    <polygon
-                      points={handlePoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
-                      fill="rgba(255,255,255,0.08)"
-                      stroke="rgba(255,255,255,0.65)"
-                      strokeWidth="1.5"
-                      strokeDasharray="4 3"
-                    />
-                  )}
-
-                  {/* Spokes from center to each handle */}
-                  {handlePoints.map((pt, idx) => (
-                    <line
-                      key={pt.sw.id}
-                      x1={WHEEL_CENTER}
-                      y1={WHEEL_CENTER}
-                      x2={pt.x}
-                      y2={pt.y}
-                      stroke={idx === 0 ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.6)'}
-                      strokeWidth={idx === 0 ? 2 : 1.4}
-                    />
-                  ))}
-
-                  {/* Center pin */}
-                  <circle
-                    cx={WHEEL_CENTER}
-                    cy={WHEEL_CENTER}
-                    r="3.5"
-                    fill="#FFFFFF"
-                    stroke="rgba(0,0,0,0.45)"
-                    strokeWidth="1.2"
-                  />
-                </svg>
-
-                {/* Draggable handle buttons */}
-                {handlePoints.map((pt, idx) => {
-                  const leftPct = (pt.x / WHEEL_SIZE) * 100
-                  const topPct = (pt.y / WHEEL_SIZE) * 100
-                  const size = idx === 0 ? 26 : 20
-                  return (
-                    <div
-                      key={pt.sw.id}
-                      data-handle-index={idx}
-                      style={{
-                        left: `${leftPct}%`,
-                        top: `${topPct}%`,
-                        width: `${size}px`,
-                        height: `${size}px`,
-                        backgroundColor: pt.sw.simHex,
-                        transform: 'translate(-50%, -50%)',
-                      }}
-                      className={cn(
-                        'absolute rounded-full border-[3px] border-white shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-shadow',
-                        idx === 0
-                          ? 'z-20 ring-2 ring-black/40 cursor-grab active:cursor-grabbing'
-                          : 'z-10 ring-1 ring-black/30 cursor-grab active:cursor-grabbing',
-                      )}
-                      title={`${pt.sw.role}: ${pt.sw.hex}`}
-                    />
-                  )
-                })}
-              </div>
-              <p className="mt-2 text-center text-xs text-[var(--pt-ink-muted)]">
-                {t.wheelHint}
-              </p>
-            </div>
-
-            {/* Canva-signature Brightness / Value bar directly beneath wheel */}
-            <div className="space-y-3 border-t border-[var(--pt-border)] pt-3">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="pt-label">{t.brightnessLabel}</span>
-                  <span className="pt-mono font-semibold text-[var(--pt-ink)]">
-                    {Math.round(val * 100)}%
-                  </span>
-                </div>
-                <div
-                  className="relative flex h-6 items-center rounded-full border border-[var(--pt-border)] px-2"
-                  style={{
-                    background: `linear-gradient(90deg, #000000 0%, ${fullBrightHex} 100%)`,
-                  }}
-                >
-                  <input
-                    type="range"
-                    min={0.08}
-                    max={1}
-                    step={0.01}
-                    value={val}
-                    onChange={(e) => setVal(Number(e.target.value))}
-                    className="h-full w-full cursor-pointer accent-white"
-                    aria-label={t.brightnessLabel}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="pt-label">{t.saturationLabel}</span>
-                  <span className="pt-mono font-semibold text-[var(--pt-ink)]">
-                    {Math.round(sat * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={sat}
-                  onChange={(e) => setSat(Number(e.target.value))}
-                  className="w-full cursor-pointer accent-[var(--pt-accent)]"
-                  aria-label={t.saturationLabel}
-                />
-              </div>
-
-              {/* RGB vs RYB Wheel Model toggle */}
-              <div className="space-y-1.5 pt-1">
-                <span className="pt-label block">{t.wheelModeLabel}</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <ToolButton
-                    size="sm"
-                    variant={wheelMode === 'rgb' ? 'primary' : 'secondary'}
-                    onClick={() => handleSwitchWheelMode('rgb')}
-                  >
-                    {t.wheelRgb}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant={wheelMode === 'ryb' ? 'primary' : 'secondary'}
-                    onClick={() => handleSwitchWheelMode('ryb')}
-                  >
-                    {t.wheelRyb}
-                  </ToolButton>
-                </div>
-                <p className="text-xs text-[var(--pt-ink-muted)]">
-                  {wheelMode === 'rgb' ? t.wheelRgbHint : t.wheelRybHint}
-                </p>
-              </div>
-            </div>
-          </div>
-        </ToolPanel>
-
-        {/* Right column: Step 2 (Harmony Selector) + Step 3 (Big Canva Palette Strip) */}
-        <div className="space-y-5">
-          {/* Step 2: Color Combination / Harmony Selector */}
-          <ToolPanel
-            eyebrow={t.step2Eyebrow}
-            title={t.step2Title}
-            actions={
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Eye className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
-                {(['normal', 'protanopia', 'deuteranopia', 'tritanopia'] as VisionMode[]).map((vm) => (
+              <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                {QUICK_SWATCHES.map((hex) => (
                   <button
-                    key={vm}
+                    key={hex}
                     type="button"
-                    onClick={() => setVisionMode(vm)}
+                    onClick={() => applyHexColor(hex)}
                     className={cn(
-                      'cursor-pointer border px-2 py-0.5 text-xs font-medium transition-colors',
-                      visionMode === vm
-                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                      'h-6 w-6 cursor-pointer rounded-full border-2 transition-transform hover:scale-110',
+                      primarySwatch.hex === hex
+                        ? 'scale-110 border-[var(--pt-ink)]'
+                        : 'border-[var(--pt-surface-elevated)]',
                     )}
-                  >
-                    {vm === 'normal'
-                      ? t.visionNormal
-                      : vm === 'protanopia'
-                        ? t.visionProtan
-                        : vm === 'deuteranopia'
-                          ? t.visionDeutan
-                          : t.visionTritan}
-                  </button>
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                    aria-label={hex}
+                  />
                 ))}
               </div>
-            }
-          >
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
-              {HARMONY_LIST.map((item) => {
-                const active = harmony === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setHarmony(item.id)}
-                    className={cn(
-                      'flex cursor-pointer flex-col items-center gap-1.5 border px-2.5 py-2.5 text-center transition-all',
-                      active
-                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
-                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-ink-muted)]',
-                    )}
-                  >
-                    {/* Tiny geometric harmony icon */}
-                    <svg viewBox="0 0 28 28" className="h-6 w-6">
-                      <circle
-                        cx="14"
-                        cy="14"
-                        r="11"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeOpacity="0.35"
-                        strokeWidth="1.5"
-                      />
-                      {item.id === 'monochromatic' ? (
-                        <>
-                          <circle cx="14" cy="5" r="2.2" fill="currentColor" />
-                          <circle cx="14" cy="9.5" r="1.9" fill="currentColor" fillOpacity="0.7" />
-                          <circle cx="14" cy="14" r="1.6" fill="currentColor" fillOpacity="0.45" />
-                        </>
-                      ) : (
-                        item.offsets.map((off, idx) => {
-                          const rad = ((off - 90) * Math.PI) / 180
-                          const px = 14 + Math.cos(rad) * 10
-                          const py = 14 + Math.sin(rad) * 10
-                          return (
-                            <g key={idx}>
-                              <line
-                                x1="14"
-                                y1="14"
-                                x2={px}
-                                y2={py}
-                                stroke="currentColor"
-                                strokeOpacity="0.55"
-                                strokeWidth="1.2"
-                              />
-                              <circle cx={px} cy={py} r={idx === 0 ? 2.5 : 2} fill="currentColor" />
-                            </g>
-                          )
-                        })
-                      )}
-                    </svg>
-                    <span className="text-xs font-semibold leading-tight">
-                      {t.harmonies[item.id].name}
-                    </span>
-                  </button>
-                )
-              })}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border)] pt-3">
+            {/* Compact Harmony Info + Optional Spread Angle */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--pt-border-subtle)] py-2">
               <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
                 <Palette className="mr-1.5 inline h-3.5 w-3.5 text-[var(--pt-accent)]" />
                 {t.harmonies[harmony].desc}
               </p>
 
-              {(harmony === 'analogous' || harmony === 'split-complementary' || harmony === 'tetradic') && (
+              {(harmony === 'analogous' ||
+                harmony === 'split-complementary' ||
+                harmony === 'tetradic') && (
                 <div className="flex items-center gap-2">
                   <Sliders className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
                   <span className="pt-label whitespace-nowrap">{t.spreadLabel}</span>
@@ -1577,25 +1558,14 @@ export function ColorWheelTool() {
                 </div>
               )}
             </div>
-          </ToolPanel>
 
-          {/* Step 3: Tall Canva-style Palette Strip */}
-          <ToolPanel
-            eyebrow={t.step3Eyebrow}
-            title={t.step3Title}
-            actions={
-              <CopyButton
-                value={swatches.map((s) => s.hex).join(', ')}
-                label="HEX List"
-              />
-            }
-          >
+            {/* Live Harmony Swatch Strip */}
             <div
               className={cn(
-                'grid gap-3',
+                'grid gap-2.5',
                 displaySwatches.length === 2 && 'grid-cols-1 sm:grid-cols-2',
                 displaySwatches.length === 3 && 'grid-cols-1 sm:grid-cols-3',
-                displaySwatches.length >= 4 && 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4',
+                displaySwatches.length >= 4 && 'grid-cols-1 sm:grid-cols-2',
               )}
             >
               {displaySwatches.map((sw) => {
@@ -1604,8 +1574,9 @@ export function ColorWheelTool() {
                   <div
                     key={sw.id}
                     className="flex flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)]"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
-                    {/* Tall clickable color swatch */}
+                    {/* Clickable color block */}
                     <button
                       type="button"
                       onClick={() => copyInline(sw.id, sw.hex)}
@@ -1613,12 +1584,12 @@ export function ColorWheelTool() {
                         backgroundColor: sw.simHex,
                         color: sw.textOnSwatch,
                       }}
-                      className="group relative flex min-h-[124px] w-full cursor-pointer flex-col justify-between p-3 text-left transition-opacity hover:opacity-95"
+                      className="group relative flex min-h-[88px] w-full cursor-pointer flex-col justify-between p-2.5 text-left transition-opacity hover:opacity-95"
                       title={t.clickToCopy}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className="pt-mono rounded px-1.5 py-0.5 text-[0.75rem] font-bold uppercase tracking-wider"
+                          className="pt-mono rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
                           style={{
                             backgroundColor:
                               sw.textOnSwatch === '#FFFFFF'
@@ -1628,28 +1599,28 @@ export function ColorWheelTool() {
                         >
                           {sw.isPrimary ? t.primaryTag : sw.role}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold opacity-90">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold opacity-90">
                           {isCopied ? (
                             <>
-                              <Check className="h-3.5 w-3.5" />
+                              <Check className="h-3 w-3" />
                               {t.copied}
                             </>
                           ) : (
-                            <Copy className="h-3.5 w-3.5 opacity-75 group-hover:opacity-100" />
+                            <Copy className="h-3 w-3 opacity-75 group-hover:opacity-100" />
                           )}
                         </span>
                       </div>
 
                       <div>
-                        <div className="pt-mono text-lg font-bold tracking-tight">{sw.hex}</div>
-                        <div className="pt-mono text-xs opacity-85">
+                        <div className="pt-mono text-base font-bold tracking-tight">{sw.hex}</div>
+                        <div className="pt-mono text-[11px] opacity-85">
                           rgb({sw.rgb.r}, {sw.rgb.g}, {sw.rgb.b})
                         </div>
                       </div>
                     </button>
 
                     {/* Technical color readout & contrast badges */}
-                    <div className="space-y-1.5 p-2.5 text-xs">
+                    <div className="space-y-1 p-2 text-[11px]">
                       <div className="flex items-center justify-between text-[var(--pt-ink-soft)]">
                         <span className="pt-mono">HSL</span>
                         <span className="pt-mono font-medium text-[var(--pt-ink)]">
@@ -1668,14 +1639,14 @@ export function ColorWheelTool() {
                           {sw.cmyk.c}/{sw.cmyk.m}/{sw.cmyk.y}/{sw.cmyk.k}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between border-t border-[var(--pt-border)] pt-1.5">
-                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                      <div className="flex items-center justify-between border-t border-[var(--pt-border)] pt-1">
+                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
                           {t.contrastOnWhite}:{' '}
                           <strong className="text-[var(--pt-ink)]">
                             {sw.contrastWhite.toFixed(1)}:1
                           </strong>
                         </span>
-                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
                           {t.contrastOnBlack}:{' '}
                           <strong className="text-[var(--pt-ink)]">
                             {sw.contrastBlack.toFixed(1)}:1
@@ -1686,7 +1657,8 @@ export function ColorWheelTool() {
                         <button
                           type="button"
                           onClick={() => applyHexColor(sw.hex)}
-                          className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] py-1 text-xs font-medium text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]"
+                          className="mt-0.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] py-1 text-[11px] font-medium text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]"
+                          style={{ borderRadius: 'calc(var(--pt-radius-input) - 2px)' }}
                         >
                           <RefreshCw className="h-3 w-3" />
                           {t.setAsBase}
@@ -1697,11 +1669,14 @@ export function ColorWheelTool() {
                 )
               })}
             </div>
-          </ToolPanel>
+          </div>
         </div>
-      </div>
+      </ToolPanel>
 
-      {/* Tints / Shades / Tones scale explorer for base color */}
+      {/* Externalized Canvas Hint (below desktop stage fold) */}
+      <p className="px-1 text-center text-xs text-[var(--pt-ink-muted)]">{t.wheelHint}</p>
+
+      {/* Secondary Below-the-Fold: Tints / Shades / Tones Scale Explorer */}
       <ToolPanel eyebrow={t.variationsEyebrow} title={t.variationsTitle}>
         <div className="space-y-3">
           {(

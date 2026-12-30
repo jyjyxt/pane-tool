@@ -1,9 +1,18 @@
-import { FlipHorizontal, FlipVertical, Maximize2, Sparkles } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import {
+  FlipHorizontal,
+  FlipVertical,
+  Grid3X3,
+  Magnet,
+  Maximize2,
+  PaintBucket,
+  Sparkles,
+  Spline,
+} from 'lucide-react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import {
   CodeOutput,
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -11,6 +20,7 @@ import {
   ToolPanel,
   ToolTextarea,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -548,6 +558,53 @@ function computeBounds(cmds: AbsCommand[]) {
   }
 }
 
+function updateCommandPoint(
+  cmds: AbsCommand[],
+  cmdIdx: number,
+  kind: 'anchor' | 'control',
+  ctrlIdx: number,
+  nx: number,
+  ny: number,
+): AbsCommand[] {
+  return cmds.map((c) => {
+    if (c.index !== cmdIdx) return c
+    const args = [...c.args]
+    if (kind === 'control') {
+      if (c.cmd === 'C') {
+        if (ctrlIdx === 0) {
+          args[0] = nx
+          args[1] = ny
+        } else {
+          args[2] = nx
+          args[3] = ny
+        }
+      } else if (c.cmd === 'S' || c.cmd === 'Q') {
+        args[0] = nx
+        args[1] = ny
+      }
+      return { ...c, args }
+    }
+    if (c.cmd === 'M' || c.cmd === 'L' || c.cmd === 'T') {
+      args[0] = nx
+      args[1] = ny
+    } else if (c.cmd === 'H') {
+      args[0] = nx
+    } else if (c.cmd === 'V') {
+      args[0] = ny
+    } else if (c.cmd === 'C') {
+      args[4] = nx
+      args[5] = ny
+    } else if (c.cmd === 'S' || c.cmd === 'Q') {
+      args[2] = nx
+      args[3] = ny
+    } else if (c.cmd === 'A') {
+      args[5] = nx
+      args[6] = ny
+    }
+    return { ...c, args, endX: c.cmd === 'V' ? c.endX : nx, endY: c.cmd === 'H' ? c.endY : ny }
+  })
+}
+
 const PRESETS = [
   {
     name: 'Heart',
@@ -574,12 +631,8 @@ const PRESETS = [
 const COPY: Record<
   LocaleId,
   {
-    inputTitle: string
-    inputEyebrow: string
-    canvasTitle: string
-    canvasEyebrow: string
-    tableTitle: string
-    tableEyebrow: string
+    pathLabel: string
+    commandsLabel: string
     outputTitle: string
     outputEyebrow: string
     scaleLabel: string
@@ -587,128 +640,155 @@ const COPY: Record<
     offsetYLabel: string
     decimalsLabel: string
     relativeToggle: string
-    showHandlesToggle: string
-    showFillToggle: string
+    gridToggle: string
+    handlesToggle: string
+    snapToggle: string
+    fillToggle: string
     flipH: string
     flipV: string
     normalizeBtn: string
-    statCommands: string
-    statBBox: string
-    statBytes: string
-    statSaved: string
     colIdx: string
     colCmd: string
     colArgs: string
     colEnd: string
     copyD: string
     copySvg: string
+    dragHint: string
+    cmdsUnit: string
   }
 > = {
   en: {
-    inputTitle: 'SVG Path (d) Input & Transforms',
-    inputEyebrow: 'PARSE · SCALE · TRANSLATE · ABSOLUTE ↔ RELATIVE',
-    canvasTitle: 'Interactive Coordinate Grid & Control Handles',
-    canvasEyebrow: 'HOVER OR CLICK COMMANDS TO HIGHLIGHT SEGMENTS',
-    tableTitle: 'Command-by-Command Inspector',
-    tableEyebrow: 'M / L / H / V / C / S / Q / T / A / Z',
+    pathLabel: 'Path Data (d)',
+    commandsLabel: 'Commands',
     outputTitle: 'Transformed Path & SVG Markup',
     outputEyebrow: 'READY TO COPY',
-    scaleLabel: 'Scale Factor',
-    offsetXLabel: 'Translate X',
-    offsetYLabel: 'Translate Y',
+    scaleLabel: 'Scale',
+    offsetXLabel: 'Tx',
+    offsetYLabel: 'Ty',
     decimalsLabel: 'Precision',
-    relativeToggle: 'Output Relative Commands (m/l/c)',
-    showHandlesToggle: 'Show Anchors & Bézier Handles',
-    showFillToggle: 'Fill Shape',
+    relativeToggle: 'Relative (m/l/c)',
+    gridToggle: 'Grid',
+    handlesToggle: 'Handles',
+    snapToggle: 'Snap',
+    fillToggle: 'Fill',
     flipH: 'Flip H',
     flipV: 'Flip V',
-    normalizeBtn: 'Normalize to 100×100',
-    statCommands: 'Commands',
-    statBBox: 'Bounding Box',
-    statBytes: 'Output Length',
-    statSaved: 'Size Delta',
+    normalizeBtn: 'Normalize',
     colIdx: '#',
     colCmd: 'Cmd',
-    colArgs: 'Coordinates / Parameters',
-    colEnd: 'End Point',
+    colArgs: 'Parameters',
+    colEnd: 'End',
     copyD: 'Copy d',
     copySvg: 'Copy <svg>',
+    dragHint:
+      'Drag blue anchor nodes or purple Bézier handles directly on the canvas to reshape · Hover or click commands to highlight',
+    cmdsUnit: 'cmds',
   },
   'zh-CN': {
-    inputTitle: 'SVG Path 路径输入与几何变换',
-    inputEyebrow: '解析 · 缩放 · 平移 · 翻转 · 绝对/相对坐标互转',
-    canvasTitle: '坐标网格与贝塞尔控制柄可视化',
-    canvasEyebrow: '点击下方命令表高亮对应路径段与锚点',
-    tableTitle: '逐条路径命令解析表',
-    tableEyebrow: '支持 M / L / H / V / C / S / Q / T / A / Z 全命令集',
+    pathLabel: '路径数据 (d)',
+    commandsLabel: '命令列表',
     outputTitle: '转换后路径与完整 SVG 代码',
     outputEyebrow: '一键复制优化结果',
-    scaleLabel: '缩放倍数',
-    offsetXLabel: '水平平移 X',
-    offsetYLabel: '垂直平移 Y',
-    decimalsLabel: '小数精度',
-    relativeToggle: '输出相对坐标命令 (m/l/c)',
-    showHandlesToggle: '显示锚点与贝塞尔控制柄',
-    showFillToggle: '填充闭合区域',
+    scaleLabel: '缩放',
+    offsetXLabel: '平移 X',
+    offsetYLabel: '平移 Y',
+    decimalsLabel: '精度',
+    relativeToggle: '相对坐标 (m/l/c)',
+    gridToggle: '网格',
+    handlesToggle: '控制柄',
+    snapToggle: '吸附',
+    fillToggle: '填充',
     flipH: '水平翻转',
     flipV: '垂直翻转',
-    normalizeBtn: '归一化到 100×100',
-    statCommands: '命令总数',
-    statBBox: '包围盒尺寸',
-    statBytes: '输出字符数',
-    statSaved: '体积变化',
+    normalizeBtn: '归一化',
     colIdx: '#',
     colCmd: '命令',
     colArgs: '坐标 / 参数',
     colEnd: '终点',
-    copyD: '复制 d 属性',
-    copySvg: '复制完整 <svg>',
+    copyD: '复制 d',
+    copySvg: '复制 <svg>',
+    dragHint: '在画布上直接拖拽蓝色锚点或紫色贝塞尔控制柄可实时微调路径 · 点击右侧命令可高亮对应节点',
+    cmdsUnit: '条命令',
   },
   ja: {
-    inputTitle: 'SVG Path (d) 入力＆ジオメトリ変換',
-    inputEyebrow: '解析・拡大縮小・平行移動・絶対↔相対座標変換',
-    canvasTitle: '座標グリッド＆ベジェ制御ハンドル表示',
-    canvasEyebrow: 'コマンド行をクリックして該当セグメントを強調',
-    tableTitle: 'コマンド分解インスペクタ',
-    tableEyebrow: 'M / L / H / V / C / S / Q / T / A / Z 完全対応',
+    pathLabel: 'パスデータ (d)',
+    commandsLabel: 'コマンド一覧',
     outputTitle: '変換済み Path ＆ SVG コード',
     outputEyebrow: 'そのままコピー可能',
     scaleLabel: '拡大率',
     offsetXLabel: 'X 移動',
     offsetYLabel: 'Y 移動',
-    decimalsLabel: '小数桁数',
-    relativeToggle: '相対コマンド出力 (m/l/c)',
-    showHandlesToggle: 'アンカー＆ベジェ制御点を表示',
-    showFillToggle: '塗りつぶし表示',
+    decimalsLabel: '桁数',
+    relativeToggle: '相対 (m/l/c)',
+    gridToggle: 'グリッド',
+    handlesToggle: '制御点',
+    snapToggle: 'スナップ',
+    fillToggle: '塗り',
     flipH: '左右反転',
     flipV: '上下反転',
-    normalizeBtn: '100×100 に正規化',
-    statCommands: 'コマンド数',
-    statBBox: 'バウンディングボックス',
-    statBytes: '出力文字数',
-    statSaved: 'サイズ差分',
+    normalizeBtn: '正規化',
     colIdx: '#',
     colCmd: 'Cmd',
     colArgs: 'パラメータ',
     colEnd: '終点',
-    copyD: 'd をコピー',
+    copyD: 'd コピー',
     copySvg: '<svg> コピー',
+    dragHint: 'キャンバス上の青いアンカーや紫のベジェ制御点を直接ドラッグして編集 · コマンド選択で該当点を強調',
+    cmdsUnit: 'cmds',
   },
 }
 
 export function SvgPathVisualizerTool() {
   const copy = useLocalizedCopy(COPY)
   const [rawD, setRawD] = useState<string>(PRESETS[0].d)
-  const [scale, setScale] = useState<number>(1)
-  const [tx, setTx] = useState<number>(0)
-  const [ty, setTy] = useState<number>(0)
+  const [scaleDraft, setScaleDraft] = useState<string>('1')
+  const [txDraft, setTxDraft] = useState<string>('0')
+  const [tyDraft, setTyDraft] = useState<string>('0')
+  const [decimalsDraft, setDecimalsDraft] = useState<string>('1')
   const [flipX, setFlipX] = useState<boolean>(false)
   const [flipY, setFlipY] = useState<boolean>(false)
-  const [decimals, setDecimals] = useState<number>(1)
   const [asRelative, setAsRelative] = useState<boolean>(false)
+  const [showGrid, setShowGrid] = useState<boolean>(true)
   const [showHandles, setShowHandles] = useState<boolean>(true)
+  const [snapToGrid, setSnapToGrid] = useState<boolean>(true)
   const [showFill, setShowFill] = useState<boolean>(true)
   const [activeIdx, setActiveIdx] = useState<number | null>(null)
+  const [lockedViewBox, setLockedViewBox] = useState<{
+    x: number
+    y: number
+    w: number
+    h: number
+  } | null>(null)
+
+  const svgRef = useRef<SVGSVGElement | null>(null)
+  const dragSessionRef = useRef<{
+    cmdIdx: number
+    kind: 'anchor' | 'control'
+    ctrlIdx: number
+    baseCmds: AbsCommand[]
+  } | null>(null)
+
+  const scale = useMemo(() => {
+    const n = Number(scaleDraft.trim())
+    if (!Number.isFinite(n) || n < 0.05) return 1
+    return Math.min(20, n)
+  }, [scaleDraft])
+
+  const tx = useMemo(() => {
+    const n = Number(txDraft.trim())
+    return Number.isFinite(n) ? n : 0
+  }, [txDraft])
+
+  const ty = useMemo(() => {
+    const n = Number(tyDraft.trim())
+    return Number.isFinite(n) ? n : 0
+  }, [tyDraft])
+
+  const decimals = useMemo(() => {
+    const n = Number(decimalsDraft.trim())
+    if (!Number.isFinite(n)) return 1
+    return Math.max(0, Math.min(4, Math.round(n)))
+  }, [decimalsDraft])
 
   const parsedAbs = useMemo(() => toAbsoluteCommands(parsePathData(rawD)), [rawD])
 
@@ -733,8 +813,8 @@ export function SvgPathVisualizerTool() {
     [serializedRows],
   )
 
-  const viewBox = useMemo(() => {
-    const pad = Math.max(bounds.w, bounds.h) * 0.14
+  const autoViewBox = useMemo(() => {
+    const pad = Math.max(bounds.w, bounds.h) * 0.16
     return {
       x: bounds.minX - pad,
       y: bounds.minY - pad,
@@ -743,316 +823,489 @@ export function SvgPathVisualizerTool() {
     }
   }, [bounds])
 
+  const viewBox = lockedViewBox ?? autoViewBox
+
   const fullSvg = useMemo(
     () =>
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${fmt(bounds.minX, 1)} ${fmt(bounds.minY, 1)} ${fmt(bounds.w, 1)} ${fmt(bounds.h, 1)}">\n  <path d="${outD}" fill="${showFill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" />\n</svg>`,
     [bounds, outD, showFill],
   )
 
-  const handleNormalize = () => {
-    const b = computeBounds(parsedAbs)
-    const s = 84 / Math.max(1, Math.max(b.w, b.h))
-    const newTx = 50 - (b.minX + b.w / 2) * s
-    const newTy = 50 - (b.minY + b.h / 2) * s
-    const normed = transformAbsCommands(parsedAbs, newTx, newTy, s, s)
-    setRawD(serializeCommands(normed, false, decimals))
-    setScale(1)
-    setTx(0)
-    setTy(0)
+  const resetTransforms = () => {
+    setScaleDraft('1')
+    setTxDraft('0')
+    setTyDraft('0')
     setFlipX(false)
     setFlipY(false)
   }
 
+  const handleNormalize = () => {
+    const b = computeBounds(transformed)
+    const s = 84 / Math.max(1, Math.max(b.w, b.h))
+    const newTx = 50 - (b.minX + b.w / 2) * s
+    const newTy = 50 - (b.minY + b.h / 2) * s
+    const normed = transformAbsCommands(transformed, newTx, newTy, s, s)
+    setRawD(serializeCommands(normed, false, decimals))
+    resetTransforms()
+  }
+
+  const clientToSvgPoint = useCallback((clientX: number, clientY: number) => {
+    const svg = svgRef.current
+    if (!svg) return null
+    const ctm = svg.getScreenCTM()
+    if (ctm) {
+      const pt = svg.createSVGPoint()
+      pt.x = clientX
+      pt.y = clientY
+      const transformedPt = pt.matrixTransform(ctm.inverse())
+      if (Number.isFinite(transformedPt.x) && Number.isFinite(transformedPt.y)) {
+        return { x: transformedPt.x, y: transformedPt.y }
+      }
+    }
+    return null
+  }, [])
+
+  const startHandleDrag = (
+    e: ReactPointerEvent<SVGCircleElement>,
+    cmdIdx: number,
+    kind: 'anchor' | 'control',
+    ctrlIdx: number,
+  ) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const svg = svgRef.current
+    if (svg) svg.setPointerCapture(e.pointerId)
+    setActiveIdx(cmdIdx)
+    setLockedViewBox(autoViewBox)
+    dragSessionRef.current = {
+      cmdIdx,
+      kind,
+      ctrlIdx,
+      baseCmds: transformed,
+    }
+  }
+
+  const handleSvgPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const session = dragSessionRef.current
+    if (!session) return
+    const pt = clientToSvgPoint(e.clientX, e.clientY)
+    if (!pt) return
+    const snapStep = viewBox.w > 240 ? Math.max(1, Math.round(viewBox.w / 100)) : 1
+    const nx = snapToGrid ? Math.round(pt.x / snapStep) * snapStep : roundNum(pt.x, Math.max(1, decimals))
+    const ny = snapToGrid ? Math.round(pt.y / snapStep) * snapStep : roundNum(pt.y, Math.max(1, decimals))
+    const nextCmds = updateCommandPoint(
+      session.baseCmds,
+      session.cmdIdx,
+      session.kind,
+      session.ctrlIdx,
+      nx,
+      ny,
+    )
+    setRawD(serializeCommands(nextCmds, false, decimals))
+    if (scale !== 1 || tx !== 0 || ty !== 0 || flipX || flipY) {
+      resetTransforms()
+    }
+  }
+
+  const handleSvgPointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!dragSessionRef.current) return
+    dragSessionRef.current = null
+    setLockedViewBox(null)
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+  }
+
   const sizeDelta = outD.length - rawD.trim().length
+  const gridStep = Math.max(5, Math.round(viewBox.w / 10))
+  const handleScale = Math.max(viewBox.w, viewBox.h)
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statCommands} value={transformed.length} />
-        <StatTile
-          label={copy.statBBox}
-          value={`${fmt(bounds.w, 1)} × ${fmt(bounds.h, 1)}`}
-        />
-        <StatTile label={copy.statBytes} value={`${outD.length} chars`} />
-        <StatTile
-          label={copy.statSaved}
-          value={`${sizeDelta > 0 ? '+' : ''}${sizeDelta} chars`}
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Input & Transforms */}
-        <ToolPanel
-          className="lg:col-span-5"
-          eyebrow={copy.inputEyebrow}
-          title={copy.inputTitle}
-        >
-          <div className="space-y-3.5">
-            <div className="flex flex-wrap gap-1.5">
-              {PRESETS.map((p) => (
+    <div className="flex flex-1 flex-col gap-4">
+      {/* Primary Desktop Viewport Stage Studio */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border)] pb-3">
+          {/* Left: Presets + Live Telemetry */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {PRESETS.map((p) => {
+              const isPreset = rawD.trim() === p.d.trim()
+              return (
                 <ToolButton
                   key={p.name}
                   size="sm"
-                  variant="secondary"
+                  variant={isPreset ? 'primary' : 'secondary'}
                   onClick={() => {
                     setRawD(p.d)
-                    setScale(1)
-                    setTx(0)
-                    setTy(0)
-                    setFlipX(false)
-                    setFlipY(false)
+                    resetTransforms()
                     setActiveIdx(null)
                   }}
                 >
                   <Sparkles className="h-3 w-3" />
-                  {p.name}
+                  <span>{p.name}</span>
                 </ToolButton>
-              ))}
+              )
+            })}
+            <span className="hidden items-center gap-1.5 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)] xl:inline-flex">
+              <span>
+                {transformed.length} {copy.cmdsUnit}
+              </span>
+              <span className="text-[var(--pt-ink-muted)]">·</span>
+              <span>
+                {fmt(bounds.w, 1)}×{fmt(bounds.h, 1)}
+              </span>
+            </span>
+          </div>
+
+          {/* Right: Stage Toggles + Transform Actions + Copy */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant={showGrid ? 'primary' : 'secondary'}
+              onClick={() => setShowGrid((v) => !v)}
+              title={copy.gridToggle}
+            >
+              <Grid3X3 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.gridToggle}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={showHandles ? 'primary' : 'secondary'}
+              onClick={() => setShowHandles((v) => !v)}
+              title={copy.handlesToggle}
+            >
+              <Spline className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.handlesToggle}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={snapToGrid ? 'primary' : 'secondary'}
+              onClick={() => setSnapToGrid((v) => !v)}
+              title={copy.snapToggle}
+            >
+              <Magnet className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.snapToggle}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={showFill ? 'primary' : 'secondary'}
+              onClick={() => setShowFill((v) => !v)}
+              title={copy.fillToggle}
+            >
+              <PaintBucket className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.fillToggle}</span>
+            </ToolButton>
+
+            <span className="mx-0.5 hidden h-5 w-px bg-[var(--pt-border)] sm:inline-block" />
+
+            <ToolButton
+              size="sm"
+              variant={flipX ? 'primary' : 'secondary'}
+              onClick={() => setFlipX((v) => !v)}
+              title={copy.flipH}
+              aria-label={copy.flipH}
+            >
+              <FlipHorizontal className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={flipY ? 'primary' : 'secondary'}
+              onClick={() => setFlipY((v) => !v)}
+              title={copy.flipV}
+              aria-label={copy.flipV}
+            >
+              <FlipVertical className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton size="sm" variant="secondary" onClick={handleNormalize}>
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">{copy.normalizeBtn}</span>
+            </ToolButton>
+
+            <CopyButton value={fullSvg} label={copy.copySvg} />
+          </div>
+        </div>
+
+        {/* Centered 2-Column Studio Body */}
+        <div className="grid gap-4 pt-3.5 pb-1 lg:my-auto lg:grid-cols-12 lg:items-center">
+          {/* Left: svh-Clamped Interactive SVG Drafting Stage */}
+          <div className="lg:col-span-7">
+            <div
+              className="relative flex w-full items-center justify-center overflow-hidden rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[#0f1014] p-3"
+              style={{ height: 'clamp(280px, calc(100svh - 21rem), 460px)' }}
+            >
+              <svg
+                ref={svgRef}
+                viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
+                onPointerMove={handleSvgPointerMove}
+                onPointerUp={handleSvgPointerUp}
+                onPointerCancel={handleSvgPointerUp}
+                className="h-full w-full touch-none select-none"
+              >
+                {showGrid && (
+                  <>
+                    <defs>
+                      <pattern
+                        id="svg-path-grid"
+                        width={gridStep}
+                        height={gridStep}
+                        patternUnits="userSpaceOnUse"
+                      >
+                        <path
+                          d={`M ${gridStep} 0 L 0 0 0 ${gridStep}`}
+                          fill="none"
+                          stroke="rgba(255,255,255,0.08)"
+                          strokeWidth={handleScale * 0.002}
+                        />
+                      </pattern>
+                    </defs>
+                    <rect
+                      x={viewBox.x}
+                      y={viewBox.y}
+                      width={viewBox.w}
+                      height={viewBox.h}
+                      fill="url(#svg-path-grid)"
+                    />
+                  </>
+                )}
+
+                {/* Main Vector Path */}
+                <path
+                  d={outD}
+                  fill={showFill ? 'rgba(245, 50, 111, 0.24)' : 'none'}
+                  stroke="#F5326F"
+                  strokeWidth={handleScale * 0.012}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+
+                {/* Draggable Bézier Control Handles & Anchor Nodes */}
+                {showHandles &&
+                  transformed.map((c) => {
+                    const isActive = activeIdx === c.index
+                    const r = handleScale * (isActive ? 0.022 : 0.014)
+                    return (
+                      <g key={c.index}>
+                        {c.controls.map((pt, j) => (
+                          <g key={j}>
+                            <line
+                              x1={pt.fromX}
+                              y1={pt.fromY}
+                              x2={pt.x}
+                              y2={pt.y}
+                              stroke={isActive ? '#F5E648' : 'rgba(132, 87, 234, 0.78)'}
+                              strokeWidth={handleScale * 0.005}
+                              strokeDasharray={`${handleScale * 0.01} ${handleScale * 0.01}`}
+                              className="pointer-events-none"
+                            />
+                            <circle
+                              cx={pt.x}
+                              cy={pt.y}
+                              r={r * 0.92}
+                              fill={isActive ? '#F5E648' : '#8457EA'}
+                              stroke="#0f1014"
+                              strokeWidth={handleScale * 0.004}
+                              onPointerDown={(e) => startHandleDrag(e, c.index, 'control', j)}
+                              className="cursor-grab active:cursor-grabbing"
+                            />
+                          </g>
+                        ))}
+                        {c.cmd !== 'Z' && (
+                          <circle
+                            cx={c.endX}
+                            cy={c.endY}
+                            r={r}
+                            fill={isActive ? '#F5E648' : '#10A8CB'}
+                            stroke="#0f1014"
+                            strokeWidth={handleScale * 0.004}
+                            onPointerDown={(e) => startHandleDrag(e, c.index, 'anchor', 0)}
+                            className="cursor-grab active:cursor-grabbing"
+                          />
+                        )}
+                      </g>
+                    )
+                  })}
+              </svg>
+
+              {/* Precision Canvas HUD Pill */}
+              <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-2 rounded bg-black/65 px-2 py-0.5 pt-mono text-[10px] font-semibold text-white/80 backdrop-blur-sm">
+                <span>
+                  {fmt(bounds.w, 1)} × {fmt(bounds.h, 1)}
+                </span>
+                <span className="opacity-40">·</span>
+                <span>{snapToGrid ? 'SNAP ON' : 'FREE'}</span>
+                {activeIdx !== null && transformed[activeIdx] && (
+                  <>
+                    <span className="opacity-40">·</span>
+                    <span className="text-[#F5E648]">
+                      #{activeIdx + 1} {transformed[activeIdx].cmd} (
+                      {fmt(transformed[activeIdx].endX, decimals)},{' '}
+                      {fmt(transformed[activeIdx].endY, decimals)})
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
+          </div>
 
-            <ToolTextarea
-              rows={5}
-              value={rawD}
-              onChange={(e) => setRawD(e.target.value)}
-              className="w-full pt-mono text-xs"
-            />
+          {/* Right: Compact Path Data + Transforms + Command Inspector */}
+          <div className="flex flex-col gap-3 lg:col-span-5">
+            <ToolField
+              label={copy.pathLabel}
+              actions={
+                <div className="flex items-center gap-2">
+                  <ToolToggle
+                    checked={asRelative}
+                    onChange={setAsRelative}
+                    label={copy.relativeToggle}
+                  />
+                  <CopyButton value={outD} label={copy.copyD} />
+                </div>
+              }
+            >
+              <ToolTextarea
+                rows={3}
+                value={rawD}
+                onChange={(e) => setRawD(e.target.value)}
+                className="w-full pt-mono text-xs"
+                spellCheck={false}
+              />
+            </ToolField>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {/* Compact 4-Col Geometry Transform Row */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <ToolField label={copy.scaleLabel}>
                 <ToolInput
+                  size="sm"
                   type="number"
                   step="0.1"
-                  min={0.1}
+                  min={0.05}
                   max={20}
-                  value={scale}
-                  onChange={(e) => setScale(Math.max(0.05, Number(e.target.value) || 1))}
+                  value={scaleDraft}
+                  onChange={(e) => setScaleDraft(e.target.value)}
+                  onBlur={() => setScaleDraft(String(scale))}
                   className="w-full pt-mono text-xs"
                 />
               </ToolField>
               <ToolField label={copy.offsetXLabel}>
                 <ToolInput
+                  size="sm"
                   type="number"
                   step={5}
-                  value={tx}
-                  onChange={(e) => setTx(Number(e.target.value) || 0)}
+                  value={txDraft}
+                  onChange={(e) => setTxDraft(e.target.value)}
+                  onBlur={() => setTxDraft(String(tx))}
                   className="w-full pt-mono text-xs"
                 />
               </ToolField>
               <ToolField label={copy.offsetYLabel}>
                 <ToolInput
+                  size="sm"
                   type="number"
                   step={5}
-                  value={ty}
-                  onChange={(e) => setTy(Number(e.target.value) || 0)}
+                  value={tyDraft}
+                  onChange={(e) => setTyDraft(e.target.value)}
+                  onBlur={() => setTyDraft(String(ty))}
                   className="w-full pt-mono text-xs"
                 />
               </ToolField>
               <ToolField label={copy.decimalsLabel}>
                 <ToolInput
+                  size="sm"
                   type="number"
                   min={0}
                   max={4}
-                  value={decimals}
-                  onChange={(e) =>
-                    setDecimals(Math.max(0, Math.min(4, Number(e.target.value) || 0)))
-                  }
+                  value={decimalsDraft}
+                  onChange={(e) => setDecimalsDraft(e.target.value)}
+                  onBlur={() => setDecimalsDraft(String(decimals))}
                   className="w-full pt-mono text-xs"
                 />
               </ToolField>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              <ToolButton
-                size="sm"
-                variant={flipX ? 'primary' : 'secondary'}
-                onClick={() => setFlipX((v) => !v)}
-              >
-                <FlipHorizontal className="h-3.5 w-3.5" />
-                {copy.flipH}
-              </ToolButton>
-              <ToolButton
-                size="sm"
-                variant={flipY ? 'primary' : 'secondary'}
-                onClick={() => setFlipY((v) => !v)}
-              >
-                <FlipVertical className="h-3.5 w-3.5" />
-                {copy.flipV}
-              </ToolButton>
-              <ToolButton size="sm" variant="secondary" onClick={handleNormalize}>
-                <Maximize2 className="h-3.5 w-3.5" />
-                {copy.normalizeBtn}
-              </ToolButton>
-            </div>
-
-            <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
-              <ToolToggle
-                checked={asRelative}
-                onChange={setAsRelative}
-                label={copy.relativeToggle}
-              />
-              <ToolToggle
-                checked={showHandles}
-                onChange={setShowHandles}
-                label={copy.showHandlesToggle}
-              />
-              <ToolToggle checked={showFill} onChange={setShowFill} label={copy.showFillToggle} />
-            </div>
-          </div>
-        </ToolPanel>
-
-        {/* Coordinate Grid SVG Canvas */}
-        <ToolPanel
-          className="lg:col-span-7"
-          eyebrow={copy.canvasEyebrow}
-          title={copy.canvasTitle}
-        >
-          <div className="flex items-center justify-center rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4">
-            <svg
-              viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
-              className="h-[340px] w-full max-w-[520px] rounded bg-[#0f1014]"
+            {/* Compact Live Command List */}
+            <div
+              className="overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
             >
-              <defs>
-                <pattern
-                  id="svg-path-grid"
-                  width={Math.max(5, Math.round(viewBox.w / 10))}
-                  height={Math.max(5, Math.round(viewBox.w / 10))}
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path
-                    d={`M ${Math.max(5, Math.round(viewBox.w / 10))} 0 L 0 0 0 ${Math.max(5, Math.round(viewBox.w / 10))}`}
-                    fill="none"
-                    stroke="rgba(255,255,255,0.08)"
-                    strokeWidth={viewBox.w * 0.002}
-                  />
-                </pattern>
-              </defs>
-              <rect
-                x={viewBox.x}
-                y={viewBox.y}
-                width={viewBox.w}
-                height={viewBox.h}
-                fill="url(#svg-path-grid)"
-              />
-              {/* Main Path */}
-              <path
-                d={outD}
-                fill={showFill ? 'rgba(245, 50, 111, 0.24)' : 'none'}
-                stroke="#F5326F"
-                strokeWidth={viewBox.w * 0.012}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Control handles & Anchor nodes */}
-              {showHandles &&
-                transformed.map((c) => {
-                  const isActive = activeIdx === c.index
-                  const r = viewBox.w * (isActive ? 0.018 : 0.011)
-                  return (
-                    <g key={c.index}>
-                      {c.controls.map((pt, j) => (
-                        <g key={j}>
-                          <line
-                            x1={pt.fromX}
-                            y1={pt.fromY}
-                            x2={pt.x}
-                            y2={pt.y}
-                            stroke={isActive ? '#F5E648' : 'rgba(132, 87, 234, 0.7)'}
-                            strokeWidth={viewBox.w * 0.005}
-                            strokeDasharray={`${viewBox.w * 0.01} ${viewBox.w * 0.01}`}
-                          />
-                          <circle
-                            cx={pt.x}
-                            cy={pt.y}
-                            r={r * 0.85}
-                            fill={isActive ? '#F5E648' : '#8457EA'}
-                          />
-                        </g>
-                      ))}
-                      {c.cmd !== 'Z' && (
-                        <circle
-                          cx={c.endX}
-                          cy={c.endY}
-                          r={r}
-                          fill={isActive ? '#F5E648' : '#10A8CB'}
-                          stroke="#0f1014"
-                          strokeWidth={viewBox.w * 0.004}
-                        />
-                      )}
-                    </g>
-                  )
-                })}
-            </svg>
-          </div>
-        </ToolPanel>
-      </div>
-
-      {/* Command Breakdown + Output */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <ToolPanel
-          className="lg:col-span-7"
-          eyebrow={copy.tableEyebrow}
-          title={copy.tableTitle}
-        >
-          <div className="max-h-72 overflow-y-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[var(--pt-border)] text-[0.75rem] uppercase text-[var(--pt-ink-muted)]">
-                  <th className="py-1.5 pr-2">{copy.colIdx}</th>
-                  <th className="py-1.5 pr-2">{copy.colCmd}</th>
-                  <th className="py-1.5 pr-2">{copy.colArgs}</th>
-                  <th className="py-1.5 text-right">{copy.colEnd}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono">
-                {transformed.map((c, idx) => {
-                  const row = serializedRows[idx]
-                  return (
-                    <tr
-                      key={c.index}
-                      onMouseEnter={() => setActiveIdx(c.index)}
-                      onMouseLeave={() => setActiveIdx(null)}
-                      onClick={() => setActiveIdx(activeIdx === c.index ? null : c.index)}
-                      className={`cursor-pointer transition-colors hover:bg-[var(--pt-surface-alt)] ${
-                        activeIdx === c.index ? 'bg-[var(--pt-accent-soft)]' : ''
-                      }`}
-                    >
-                      <td className="py-1.5 pr-2 text-[var(--pt-ink-muted)]">{c.index + 1}</td>
-                      <td className="py-1.5 pr-2">
-                        <ToolBadge tone={c.cmd === 'C' || c.cmd === 'Q' ? 'accent2' : 'accent'}>
-                          {row ? row.displayCmd : asRelative ? c.cmd.toLowerCase() : c.cmd}
-                        </ToolBadge>
-                      </td>
-                      <td className="py-1.5 pr-2 text-[var(--pt-ink-soft)]">
-                        {row && row.displayArgs.length > 0 ? row.displayArgs.join(', ') : '—'}
-                      </td>
-                      <td className="py-1.5 text-right text-[var(--pt-ink)]">
-                        ({fmt(c.endX, decimals)}, {fmt(c.endY, decimals)})
-                      </td>
+              <div className="flex items-center justify-between border-b border-[var(--pt-border)] px-2.5 py-1.5">
+                <span className="pt-label">
+                  {copy.commandsLabel} ({transformed.length})
+                </span>
+                <span className="pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {outD.length} chars ({sizeDelta >= 0 ? `+${sizeDelta}` : sizeDelta})
+                </span>
+              </div>
+              <div className="max-h-[192px] overflow-y-auto px-2">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--pt-border)] text-[10px] text-[var(--pt-ink-muted)] uppercase">
+                      <th className="py-1 pr-1.5">{copy.colIdx}</th>
+                      <th className="py-1 pr-1.5">{copy.colCmd}</th>
+                      <th className="py-1 pr-1.5">{copy.colArgs}</th>
+                      <th className="py-1 text-right">{copy.colEnd}</th>
                     </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </ToolPanel>
-
-        <ToolPanel
-          className="lg:col-span-5"
-          eyebrow={copy.outputEyebrow}
-          title={copy.outputTitle}
-          actions={
-            <div className="flex gap-1.5">
-              <CopyButton value={outD} label={copy.copyD} />
-              <CopyButton value={fullSvg} label={copy.copySvg} />
+                  </thead>
+                  <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-[11px]">
+                    {transformed.map((c, idx) => {
+                      const row = serializedRows[idx]
+                      return (
+                        <tr
+                          key={c.index}
+                          onMouseEnter={() => setActiveIdx(c.index)}
+                          onMouseLeave={() => setActiveIdx(null)}
+                          onClick={() => setActiveIdx(activeIdx === c.index ? null : c.index)}
+                          className={cn(
+                            'cursor-pointer transition-colors hover:bg-[var(--pt-surface)]',
+                            activeIdx === c.index && 'bg-[var(--pt-accent-soft)]',
+                          )}
+                        >
+                          <td className="py-1 pr-1.5 text-[var(--pt-ink-muted)]">{c.index + 1}</td>
+                          <td className="py-1 pr-1.5">
+                            <ToolBadge
+                              tone={c.cmd === 'C' || c.cmd === 'Q' ? 'accent2' : 'accent'}
+                            >
+                              {row ? row.displayCmd : asRelative ? c.cmd.toLowerCase() : c.cmd}
+                            </ToolBadge>
+                          </td>
+                          <td className="max-w-[140px] truncate py-1 pr-1.5 text-[var(--pt-ink-soft)]">
+                            {row && row.displayArgs.length > 0 ? row.displayArgs.join(', ') : '—'}
+                          </td>
+                          <td className="py-1 text-right whitespace-nowrap text-[var(--pt-ink)]">
+                            ({fmt(c.endX, decimals)}, {fmt(c.endY, decimals)})
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          }
-        >
-          <div className="space-y-3">
-            <CodeOutput value={outD} />
-            <CodeOutput value={fullSvg} />
           </div>
-        </ToolPanel>
-      </div>
+        </div>
+      </ToolPanel>
+
+      {/* Externalized Interactive Hint */}
+      <p className="px-1 text-center text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
+
+      {/* Secondary Below-the-Fold Export Output */}
+      <ToolPanel
+        eyebrow={copy.outputEyebrow}
+        title={copy.outputTitle}
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolBadge tone="neutral">
+              {outD.length} chars · {sizeDelta > 0 ? `+${sizeDelta}` : sizeDelta}
+            </ToolBadge>
+            <CopyButton value={outD} label={copy.copyD} />
+            <CopyButton value={fullSvg} label={copy.copySvg} />
+          </div>
+        }
+      >
+        <div className="grid gap-3 lg:grid-cols-2">
+          <CodeOutput value={outD} />
+          <CodeOutput value={fullSvg} />
+        </div>
+      </ToolPanel>
     </div>
   )
 }
