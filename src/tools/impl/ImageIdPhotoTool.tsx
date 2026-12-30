@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Download, Grid3X3, Printer, Scissors, Sparkles } from 'lucide-react'
+import { AlertTriangle, Check, Download, Grid3X3, Printer, Scissors, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolBadge,
@@ -18,6 +18,7 @@ import {
 } from '#/tools/image/imageUtils'
 import { applyChromaKey } from '#/tools/image/pixelLabUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 interface IdPreset {
   id: string
@@ -891,259 +892,533 @@ export function ImageIdPhotoTool() {
     downloadBlob(blob, `passport-sheet-${paperSlug}-${preset.id}-print-100pct.jpg`)
   }
 
-  const previewGridCount = computeOptimalSheetGrid(
+  const previewGrid = computeOptimalSheetGrid(
     sheetFormat.pxW,
     sheetFormat.pxH,
     preset.pxW,
     preset.pxH,
-  ).total
+  )
+  const previewGridCount = previewGrid.total
   const paperShort = sheetFormat.id === '4x6' ? '4×6"' : 'L-Size'
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
+
   return (
-    <div className="space-y-4">
-      {/* First-Screen International Passport & DIY 4x6 Quick Spec Bar */}
-      <ToolPanel>
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="pt-label">{copy.quickBarTitle}</span>
-            <ToolBadge tone="accent">
-              <Printer className="h-3 w-3" />
-              {copy.quickBarBadge}
-            </ToolBadge>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {ID_PRESETS.map((p) => {
-              const active = p.id === preset.id
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => selectPreset(p.id)}
-                  className={`cursor-pointer border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
-                    active
-                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
-                  }`}
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
-                >
-                  {getPresetShort(p, locale)}
-                </button>
-              )
-            })}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pt-ink-muted)]">
-            <span>
-              <strong className="text-[var(--pt-ink)]">
-                {preset.mmW}×{preset.mmH} mm
-              </strong>{' '}
-              ({preset.pxW}×{preset.pxH} px @ 300 DPI) · {getPresetSpecNote(preset, locale)}
-            </span>
-          </div>
-        </div>
-      </ToolPanel>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
 
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={image}
-          onClear={() => {
-            cutoutJobIdRef.current += 1
-            revokeCutoutUrl()
-            revokeLoadedImage(image)
-            setImage(null)
-            setCutoutEl(null)
-            setUseCutout(false)
-            setAiPct(null)
-            setError(null)
-          }}
-        />
-      )}
-
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Printer className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[336px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-            <div className="space-y-3.5">
-              <ToolField label={copy.presetLabel}>
-                <ToolSelect
-                  value={presetId}
-                  onChange={(e) => selectPreset(e.target.value)}
-                >
-                  {ID_PRESETS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {getPresetLabel(p, locale)}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.sheetFormatLabel}>
-                <ToolSelect
-                  value={sheetFormatId}
-                  onChange={(e) => setSheetFormatId(e.target.value as SheetFormatId)}
-                >
-                  {SHEET_FORMATS.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {getSheetLabel(s, locale)}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.cutLineLabel}>
-                <ToolSelect
-                  value={cutGuideStyle}
-                  onChange={(e) => setCutGuideStyle(e.target.value as CutGuideStyle)}
-                >
-                  <option value="dashed">{copy.cutLineDashed}</option>
-                  <option value="solid">{copy.cutLineSolid}</option>
-                  <option value="none">{copy.cutLineNone}</option>
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField
-                label={copy.bgLabel}
-                actions={
-                  bgColor.toLowerCase() !== preset.recommendedBg.toLowerCase() ? (
-                    <button
-                      type="button"
-                      onClick={() => setBgColor(preset.recommendedBg)}
-                      className="cursor-pointer text-[11px] font-semibold text-[var(--pt-accent)] hover:underline"
-                    >
-                      {copy.applyOfficialBg}
-                    </button>
-                  ) : undefined
-                }
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  {BG_SWATCHES.map((sw) => (
-                    <button
-                      key={sw.id}
-                      type="button"
-                      onClick={() => setBgColor(sw.hex)}
-                      className={`h-8 w-8 cursor-pointer border ${bgColor.toLowerCase() === sw.hex.toLowerCase() ? 'ring-2 ring-[var(--pt-accent)] ring-offset-1' : 'border-[var(--pt-border)]'}`}
-                      style={{ backgroundColor: sw.hex, borderRadius: 'var(--pt-radius-input)' }}
-                      title={locale === 'zh-CN' ? sw.zh : locale === 'ja' ? sw.ja : sw.en}
-                    />
-                  ))}
-                  <input
-                    type="color"
-                    value={bgColor}
-                    onChange={(e) => setBgColor(e.target.value)}
-                    className="h-8 w-9 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                  />
-                </div>
-              </ToolField>
-
-              <div className="space-y-1.5">
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  className="w-full"
-                  disabled={!image || aiPct !== null}
-                  onClick={handleAiCutout}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{aiPct !== null ? copy.aiRunning(aiPct) : copy.aiCutoutBtn}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  className="w-full"
-                  disabled={!image}
-                  onClick={handleFastChroma}
-                >
-                  {copy.fastChromaBtn}
-                </ToolButton>
-                {cutoutEl && (
-                  <label className="flex cursor-pointer items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={!useCutout}
-                      onChange={(e) => setUseCutout(!e.target.checked)}
-                      className="accent-[var(--pt-accent)]"
-                    />
-                    <span>{copy.keepOriginalBg}</span>
-                  </label>
-                )}
+      {/* STATE 1: EMPTY — 300 DPI Passport & ID Photo Studio Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Single + Sheet 300 DPI Spec Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Printer className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  300 DPI PRINT PREVIEW
+                </span>
+                <ToolBadge tone="accent">{copy.quickBarBadge}</ToolBadge>
               </div>
 
-              <ToolField label={copy.zoomLabel(zoom)}>
-                <input
-                  type="range"
-                  min={60}
-                  max={220}
-                  value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
+              <div
+                className="flex aspect-[16/10] w-full items-center justify-center gap-5 border border-[var(--pt-border)] bg-[#1b1f29] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {/* Miniature Single ID Frame */}
+                <div className="flex flex-col items-center gap-1.5">
+                  <div
+                    className="relative flex items-center justify-center overflow-hidden border border-white/25 shadow-md transition-all"
+                    style={{
+                      width: `${Math.round((preset.mmW / Math.max(preset.mmW, preset.mmH)) * 84)}px`,
+                      height: `${Math.round((preset.mmH / Math.max(preset.mmW, preset.mmH)) * 84)}px`,
+                      backgroundColor: bgColor,
+                    }}
+                  >
+                    {/* Subtle head & shoulders silhouette + compliance oval */}
+                    <div className="h-6 w-6 -translate-y-2 rounded-full bg-slate-500/45" />
+                    <div className="absolute bottom-0 h-5 w-11 rounded-t-full bg-slate-600/45" />
+                    <div className="pointer-events-none absolute inset-2 rounded-full border border-dashed border-slate-700/60" />
+                  </div>
+                  <span className="pt-mono text-[10px] text-white/75">
+                    {preset.mmW}×{preset.mmH} mm
+                  </span>
+                </div>
 
-              <ToolField label={copy.offsetXLabel(offsetX)}>
-                <input
-                  type="range"
-                  min={-60}
-                  max={60}
-                  value={offsetX}
-                  onChange={(e) => setOffsetX(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
+                {/* Miniature Printable Sheet Grid */}
+                <div className="flex flex-col items-center gap-1.5">
+                  <div
+                    className="grid gap-1 rounded-[2px] bg-white p-2 shadow-lg"
+                    style={{
+                      width: '156px',
+                      height: '104px',
+                      gridTemplateColumns: `repeat(${previewGrid.cols}, minmax(0, 1fr))`,
+                      gridTemplateRows: `repeat(${previewGrid.rows}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {Array.from({ length: previewGridCount }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className={
+                          cutGuideStyle === 'dashed'
+                            ? 'border border-dashed border-slate-400'
+                            : cutGuideStyle === 'solid'
+                              ? 'border border-slate-400'
+                              : ''
+                        }
+                        style={{ backgroundColor: bgColor }}
+                      />
+                    ))}
+                  </div>
+                  <span className="pt-mono text-[10px] text-white/75">
+                    {paperShort} · {previewGridCount}× ({previewGrid.cols}×{previewGrid.rows})
+                  </span>
+                </div>
+              </div>
 
-              <ToolField label={copy.offsetYLabel(offsetY)}>
-                <input
-                  type="range"
-                  min={-60}
-                  max={60}
-                  value={offsetY}
-                  onChange={(e) => setOffsetY(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{getPresetSpecNote(preset, locale)}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
 
-              <label className="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={showGuide}
-                  onChange={(e) => setShowGuide(e.target.checked)}
-                  className="accent-[var(--pt-accent)]"
-                />
-                <span>{copy.showGuide}</span>
-              </label>
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Grid3X3 className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {previewGridCount}× · {paperShort}
+              </span>
+            </div>
 
-              <div className="space-y-2 pt-1">
+            {/* RIGHT CARD — Passport / Visa Spec Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.quickBarTitle}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ID_PRESETS.map((p) => {
+                    const active = p.id === preset.id
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => selectPreset(p.id)}
+                        className={`cursor-pointer truncate border px-2 py-1.5 pt-mono text-[11px] font-semibold transition-colors ${
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {getPresetShort(p, locale)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1.5">
+                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                    {copy.sheetFormatLabel}
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SHEET_FORMATS.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSheetFormatId(s.id)}
+                        className={`cursor-pointer border py-1.5 pt-mono text-xs font-bold transition-colors ${
+                          sheetFormatId === s.id
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {s.id === '4x6' ? '4×6"' : 'L-Size'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                    {copy.bgLabel}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {BG_SWATCHES.map((sw) => (
+                      <button
+                        key={sw.id}
+                        type="button"
+                        onClick={() => setBgColor(sw.hex)}
+                        className={`h-7 w-7 cursor-pointer border ${
+                          bgColor.toLowerCase() === sw.hex.toLowerCase()
+                            ? 'ring-2 ring-[var(--pt-accent)] ring-offset-1'
+                            : 'border-[var(--pt-border)]'
+                        }`}
+                        style={{ backgroundColor: sw.hex, borderRadius: 'var(--pt-radius-input)' }}
+                        title={locale === 'zh-CN' ? sw.zh : locale === 'ja' ? sw.ja : sw.en}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>
+                  {preset.pxW}×{preset.pxH} px @ 300 DPI
+                </span>
+                <span>{stage.stageCopy.dropOrPasteHint}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Printer className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                {preset.mmW}×{preset.mmH} mm · {previewGridCount}× on {paperShort}
+              </span>
+            </button>
+            <div className="flex flex-wrap gap-1.5">
+              {ID_PRESETS.slice(0, 6).map((p) => (
                 <ToolButton
-                  variant="primary"
-                  className="w-full"
-                  onClick={handleDownloadSheet}
-                  disabled={!image}
+                  key={p.id}
+                  size="sm"
+                  variant={p.id === preset.id ? 'primary' : 'secondary'}
+                  onClick={() => selectPreset(p.id)}
                 >
-                  <Grid3X3 className="h-4 w-4" />
-                  <span>{copy.downloadSheet(paperShort, sheetCount || previewGridCount)}</span>
+                  {getPresetShort(p, locale)}
                 </ToolButton>
-                <ToolButton
-                  variant="secondary"
-                  className="w-full"
-                  onClick={handleDownloadSingle}
-                  disabled={!image}
-                >
-                  <Download className="h-4 w-4" />
-                  <span>{copy.downloadSingle}</span>
-                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Portrait Passport Studio */}
+      {image && (
+        <>
+          <ToolPanel>
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="pt-label">{copy.quickBarTitle}</span>
+                <ToolBadge tone="accent">
+                  <Printer className="h-3 w-3" />
+                  {copy.quickBarBadge}
+                </ToolBadge>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {ID_PRESETS.map((p) => {
+                  const active = p.id === preset.id
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => selectPreset(p.id)}
+                      className={`cursor-pointer border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {getPresetShort(p, locale)}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pt-ink-muted)]">
+                <span>
+                  <strong className="text-[var(--pt-ink)]">
+                    {preset.mmW}×{preset.mmH} mm
+                  </strong>{' '}
+                  ({preset.pxW}×{preset.pxH} px @ 300 DPI) · {getPresetSpecNote(preset, locale)}
+                </span>
               </div>
             </div>
           </ToolPanel>
-        </div>
 
-        <div className={`space-y-4 ${image ? '' : 'order-1 lg:order-2'}`}>
-          {image ? (
-            <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={() => {
+              cutoutJobIdRef.current += 1
+              revokeCutoutUrl()
+              revokeLoadedImage(image)
+              setImage(null)
+              setCutoutEl(null)
+              setUseCutout(false)
+              setAiPct(null)
+              setError(null)
+            }}
+          />
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[336px_1fr]">
+            <div>
+              <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+                <div className="space-y-3.5">
+                  <ToolField label={copy.presetLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={presetId}
+                      onChange={(e) => selectPreset(e.target.value)}
+                    >
+                      {ID_PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {getPresetLabel(p, locale)}
+                        </option>
+                      ))}
+                    </ToolSelect>
+                  </ToolField>
+
+                  <ToolField label={copy.sheetFormatLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={sheetFormatId}
+                      onChange={(e) => setSheetFormatId(e.target.value as SheetFormatId)}
+                    >
+                      {SHEET_FORMATS.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {getSheetLabel(s, locale)}
+                        </option>
+                      ))}
+                    </ToolSelect>
+                  </ToolField>
+
+                  <ToolField label={copy.cutLineLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={cutGuideStyle}
+                      onChange={(e) => setCutGuideStyle(e.target.value as CutGuideStyle)}
+                    >
+                      <option value="dashed">{copy.cutLineDashed}</option>
+                      <option value="solid">{copy.cutLineSolid}</option>
+                      <option value="none">{copy.cutLineNone}</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  <ToolField
+                    label={copy.bgLabel}
+                    actions={
+                      bgColor.toLowerCase() !== preset.recommendedBg.toLowerCase() ? (
+                        <button
+                          type="button"
+                          onClick={() => setBgColor(preset.recommendedBg)}
+                          className="cursor-pointer text-[11px] font-semibold text-[var(--pt-accent)] hover:underline"
+                        >
+                          {copy.applyOfficialBg}
+                        </button>
+                      ) : undefined
+                    }
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {BG_SWATCHES.map((sw) => (
+                        <button
+                          key={sw.id}
+                          type="button"
+                          onClick={() => setBgColor(sw.hex)}
+                          className={`h-8 w-8 cursor-pointer border ${bgColor.toLowerCase() === sw.hex.toLowerCase() ? 'ring-2 ring-[var(--pt-accent)] ring-offset-1' : 'border-[var(--pt-border)]'}`}
+                          style={{ backgroundColor: sw.hex, borderRadius: 'var(--pt-radius-input)' }}
+                          title={locale === 'zh-CN' ? sw.zh : locale === 'ja' ? sw.ja : sw.en}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        value={bgColor}
+                        onChange={(e) => setBgColor(e.target.value)}
+                        className="h-8 w-9 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      />
+                    </div>
+                  </ToolField>
+
+                  <div className="space-y-1.5">
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      className="w-full"
+                      disabled={aiPct !== null}
+                      onClick={handleAiCutout}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{aiPct !== null ? copy.aiRunning(aiPct) : copy.aiCutoutBtn}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      className="w-full"
+                      onClick={handleFastChroma}
+                    >
+                      {copy.fastChromaBtn}
+                    </ToolButton>
+                    {cutoutEl && (
+                      <label className="flex cursor-pointer items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={!useCutout}
+                          onChange={(e) => setUseCutout(!e.target.checked)}
+                          className="accent-[var(--pt-accent)]"
+                        />
+                        <span>{copy.keepOriginalBg}</span>
+                      </label>
+                    )}
+                  </div>
+
+                  <ToolField label={copy.zoomLabel(zoom)}>
+                    <input
+                      type="range"
+                      min={60}
+                      max={220}
+                      value={zoom}
+                      onChange={(e) => setZoom(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.offsetXLabel(offsetX)}>
+                    <input
+                      type="range"
+                      min={-60}
+                      max={60}
+                      value={offsetX}
+                      onChange={(e) => setOffsetX(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.offsetYLabel(offsetY)}>
+                    <input
+                      type="range"
+                      min={-60}
+                      max={60}
+                      value={offsetY}
+                      onChange={(e) => setOffsetY(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={showGuide}
+                      onChange={(e) => setShowGuide(e.target.checked)}
+                      className="accent-[var(--pt-accent)]"
+                    />
+                    <span>{copy.showGuide}</span>
+                  </label>
+
+                  <div className="space-y-2 pt-1">
+                    <ToolButton
+                      variant="primary"
+                      className="w-full"
+                      onClick={handleDownloadSheet}
+                    >
+                      <Grid3X3 className="h-4 w-4" />
+                      <span>{copy.downloadSheet(paperShort, sheetCount || previewGridCount)}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="secondary"
+                      className="w-full"
+                      onClick={handleDownloadSingle}
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>{copy.downloadSingle}</span>
+                    </ToolButton>
+                  </div>
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div className="space-y-4">
               <ToolPanel title={copy.previewSingleTitle(preset.pxW, preset.pxH)}>
                 <CheckerboardStage className="min-h-[260px]">
                   <canvas
@@ -1201,14 +1476,10 @@ export function ImageIdPhotoTool() {
                   </div>
                 </div>
               </ToolPanel>
-            </>
-          ) : (
-            <ToolPanel title={copy.previewSingleTitle(preset.pxW, preset.pxH)}>
-              <ImageDropzone onFiles={handleFiles} />
-            </ToolPanel>
-          )}
-        </div>
-      </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

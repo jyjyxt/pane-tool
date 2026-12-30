@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react'
+import { Download, Sparkles, Type, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
@@ -22,6 +22,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type MemeStyle = 'classic' | 'modern-top' | 'subtitle'
 type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp'
@@ -295,117 +296,189 @@ export function ImageMemeTool() {
     downloadBlob(blob, `${baseName}-meme.${FORMAT_META[format].ext}`)
   }
 
-  return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={image}
-          onClear={() => {
-            revokeLoadedImage(image)
-            setImage(null)
-          }}
-        />
-      )}
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
 
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+  const previewTop = (uppercase ? topText.toUpperCase() : topText).trim() || 'TOP CAPTION'
+  const previewBottom = (uppercase ? bottomText.toUpperCase() : bottomText).trim() || 'BOTTOM CAPTION'
+
+  return (
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Type className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-            <div className="space-y-3.5">
-              <ToolField label={copy.styleLabel}>
-                <ToolSelect
-                  value={style}
-                  onChange={(e) => setStyle(e.target.value as MemeStyle)}
-                >
-                  <option value="classic">{copy.styleClassic}</option>
-                  <option value="modern-top">{copy.styleModernTop}</option>
-                  <option value="subtitle">{copy.styleSubtitle}</option>
-                </ToolSelect>
-              </ToolField>
+      {/* STATE 1: EMPTY — Meme & Caption Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Miniature Meme Frame */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Type className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.previewEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {style}
+                </span>
+              </div>
 
-              {style !== 'subtitle' && (
-                <ToolField label={copy.topTextLabel}>
-                  <ToolInput
-                    value={topText}
-                    placeholder={copy.topTextLabel}
-                    onChange={(e) => setTopText(e.target.value)}
-                  />
-                </ToolField>
-              )}
+              <div
+                className="relative flex aspect-[16/10] w-full flex-col overflow-hidden border border-[var(--pt-border)] bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {style === 'modern-top' && (
+                  <div className="bg-white px-3 py-2 text-center text-sm font-extrabold text-slate-900">
+                    {previewTop}
+                  </div>
+                )}
 
-              {style !== 'modern-top' && (
-                <ToolField label={copy.bottomTextLabel}>
-                  <ToolInput
-                    value={bottomText}
-                    placeholder={copy.bottomTextLabel}
-                    onChange={(e) => setBottomText(e.target.value)}
-                  />
-                </ToolField>
-              )}
+                <div className="relative flex flex-1 flex-col items-center justify-between p-3">
+                  {style === 'classic' ? (
+                    <span
+                      className="text-center text-sm font-black tracking-wide"
+                      style={{
+                        color: textColor,
+                        textShadow: `1px 1px 0 ${strokeColor}, -1px -1px 0 ${strokeColor}, 1px -1px 0 ${strokeColor}, -1px 1px 0 ${strokeColor}`,
+                      }}
+                    >
+                      {previewTop}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
 
-              <ToolField label={copy.fontSizeLabel(fontScale)}>
-                <input
-                  type="range"
-                  min={50}
-                  max={180}
-                  value={fontScale}
-                  onChange={(e) => setFontScale(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
+                  <span className="rounded-full bg-black/45 px-3 py-1 pt-mono text-[10px] text-white/80">
+                    {stage.stageCopy.dropOrPasteHint}
+                  </span>
 
-              {style === 'classic' && (
-                <ToolField label={copy.strokeLabel(strokeWidth)}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={18}
-                    value={strokeWidth}
-                    onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-              )}
-
-              {style !== 'modern-top' && (
-                <div className="grid grid-cols-2 gap-2">
-                  <ToolField label={copy.textColorLabel}>
-                    <input
-                      type="color"
-                      value={textColor}
-                      onChange={(e) => setTextColor(e.target.value)}
-                      className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                    />
-                  </ToolField>
                   {style === 'classic' && (
-                    <ToolField label={copy.strokeColorLabel}>
-                      <input
-                        type="color"
-                        value={strokeColor}
-                        onChange={(e) => setStrokeColor(e.target.value)}
-                        className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                      />
-                    </ToolField>
+                    <span
+                      className="text-center text-sm font-black tracking-wide"
+                      style={{
+                        color: textColor,
+                        textShadow: `1px 1px 0 ${strokeColor}, -1px -1px 0 ${strokeColor}, 1px -1px 0 ${strokeColor}, -1px 1px 0 ${strokeColor}`,
+                      }}
+                    >
+                      {previewBottom}
+                    </span>
+                  )}
+
+                  {style === 'subtitle' && (
+                    <div
+                      className="w-full rounded bg-black/75 px-3 py-1.5 text-center text-xs font-semibold"
+                      style={{ color: textColor }}
+                    >
+                      {previewBottom}
+                    </div>
                   )}
                 </div>
-              )}
+              </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--pt-ink)]">
-                <input
-                  type="checkbox"
-                  checked={uppercase}
-                  onChange={(e) => setUppercase(e.target.checked)}
-                  className="accent-[var(--pt-accent)]"
-                />
-                <span>{copy.uppercaseLabel}</span>
-              </label>
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>PNG · JPEG · WEBP</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Type className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {getImageFormatLabel(format)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Caption Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.styleLabel}
+                </span>
+                <div className="flex flex-col gap-1.5">
+                  {(
+                    [
+                      ['classic', copy.styleClassic],
+                      ['modern-top', copy.styleModernTop],
+                      ['subtitle', copy.styleSubtitle],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setStyle(id)}
+                      className={`cursor-pointer border px-3 py-1.5 text-left text-xs font-semibold transition-all ${
+                        style === id
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {style !== 'subtitle' && (
+                  <ToolField label={copy.topTextLabel}>
+                    <ToolInput
+                      size="sm"
+                      value={topText}
+                      placeholder={copy.topTextLabel}
+                      onChange={(e) => setTopText(e.target.value)}
+                    />
+                  </ToolField>
+                )}
+                {style !== 'modern-top' && (
+                  <ToolField label={copy.bottomTextLabel}>
+                    <ToolInput
+                      size="sm"
+                      value={bottomText}
+                      placeholder={copy.bottomTextLabel}
+                      onChange={(e) => setBottomText(e.target.value)}
+                    />
+                  </ToolField>
+                )}
+              </div>
 
               <ToolField label={copy.formatLabel}>
                 <ImageFormatPicker
@@ -414,34 +487,205 @@ export function ImageMemeTool() {
                   ariaLabel={copy.formatLabel}
                 />
               </ToolField>
-
-              <ToolButton
-                variant="primary"
-                className="w-full"
-                onClick={handleDownload}
-                disabled={!image}
-              >
-                <Download className="h-4 w-4" />
-                <span>
-                  {copy.download} {getImageFormatLabel(format)}
-                </span>
-              </ToolButton>
             </div>
-          </ToolPanel>
-        </div>
+          </div>
 
-        <div className={image ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel eyebrow={copy.previewEyebrow} title={copy.previewTitle}>
-            {image ? (
-              <CheckerboardStage className="min-h-[340px]">
-                <canvas ref={canvasRef} className="max-h-[600px] max-w-full shadow-sm" />
-              </CheckerboardStage>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} />
-            )}
-          </ToolPanel>
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Type className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Image Meme Maker */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={() => {
+              revokeLoadedImage(image)
+              setImage(null)
+            }}
+          />
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+            <div>
+              <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+                <div className="space-y-3.5">
+                  <ToolField label={copy.styleLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={style}
+                      onChange={(e) => setStyle(e.target.value as MemeStyle)}
+                    >
+                      <option value="classic">{copy.styleClassic}</option>
+                      <option value="modern-top">{copy.styleModernTop}</option>
+                      <option value="subtitle">{copy.styleSubtitle}</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  {style !== 'subtitle' && (
+                    <ToolField label={copy.topTextLabel}>
+                      <ToolInput
+                        size="sm"
+                        value={topText}
+                        placeholder={copy.topTextLabel}
+                        onChange={(e) => setTopText(e.target.value)}
+                      />
+                    </ToolField>
+                  )}
+
+                  {style !== 'modern-top' && (
+                    <ToolField label={copy.bottomTextLabel}>
+                      <ToolInput
+                        size="sm"
+                        value={bottomText}
+                        placeholder={copy.bottomTextLabel}
+                        onChange={(e) => setBottomText(e.target.value)}
+                      />
+                    </ToolField>
+                  )}
+
+                  <ToolField label={copy.fontSizeLabel(fontScale)}>
+                    <input
+                      type="range"
+                      min={50}
+                      max={180}
+                      value={fontScale}
+                      onChange={(e) => setFontScale(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  {style === 'classic' && (
+                    <ToolField label={copy.strokeLabel(strokeWidth)}>
+                      <input
+                        type="range"
+                        min={0}
+                        max={18}
+                        value={strokeWidth}
+                        onChange={(e) => setStrokeWidth(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  )}
+
+                  {style !== 'modern-top' && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <ToolField label={copy.textColorLabel}>
+                        <input
+                          type="color"
+                          value={textColor}
+                          onChange={(e) => setTextColor(e.target.value)}
+                          className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                        />
+                      </ToolField>
+                      {style === 'classic' && (
+                        <ToolField label={copy.strokeColorLabel}>
+                          <input
+                            type="color"
+                            value={strokeColor}
+                            onChange={(e) => setStrokeColor(e.target.value)}
+                            className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                          />
+                        </ToolField>
+                      )}
+                    </div>
+                  )}
+
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--pt-ink)]">
+                    <input
+                      type="checkbox"
+                      checked={uppercase}
+                      onChange={(e) => setUppercase(e.target.checked)}
+                      className="accent-[var(--pt-accent)]"
+                    />
+                    <span>{copy.uppercaseLabel}</span>
+                  </label>
+
+                  <ToolField label={copy.formatLabel}>
+                    <ImageFormatPicker
+                      value={format}
+                      onChange={setFormat}
+                      ariaLabel={copy.formatLabel}
+                    />
+                  </ToolField>
+
+                  <ToolButton
+                    variant="primary"
+                    className="w-full"
+                    onClick={handleDownload}
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>
+                      {copy.download} {getImageFormatLabel(format)}
+                    </span>
+                  </ToolButton>
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div>
+              <ToolPanel eyebrow={copy.previewEyebrow} title={copy.previewTitle}>
+                <CheckerboardStage className="min-h-[340px]">
+                  <canvas ref={canvasRef} className="max-h-[62svh] max-w-full shadow-sm" />
+                </CheckerboardStage>
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

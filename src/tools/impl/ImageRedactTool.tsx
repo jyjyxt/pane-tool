@@ -1,4 +1,4 @@
-import { Download, Eye, Redo2, RotateCcw, Undo2 } from 'lucide-react'
+import { Download, Eye, EyeOff, Redo2, RotateCcw, Sparkles, Undo2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
@@ -22,6 +22,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type RedactEffect = 'mosaic' | 'blur' | 'solid'
 type RedactShape = 'rect' | 'brush'
@@ -119,7 +120,7 @@ const COPY: Record<LocaleId, RedactCopy> = {
     download: '导出脱敏图片',
     previewEyebrow: '交互画布',
     previewTitle: '在图片上拖拽或涂抹敏感区域',
-    dragHint: '支持框选或涂抹人脸、手机号、身份证号、车牌与聊天昵称，100% 本地完成。',
+    dragHint: '支持框选或涂抹人脸、手机号、身份证号、车牌与聊天昵称。',
     marksCount: (n) => `${n} 处打码`,
   },
   ja: {
@@ -453,36 +454,146 @@ export function ImageRedactTool() {
     }
   }
 
-  return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={image}
-          onClear={() => {
-            revokeLoadedImage(image)
-            setImage(null)
-            isDrawingRef.current = false
-            activeOpRef.current = null
-            setActiveOp(null)
-            setHistory({ ops: [], redoStack: [] })
-          }}
-        />
-      )}
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
 
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+  return (
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <EyeOff className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-            <div className="space-y-4">
+      {/* STATE 1: EMPTY — Privacy Redact Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Mask Effect Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <EyeOff className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.controlsEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {shape === 'rect' ? copy.shapeRect : copy.shapeBrush}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#151821] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {/* Stylized sensitive card with live mask bar */}
+                <div className="flex items-center gap-3">
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-sky-400/70 to-indigo-600/80">
+                    {effect === 'mosaic' && (
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage:
+                            'repeating-conic-gradient(rgba(255,255,255,0.28) 0% 25%, rgba(15,23,42,0.45) 0% 50%)',
+                          backgroundSize: `${Math.max(6, Math.round(intensity / 2))}px ${Math.max(6, Math.round(intensity / 2))}px`,
+                        }}
+                      />
+                    )}
+                    {effect === 'blur' && (
+                      <div className="absolute inset-0 bg-white/25 backdrop-blur-md" />
+                    )}
+                    {effect === 'solid' && (
+                      <div className="absolute inset-0" style={{ backgroundColor: solidColor }} />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <div className="relative h-4 w-3/4 overflow-hidden rounded bg-white/15 px-2 pt-mono text-[10px] leading-4 text-white/75">
+                      <span>+1 (415) 890-4421</span>
+                      <div
+                        className="absolute inset-0 transition-all"
+                        style={
+                          effect === 'solid'
+                            ? { backgroundColor: solidColor }
+                            : effect === 'blur'
+                              ? {
+                                  backdropFilter: `blur(${Math.max(3, Math.round(intensity / 3))}px)`,
+                                  backgroundColor: 'rgba(255,255,255,0.18)',
+                                }
+                              : {
+                                  backgroundImage:
+                                    'repeating-conic-gradient(rgba(226,232,240,0.65) 0% 25%, rgba(30,41,59,0.78) 0% 50%)',
+                                  backgroundSize: `${Math.max(6, Math.round(intensity / 2.2))}px ${Math.max(6, Math.round(intensity / 2.2))}px`,
+                                }
+                        }
+                      />
+                    </div>
+                    <div className="h-2.5 w-1/2 rounded bg-white/15" />
+                  </div>
+                </div>
+
+                {/* Live masked stripe */}
+                <div className="relative flex h-9 items-center justify-center rounded border border-dashed border-[var(--pt-accent)]/70 bg-white/5 px-3">
+                  <span className="pt-mono text-[11px] font-semibold text-white/85">
+                    {stage.stageCopy.dropOrPasteHint}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between pt-mono text-[10px] text-white/50">
+                  <span>{copy.dragHint}</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>PNG · JPEG · WEBP</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <EyeOff className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {effect} · {getImageFormatLabel(format)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Redaction Controls */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
               <ToolField label={copy.shapeLabel}>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   <ToolButton
                     variant={shape === 'rect' ? 'primary' : 'secondary'}
                     size="sm"
@@ -501,14 +612,29 @@ export function ImageRedactTool() {
               </ToolField>
 
               <ToolField label={copy.effectLabel}>
-                <ToolSelect
-                  value={effect}
-                  onChange={(e) => setEffect(e.target.value as RedactEffect)}
-                >
-                  <option value="mosaic">{copy.effectMosaic}</option>
-                  <option value="blur">{copy.effectBlur}</option>
-                  <option value="solid">{copy.effectSolid}</option>
-                </ToolSelect>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      ['mosaic', copy.effectMosaic],
+                      ['blur', copy.effectBlur],
+                      ['solid', copy.effectSolid],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setEffect(id)}
+                      className={`cursor-pointer border px-2 py-2 text-center text-xs font-semibold transition-all ${
+                        effect === id
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </ToolField>
 
               {effect !== 'solid' ? (
@@ -535,25 +661,12 @@ export function ImageRedactTool() {
                       type="color"
                       value={solidColor}
                       onChange={(e) => setSolidColor(e.target.value)}
-                      className="h-9 w-12 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      className="h-8 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                     />
                     <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       {solidColor}
                     </span>
                   </div>
-                </ToolField>
-              )}
-
-              {shape === 'brush' && (
-                <ToolField label={copy.brushSizeLabel(brushSize)}>
-                  <input
-                    type="range"
-                    min={12}
-                    max={140}
-                    value={brushSize}
-                    onChange={(e) => setBrushSize(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
                 </ToolField>
               )}
 
@@ -564,82 +677,259 @@ export function ImageRedactTool() {
                   ariaLabel={copy.formatLabel}
                 />
               </ToolField>
-
-              <div className="grid grid-cols-2 gap-2">
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleUndo}
-                  disabled={ops.length === 0}
-                >
-                  <Undo2 className="h-3.5 w-3.5" />
-                  <span>{copy.undo}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleRedo}
-                  disabled={redoStack.length === 0}
-                >
-                  <Redo2 className="h-3.5 w-3.5" />
-                  <span>{copy.redo}</span>
-                </ToolButton>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  disabled={!image}
-                  onPointerDown={() => image && setShowOriginal(true)}
-                  onPointerUp={() => setShowOriginal(false)}
-                  onPointerLeave={() => setShowOriginal(false)}
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>{copy.holdOriginal}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setHistory({ ops: [], redoStack: [] })
-                  }}
-                  disabled={!image || ops.length === 0}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{copy.clearMarks}</span>
-                </ToolButton>
-              </div>
-
-              <ToolButton
-                variant="primary"
-                className="w-full"
-                onClick={handleDownload}
-                disabled={!image}
-              >
-                <Download className="h-4 w-4" />
-                <span>
-                  {copy.download} {getImageFormatLabel(format)}
-                </span>
-              </ToolButton>
             </div>
-          </ToolPanel>
-        </div>
+          </div>
 
-        <div className={image ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel
-            eyebrow={copy.previewEyebrow}
-            title={copy.previewTitle}
-            actions={
-              image && (
-                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {copy.marksCount(ops.length)}
-                </span>
-              )
-            }
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
           >
-            {image ? (
-              <>
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <EyeOff className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
+            </button>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  ['mosaic', copy.effectMosaic],
+                  ['blur', copy.effectBlur],
+                  ['solid', copy.effectSolid],
+                ] as const
+              ).map(([id, label]) => (
+                <ToolButton
+                  key={id}
+                  size="sm"
+                  variant={effect === id ? 'primary' : 'secondary'}
+                  onClick={() => setEffect(id)}
+                >
+                  {label}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Image Redaction Studio */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={() => {
+              revokeLoadedImage(image)
+              setImage(null)
+              isDrawingRef.current = false
+              activeOpRef.current = null
+              setActiveOp(null)
+              setHistory({ ops: [], redoStack: [] })
+            }}
+          />
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+            <div>
+              <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+                <div className="space-y-4">
+                  <ToolField label={copy.shapeLabel}>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <ToolButton
+                        variant={shape === 'rect' ? 'primary' : 'secondary'}
+                        size="sm"
+                        onClick={() => setShape('rect')}
+                      >
+                        {copy.shapeRect}
+                      </ToolButton>
+                      <ToolButton
+                        variant={shape === 'brush' ? 'primary' : 'secondary'}
+                        size="sm"
+                        onClick={() => setShape('brush')}
+                      >
+                        {copy.shapeBrush}
+                      </ToolButton>
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={copy.effectLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={effect}
+                      onChange={(e) => setEffect(e.target.value as RedactEffect)}
+                    >
+                      <option value="mosaic">{copy.effectMosaic}</option>
+                      <option value="blur">{copy.effectBlur}</option>
+                      <option value="solid">{copy.effectSolid}</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  {effect !== 'solid' ? (
+                    <ToolField
+                      label={
+                        effect === 'mosaic'
+                          ? copy.intensityMosaic(intensity)
+                          : copy.intensityBlur(intensity)
+                      }
+                    >
+                      <input
+                        type="range"
+                        min={effect === 'mosaic' ? 6 : 4}
+                        max={effect === 'mosaic' ? 64 : 40}
+                        value={intensity}
+                        onChange={(e) => setIntensity(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  ) : (
+                    <ToolField label={copy.solidColorLabel}>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={solidColor}
+                          onChange={(e) => setSolidColor(e.target.value)}
+                          className="h-9 w-12 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                        />
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                          {solidColor}
+                        </span>
+                      </div>
+                    </ToolField>
+                  )}
+
+                  {shape === 'brush' && (
+                    <ToolField label={copy.brushSizeLabel(brushSize)}>
+                      <input
+                        type="range"
+                        min={12}
+                        max={140}
+                        value={brushSize}
+                        onChange={(e) => setBrushSize(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  )}
+
+                  <ToolField label={copy.formatLabel}>
+                    <ImageFormatPicker
+                      value={format}
+                      onChange={setFormat}
+                      ariaLabel={copy.formatLabel}
+                    />
+                  </ToolField>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleUndo}
+                      disabled={ops.length === 0}
+                    >
+                      <Undo2 className="h-3.5 w-3.5" />
+                      <span>{copy.undo}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleRedo}
+                      disabled={redoStack.length === 0}
+                    >
+                      <Redo2 className="h-3.5 w-3.5" />
+                      <span>{copy.redo}</span>
+                    </ToolButton>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onPointerDown={() => setShowOriginal(true)}
+                      onPointerUp={() => setShowOriginal(false)}
+                      onPointerLeave={() => setShowOriginal(false)}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>{copy.holdOriginal}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setHistory({ ops: [], redoStack: [] })
+                      }}
+                      disabled={ops.length === 0}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{copy.clearMarks}</span>
+                    </ToolButton>
+                  </div>
+
+                  <ToolButton
+                    variant="primary"
+                    className="w-full"
+                    onClick={handleDownload}
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>
+                      {copy.download} {getImageFormatLabel(format)}
+                    </span>
+                  </ToolButton>
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div>
+              <ToolPanel
+                eyebrow={copy.previewEyebrow}
+                title={copy.previewTitle}
+                actions={
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    {copy.marksCount(ops.length)}
+                  </span>
+                }
+              >
                 <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
                 <CheckerboardStage className="min-h-[320px]">
                   <canvas
@@ -648,16 +938,14 @@ export function ImageRedactTool() {
                     onPointerMove={onPointerMove}
                     onPointerUp={onPointerUp}
                     onPointerCancel={onPointerCancel}
-                    className="max-h-[620px] max-w-full cursor-crosshair touch-none shadow-sm"
+                    className="max-h-[62svh] max-w-full cursor-crosshair touch-none shadow-sm"
                   />
                 </CheckerboardStage>
-              </>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} />
-            )}
-          </ToolPanel>
-        </div>
-      </div>
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

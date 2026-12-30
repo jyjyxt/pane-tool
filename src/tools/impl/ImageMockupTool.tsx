@@ -1,4 +1,4 @@
-import { Check, Copy, Download } from 'lucide-react'
+import { Check, Copy, Download, Monitor, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
@@ -22,6 +22,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type FrameStyle = 'macos-dark' | 'macos-light' | 'browser' | 'glass' | 'none'
 type AspectMode = 'auto' | '16:9' | '4:3' | '1:1' | '4:5'
@@ -392,30 +393,136 @@ export function ImageMockupTool() {
     }
   }
 
-  return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={image}
-          onClear={() => {
-            revokeLoadedImage(image)
-            setImage(null)
-          }}
-        />
-      )}
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
 
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+  const activeGradient = GRADIENTS.find((g) => g.id === gradientId) ?? GRADIENTS[0]
+  const previewBackdropStyle = useSolid
+    ? solidColor
+    : activeGradient.via
+      ? `linear-gradient(${activeGradient.angle}deg, ${activeGradient.from}, ${activeGradient.via}, ${activeGradient.to})`
+      : `linear-gradient(${activeGradient.angle}deg, ${activeGradient.from}, ${activeGradient.to})`
+
+  return (
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Monitor className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-            <div className="space-y-3.5">
+      {/* STATE 1: EMPTY — Screenshot Showcase Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Backdrop + Window Frame Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Monitor className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.previewEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {aspect}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden p-5 transition-all"
+                style={{
+                  borderRadius: 'var(--pt-radius-input)',
+                  background: previewBackdropStyle,
+                }}
+              >
+                <div
+                  className={`flex h-full w-full flex-col overflow-hidden transition-all ${
+                    frame === 'glass'
+                      ? 'border border-white/40 bg-white/20 p-1.5 backdrop-blur-sm'
+                      : 'border border-white/15 bg-[#1e2028]'
+                  }`}
+                  style={{
+                    borderRadius: `${Math.min(18, Math.round(radius * 0.8))}px`,
+                    boxShadow:
+                      shadow > 0
+                        ? `0 ${Math.round(shadow * 0.22)}px ${Math.round(shadow * 0.5)}px rgba(0,0,0,${(shadow / 100) * 0.55})`
+                        : 'none',
+                  }}
+                >
+                  {(frame === 'macos-dark' || frame === 'macos-light' || frame === 'browser') && (
+                    <div
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 ${
+                        frame === 'macos-dark' ? 'bg-[#1e2028]' : 'bg-slate-100'
+                      }`}
+                    >
+                      <span className="h-2 w-2 rounded-full bg-[#ff5f56]" />
+                      <span className="h-2 w-2 rounded-full bg-[#ffbd2e]" />
+                      <span className="h-2 w-2 rounded-full bg-[#27c93f]" />
+                      {frame === 'browser' && (
+                        <span className="mx-auto truncate rounded-full bg-white px-2.5 py-0.5 pt-mono text-[9px] text-slate-500">
+                          {urlText || 'panetool.com'}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-1 flex-col items-center justify-center gap-1 bg-slate-900/80 px-3 text-center">
+                    <Upload className="h-5 w-5 text-white/80 transition-transform group-hover:scale-110" />
+                    <span className="pt-mono text-[10px] font-semibold text-white/80">
+                      {stage.stageCopy.dropOrPasteHint}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>PNG · WEBP · JPEG</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Monitor className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {aspect} · {getImageFormatLabel(format)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Backdrop & Frame Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
               <ToolField label={copy.bgPresetLabel}>
                 <div className="grid grid-cols-4 gap-1.5">
                   {GRADIENTS.map((g) => (
@@ -426,7 +533,7 @@ export function ImageMockupTool() {
                         setGradientId(g.id)
                         setUseSolid(false)
                       }}
-                      className={`h-8 cursor-pointer border ${!useSolid && gradientId === g.id ? 'ring-2 ring-[var(--pt-accent)] ring-offset-1' : 'border-[var(--pt-border)]'}`}
+                      className={`h-7 cursor-pointer border ${!useSolid && gradientId === g.id ? 'ring-2 ring-[var(--pt-accent)] ring-offset-1' : 'border-[var(--pt-border)]'}`}
                       style={{
                         borderRadius: 'var(--pt-radius-input)',
                         background: g.via
@@ -439,95 +546,35 @@ export function ImageMockupTool() {
                 </div>
               </ToolField>
 
-              <ToolField label={copy.customColorLabel}>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={useSolid}
-                    onChange={(e) => setUseSolid(e.target.checked)}
-                    className="accent-[var(--pt-accent)]"
-                  />
-                  <input
-                    type="color"
-                    value={solidColor}
-                    onChange={(e) => {
-                      setSolidColor(e.target.value)
-                      setUseSolid(true)
-                    }}
-                    className="h-8 w-10 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                  />
-                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">{solidColor}</span>
-                </div>
-              </ToolField>
-
-              <ToolField label={copy.frameLabel}>
-                <ToolSelect
-                  value={frame}
-                  onChange={(e) => setFrame(e.target.value as FrameStyle)}
-                >
-                  <option value="macos-dark">{copy.frameMacDark}</option>
-                  <option value="macos-light">{copy.frameMacLight}</option>
-                  <option value="browser">{copy.frameBrowser}</option>
-                  <option value="glass">{copy.frameGlass}</option>
-                  <option value="none">{copy.frameNone}</option>
-                </ToolSelect>
-              </ToolField>
-
-              {frame === 'browser' && (
-                <ToolField label={copy.urlBarLabel}>
-                  <ToolInput
-                    value={urlText}
-                    onChange={(e) => setUrlText(e.target.value)}
-                    placeholder="https://panetool.com"
-                  />
+              <div className="grid grid-cols-2 gap-2">
+                <ToolField label={copy.frameLabel}>
+                  <ToolSelect
+                    size="sm"
+                    value={frame}
+                    onChange={(e) => setFrame(e.target.value as FrameStyle)}
+                  >
+                    <option value="macos-dark">{copy.frameMacDark}</option>
+                    <option value="macos-light">{copy.frameMacLight}</option>
+                    <option value="browser">{copy.frameBrowser}</option>
+                    <option value="glass">{copy.frameGlass}</option>
+                    <option value="none">{copy.frameNone}</option>
+                  </ToolSelect>
                 </ToolField>
-              )}
 
-              <ToolField label={copy.aspectLabel}>
-                <ToolSelect
-                  value={aspect}
-                  onChange={(e) => setAspect(e.target.value as AspectMode)}
-                >
-                  <option value="auto">{copy.aspectAuto}</option>
-                  <option value="16:9">16:9 (Widescreen / X)</option>
-                  <option value="4:3">4:3 (Slide / Dribbble)</option>
-                  <option value="1:1">1:1 (Square)</option>
-                  <option value="4:5">4:5 (Portrait Social)</option>
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.paddingLabel(padding)}>
-                <input
-                  type="range"
-                  min={16}
-                  max={180}
-                  value={padding}
-                  onChange={(e) => setPadding(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-
-              <ToolField label={copy.radiusLabel(radius)}>
-                <input
-                  type="range"
-                  min={0}
-                  max={36}
-                  value={radius}
-                  onChange={(e) => setRadius(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-
-              <ToolField label={copy.shadowLabel(shadow)}>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={shadow}
-                  onChange={(e) => setShadow(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
+                <ToolField label={copy.aspectLabel}>
+                  <ToolSelect
+                    size="sm"
+                    value={aspect}
+                    onChange={(e) => setAspect(e.target.value as AspectMode)}
+                  >
+                    <option value="auto">{copy.aspectAuto}</option>
+                    <option value="16:9">16:9</option>
+                    <option value="4:3">4:3</option>
+                    <option value="1:1">1:1</option>
+                    <option value="4:5">4:5</option>
+                  </ToolSelect>
+                </ToolField>
+              </div>
 
               <ToolField label={copy.formatLabel}>
                 <ImageFormatPicker
@@ -536,48 +583,263 @@ export function ImageMockupTool() {
                   ariaLabel={copy.formatLabel}
                 />
               </ToolField>
-
-              <div className="flex gap-2">
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleCopyPng}
-                  disabled={!image}
-                >
-                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copied ? copy.copied : copy.copyImage}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="primary"
-                  className="flex-1"
-                  onClick={handleDownload}
-                  disabled={!image}
-                >
-                  <Download className="h-4 w-4" />
-                  <span>
-                    {copy.download} {getImageFormatLabel(format)}
-                  </span>
-                </ToolButton>
-              </div>
             </div>
-          </ToolPanel>
-        </div>
+          </div>
 
-        <div className={image ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel
-            eyebrow={copy.previewEyebrow}
-            title={image ? copy.previewTitle(dims.w, dims.h) : copy.previewEyebrow}
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
           >
-            {image ? (
-              <CheckerboardStage className="min-h-[340px]">
-                <canvas ref={canvasRef} className="max-h-[620px] max-w-full shadow-md" />
-              </CheckerboardStage>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} />
-            )}
-          </ToolPanel>
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Monitor className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="grid grid-cols-4 gap-1.5">
+              {GRADIENTS.slice(0, 4).map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => {
+                    setGradientId(g.id)
+                    setUseSolid(false)
+                  }}
+                  className={`h-7 cursor-pointer border ${!useSolid && gradientId === g.id ? 'ring-2 ring-[var(--pt-accent)]' : 'border-[var(--pt-border)]'}`}
+                  style={{
+                    borderRadius: 'var(--pt-radius-input)',
+                    background: g.via
+                      ? `linear-gradient(${g.angle}deg, ${g.from}, ${g.via}, ${g.to})`
+                      : `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`,
+                  }}
+                  aria-label={g.id}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Screenshot Mockup Studio */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={() => {
+              revokeLoadedImage(image)
+              setImage(null)
+            }}
+          />
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+            <div>
+              <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+                <div className="space-y-3.5">
+                  <ToolField label={copy.bgPresetLabel}>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {GRADIENTS.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => {
+                            setGradientId(g.id)
+                            setUseSolid(false)
+                          }}
+                          className={`h-8 cursor-pointer border ${!useSolid && gradientId === g.id ? 'ring-2 ring-[var(--pt-accent)] ring-offset-1' : 'border-[var(--pt-border)]'}`}
+                          style={{
+                            borderRadius: 'var(--pt-radius-input)',
+                            background: g.via
+                              ? `linear-gradient(${g.angle}deg, ${g.from}, ${g.via}, ${g.to})`
+                              : `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`,
+                          }}
+                          aria-label={g.id}
+                        />
+                      ))}
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={copy.customColorLabel}>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={useSolid}
+                        onChange={(e) => setUseSolid(e.target.checked)}
+                        className="accent-[var(--pt-accent)]"
+                      />
+                      <input
+                        type="color"
+                        value={solidColor}
+                        onChange={(e) => {
+                          setSolidColor(e.target.value)
+                          setUseSolid(true)
+                        }}
+                        className="h-8 w-10 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      />
+                      <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">{solidColor}</span>
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={copy.frameLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={frame}
+                      onChange={(e) => setFrame(e.target.value as FrameStyle)}
+                    >
+                      <option value="macos-dark">{copy.frameMacDark}</option>
+                      <option value="macos-light">{copy.frameMacLight}</option>
+                      <option value="browser">{copy.frameBrowser}</option>
+                      <option value="glass">{copy.frameGlass}</option>
+                      <option value="none">{copy.frameNone}</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  {frame === 'browser' && (
+                    <ToolField label={copy.urlBarLabel}>
+                      <ToolInput
+                        size="sm"
+                        value={urlText}
+                        onChange={(e) => setUrlText(e.target.value)}
+                        placeholder="https://panetool.com"
+                      />
+                    </ToolField>
+                  )}
+
+                  <ToolField label={copy.aspectLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={aspect}
+                      onChange={(e) => setAspect(e.target.value as AspectMode)}
+                    >
+                      <option value="auto">{copy.aspectAuto}</option>
+                      <option value="16:9">16:9 (Widescreen / X)</option>
+                      <option value="4:3">4:3 (Slide / Dribbble)</option>
+                      <option value="1:1">1:1 (Square)</option>
+                      <option value="4:5">4:5 (Portrait Social)</option>
+                    </ToolSelect>
+                  </ToolField>
+
+                  <ToolField label={copy.paddingLabel(padding)}>
+                    <input
+                      type="range"
+                      min={16}
+                      max={180}
+                      value={padding}
+                      onChange={(e) => setPadding(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.radiusLabel(radius)}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={36}
+                      value={radius}
+                      onChange={(e) => setRadius(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.shadowLabel(shadow)}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={shadow}
+                      onChange={(e) => setShadow(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.formatLabel}>
+                    <ImageFormatPicker
+                      value={format}
+                      onChange={setFormat}
+                      ariaLabel={copy.formatLabel}
+                    />
+                  </ToolField>
+
+                  <div className="flex gap-2">
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleCopyPng}
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copied ? copy.copied : copy.copyImage}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="primary"
+                      className="flex-1"
+                      onClick={handleDownload}
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>
+                        {copy.download} {getImageFormatLabel(format)}
+                      </span>
+                    </ToolButton>
+                  </div>
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div>
+              <ToolPanel
+                eyebrow={copy.previewEyebrow}
+                title={copy.previewTitle(dims.w, dims.h)}
+              >
+                <CheckerboardStage className="min-h-[340px]">
+                  <canvas ref={canvasRef} className="max-h-[62svh] max-w-full shadow-md" />
+                </CheckerboardStage>
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

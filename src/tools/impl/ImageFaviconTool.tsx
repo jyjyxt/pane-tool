@@ -1,4 +1,4 @@
-import { Download, Sparkles } from 'lucide-react'
+import { Download, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
@@ -21,6 +21,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 const ICON_SIZES = [
   { size: 16, name: 'favicon-16x16.png' },
@@ -337,9 +338,33 @@ export function ImageFaviconTool() {
     [],
   )
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: mode === 'image',
+    sampleVariant: 'emblem',
+  })
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Upload className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:my-auto lg:grid-cols-[380px_1fr]">
         <ToolPanel eyebrow={copy.designerEyebrow} title={copy.designerTitle}>
           <div className="space-y-4">
             <div className="flex gap-1.5">
@@ -380,6 +405,7 @@ export function ImageFaviconTool() {
               <>
                 <ToolField label={copy.glyphLabel}>
                   <ToolInput
+                    size="sm"
                     value={glyph}
                     onCompositionStart={() => {
                       composingRef.current = true
@@ -413,6 +439,7 @@ export function ImageFaviconTool() {
 
                 <ToolField label={copy.typographyLabel}>
                   <ToolSelect
+                    size="sm"
                     value={fontStyle}
                     onChange={(e) =>
                       setFontStyle(e.target.value as 'serif' | 'sans' | 'mono')
@@ -436,7 +463,7 @@ export function ImageFaviconTool() {
                     onChange={(e) => setBg(e.target.value)}
                     className="h-9 w-10 cursor-pointer border border-[var(--pt-border)]"
                   />
-                  <ToolInput value={bg} onChange={(e) => setBg(e.target.value)} />
+                  <ToolInput size="sm" value={bg} onChange={(e) => setBg(e.target.value)} />
                 </div>
               </ToolField>
 
@@ -450,7 +477,7 @@ export function ImageFaviconTool() {
                       onChange={(e) => setFg(e.target.value)}
                       className="h-9 w-10 cursor-pointer border border-[var(--pt-border)]"
                     />
-                    <ToolInput value={fg} onChange={(e) => setFg(e.target.value)} />
+                    <ToolInput size="sm" value={fg} onChange={(e) => setFg(e.target.value)} />
                   </div>
                 </ToolField>
               )}

@@ -1,9 +1,10 @@
-import { Pipette } from 'lucide-react'
+import { Pipette, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CodeOutput,
   CopyButton,
   ToolBadge,
+  ToolButton,
   ToolField,
   ToolPanel,
 } from '#/components/ui/Primitives'
@@ -15,6 +16,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 
 interface Swatch {
@@ -297,45 +299,276 @@ export function ImagePaletteTool() {
     )
   }, [palette, exportFormat])
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(source),
+  })
+
+  const demoSwatches = [
+    '#1D3557',
+    '#457B9D',
+    '#E63946',
+    '#F4A261',
+    '#2A9D8F',
+    '#264653',
+    '#E9C46A',
+    '#A8DADC',
+    '#6D597A',
+    '#B56576',
+  ].slice(0, swatchCount)
+
   return (
-    <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(source)}
-        currentImage={source}
-        onClear={() => {
-          setSource((prev) => {
-            revokeLoadedImage(prev)
-            return null
-          })
-        }}
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
       />
 
-      {source && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
-          <ToolPanel
-            eyebrow={copy.eyedropperEyebrow}
-            title={copy.eyedropperTitle}
-            actions={
-              picked && (
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-5 w-5 border border-[var(--pt-border)]"
-                    style={{ backgroundColor: picked.hex }}
-                  />
-                  <ToolBadge tone="accent">{picked.hex}</ToolBadge>
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Pipette className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Color Palette Extractor Deck */}
+      {!source && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Spectrum & Eyedropper Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Pipette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.eyedropperEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {swatchCount} SWATCHES
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-[var(--pt-border)] bg-[#14171f] p-3.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex flex-1 gap-1.5 overflow-hidden rounded">
+                  {demoSwatches.map((hex) => (
+                    <div
+                      key={hex}
+                      className="flex flex-1 flex-col items-center justify-end pb-2 transition-all"
+                      style={{ backgroundColor: hex }}
+                    >
+                      <span className="rounded bg-black/55 px-1 py-0.5 pt-mono text-[8px] font-bold text-white">
+                        {swatchCount <= 6 ? hex : ''}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              )
-            }
+                <div className="mt-2.5 flex items-center justify-between pt-mono text-[10px] text-white/65">
+                  <span>HEX · RGB · HSL</span>
+                  <span className="text-[var(--pt-accent)]">{stage.stageCopy.dropOrPasteHint}</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>K-MEANS + PIXEL EYEDROPPER</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Pipette className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {swatchCount} → {exportFormat}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Extraction & Token Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-2">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.paletteTitle}
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[5, 6, 8, 10].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setSwatchCount(n)}
+                      className={`cursor-pointer border py-2 pt-mono text-xs font-bold transition-all ${
+                        swatchCount === n
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <ToolField label={copy.snippetFormatLabel}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      ['css', copy.formatCss],
+                      ['tailwind', copy.formatTailwind],
+                      ['json', copy.formatJson],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setExportFormat(id)}
+                      className={`cursor-pointer border px-2 py-2 text-center text-xs font-semibold transition-all ${
+                        exportFormat === id
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </ToolField>
+
+              <div
+                className="overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {exportFormat === 'css'
+                  ? `:root { --palette-1: #1D3557; /* …${swatchCount} vars */ }`
+                  : exportFormat === 'tailwind'
+                    ? `colors: { extracted: { 100: '#1D3557', … } }`
+                    : `[{ "hex": "#1D3557", "share": "32.4%" }, …]`}
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
           >
-            <CheckerboardStage className="min-h-[340px]">
-              <canvas
-                ref={canvasRef}
-                onClick={samplePixel}
-                aria-label={copy.canvasAria}
-                className="max-h-[460px] max-w-full cursor-crosshair object-contain"
-              />
-            </CheckerboardStage>
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Pipette className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[5, 6, 8, 10].map((n) => (
+                <ToolButton
+                  key={n}
+                  size="sm"
+                  variant={swatchCount === n ? 'primary' : 'secondary'}
+                  onClick={() => setSwatchCount(n)}
+                >
+                  {n}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Image Loaded Palette & Eyedropper Workspace */}
+      {source && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={source}
+            onClear={() => {
+              setSource((prev) => {
+                revokeLoadedImage(prev)
+                return null
+              })
+            }}
+          />
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
+            <ToolPanel
+              eyebrow={copy.eyedropperEyebrow}
+              title={copy.eyedropperTitle}
+              actions={
+                picked && (
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-5 w-5 border border-[var(--pt-border)]"
+                      style={{ backgroundColor: picked.hex }}
+                    />
+                    <ToolBadge tone="accent">{picked.hex}</ToolBadge>
+                  </div>
+                )
+              }
+            >
+              <CheckerboardStage className="min-h-[340px]">
+                <canvas
+                  ref={canvasRef}
+                  onClick={samplePixel}
+                  aria-label={copy.canvasAria}
+                  className="max-h-[54svh] max-w-full cursor-crosshair object-contain"
+                />
+              </CheckerboardStage>
 
             {picked ? (
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -458,6 +691,7 @@ export function ImagePaletteTool() {
             </ToolPanel>
           </div>
         </div>
+        </>
       )}
     </div>
   )
