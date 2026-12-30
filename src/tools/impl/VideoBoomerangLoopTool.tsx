@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent, DragEvent } from 'react'
 import {
   StatTile,
   ToolBadge,
@@ -30,6 +29,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useVideoStageInput } from '#/tools/video/useVideoStageInput'
 import {
   buildOutputFilename,
   downloadBlob,
@@ -130,7 +130,8 @@ interface BoomerangCopy {
   speedEase: string
   speedFast: string
   speedSlow: string
-  outputWidthLabel: string
+  maxSideLabel: string
+  sizeOriginal: string
   fpsLabel: string
   gifColorsLabel: string
   previewEyebrow: string
@@ -181,7 +182,8 @@ const MIN_SEGMENT_SEC = 0.2
 const DEMO_DURATION_SEC = 3.0
 const DEMO_WIDTH = 640
 const DEMO_HEIGHT = 360
-const WIDTH_OPTIONS = [320, 480, 640, 800, 960] as const
+const MAX_SIDE_OPTIONS = [360, 480, 720, 0] as const
+const MAX_ORIGINAL_SIDE = 1080
 const FPS_OPTIONS = [10, 12, 15, 20, 24] as const
 const COLOR_OPTIONS = [64, 128, 256] as const
 
@@ -229,7 +231,8 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
     speedEase: 'Ease-In-Out (Turnaround Slowdown)',
     speedFast: 'Fast (1.5×)',
     speedSlow: 'Slow (0.65×)',
-    outputWidthLabel: 'Output Width',
+    maxSideLabel: 'Max Side',
+    sizeOriginal: 'Original',
     fpsLabel: 'Frame Rate',
     gifColorsLabel: 'GIF Palette',
     previewEyebrow: 'Live Player',
@@ -317,7 +320,8 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
     speedEase: '缓入缓出（转折减速）',
     speedFast: '加速 (1.5×)',
     speedSlow: '慢放 (0.65×)',
-    outputWidthLabel: '输出宽度',
+    maxSideLabel: '最大边长',
+    sizeOriginal: '原尺寸',
     fpsLabel: '采样帧率',
     gifColorsLabel: 'GIF 调色板',
     previewEyebrow: '实时播放器',
@@ -405,7 +409,8 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
     speedEase: 'イーズインアウト（折り返し減速）',
     speedFast: '高速 (1.5×)',
     speedSlow: 'スロー (0.65×)',
-    outputWidthLabel: '出力幅',
+    maxSideLabel: '最大辺',
+    sizeOriginal: 'オリジナル',
     fpsLabel: 'フレームレート',
     gifColorsLabel: 'GIF パレット',
     previewEyebrow: 'ライブプレイヤー',
@@ -929,14 +934,12 @@ function waitVideoLoadedData(video: HTMLVideoElement): Promise<void> {
 export function VideoBoomerangLoopTool() {
   const copy = useLocalizedCopy(COPY)
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const previewCanvasRef = useRef<HTMLCanvasElement>(null)
   const sourceUrlRef = useRef<string | null>(null)
   const exportUrlRef = useRef<string | null>(null)
   const extractAbortRef = useRef<AbortController | null>(null)
   const exportAbortRef = useRef<AbortController | null>(null)
 
-  const [isDragging, setIsDragging] = useState(false)
   const [source, setSource] = useState<VideoSource | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -947,7 +950,7 @@ export function VideoBoomerangLoopTool() {
   const [pauseFrames, setPauseFrames] = useState(2)
   const [crossfadeFrames, setCrossfadeFrames] = useState(10)
   const [speedCurve, setSpeedCurve] = useState<SpeedCurve>('ease')
-  const [outputWidth, setOutputWidth] = useState<number>(640)
+  const [maxSide, setMaxSide] = useState<number>(720)
   const [fps, setFps] = useState<number>(15)
   const [gifColors, setGifColors] = useState<number>(128)
   const [webmDoubleCycle, setWebmDoubleCycle] = useState(true)
@@ -1002,7 +1005,7 @@ export function VideoBoomerangLoopTool() {
       pauseFrames,
       crossfadeFrames,
       speedCurve,
-      outputWidth,
+      maxSide,
       fps,
     ].join('|')
   }, [
@@ -1013,7 +1016,7 @@ export function VideoBoomerangLoopTool() {
     pauseFrames,
     crossfadeFrames,
     speedCurve,
-    outputWidth,
+    maxSide,
     fps,
   ])
 
@@ -1045,7 +1048,7 @@ export function VideoBoomerangLoopTool() {
         pause: number
         xfade: number
         curve: SpeedCurve
-        width: number
+        maxSide: number
         targetFps: number
       },
     ) => {
@@ -1058,9 +1061,13 @@ export function VideoBoomerangLoopTool() {
       setExtracting(true)
       setExtractProgress(2)
 
-      const aspect = targetSource.height / Math.max(1, targetSource.width)
-      const targetWidth = ensureEven(params.width, 64)
-      const targetHeight = ensureEven(Math.round(targetWidth * aspect), 64)
+      const srcW = Math.max(64, targetSource.width)
+      const srcH = Math.max(64, targetSource.height)
+      const longest = Math.max(srcW, srcH)
+      const limit = params.maxSide > 0 ? params.maxSide : MAX_ORIGINAL_SIDE
+      const scale = Math.min(1, limit / longest)
+      const targetWidth = ensureEven(Math.round(srcW * scale), 64)
+      const targetHeight = ensureEven(Math.round(srcH * scale), 64)
 
       const segDuration = Math.max(MIN_SEGMENT_SEC, params.end - params.start)
       const baseCount = Math.max(
@@ -1161,7 +1168,7 @@ export function VideoBoomerangLoopTool() {
           params.pause,
           params.xfade,
           params.curve,
-          params.width,
+          params.maxSide,
           params.targetFps,
         ].join('|')
 
@@ -1229,7 +1236,7 @@ export function VideoBoomerangLoopTool() {
           pause: pauseFrames,
           xfade: crossfadeFrames,
           curve: speedCurve,
-          width: outputWidth,
+          maxSide,
           targetFps: fps,
         })
       } catch {
@@ -1242,7 +1249,7 @@ export function VideoBoomerangLoopTool() {
       crossfadeFrames,
       fps,
       loopMode,
-      outputWidth,
+      maxSide,
       pauseFrames,
       revokeExportUrl,
       revokeSourceUrl,
@@ -1279,7 +1286,7 @@ export function VideoBoomerangLoopTool() {
       pause: pauseFrames,
       xfade: crossfadeFrames,
       curve: speedCurve,
-      width: outputWidth,
+      maxSide,
       targetFps: fps,
     })
   }, [
@@ -1287,7 +1294,7 @@ export function VideoBoomerangLoopTool() {
     crossfadeFrames,
     fps,
     loopMode,
-    outputWidth,
+    maxSide,
     pauseFrames,
     revokeExportUrl,
     revokeSourceUrl,
@@ -1309,22 +1316,10 @@ export function VideoBoomerangLoopTool() {
     setCurrentFrameIdx(0)
   }, [revokeExportUrl, revokeSourceUrl])
 
-  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (file) {
-      void handleLoadFile(file)
-    }
-  }
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    setIsDragging(false)
-    const file = e.dataTransfer.files?.[0]
-    if (file) {
-      void handleLoadFile(file)
-    }
-  }
+  const stage = useVideoStageInput({
+    onFile: handleLoadFile,
+    hasVideo: Boolean(source),
+  })
 
   // Trim start/end clamping (max 10s segment)
   const updateStartSec = (nextRaw: number) => {
@@ -1368,7 +1363,7 @@ export function VideoBoomerangLoopTool() {
       pause: pauseFrames,
       xfade: crossfadeFrames,
       curve: speedCurve,
-      width: outputWidth,
+      maxSide,
       targetFps: fps,
     })
   }
@@ -1756,29 +1751,236 @@ export function VideoBoomerangLoopTool() {
   ]
 
   const busy = extracting || exportingKind !== null
+  const activeModeMeta = loopModes.find((m) => m.id === loopMode) ?? loopModes[0]
+  const displayError = errorMsg ?? stage.fileError
 
   return (
-    <div className="space-y-5">
-      {/* Hidden local video file input */}
+    <div className="relative flex flex-1 flex-col gap-5" {...stage.rootDragProps}>
       <input
-        ref={fileInputRef}
+        ref={stage.fileInputRef}
         type="file"
         accept="video/*"
-        onChange={handleFileInputChange}
+        onChange={stage.onInputChange}
         className="hidden"
       />
 
-      {/* Section 1: Video Loader + Procedural Demo Launcher */}
-      <ToolPanel
-        eyebrow={copy.sourceEyebrow}
-        title={copy.sourceTitle}
-        actions={
-          source ? (
+      {/* Full-Stage Drag Overlay */}
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)]/92 backdrop-blur-[2px]"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex flex-col items-center gap-2 text-center">
+            <Repeat className="h-9 w-9 text-[var(--pt-accent)]" />
+            <span className="text-sm font-bold text-[var(--pt-ink)]">
+              {stage.stageCopy.dropOverlay}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Boomerang & Loop Landing Deck */}
+      {!source && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Loop Preview Deck */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Film className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.sourceEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {maxSide > 0 ? `≤${maxSide}px` : copy.sizeOriginal} · {fps} FPS
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col items-center justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>{activeModeMeta.label}</span>
+                  <span>GIF · WEBM · STRIP</span>
+                </div>
+
+                <div className="flex flex-col items-center gap-1.5 text-center">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[var(--pt-accent)]">
+                    <Repeat className="h-5 w-5" />
+                  </div>
+                  <span className="pt-mono text-xs font-bold text-white">
+                    {activeModeMeta.desc}
+                  </span>
+                  <span className="pt-mono text-[10px] text-white/60">
+                    {stage.stageCopy.dropHint}
+                  </span>
+                </div>
+
+                {/* Phase track preview */}
+                <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className={cn(
+                      'h-full bg-[var(--pt-accent)] transition-all',
+                      loopMode === 'reverse' ? 'w-0' : loopMode === 'crossfade' ? 'w-3/4' : 'w-1/2',
+                    )}
+                  />
+                  <div
+                    className={cn(
+                      'h-full transition-all',
+                      loopMode === 'crossfade'
+                        ? 'w-1/4 bg-[var(--pt-success)]'
+                        : 'flex-1 bg-[var(--pt-accent-2)]',
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>MP4 · WEBM · MOV</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {copy.chooseVideoBtn} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Repeat className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {loopMode}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-load Loop Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.loopModeLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {loopModes.map((mode) => (
+                    <ToolButton
+                      key={mode.id}
+                      size="sm"
+                      variant={loopMode === mode.id ? 'primary' : 'secondary'}
+                      onClick={() => setLoopMode(mode.id)}
+                    >
+                      {mode.label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.maxSideLabel}>
+                <div className="grid grid-cols-4 gap-1">
+                  {MAX_SIDE_OPTIONS.map((size) => (
+                    <ToolButton
+                      key={size}
+                      size="sm"
+                      variant={maxSide === size ? 'primary' : 'secondary'}
+                      onClick={() => setMaxSide(size)}
+                    >
+                      {size > 0 ? `${size}px` : copy.sizeOriginal}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.fpsLabel}>
+                <div className="flex flex-wrap gap-1">
+                  {FPS_OPTIONS.map((rate) => (
+                    <ToolButton
+                      key={rate}
+                      size="sm"
+                      variant={fps === rate ? 'primary' : 'secondary'}
+                      onClick={() => setFps(rate)}
+                    >
+                      {rate} FPS
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+            </div>
+          </div>
+
+          {/* Mobile Compact Drop Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Repeat className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+            </button>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+              disabled={busy}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{copy.chooseVideoBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={handleLoadDemo}
+              disabled={busy}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.loadDemoBtn}</span>
+            </ToolButton>
+          </div>
+
+          {displayError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <span>{displayError}</span>
+              {errorMsg && (
+                <button
+                  type="button"
+                  onClick={() => setErrorMsg(null)}
+                  className="cursor-pointer p-0.5 hover:opacity-75"
+                  aria-label={copy.clearOutputBtn}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Compact Source Bar + Studio */}
+      {source && (
+        <ToolPanel
+          eyebrow={copy.sourceEyebrow}
+          title={copy.sourceTitle}
+          actions={
             <div className="flex flex-wrap items-center gap-2">
               <ToolButton
                 variant="secondary"
                 size="sm"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={stage.openFilePicker}
                 disabled={busy}
               >
                 <Upload className="h-3.5 w-3.5" />
@@ -1803,64 +2005,10 @@ export function VideoBoomerangLoopTool() {
                 <span>{copy.clearSourceBtn}</span>
               </ToolButton>
             </div>
-          ) : undefined
-        }
-      >
-        {!source ? (
+          }
+        >
           <div
-            onDragOver={(e) => {
-              e.preventDefault()
-              setIsDragging(true)
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            className={cn(
-              'flex flex-col items-center justify-center gap-4 border-2 border-dashed px-5 py-8 text-center transition-colors',
-              isDragging
-                ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
-                : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/50',
-            )}
-            style={{ borderRadius: 'var(--pt-radius-input)' }}
-          >
-            <div className="flex h-12 w-12 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]">
-              <Film className="h-6 w-6" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <ToolButton
-                variant="primary"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={busy}
-              >
-                <Upload className="h-3.5 w-3.5" />
-                <span>{copy.chooseVideoBtn}</span>
-              </ToolButton>
-              <ToolButton
-                variant="secondary"
-                onClick={handleLoadDemo}
-                disabled={busy}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{copy.loadDemoBtn}</span>
-              </ToolButton>
-            </div>
-          </div>
-        ) : (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault()
-              setIsDragging(true)
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            className={cn(
-              'flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5 transition-colors',
-              isDragging
-                ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
-                : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/55',
-            )}
+            className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/55 px-3.5 py-2.5"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
           >
             <div className="flex min-w-0 items-center gap-3">
@@ -1896,26 +2044,28 @@ export function VideoBoomerangLoopTool() {
               </ToolBadge>
             )}
           </div>
-        )}
 
-        {errorMsg && (
-          <div
-            role="alert"
-            className="mt-3 flex items-center justify-between gap-2 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]"
-            style={{ borderRadius: 'var(--pt-radius-input)' }}
-          >
-            <span>{errorMsg}</span>
-            <button
-              type="button"
-              onClick={() => setErrorMsg(null)}
-              className="cursor-pointer p-0.5 hover:opacity-75"
-              aria-label={copy.clearOutputBtn}
+          {displayError && (
+            <div
+              role="alert"
+              className="mt-3 flex items-center justify-between gap-2 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-      </ToolPanel>
+              <span>{displayError}</span>
+              {errorMsg && (
+                <button
+                  type="button"
+                  onClick={() => setErrorMsg(null)}
+                  className="cursor-pointer p-0.5 hover:opacity-75"
+                  aria-label={copy.clearOutputBtn}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+        </ToolPanel>
+      )}
 
       {/* Section 2: Studio Controls + Interactive Live Preview */}
       {source && (
@@ -2109,15 +2259,17 @@ export function VideoBoomerangLoopTool() {
 
               {/* Output Width, FPS, GIF Palette */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <ToolField label={copy.outputWidthLabel}>
+                <ToolField label={copy.maxSideLabel}>
                   <ToolSelect
-                    value={String(outputWidth)}
-                    onChange={(e) => setOutputWidth(Number(e.target.value))}
+                    value={String(maxSide)}
+                    onChange={(e) => setMaxSide(Number(e.target.value))}
                     disabled={busy}
                   >
-                    {WIDTH_OPTIONS.map((w) => (
-                      <option key={w} value={String(w)}>
-                        {w} px
+                    {MAX_SIDE_OPTIONS.map((size) => (
+                      <option key={size} value={String(size)}>
+                        {size > 0
+                          ? `≤ ${size} px`
+                          : `${copy.sizeOriginal} (≤${MAX_ORIGINAL_SIDE}px)`}
                       </option>
                     ))}
                   </ToolSelect>

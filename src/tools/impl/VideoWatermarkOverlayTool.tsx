@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -27,9 +26,11 @@ import {
   ToolPanel,
   ToolSelect,
   ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useVideoStageInput } from '#/tools/video/useVideoStageInput'
 
 type AnchorPosition =
   | 'top-left'
@@ -208,25 +209,19 @@ function getSupportedRecorderMime(): string | undefined {
 const COPY: Record<
   LocaleId,
   {
-    sourceTitle: string
-    sourceEyebrow: string
-    dropPrompt: string
-    dropHint: string
     useDemo: string
     demoActive: string
     play: string
     pause: string
-    stepBack: string
-    stepForward: string
-    restart: string
     snapshotPng: string
     recordFromStart: string
     recordHere: string
     stopRecord: string
-    downloadWebm: string
     recordingBadge: string
-    exportReady: string
-    textLayerTitle: string
+    tabText: string
+    tabTimecode: string
+    tabLowerThird: string
+    tabLogo: string
     enableText: string
     watermarkText: string
     tiledDiagonal: string
@@ -236,17 +231,14 @@ const COPY: Record<
     angle: string
     textColor: string
     position: string
-    logoLayerTitle: string
     enableLogo: string
     uploadLogo: string
     clearLogo: string
     logoScale: string
-    timecodeLayerTitle: string
     enableTimecode: string
     timecodeFormat: string
     timecodePrefix: string
     fpsLabel: string
-    lowerThirdTitle: string
     enableLowerThird: string
     speakerName: string
     speakerRole: string
@@ -257,10 +249,6 @@ const COPY: Record<
     guideBroadcast: string
     guideVertical: string
     burnGuides: string
-    statRes: string
-    statTime: string
-    statDuration: string
-    statExport: string
     mute: string
     unmute: string
     recorderUnsupported: string
@@ -268,25 +256,19 @@ const COPY: Record<
   }
 > = {
   en: {
-    sourceTitle: 'Video Canvas & Live Burn-In Preview',
-    sourceEyebrow: 'Video Compositor',
-    dropPrompt: 'Drop an MP4 / WebM / MOV video or click to browse',
-    dropHint: 'Real-time HTML5 Canvas compositing and export',
-    useDemo: 'Load 60fps Demo Clip',
-    demoActive: 'Synthetic Demo Clip (12s loop)',
+    useDemo: 'Demo Clip',
+    demoActive: 'Demo Clip (12s)',
     play: 'Play',
     pause: 'Pause',
-    stepBack: '-1 Frame',
-    stepForward: '+1 Frame',
-    restart: '00:00',
     snapshotPng: 'Snapshot PNG',
-    recordFromStart: 'Burn & Record from Start',
-    recordHere: 'Record Live Segment',
-    stopRecord: 'Stop & Save WebM',
-    downloadWebm: 'Download Burned WebM',
+    recordFromStart: 'Burn & Record',
+    recordHere: 'Record Segment',
+    stopRecord: 'Stop & Save',
     recordingBadge: 'REC',
-    exportReady: 'Burned-in video ready',
-    textLayerTitle: 'Text Watermark Layer',
+    tabText: 'Text',
+    tabTimecode: 'Timecode',
+    tabLowerThird: 'Lower-3rd',
+    tabLogo: 'Logo',
     enableText: 'Enable Text Watermark',
     watermarkText: 'Watermark Text',
     tiledDiagonal: 'Tiled Diagonal Pattern',
@@ -296,17 +278,14 @@ const COPY: Record<
     angle: 'Rotation',
     textColor: 'Text Color',
     position: 'Anchor Position',
-    logoLayerTitle: 'Image / Logo Watermark',
     enableLogo: 'Enable Logo Overlay',
     uploadLogo: 'Upload PNG / SVG Logo',
     clearLogo: 'Remove',
     logoScale: 'Logo Width (%)',
-    timecodeLayerTitle: 'Timecode & Frame Counter',
     enableTimecode: 'Burn Timecode Overlay',
     timecodeFormat: 'Format',
     timecodePrefix: 'Label Prefix',
     fpsLabel: 'Timeline FPS',
-    lowerThirdTitle: 'Broadcast Lower-Third Card',
     enableLowerThird: 'Enable Lower-Third',
     speakerName: 'Title / Speaker Name',
     speakerRole: 'Subtitle / Role / Channel',
@@ -317,10 +296,6 @@ const COPY: Record<
     guideBroadcast: '16:9 Action / Title Safe',
     guideVertical: '9:16 Vertical Crop Guide',
     burnGuides: 'Include Guide in Export',
-    statRes: 'Resolution',
-    statTime: 'Playhead',
-    statDuration: 'Duration',
-    statExport: 'Last Export',
     mute: 'Muted',
     unmute: 'Audio On',
     recorderUnsupported: 'MediaRecorder is not supported in this browser.',
@@ -328,25 +303,19 @@ const COPY: Record<
       'Real-time Canvas + MediaRecorder burn-in preserves original audio when playing video files.',
   },
   'zh-CN': {
-    sourceTitle: '视频画布与实时叠加预览',
-    sourceEyebrow: '实时视频合成',
-    dropPrompt: '拖放 MP4 / WebM / MOV 视频，或点击选择文件',
-    dropHint: '全部图层在 HTML5 Canvas 实时合成与录制导出',
-    useDemo: '加载演示测试素材',
-    demoActive: '内置演示素材（12 秒循环）',
+    useDemo: '演示素材',
+    demoActive: '内置演示（12秒）',
     play: '播放',
     pause: '暂停',
-    stepBack: '上一帧',
-    stepForward: '下一帧',
-    restart: '回到开头',
-    snapshotPng: '截取 PNG 帧图',
-    recordFromStart: '从头烧录并导出 WebM',
-    recordHere: '从当前位置录制片段',
-    stopRecord: '停止并生成 WebM',
-    downloadWebm: '下载烧录视频 (WebM)',
+    snapshotPng: '截取 PNG',
+    recordFromStart: '从头烧录导出',
+    recordHere: '录制当前片段',
+    stopRecord: '停止并保存',
     recordingBadge: '录制中',
-    exportReady: '烧录视频已生成',
-    textLayerTitle: '文字水印图层',
+    tabText: '文字',
+    tabTimecode: '时间码',
+    tabLowerThird: '字幕条',
+    tabLogo: 'Logo',
     enableText: '启用文字水印',
     watermarkText: '水印文本',
     tiledDiagonal: '斜向满屏平铺防盗水印',
@@ -356,17 +325,14 @@ const COPY: Record<
     angle: '旋转角度',
     textColor: '字体颜色',
     position: '九宫格定位',
-    logoLayerTitle: '图片 / Logo 水印',
     enableLogo: '启用 Logo 图层',
     uploadLogo: '上传 PNG / SVG 透明图标',
     clearLogo: '移除',
     logoScale: 'Logo 宽度占比 (%)',
-    timecodeLayerTitle: '时间码与帧计数器',
     enableTimecode: '烧录时间码角标',
     timecodeFormat: '时间码格式',
     timecodePrefix: '前缀标签',
     fpsLabel: '参考帧率 (FPS)',
-    lowerThirdTitle: '广电级底部字幕条 (Lower-Third)',
     enableLowerThird: '启用人名/标题条',
     speakerName: '主标题 / 发言人',
     speakerRole: '副标题 / 职位 / 频道',
@@ -377,10 +343,6 @@ const COPY: Record<
     guideBroadcast: '16:9 广电标题/动作安全框',
     guideVertical: '9:16 竖屏裁切参考框',
     burnGuides: '导出时保留参考线',
-    statRes: '画布分辨率',
-    statTime: '当前播放头',
-    statDuration: '素材时长',
-    statExport: '最近导出',
     mute: '已静音',
     unmute: '保留音频',
     recorderUnsupported: '当前浏览器不支持 MediaRecorder 录制。',
@@ -388,25 +350,19 @@ const COPY: Record<
       '基于 Canvas + MediaRecorder 实时烧录导出；加载视频文件时自动透传原始音轨。',
   },
   ja: {
-    sourceTitle: '動画キャンバス＆リアルタイム焼き込みプレビュー',
-    sourceEyebrow: 'ビデオ合成',
-    dropPrompt: 'MP4 / WebM / MOV 動画をドロップまたは選択',
-    dropHint: '全レイヤーを HTML5 Canvas でリアルタイム合成・書き出し',
-    useDemo: 'デモ映像を読み込む',
-    demoActive: '内蔵デモ映像（12秒ループ）',
+    useDemo: 'デモ映像',
+    demoActive: '内蔵デモ（12秒）',
     play: '再生',
     pause: '一時停止',
-    stepBack: '-1フレーム',
-    stepForward: '+1フレーム',
-    restart: '先頭へ',
-    snapshotPng: 'PNG スナップショット',
-    recordFromStart: '先頭から焼き込み録画',
+    snapshotPng: 'PNG 保存',
+    recordFromStart: '先頭から焼込録画',
     recordHere: '現在位置から録画',
-    stopRecord: '停止して WebM 保存',
-    downloadWebm: '焼き込み WebM を保存',
+    stopRecord: '停止して保存',
     recordingBadge: '録画中',
-    exportReady: '書き出し完了',
-    textLayerTitle: 'テキスト透かしレイヤー',
+    tabText: '文字',
+    tabTimecode: '時間枠',
+    tabLowerThird: 'テロップ',
+    tabLogo: 'ロゴ',
     enableText: 'テキスト透かしを有効化',
     watermarkText: '透かしテキスト',
     tiledDiagonal: '斜め全面タイル配置',
@@ -416,17 +372,14 @@ const COPY: Record<
     angle: '回転角度',
     textColor: '文字色',
     position: '配置アンカー',
-    logoLayerTitle: '画像 / ロゴ透かし',
     enableLogo: 'ロゴオーバーレイを有効化',
     uploadLogo: 'PNG / SVG ロゴを選択',
     clearLogo: '削除',
     logoScale: 'ロゴ幅 (%)',
-    timecodeLayerTitle: 'タイムコード＆フレームカウンタ',
     enableTimecode: 'タイムコードを焼き込む',
     timecodeFormat: '表示形式',
     timecodePrefix: 'ラベル接頭辞',
     fpsLabel: '基準 FPS',
-    lowerThirdTitle: '放送風ローワーサード（テロップ）',
     enableLowerThird: 'ローワーサードを表示',
     speakerName: 'タイトル / 登壇者名',
     speakerRole: 'サブタイトル / 肩書き',
@@ -437,10 +390,6 @@ const COPY: Record<
     guideBroadcast: '16:9 タイトル/アクションセーフ',
     guideVertical: '9:16 縦動画クロップ枠',
     burnGuides: '書き出しにもガイドを含める',
-    statRes: '解像度',
-    statTime: '現在時刻',
-    statDuration: '再生時間',
-    statExport: '直近の書き出し',
     mute: 'ミュート',
     unmute: '音声あり',
     recorderUnsupported: 'このブラウザは MediaRecorder に対応していません。',
@@ -512,8 +461,8 @@ export function VideoWatermarkOverlayTool() {
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const logoInputRef = useRef<HTMLInputElement | null>(null)
+  const [activeLayer, setActiveLayer] = useState<'text' | 'timecode' | 'lowerThird' | 'logo'>('text')
 
   const demoTimeRef = useRef(0)
   const lastRafRef = useRef<number | null>(null)
@@ -1023,8 +972,46 @@ export function VideoWatermarkOverlayTool() {
     }
   }, [meta.width, meta.height])
 
+  const stage = useVideoStageInput({
+    onFile: handleLoadVideoFile,
+    hasVideo: !useDemo,
+  })
+
+  const layerTabs: Array<{
+    id: 'text' | 'timecode' | 'lowerThird' | 'logo'
+    label: string
+    enabled: boolean
+  }> = [
+    { id: 'text', label: c.tabText, enabled: textEnabled },
+    { id: 'timecode', label: c.tabTimecode, enabled: tcEnabled },
+    { id: 'lowerThird', label: c.tabLowerThird, enabled: ltEnabled },
+    { id: 'logo', label: c.tabLogo, enabled: logoEnabled && Boolean(logoImg) },
+  ]
+
   return (
-    <div className="space-y-4">
+    <div className="relative flex flex-1 flex-col gap-3" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)]/92 backdrop-blur-[2px]"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex flex-col items-center gap-2 text-center">
+            <Stamp className="h-9 w-9 text-[var(--pt-accent)]" />
+            <span className="text-sm font-bold text-[var(--pt-ink)]">
+              {stage.stageCopy.dropOverlay}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Hidden local video element */}
       {videoUrl && (
         <video
@@ -1055,106 +1042,116 @@ export function VideoWatermarkOverlayTool() {
         />
       )}
 
-      {/* Top stats strip */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <StatTile label={c.statRes} value={`${canvasDims.width} × ${canvasDims.height}`} />
-        <StatTile label={c.statTime} value={formatTimecode(currentTime, fps, tcMode)} />
-        <StatTile label={c.statDuration} value={`${meta.duration.toFixed(1)} s`} />
-        <StatTile
-          label={c.statExport}
-          value={exportSize > 0 ? formatBytes(exportSize) : '—'}
-        />
-      </div>
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {recording ? (
+              <ToolBadge tone="danger">
+                <CircleDot className="h-3 w-3 animate-pulse" />
+                {c.recordingBadge} {recordElapsed.toFixed(1)}s
+              </ToolBadge>
+            ) : (
+              <span className="pt-mono text-xs font-bold text-[var(--pt-ink)] tabular-nums">
+                {formatTimecode(currentTime, fps, tcMode)}
+              </span>
+            )}
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums">
+              · {canvasDims.width}×{canvasDims.height} · {meta.duration.toFixed(1)}s
+            </span>
+            <span className="hidden max-w-[180px] truncate pt-mono text-xs text-[var(--pt-ink-muted)] xl:inline">
+              · {useDemo ? c.demoActive : meta.name}
+            </span>
+          </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(310px,1fr)]">
-        {/* Left: Preview Canvas & Transport */}
-        <div className="space-y-4">
-          <ToolPanel
-            title={c.sourceTitle}
-            eyebrow={c.sourceEyebrow}
-            actions={
-              <div className="flex flex-wrap items-center gap-1.5">
-                {recording && (
-                  <ToolBadge tone="danger">
-                    <CircleDot className="h-3 w-3 animate-pulse" />
-                    {c.recordingBadge} {recordElapsed.toFixed(1)}s
-                  </ToolBadge>
-                )}
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>{useDemo ? 'MP4 / WebM' : meta.name.slice(0, 18)}</span>
-                </ToolButton>
-                <ToolButton
-                  size="sm"
-                  variant={useDemo ? 'secondary' : 'ghost'}
-                  onClick={() => {
-                    if (videoRef.current) {
-                      videoRef.current.pause()
-                      videoRef.current.currentTime = 0
-                    }
-                    setVideoUrl(null)
-                    setUseDemo(true)
-                    setMeta({
-                      name: 'demo-footage.canvas',
-                      size: 0,
-                      width: 1280,
-                      height: 720,
-                      duration: 12,
-                    })
-                    demoTimeRef.current = 0
-                    setCurrentTime(0)
-                    setPlaying(true)
-                  }}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{c.useDemo}</span>
-                </ToolButton>
-              </div>
-            }
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="video/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) handleLoadVideoFile(file)
-                e.target.value = ''
-              }}
-            />
-
-            {/* Drag-and-drop canvas container */}
-            <div
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                const file = e.dataTransfer.files?.[0]
-                if (file && file.type.startsWith('video/')) {
-                  handleLoadVideoFile(file)
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton size="sm" variant="secondary" onClick={stage.openFilePicker}>
+              <Upload className="h-3.5 w-3.5" />
+              <span>{stage.stageCopy.uploadVideo}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={useDemo ? 'secondary' : 'ghost'}
+              onClick={() => {
+                if (videoRef.current) {
+                  videoRef.current.pause()
+                  videoRef.current.currentTime = 0
                 }
+                setVideoUrl(null)
+                setUseDemo(true)
+                setMeta({
+                  name: 'demo-footage.canvas',
+                  size: 0,
+                  width: 1280,
+                  height: 720,
+                  duration: 12,
+                })
+                demoTimeRef.current = 0
+                setCurrentTime(0)
+                setPlaying(true)
               }}
-              className="relative overflow-hidden rounded-xl border border-[var(--pt-border)] bg-black"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{c.useDemo}</span>
+            </ToolButton>
+            <ToolButton size="sm" variant="secondary" onClick={handleSnapshotPng}>
+              <Camera className="h-3.5 w-3.5" />
+              <span>{c.snapshotPng}</span>
+            </ToolButton>
+            {!recording ? (
+              <ToolButton
+                size="sm"
+                variant="primary"
+                onClick={() => void startRecording(true)}
+              >
+                <Film className="h-3.5 w-3.5" />
+                <span>{c.recordFromStart}</span>
+              </ToolButton>
+            ) : (
+              <ToolButton size="sm" variant="primary" onClick={stopRecording}>
+                <Square className="h-3.5 w-3.5" />
+                <span>{c.stopRecord}</span>
+              </ToolButton>
+            )}
+            {exportUrl && (
+              <a
+                href={exportUrl}
+                download={`watermarked-${Date.now()}.${exportMime.includes('mp4') ? 'mp4' : 'webm'}`}
+                className="pt-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{formatBytes(exportSize)}</span>
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Main Studio Grid */}
+        <div className="mt-3 grid flex-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(310px,1fr)] lg:items-center">
+          {/* Left: Live Canvas & Transport */}
+          <div className="flex flex-col gap-2.5">
+            <div
+              className="relative flex items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-black"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
             >
               <canvas
                 ref={canvasRef}
                 width={canvasDims.width}
                 height={canvasDims.height}
-                className="block h-auto w-full"
+                className="block max-h-[calc(100svh-22rem)] w-auto max-w-full object-contain"
               />
-              <div className="pointer-events-none absolute right-2.5 bottom-2.5 flex items-center gap-1.5">
-                <span className="rounded-md bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] text-white/90">
+              <div className="pointer-events-none absolute right-2.5 bottom-2.5">
+                <span className="rounded-md bg-black/70 px-2 py-0.5 pt-mono text-[11px] text-white/90">
                   {useDemo ? c.demoActive : meta.name}
                 </span>
               </div>
             </div>
 
-            {/* Scrubber */}
-            <div className="mt-3 space-y-2">
+            {/* Scrubber & Transport */}
+            <div
+              className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
               <input
                 type="range"
                 min={0}
@@ -1165,7 +1162,6 @@ export function VideoWatermarkOverlayTool() {
                 className="w-full accent-[var(--pt-accent)]"
               />
 
-              {/* Transport & Export Toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <ToolButton size="sm" variant="primary" onClick={handleTogglePlay}>
@@ -1174,15 +1170,12 @@ export function VideoWatermarkOverlayTool() {
                   </ToolButton>
                   <ToolButton size="sm" variant="ghost" onClick={() => handleStepFrame(-1)}>
                     <SkipBack className="h-3.5 w-3.5" />
-                    <span>{c.stepBack}</span>
                   </ToolButton>
                   <ToolButton size="sm" variant="ghost" onClick={() => handleStepFrame(1)}>
                     <SkipForward className="h-3.5 w-3.5" />
-                    <span>{c.stepForward}</span>
                   </ToolButton>
                   <ToolButton size="sm" variant="ghost" onClick={() => handleSeek(0)}>
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{c.restart}</span>
                   </ToolButton>
                   {!useDemo && (
                     <ToolButton size="sm" variant="ghost" onClick={() => setMuted((m) => !m)}>
@@ -1192,345 +1185,335 @@ export function VideoWatermarkOverlayTool() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ToolButton size="sm" variant="secondary" onClick={handleSnapshotPng}>
-                    <Camera className="h-3.5 w-3.5" />
-                    <span>{c.snapshotPng}</span>
-                  </ToolButton>
-                </div>
-              </div>
-            </div>
-
-            {/* Recording / Burn-in Export Bar */}
-            <div className="mt-3 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {!recording ? (
-                  <>
-                    <ToolButton
-                      size="sm"
-                      variant="primary"
-                      onClick={() => void startRecording(true)}
-                    >
-                      <Film className="h-3.5 w-3.5" />
-                      <span>{c.recordFromStart}</span>
-                    </ToolButton>
-                    <ToolButton
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => void startRecording(false)}
-                    >
-                      <CircleDot className="h-3.5 w-3.5" />
-                      <span>{c.recordHere}</span>
-                    </ToolButton>
-                  </>
-                ) : (
-                  <ToolButton size="sm" variant="primary" onClick={stopRecording}>
-                    <Square className="h-3.5 w-3.5" />
-                    <span>{c.stopRecord}</span>
-                  </ToolButton>
-                )}
-
-                {exportUrl && (
-                  <a
-                    href={exportUrl}
-                    download={`watermarked-${Date.now()}.${exportMime.includes('mp4') ? 'mp4' : 'webm'}`}
-                    className="pt-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                {!recording && (
+                  <ToolButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void startRecording(false)}
                   >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>
-                      {c.downloadWebm} ({formatBytes(exportSize)})
-                    </span>
-                  </a>
+                    <CircleDot className="h-3.5 w-3.5" />
+                    <span>{c.recordHere}</span>
+                  </ToolButton>
                 )}
               </div>
 
-              {recordError && (
-                <p className="mt-2 text-xs text-[var(--pt-danger)]">{recordError}</p>
+              {(recordError || stage.fileError) && (
+                <p className="text-xs text-[var(--pt-danger)]">
+                  {recordError ?? stage.fileError}
+                </p>
               )}
-              <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">{c.exportNotice}</p>
+            </div>
+          </div>
+
+          {/* Right: Compact Tabbed Layer Inspector */}
+          <div
+            className="flex flex-col border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/45 p-3.5"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            {/* Layer Switcher Tabs */}
+            <div className="mb-3 grid grid-cols-4 gap-1 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              {layerTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveLayer(tab.id)}
+                  className={cn(
+                    'flex cursor-pointer items-center justify-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2 py-1.5 text-xs font-semibold transition-colors',
+                    activeLayer === tab.id
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]/60',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 shrink-0 rounded-full',
+                      tab.enabled
+                        ? activeLayer === tab.id
+                          ? 'bg-white'
+                          : 'bg-[var(--pt-success)]'
+                        : 'bg-current opacity-25',
+                    )}
+                  />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              ))}
             </div>
 
-            {/* Quick Drop Banner */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="mt-3 flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--pt-border-strong)] bg-[var(--pt-surface)] px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--pt-surface-elevated)]"
-            >
-              <div>
-                <div className="text-xs font-semibold text-[var(--pt-ink)]">{c.dropPrompt}</div>
-                <div className="text-xs text-[var(--pt-ink-muted)]">{c.dropHint}</div>
-              </div>
-              <Stamp className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-            </button>
-          </ToolPanel>
-        </div>
+            {/* Tab 1: Text Watermark */}
+            {activeLayer === 'text' && (
+              <div className="space-y-3">
+                <ToolToggle checked={textEnabled} onChange={setTextEnabled} label={c.enableText} />
 
-        {/* Right: Overlay Controls Stack */}
-        <div className="space-y-4">
-          {/* 1. Text Watermark */}
-          <ToolPanel
-            title={c.textLayerTitle}
-            actions={<ToolToggle checked={textEnabled} onChange={setTextEnabled} label={c.enableText} />}
-          >
-            <div className="space-y-3">
-              <ToolField label={c.watermarkText}>
-                <ToolInput
-                  value={watermarkText}
-                  onChange={(e) => setWatermarkText(e.target.value)}
-                  placeholder="CONFIDENTIAL · ROUGH CUT"
-                />
-              </ToolField>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <ToolToggle checked={tiled} onChange={setTiled} label={c.tiledDiagonal} />
-                <label className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-soft)]">
-                  <span>{c.textColor}</span>
-                  <input
-                    type="color"
-                    value={textColor}
-                    onChange={(e) => setTextColor(e.target.value)}
-                    className="h-6 w-8 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
-                  />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <ToolField label={c.fontSize} hint={`${fontSize}px`}>
-                  <input
-                    type="range"
-                    min={14}
-                    max={96}
-                    value={fontSize}
-                    onChange={(e) => setFontSize(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
+                <ToolField label={c.watermarkText}>
+                  <ToolInput
+                    value={watermarkText}
+                    onChange={(e) => setWatermarkText(e.target.value)}
+                    placeholder="CONFIDENTIAL · ROUGH CUT"
                   />
                 </ToolField>
-                <ToolField label={c.opacity} hint={`${Math.round(textOpacity * 100)}%`}>
-                  <input
-                    type="range"
-                    min={0.08}
-                    max={1}
-                    step={0.02}
-                    value={textOpacity}
-                    onChange={(e) => setTextOpacity(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-                <ToolField label={c.angle} hint={`${textAngle}°`}>
-                  <input
-                    type="range"
-                    min={-45}
-                    max={45}
-                    value={textAngle}
-                    onChange={(e) => setTextAngle(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-                {tiled ? (
-                  <ToolField label={c.tileDensity} hint={`${tileSpacing}px`}>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <ToolToggle checked={tiled} onChange={setTiled} label={c.tiledDiagonal} />
+                  <label className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-soft)]">
+                    <span>{c.textColor}</span>
+                    <input
+                      type="color"
+                      value={textColor}
+                      onChange={(e) => setTextColor(e.target.value)}
+                      className="h-6 w-8 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <ToolField label={c.fontSize} hint={`${fontSize}px`}>
                     <input
                       type="range"
-                      min={140}
-                      max={480}
-                      step={10}
-                      value={tileSpacing}
-                      onChange={(e) => setTileSpacing(Number(e.target.value))}
+                      min={14}
+                      max={96}
+                      value={fontSize}
+                      onChange={(e) => setFontSize(Number(e.target.value))}
                       className="w-full accent-[var(--pt-accent)]"
                     />
                   </ToolField>
-                ) : (
-                  <ToolField label={c.position}>
-                    <div className="grid grid-cols-3 gap-1">
-                      {ANCHOR_POSITIONS.map((pos) => (
-                        <button
-                          key={pos}
-                          type="button"
-                          onClick={() => setTextPos(pos)}
-                          aria-label={pos}
-                          className={`h-5 cursor-pointer rounded border transition-colors ${
-                            textPos === pos
-                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]'
-                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] hover:border-[var(--pt-border-strong)]'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                  <ToolField label={c.opacity} hint={`${Math.round(textOpacity * 100)}%`}>
+                    <input
+                      type="range"
+                      min={0.08}
+                      max={1}
+                      step={0.02}
+                      value={textOpacity}
+                      onChange={(e) => setTextOpacity(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
                   </ToolField>
-                )}
+                  <ToolField label={c.angle} hint={`${textAngle}°`}>
+                    <input
+                      type="range"
+                      min={-45}
+                      max={45}
+                      value={textAngle}
+                      onChange={(e) => setTextAngle(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  {tiled ? (
+                    <ToolField label={c.tileDensity} hint={`${tileSpacing}px`}>
+                      <input
+                        type="range"
+                        min={140}
+                        max={480}
+                        step={10}
+                        value={tileSpacing}
+                        onChange={(e) => setTileSpacing(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  ) : (
+                    <ToolField label={c.position}>
+                      <div className="grid grid-cols-3 gap-1">
+                        {ANCHOR_POSITIONS.map((pos) => (
+                          <button
+                            key={pos}
+                            type="button"
+                            onClick={() => setTextPos(pos)}
+                            aria-label={pos}
+                            className={`h-5 cursor-pointer rounded border transition-colors ${
+                              textPos === pos
+                                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]'
+                                : 'border-[var(--pt-border)] bg-[var(--pt-surface)] hover:border-[var(--pt-border-strong)]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </ToolField>
+                  )}
+                </div>
               </div>
-            </div>
-          </ToolPanel>
+            )}
 
-          {/* 2. Timecode & Safe Guides */}
-          <ToolPanel
-            title={c.timecodeLayerTitle}
-            actions={<ToolToggle checked={tcEnabled} onChange={setTcEnabled} label={c.enableTimecode} />}
-          >
-            <div className="grid grid-cols-2 gap-2.5">
-              <ToolField label={c.timecodeFormat}>
-                <ToolSelect
-                  value={tcMode}
-                  onChange={(e) => setTcMode(e.target.value as TimecodeMode)}
-                >
-                  <option value="smpte">SMPTE (HH:MM:SS:FF)</option>
-                  <option value="ms">Elapsed (MM:SS.mmm)</option>
-                  <option value="frame">Frame Counter (F000000)</option>
-                </ToolSelect>
-              </ToolField>
-              <ToolField label={c.fpsLabel}>
-                <ToolSelect value={fps} onChange={(e) => setFps(Number(e.target.value))}>
-                  <option value={24}>24 fps</option>
-                  <option value={25}>25 fps</option>
-                  <option value={30}>30 fps</option>
-                  <option value={60}>60 fps</option>
-                </ToolSelect>
-              </ToolField>
-              <ToolField label={c.timecodePrefix}>
-                <ToolInput
-                  value={tcPrefix}
-                  onChange={(e) => setTcPrefix(e.target.value)}
-                  placeholder="TC"
+            {/* Tab 2: Timecode & Safe Guides */}
+            {activeLayer === 'timecode' && (
+              <div className="space-y-3">
+                <ToolToggle checked={tcEnabled} onChange={setTcEnabled} label={c.enableTimecode} />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <ToolField label={c.timecodeFormat}>
+                    <ToolSelect
+                      size="sm"
+                      value={tcMode}
+                      onChange={(e) => setTcMode(e.target.value as TimecodeMode)}
+                    >
+                      <option value="smpte">SMPTE (HH:MM:SS:FF)</option>
+                      <option value="ms">Elapsed (MM:SS.mmm)</option>
+                      <option value="frame">Frame Counter</option>
+                    </ToolSelect>
+                  </ToolField>
+                  <ToolField label={c.fpsLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={fps}
+                      onChange={(e) => setFps(Number(e.target.value))}
+                    >
+                      <option value={24}>24 fps</option>
+                      <option value={25}>25 fps</option>
+                      <option value={30}>30 fps</option>
+                      <option value={60}>60 fps</option>
+                    </ToolSelect>
+                  </ToolField>
+                  <ToolField label={c.timecodePrefix}>
+                    <ToolInput
+                      size="sm"
+                      value={tcPrefix}
+                      onChange={(e) => setTcPrefix(e.target.value)}
+                      placeholder="TC"
+                    />
+                  </ToolField>
+                  <ToolField label={c.position}>
+                    <ToolSelect
+                      size="sm"
+                      value={tcPos}
+                      onChange={(e) => setTcPos(e.target.value as AnchorPosition)}
+                    >
+                      <option value="top-left">Top Left</option>
+                      <option value="top-center">Top Center</option>
+                      <option value="top-right">Top Right</option>
+                      <option value="bottom-left">Bottom Left</option>
+                      <option value="bottom-center">Bottom Center</option>
+                      <option value="bottom-right">Bottom Right</option>
+                    </ToolSelect>
+                  </ToolField>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
+                  <ToolField label={c.guidesLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={guideMode}
+                      onChange={(e) => setGuideMode(e.target.value as SafeGuideMode)}
+                    >
+                      <option value="none">{c.guideNone}</option>
+                      <option value="broadcast">{c.guideBroadcast}</option>
+                      <option value="vertical-9-16">{c.guideVertical}</option>
+                    </ToolSelect>
+                  </ToolField>
+                  <ToolToggle checked={burnGuides} onChange={setBurnGuides} label={c.burnGuides} />
+                </div>
+              </div>
+            )}
+
+            {/* Tab 3: Lower-Third Title Card */}
+            {activeLayer === 'lowerThird' && (
+              <div className="space-y-3">
+                <ToolToggle
+                  checked={ltEnabled}
+                  onChange={setLtEnabled}
+                  label={c.enableLowerThird}
                 />
-              </ToolField>
-              <ToolField label={c.position}>
-                <ToolSelect
-                  value={tcPos}
-                  onChange={(e) => setTcPos(e.target.value as AnchorPosition)}
-                >
-                  <option value="top-left">Top Left</option>
-                  <option value="top-center">Top Center</option>
-                  <option value="top-right">Top Right</option>
-                  <option value="bottom-left">Bottom Left</option>
-                  <option value="bottom-center">Bottom Center</option>
-                  <option value="bottom-right">Bottom Right</option>
-                </ToolSelect>
-              </ToolField>
-            </div>
-
-            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2">
-              <ToolField label={c.guidesLabel}>
-                <ToolSelect
-                  value={guideMode}
-                  onChange={(e) => setGuideMode(e.target.value as SafeGuideMode)}
-                >
-                  <option value="none">{c.guideNone}</option>
-                  <option value="broadcast">{c.guideBroadcast}</option>
-                  <option value="vertical-9-16">{c.guideVertical}</option>
-                </ToolSelect>
-              </ToolField>
-              <div className="flex items-end pb-1.5">
-                <ToolToggle checked={burnGuides} onChange={setBurnGuides} label={c.burnGuides} />
+                <ToolField label={c.speakerName}>
+                  <ToolInput value={ltName} onChange={(e) => setLtName(e.target.value)} />
+                </ToolField>
+                <ToolField label={c.speakerRole}>
+                  <ToolInput value={ltRole} onChange={(e) => setLtRole(e.target.value)} />
+                </ToolField>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <ToolToggle checked={ltRight} onChange={setLtRight} label={c.alignRight} />
+                  <label className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-soft)]">
+                    <span>{c.accentColor}</span>
+                    <input
+                      type="color"
+                      value={ltAccent}
+                      onChange={(e) => setLtAccent(e.target.value)}
+                      className="h-6 w-8 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
+                    />
+                  </label>
+                </div>
               </div>
-            </div>
-          </ToolPanel>
+            )}
 
-          {/* 3. Lower-Third Title Card */}
-          <ToolPanel
-            title={c.lowerThirdTitle}
-            actions={<ToolToggle checked={ltEnabled} onChange={setLtEnabled} label={c.enableLowerThird} />}
-          >
-            <div className="space-y-2.5">
-              <ToolField label={c.speakerName}>
-                <ToolInput value={ltName} onChange={(e) => setLtName(e.target.value)} />
-              </ToolField>
-              <ToolField label={c.speakerRole}>
-                <ToolInput value={ltRole} onChange={(e) => setLtRole(e.target.value)} />
-              </ToolField>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <ToolToggle checked={ltRight} onChange={setLtRight} label={c.alignRight} />
-                <label className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-soft)]">
-                  <span>{c.accentColor}</span>
-                  <input
-                    type="color"
-                    value={ltAccent}
-                    onChange={(e) => setLtAccent(e.target.value)}
-                    className="h-6 w-8 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
-                  />
-                </label>
-              </div>
-            </div>
-          </ToolPanel>
-
-          {/* 4. Image / Logo Watermark */}
-          <ToolPanel
-            title={c.logoLayerTitle}
-            actions={<ToolToggle checked={logoEnabled} onChange={setLogoEnabled} label={c.enableLogo} />}
-          >
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) handleLogoFile(file)
-                e.target.value = ''
-              }}
-            />
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <ToolButton
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => logoInputRef.current?.click()}
-                >
-                  <ImagePlus className="h-3.5 w-3.5" />
-                  <span>{logoName || c.uploadLogo}</span>
-                </ToolButton>
-                {logoImg && (
+            {/* Tab 4: Image / Logo Watermark */}
+            {activeLayer === 'logo' && (
+              <div className="space-y-3">
+                <ToolToggle checked={logoEnabled} onChange={setLogoEnabled} label={c.enableLogo} />
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) handleLogoFile(file)
+                    e.target.value = ''
+                  }}
+                />
+                <div className="flex flex-wrap items-center gap-2">
                   <ToolButton
                     size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setLogoImg(null)
-                      setLogoName('')
-                      setLogoEnabled(false)
-                    }}
+                    variant="secondary"
+                    onClick={() => logoInputRef.current?.click()}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>{c.clearLogo}</span>
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    <span>{logoName || c.uploadLogo}</span>
                   </ToolButton>
-                )}
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <ToolField label={c.logoScale} hint={`${logoScalePct}%`}>
-                  <input
-                    type="range"
-                    min={5}
-                    max={40}
-                    value={logoScalePct}
-                    onChange={(e) => setLogoScalePct(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-                <ToolField label={c.opacity} hint={`${Math.round(logoOpacity * 100)}%`}>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1}
-                    step={0.05}
-                    value={logoOpacity}
-                    onChange={(e) => setLogoOpacity(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
+                  {logoImg && (
+                    <ToolButton
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setLogoImg(null)
+                        setLogoName('')
+                        setLogoEnabled(false)
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{c.clearLogo}</span>
+                    </ToolButton>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <ToolField label={c.logoScale} hint={`${logoScalePct}%`}>
+                    <input
+                      type="range"
+                      min={5}
+                      max={40}
+                      value={logoScalePct}
+                      onChange={(e) => setLogoScalePct(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  <ToolField label={c.opacity} hint={`${Math.round(logoOpacity * 100)}%`}>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1}
+                      step={0.05}
+                      value={logoOpacity}
+                      onChange={(e) => setLogoOpacity(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                </div>
                 <ToolField label={c.position}>
                   <ToolSelect
+                    size="sm"
                     value={logoPos}
                     onChange={(e) => setLogoPos(e.target.value as AnchorPosition)}
                   >
-                    <option value="top-left">TL</option>
-                    <option value="top-right">TR</option>
+                    <option value="top-left">Top Left</option>
+                    <option value="top-right">Top Right</option>
                     <option value="center">Center</option>
-                    <option value="bottom-left">BL</option>
-                    <option value="bottom-right">BR</option>
+                    <option value="bottom-left">Bottom Left</option>
+                    <option value="bottom-right">Bottom Right</option>
                   </ToolSelect>
                 </ToolField>
               </div>
-            </div>
-          </ToolPanel>
+            )}
+          </div>
         </div>
-      </div>
+      </ToolPanel>
+
+      <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        {c.exportNotice}
+      </p>
     </div>
   )
 }

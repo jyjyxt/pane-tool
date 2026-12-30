@@ -5,6 +5,7 @@ import {
   Mic,
   Pause,
   Play,
+  SlidersHorizontal,
   Square,
   Trash2,
   Video,
@@ -12,7 +13,6 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -78,8 +78,7 @@ function formatBytes(bytes: number): string {
 const COPY: Record<
   LocaleId,
   {
-    stageTitle: string
-    controlsTitle: string
+    settingsBtn: string
     clipsTitle: string
     photosTitle: string
     startCamera: string
@@ -103,20 +102,14 @@ const COPY: Record<
     statusCountdown: string
     statusRecording: string
     statusPaused: string
-    micLevel: string
-    actualRes: string
-    elapsed: string
     downloadVideo: string
     downloadPhoto: string
-    noClips: string
-    noPhotos: string
     permissionError: string
     unsupportedError: string
   }
 > = {
   en: {
-    stageTitle: 'Webcam Stage',
-    controlsTitle: 'Camera & Recording Settings',
+    settingsBtn: 'Settings',
     clipsTitle: 'Recorded Video Clips',
     photosTitle: 'Captured Snapshots',
     startCamera: 'Enable Camera',
@@ -130,7 +123,7 @@ const COPY: Record<
     cameraDevice: 'Camera Device',
     micDevice: 'Microphone Device',
     countdown: 'Start Countdown',
-    countdownOff: 'None (0s)',
+    countdownOff: 'Off',
     includeAudio: 'Record Microphone Audio',
     mirrorPreview: 'Mirror Horizontally (Selfie)',
     defaultDevice: 'Default Device',
@@ -140,19 +133,13 @@ const COPY: Record<
     statusCountdown: 'Starting…',
     statusRecording: 'Recording',
     statusPaused: 'Paused',
-    micLevel: 'Mic Input',
-    actualRes: 'Stream Resolution',
-    elapsed: 'Elapsed',
     downloadVideo: 'Download',
     downloadPhoto: 'Save PNG',
-    noClips: 'Recorded video clips will appear here for instant playback and download.',
-    noPhotos: 'Snapshots taken from the camera will appear here.',
     permissionError: 'Unable to access camera or microphone. Please check browser permissions and device availability.',
     unsupportedError: 'This browser does not support getUserMedia / MediaRecorder APIs.',
   },
   'zh-CN': {
-    stageTitle: '摄像头预览与录制舞台',
-    controlsTitle: '摄像头与录制参数',
+    settingsBtn: '参数',
     clipsTitle: '已录制视频片段',
     photosTitle: '拍照快照',
     startCamera: '开启摄像头',
@@ -166,7 +153,7 @@ const COPY: Record<
     cameraDevice: '摄像头设备',
     micDevice: '麦克风设备',
     countdown: '开录倒计时',
-    countdownOff: '无倒计时 (0秒)',
+    countdownOff: '关闭',
     includeAudio: '同时录制麦克风声音',
     mirrorPreview: '水平镜像翻转（自拍模式）',
     defaultDevice: '系统默认设备',
@@ -176,19 +163,13 @@ const COPY: Record<
     statusCountdown: '倒计时…',
     statusRecording: '录制中',
     statusPaused: '已暂停',
-    micLevel: '麦克风音量',
-    actualRes: '当前画面分辨率',
-    elapsed: '录制时长',
     downloadVideo: '下载视频',
     downloadPhoto: '保存 PNG',
-    noClips: '停止录制后的视频片段将显示在这里，可即时回放与下载。',
-    noPhotos: '拍摄的照片快照将显示在这里，支持一键保存为高清 PNG。',
     permissionError: '无法打开摄像头或麦克风，请检查浏览器权限设置以及设备连接状态。',
     unsupportedError: '当前浏览器不支持摄像头媒体录制 API（需在 HTTPS 或 localhost 下访问）。',
   },
   ja: {
-    stageTitle: 'Webカメラ録画ステージ',
-    controlsTitle: 'カメラ＆録画設定',
+    settingsBtn: '設定',
     clipsTitle: '録画済みクリップ',
     photosTitle: '撮影したスナップショット',
     startCamera: 'カメラを起動',
@@ -202,7 +183,7 @@ const COPY: Record<
     cameraDevice: 'カメラデバイス',
     micDevice: 'マイクデバイス',
     countdown: '開始カウントダウン',
-    countdownOff: 'なし (0秒)',
+    countdownOff: 'オフ',
     includeAudio: 'マイク音声を録音',
     mirrorPreview: '左右ミラー反転（自撮り）',
     defaultDevice: '既定のデバイス',
@@ -212,13 +193,8 @@ const COPY: Record<
     statusCountdown: 'カウントダウン…',
     statusRecording: '録画中',
     statusPaused: '一時停止',
-    micLevel: 'マイク入力',
-    actualRes: '取得解像度',
-    elapsed: '録画時間',
     downloadVideo: 'ダウンロード',
     downloadPhoto: 'PNG 保存',
-    noClips: '録画を停止するとここにクリップが追加され、再生・保存できます。',
-    noPhotos: '撮影した写真スナップショットがここに表示されます。',
     permissionError: 'カメラまたはマイクにアクセスできません。ブラウザの権限設定を確認してください。',
     unsupportedError: 'このブラウザは getUserMedia / MediaRecorder API に対応していません。',
   },
@@ -613,6 +589,7 @@ export function WebcamRecorderTool() {
   }
 
   const isRecordingBusy = recordState !== 'idle'
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const statusBadge =
     recordState === 'recording'
@@ -626,41 +603,177 @@ export function WebcamRecorderTool() {
             : { tone: 'neutral' as const, label: copy.statusIdle }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
-        <StatTile label={copy.actualRes} value={actualRes} />
-        <StatTile label={copy.elapsed} value={formatDuration(elapsedSec)} />
-        <StatTile label={copy.micLevel} value={cameraActive && includeAudio ? `${micLevel}%` : '—'} />
-      </div>
+    <div className="flex flex-1 flex-col gap-4">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolBadge tone={statusBadge.tone}>{statusBadge.label}</ToolBadge>
+            <span className="pt-mono text-sm font-bold text-[var(--pt-ink)] tabular-nums">
+              {formatDuration(elapsedSec)}
+            </span>
+            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+              · {actualRes !== '—' ? actualRes : resolution}
+            </span>
+            {cameraActive && includeAudio && (
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <Mic className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
+                <div className="h-1.5 w-20 overflow-hidden rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
+                  <div
+                    className="h-full bg-[var(--pt-accent)] transition-all duration-75"
+                    style={{ width: `${micLevel}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <ToolPanel
-          title={copy.stageTitle}
-          className="lg:col-span-8"
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolBadge tone={statusBadge.tone}>{statusBadge.label}</ToolBadge>
-              {cameraActive ? (
-                <ToolButton variant="secondary" size="sm" onClick={stopCamera}>
-                  <VideoOff className="h-3.5 w-3.5" />
-                  <span>{copy.stopCamera}</span>
-                </ToolButton>
-              ) : (
-                <ToolButton variant="primary" size="sm" onClick={() => void enableCamera()}>
-                  <Video className="h-3.5 w-3.5" />
-                  <span>{copy.startCamera}</span>
-                </ToolButton>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {cameraActive ? (
+              <ToolButton variant="secondary" size="sm" onClick={stopCamera}>
+                <VideoOff className="h-3.5 w-3.5" />
+                <span>{copy.stopCamera}</span>
+              </ToolButton>
+            ) : (
+              <ToolButton variant="primary" size="sm" onClick={() => void enableCamera()}>
+                <Video className="h-3.5 w-3.5" />
+                <span>{copy.startCamera}</span>
+              </ToolButton>
+            )}
+            <ToolButton
+              variant={settingsOpen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setSettingsOpen((v) => !v)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{copy.settingsBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Camera & Recording Settings Tray */}
+        {settingsOpen && (
+          <div className="mt-3 space-y-3 border-b border-[var(--pt-border-subtle)] pb-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <ToolField label={copy.resolution}>
+                <div className="grid grid-cols-2 gap-1">
+                  {(['1080p', '720p', '480p', 'square'] as ResolutionId[]).map((id) => (
+                    <ToolButton
+                      key={id}
+                      size="sm"
+                      disabled={isRecordingBusy}
+                      variant={resolution === id ? 'primary' : 'secondary'}
+                      onClick={() => {
+                        if (isRecordingBusy) return
+                        setResolution(id)
+                        if (cameraActive) void enableCamera(id, includeAudio, selectedVideoId, selectedAudioId)
+                      }}
+                    >
+                      {id === 'square' ? '1:1' : id}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.countdown}>
+                <div className="grid grid-cols-3 gap-1">
+                  {([0, 3, 5] as const).map((sec) => (
+                    <ToolButton
+                      key={sec}
+                      size="sm"
+                      disabled={isRecordingBusy}
+                      variant={countdownSec === sec ? 'primary' : 'secondary'}
+                      onClick={() => {
+                        if (!isRecordingBusy) setCountdownSec(sec)
+                      }}
+                    >
+                      {sec === 0 ? copy.countdownOff : `${sec}s`}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              {videoDevices.length > 0 && (
+                <ToolField label={copy.cameraDevice}>
+                  <ToolSelect
+                    size="sm"
+                    value={selectedVideoId}
+                    disabled={isRecordingBusy}
+                    onChange={(e) => {
+                      if (isRecordingBusy) return
+                      const next = e.target.value
+                      setSelectedVideoId(next)
+                      if (cameraActive) void enableCamera(resolution, includeAudio, next, selectedAudioId)
+                    }}
+                  >
+                    <option value="">{copy.defaultDevice}</option>
+                    {videoDevices.map((d, idx) => (
+                      <option key={d.deviceId || idx} value={d.deviceId}>
+                        {d.label || `Camera ${idx + 1}`}
+                      </option>
+                    ))}
+                  </ToolSelect>
+                </ToolField>
+              )}
+
+              {audioDevices.length > 0 && includeAudio && (
+                <ToolField label={copy.micDevice}>
+                  <ToolSelect
+                    size="sm"
+                    value={selectedAudioId}
+                    disabled={isRecordingBusy}
+                    onChange={(e) => {
+                      if (isRecordingBusy) return
+                      const next = e.target.value
+                      setSelectedAudioId(next)
+                      if (cameraActive) void enableCamera(resolution, includeAudio, selectedVideoId, next)
+                    }}
+                  >
+                    <option value="">{copy.defaultDevice}</option>
+                    {audioDevices.map((d, idx) => (
+                      <option key={d.deviceId || idx} value={d.deviceId}>
+                        {d.label || `Microphone ${idx + 1}`}
+                      </option>
+                    ))}
+                  </ToolSelect>
+                </ToolField>
               )}
             </div>
-          }
-        >
+
+            <div className="flex flex-wrap gap-4 pt-1">
+              <div
+                className={isRecordingBusy ? 'pointer-events-none opacity-50' : undefined}
+                aria-disabled={isRecordingBusy}
+              >
+                <ToolToggle
+                  checked={includeAudio}
+                  onChange={(checked) => {
+                    if (isRecordingBusy) return
+                    setIncludeAudio(checked)
+                    if (cameraActive) {
+                      void enableCamera(resolution, checked, selectedVideoId, selectedAudioId)
+                    }
+                  }}
+                  label={copy.includeAudio}
+                />
+              </div>
+              <ToolToggle checked={mirror} onChange={setMirror} label={copy.mirrorPreview} />
+            </div>
+          </div>
+        )}
+
+        {/* Centered 16:9 Live Camera Viewfinder */}
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 pt-4 lg:my-auto">
           {errorMsg && (
-            <div className="mb-3 border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+            <div className="w-full max-w-[860px] border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
               {errorMsg}
             </div>
           )}
 
-          <div className="relative aspect-video w-full overflow-hidden border border-[var(--pt-border)] bg-black">
+          <div
+            className="relative aspect-video w-full max-w-[min(860px,calc((100svh-22rem)*1.777))] overflow-hidden border border-[var(--pt-border)] bg-[#0f131a]"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
             <video
               ref={videoRef}
               playsInline
@@ -670,8 +783,10 @@ export function WebcamRecorderTool() {
             />
             {!cameraActive && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white/80">
-                <Video className="h-10 w-10 opacity-60" />
-                <p className="max-w-md text-xs leading-relaxed">{copy.cameraOffHint}</p>
+                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[var(--pt-accent)]">
+                  <Video className="h-6 w-6" />
+                </div>
+                <p className="max-w-md text-xs leading-relaxed text-white/70">{copy.cameraOffHint}</p>
                 <ToolButton variant="primary" onClick={() => void enableCamera()}>
                   <Video className="h-4 w-4" />
                   <span>{copy.startCamera}</span>
@@ -684,31 +799,19 @@ export function WebcamRecorderTool() {
               </div>
             )}
             {recordState === 'recording' && (
-              <div className="absolute top-3 left-3 flex items-center gap-2 bg-red-600 px-2.5 py-1 pt-mono text-xs font-bold text-white">
+              <div className="absolute top-3 left-3 flex items-center gap-2 rounded bg-red-600 px-2.5 py-1 pt-mono text-xs font-bold text-white">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
                 <span>{`REC ${formatDuration(elapsedSec)}`}</span>
               </div>
             )}
           </div>
 
-          {/* Audio level meter bar */}
-          {cameraActive && includeAudio && (
-            <div className="mt-2.5 flex items-center gap-2">
-              <Mic className="h-3.5 w-3.5 text-[var(--pt-ink-muted)]" />
-              <div className="h-2 flex-1 overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]">
-                <div
-                  className="h-full bg-[var(--pt-accent)] transition-all duration-75"
-                  style={{ width: `${micLevel}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Action bar */}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          {/* Primary Transport Bar */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {recordState === 'idle' ? (
               <ToolButton
                 variant="primary"
+                className="px-5 py-2.5 text-sm font-bold"
                 disabled={!cameraActive}
                 onClick={handleStartRecord}
               >
@@ -744,216 +847,107 @@ export function WebcamRecorderTool() {
               <span>{copy.takePhoto}</span>
             </ToolButton>
 
-            <ToolButton variant="ghost" onClick={() => setMirror((m) => !m)}>
+            <ToolButton variant={mirror ? 'secondary' : 'ghost'} onClick={() => setMirror((m) => !m)}>
               <FlipHorizontal2 className="h-3.5 w-3.5" />
               <span>{mirror ? 'Mirror: ON' : 'Mirror: OFF'}</span>
             </ToolButton>
           </div>
-        </ToolPanel>
+        </div>
+      </ToolPanel>
 
-        <ToolPanel title={copy.controlsTitle} className="lg:col-span-4">
-          <div className="space-y-3.5">
-            <ToolField label={copy.resolution}>
-              <ToolSelect
-                value={resolution}
-                disabled={isRecordingBusy}
-                onChange={(e) => {
-                  if (isRecordingBusy) return
-                  const next = e.target.value as ResolutionId
-                  setResolution(next)
-                  if (cameraActive) void enableCamera(next, includeAudio, selectedVideoId, selectedAudioId)
-                }}
-              >
-                {(Object.entries(RESOLUTIONS) as Array<[ResolutionId, { label: string }]>).map(
-                  ([id, meta]) => (
-                    <option key={id} value={id}>
-                      {meta.label}
-                    </option>
-                  ),
-                )}
-              </ToolSelect>
-            </ToolField>
-
-            <ToolField label={copy.countdown}>
-              <ToolSelect
-                value={String(countdownSec)}
-                disabled={isRecordingBusy}
-                onChange={(e) => {
-                  if (isRecordingBusy) return
-                  setCountdownSec(Number(e.target.value) as 0 | 3 | 5)
-                }}
-              >
-                <option value="0">{copy.countdownOff}</option>
-                <option value="3">3s</option>
-                <option value="5">5s</option>
-              </ToolSelect>
-            </ToolField>
-
-            {videoDevices.length > 0 && (
-              <ToolField label={copy.cameraDevice}>
-                <ToolSelect
-                  value={selectedVideoId}
-                  disabled={isRecordingBusy}
-                  onChange={(e) => {
-                    if (isRecordingBusy) return
-                    const next = e.target.value
-                    setSelectedVideoId(next)
-                    if (cameraActive) void enableCamera(resolution, includeAudio, next, selectedAudioId)
-                  }}
-                >
-                  <option value="">{copy.defaultDevice}</option>
-                  {videoDevices.map((d, idx) => (
-                    <option key={d.deviceId || idx} value={d.deviceId}>
-                      {d.label || `Camera ${idx + 1}`}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-            )}
-
-            {audioDevices.length > 0 && includeAudio && (
-              <ToolField label={copy.micDevice}>
-                <ToolSelect
-                  value={selectedAudioId}
-                  disabled={isRecordingBusy}
-                  onChange={(e) => {
-                    if (isRecordingBusy) return
-                    const next = e.target.value
-                    setSelectedAudioId(next)
-                    if (cameraActive) void enableCamera(resolution, includeAudio, selectedVideoId, next)
-                  }}
-                >
-                  <option value="">{copy.defaultDevice}</option>
-                  {audioDevices.map((d, idx) => (
-                    <option key={d.deviceId || idx} value={d.deviceId}>
-                      {d.label || `Microphone ${idx + 1}`}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-            )}
-
-            <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
-              <div
-                className={isRecordingBusy ? 'pointer-events-none opacity-50' : undefined}
-                aria-disabled={isRecordingBusy}
-              >
-                <ToolToggle
-                  checked={includeAudio}
-                  onChange={(checked) => {
-                    if (isRecordingBusy) return
-                    setIncludeAudio(checked)
-                    if (cameraActive) {
-                      void enableCamera(resolution, checked, selectedVideoId, selectedAudioId)
-                    }
-                  }}
-                  label={copy.includeAudio}
-                />
+      {/* Clips & Photos Shelves (rendered only when non-empty) */}
+      {(clips.length > 0 || photos.length > 0) && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {clips.length > 0 && (
+            <ToolPanel title={`${copy.clipsTitle} (${clips.length})`}>
+              <div className="space-y-3">
+                {clips.map((clip, idx) => {
+                  const ext = clip.mimeType.includes('mp4') ? 'mp4' : 'webm'
+                  return (
+                    <div
+                      key={clip.id}
+                      className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                    >
+                      <video
+                        src={clip.url}
+                        controls
+                        className="max-h-56 w-full border border-[var(--pt-border)] bg-black"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="pt-mono text-[var(--pt-ink-muted)]">
+                          {`#${clips.length - idx} · ${formatDuration(clip.durationSec)} · ${formatBytes(clip.sizeBytes)} · ${clip.createdAt}`}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <a
+                            href={clip.url}
+                            download={`webcam-${clip.id}.${ext}`}
+                            className="pt-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>{`${copy.downloadVideo} (.${ext})`}</span>
+                          </a>
+                          <ToolButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              URL.revokeObjectURL(clip.url)
+                              setClips((prev) => prev.filter((c) => c.id !== clip.id))
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </ToolButton>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
-              <ToolToggle
-                checked={mirror}
-                onChange={setMirror}
-                label={copy.mirrorPreview}
-              />
-            </div>
-          </div>
-        </ToolPanel>
-      </div>
+            </ToolPanel>
+          )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ToolPanel title={`${copy.clipsTitle} (${clips.length})`}>
-          {clips.length === 0 ? (
-            <p className="text-xs text-[var(--pt-ink-muted)]">{copy.noClips}</p>
-          ) : (
-            <div className="space-y-3">
-              {clips.map((clip, idx) => {
-                const ext = clip.mimeType.includes('mp4') ? 'mp4' : 'webm'
-                return (
+          {photos.length > 0 && (
+            <ToolPanel title={`${copy.photosTitle} (${photos.length})`}>
+              <div className="grid grid-cols-2 gap-3">
+                {photos.map((photo) => (
                   <div
-                    key={clip.id}
-                    className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                    key={photo.id}
+                    className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2"
                   >
-                    <video
-                      src={clip.url}
-                      controls
-                      className="max-h-56 w-full border border-[var(--pt-border)] bg-black"
+                    <img
+                      src={photo.url}
+                      alt="Webcam snapshot"
+                      className="aspect-video w-full border border-[var(--pt-border)] object-cover"
                     />
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center justify-between gap-1 text-xs">
                       <span className="pt-mono text-[var(--pt-ink-muted)]">
-                        {`#${clips.length - idx} · ${formatDuration(clip.durationSec)} · ${formatBytes(clip.sizeBytes)} · ${clip.createdAt}`}
+                        {`${photo.width}×${photo.height}`}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <a
-                          href={clip.url}
-                          download={`webcam-${clip.id}.${ext}`}
-                          className="pt-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                          href={photo.url}
+                          download={`snapshot-${photo.id}.png`}
+                          className="pt-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-xs"
                         >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>{`${copy.downloadVideo} (.${ext})`}</span>
+                          <Download className="h-3 w-3" />
+                          <span>{copy.downloadPhoto}</span>
                         </a>
                         <ToolButton
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            URL.revokeObjectURL(clip.url)
-                            setClips((prev) => prev.filter((c) => c.id !== clip.id))
-                          }}
+                          onClick={() => setPhotos((prev) => prev.filter((p) => p.id !== photo.id))}
+                          className="px-1.5"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3 w-3" />
                         </ToolButton>
                       </div>
                     </div>
                   </div>
-                )
-              })}
-            </div>
+                ))}
+              </div>
+            </ToolPanel>
           )}
-        </ToolPanel>
-
-        <ToolPanel title={`${copy.photosTitle} (${photos.length})`}>
-          {photos.length === 0 ? (
-            <p className="text-xs text-[var(--pt-ink-muted)]">{copy.noPhotos}</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              {photos.map((photo) => (
-                <div
-                  key={photo.id}
-                  className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2"
-                >
-                  <img
-                    src={photo.url}
-                    alt="Webcam snapshot"
-                    className="aspect-video w-full border border-[var(--pt-border)] object-cover"
-                  />
-                  <div className="flex items-center justify-between gap-1 text-xs">
-                    <span className="pt-mono text-[var(--pt-ink-muted)]">
-                      {`${photo.width}×${photo.height}`}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <a
-                        href={photo.url}
-                        download={`snapshot-${photo.id}.png`}
-                        className="pt-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-xs"
-                      >
-                        <Download className="h-3 w-3" />
-                        <span>{copy.downloadPhoto}</span>
-                      </a>
-                      <ToolButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setPhotos((prev) => prev.filter((p) => p.id !== photo.id))}
-                        className="!px-1.5"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </ToolButton>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </ToolPanel>
-      </div>
+        </div>
+      )}
     </div>
   )
 }

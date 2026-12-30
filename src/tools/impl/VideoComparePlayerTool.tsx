@@ -8,19 +8,19 @@ import {
   RotateCcw,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   Sparkles,
   Upload,
   Volume2,
   VolumeX,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { DragEvent } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -143,16 +143,11 @@ function drawSyntheticDemoFrame(
 const COPY: Record<
   LocaleId,
   {
-    eyebrowSources: string
-    titleSources: string
-    eyebrowStage: string
-    titleStage: string
-    eyebrowMetrics: string
-    titleMetrics: string
+    settingsBtn: string
     loadDemo: string
     uploadA: string
     uploadB: string
-    dropHint: string
+    dropOverlay: string
     viewCurtain: string
     viewSide: string
     viewDiff: string
@@ -171,157 +166,106 @@ const COPY: Record<
     audioA: string
     audioB: string
     loopLabel: string
-    splitPosLabel: string
     labelA: string
     labelB: string
     demoModeBadge: string
-    statResolution: string
-    statSizeDelta: string
-    statPsnr: string
-    statChangedPx: string
     emptyTitle: string
     emptySub: string
-    clipAMeta: string
-    clipBMeta: string
-    durationLabel: string
-    sizeLabel: string
     curtainHint: string
   }
 > = {
   en: {
-    eyebrowSources: 'Video Inputs',
-    titleSources: 'Load Video A & Video B — or Launch Interactive Demo',
-    eyebrowStage: 'Synchronized Frame Comparator',
-    titleStage: 'Split Curtain, Side-by-Side & Pixel Diff Heatmap',
-    eyebrowMetrics: 'Playback & Frame Metrics',
-    titleMetrics: 'Synchronization & Quality Readout',
-    loadDemo: 'Load Built-in A/B Demo',
-    uploadA: 'Select Video A (Before / Source)',
-    uploadB: 'Select Video B (After / Encoded)',
-    dropHint: 'Supports MP4, WebM, and MOV',
-    viewCurtain: 'Split Curtain',
+    settingsBtn: 'Sync',
+    loadDemo: 'Demo',
+    uploadA: 'Video A',
+    uploadB: 'Video B',
+    dropOverlay: 'Drop 1 or 2 videos to compare A / B',
+    viewCurtain: 'Curtain',
     viewSide: 'Side-by-Side',
-    viewDiff: 'Pixel Diff Heatmap',
-    play: 'Play Sync',
+    viewDiff: 'Diff Heatmap',
+    play: 'Play',
     pause: 'Pause',
-    stepBack: '-1 Frame',
-    stepForward: '+1 Frame',
+    stepBack: '-1f',
+    stepForward: '+1f',
     resetStart: '00:00',
-    snapshotPng: 'Export Frame PNG',
+    snapshotPng: 'Snapshot PNG',
     fpsLabel: 'Frame Step FPS',
     speedLabel: 'Playback Speed',
-    offsetLabel: 'Video B Offset (ms)',
-    diffGainLabel: 'Diff Amplification',
-    audioLabel: 'Audio Track',
+    offsetLabel: 'Video B Offset',
+    diffGainLabel: 'Diff Gain',
+    audioLabel: 'Audio',
     audioNone: 'Muted',
     audioA: 'Video A',
     audioB: 'Video B',
     loopLabel: 'Loop playback',
-    splitPosLabel: 'Split Curtain Position',
     labelA: 'VIDEO A',
     labelB: 'VIDEO B',
-    demoModeBadge: 'LIVE SYNTHETIC DEMO',
-    statResolution: 'Resolution A / B',
-    statSizeDelta: 'File Size Delta',
-    statPsnr: 'Frame PSNR',
-    statChangedPx: 'Changed Pixels',
+    demoModeBadge: 'DEMO',
     emptyTitle: 'Load two videos to compare frames side-by-side',
-    emptySub: 'Or click “Load Built-in A/B Demo” to test Split Curtain, Frame Stepper, and PSNR Heatmap immediately.',
-    clipAMeta: 'Video A',
-    clipBMeta: 'Video B',
-    durationLabel: 'Duration',
-    sizeLabel: 'Size',
-    curtainHint: 'Drag horizontally on the preview canvas or use the slider to wipe between A and B.',
+    emptySub: 'Select Video A & Video B above, drag files onto the stage, or launch the built-in A/B Demo.',
+    curtainHint: 'Drag horizontally on the preview canvas to wipe between Video A and Video B.',
   },
   'zh-CN': {
-    eyebrowSources: '视频载入',
-    titleSources: '选择视频 A 与视频 B，或一键加载演示对比画面',
-    eyebrowStage: '同步帧级对比画布',
-    titleStage: '拉帘分屏、左右并排与像素差异热图',
-    eyebrowMetrics: '播放控制与画质指标',
-    titleMetrics: '帧同步参数与实时 PSNR 读数',
-    loadDemo: '加载内置 A/B 演示画面',
-    uploadA: '选择视频 A（原片 / 压缩前）',
-    uploadB: '选择视频 B（处理后 / 压缩后）',
-    dropHint: '支持 MP4、WebM、MOV 格式',
+    settingsBtn: '同步参数',
+    loadDemo: '演示画面',
+    uploadA: '视频 A',
+    uploadB: '视频 B',
+    dropOverlay: '松开即可载入对比视频 A / B',
     viewCurtain: '拉帘分屏',
     viewSide: '左右并排',
     viewDiff: '差异热图',
     play: '同步播放',
     pause: '暂停',
-    stepBack: '上一帧',
-    stepForward: '下一帧',
-    resetStart: '回到开头',
-    snapshotPng: '导出对比图 PNG',
-    fpsLabel: '逐帧步进帧率',
+    stepBack: '-1帧',
+    stepForward: '+1帧',
+    resetStart: '回顶',
+    snapshotPng: '导出 PNG',
+    fpsLabel: '步进帧率',
     speedLabel: '播放倍速',
-    offsetLabel: '视频 B 时间偏移 (ms)',
-    diffGainLabel: '差异放大倍率',
+    offsetLabel: '视频 B 偏移',
+    diffGainLabel: '差异放大',
     audioLabel: '监听音轨',
-    audioNone: '全部静音',
-    audioA: '仅听视频 A',
-    audioB: '仅听视频 B',
+    audioNone: '静音',
+    audioA: '视频 A',
+    audioB: '视频 B',
     loopLabel: '循环播放',
-    splitPosLabel: '分屏拉帘位置',
     labelA: '视频 A',
     labelB: '视频 B',
-    demoModeBadge: '内置实时演示',
-    statResolution: '分辨率 A / B',
-    statSizeDelta: '体积变化',
-    statPsnr: '当前帧 PSNR',
-    statChangedPx: '差异像素占比',
-    emptyTitle: '载入两段视频即可同步逐帧对比画质与剪辑差异',
-    emptySub: '也可点击「加载内置 A/B 演示画面」立即体验拉帘对比、逐帧步进与 PSNR 差异热图。',
-    clipAMeta: '视频 A',
-    clipBMeta: '视频 B',
-    durationLabel: '时长',
-    sizeLabel: '体积',
-    curtainHint: '可在预览画面上左右拖动，或调节下方滑块滑动对比视频 A 与 B。',
+    demoModeBadge: '演示',
+    emptyTitle: '载入两段视频即可同步逐帧对比画质与差异',
+    emptySub: '点击上方选择视频 A 与 B、直接拖入视频，或加载内置 A/B 演示画面。',
+    curtainHint: '可在画面上左右拖动拉帘对比视频 A 与 B。',
   },
   ja: {
-    eyebrowSources: '動画入力',
-    titleSources: '動画 A / B を選択、または内蔵デモで即比較',
-    eyebrowStage: '同期フレーム比較ステージ',
-    titleStage: 'スプリットカーテン・並列・差分ヒートマップ',
-    eyebrowMetrics: '再生制御＆画質メトリクス',
-    titleMetrics: 'フレーム同期設定とリアルタイム PSNR',
-    loadDemo: '内蔵 A/B デモを読み込む',
-    uploadA: '動画 A を選択（元動画 / 処理前）',
-    uploadB: '動画 B を選択（エンコード後 / 処理後）',
-    dropHint: 'MP4・WebM・MOV に対応',
-    viewCurtain: 'スプリット比較',
+    settingsBtn: '同期設定',
+    loadDemo: 'デモ',
+    uploadA: '動画 A',
+    uploadB: '動画 B',
+    dropOverlay: '動画をドロップして A / B を比較',
+    viewCurtain: 'スプリット',
     viewSide: '左右並列',
-    viewDiff: '差分ヒートマップ',
-    play: '同期再生',
+    viewDiff: '差分マップ',
+    play: '再生',
     pause: '一時停止',
-    stepBack: '-1 フレーム',
-    stepForward: '+1 フレーム',
-    resetStart: '先頭へ',
-    snapshotPng: '比較 PNG を保存',
+    stepBack: '-1f',
+    stepForward: '+1f',
+    resetStart: '先頭',
+    snapshotPng: 'PNG 保存',
     fpsLabel: 'コマ送り FPS',
     speedLabel: '再生速度',
-    offsetLabel: '動画 B オフセット (ms)',
-    diffGainLabel: '差分増幅倍率',
-    audioLabel: '音声ソース',
+    offsetLabel: '動画 B オフセット',
+    diffGainLabel: '差分増幅',
+    audioLabel: '音声',
     audioNone: 'ミュート',
-    audioA: '動画 A のみ',
-    audioB: '動画 B のみ',
+    audioA: '動画 A',
+    audioB: '動画 B',
     loopLabel: 'ループ再生',
-    splitPosLabel: '分割スライダー位置',
     labelA: '動画 A',
     labelB: '動画 B',
-    demoModeBadge: 'ライブ合成デモ',
-    statResolution: '解像度 A / B',
-    statSizeDelta: 'サイズ差',
-    statPsnr: 'フレーム PSNR',
-    statChangedPx: '変化ピクセル率',
+    demoModeBadge: 'デモ',
     emptyTitle: '2 つの動画を選んでフレーム単位で比較',
-    emptySub: '「内蔵 A/B デモを読み込む」ですぐにスプリット比較・コマ送り・PSNR 差分を試せます。',
-    clipAMeta: '動画 A',
-    clipBMeta: '動画 B',
-    durationLabel: '再生時間',
-    sizeLabel: 'サイズ',
-    curtainHint: 'プレビュー上を左右にドラッグするか、スライダーで A / B の境界を動かせます。',
+    emptySub: '上部から動画 A / B を選択、ドラッグ＆ドロップ、または内蔵デモを起動してください。',
+    curtainHint: 'プレビュー上を左右にドラッグして動画 A / B の境界を動かせます。',
   },
 }
 
@@ -798,9 +742,90 @@ export function VideoComparePlayerTool() {
     return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`
   }, [metaA.size, metaB.size])
 
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [draggingFile, setDraggingFile] = useState(false)
+  const dragDepthRef = useRef(0)
+
+  const handleStageDragEnter = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    dragDepthRef.current += 1
+    setDraggingFile(true)
+  }
+
+  const handleStageDragOver = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+  }
+
+  const handleStageDragLeave = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) setDraggingFile(false)
+  }
+
+  const handleStageDrop = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    dragDepthRef.current = 0
+    setDraggingFile(false)
+    const files = Array.from(e.dataTransfer.files).filter((f) =>
+      f.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|mkv|avi)$/i.test(f.name),
+    )
+    if (files.length >= 2) {
+      handleLoadFile('a', files[0])
+      handleLoadFile('b', files[1])
+    } else if (files.length === 1) {
+      if (demoMode || !urlA) {
+        handleLoadFile('a', files[0])
+      } else {
+        handleLoadFile('b', files[0])
+      }
+    }
+  }
+
   return (
-    <div className="space-y-4">
-      {/* Hidden local video elements */}
+    <div
+      className="relative flex flex-1 flex-col gap-3"
+      onDragEnter={handleStageDragEnter}
+      onDragOver={handleStageDragOver}
+      onDragLeave={handleStageDragLeave}
+      onDrop={handleStageDrop}
+    >
+      {draggingFile && (
+        <div
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)]/92 backdrop-blur-[2px]"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex flex-col items-center gap-2 text-center">
+            <Columns2 className="h-9 w-9 text-[var(--pt-accent)]" />
+            <span className="text-sm font-bold text-[var(--pt-ink)]">{c.dropOverlay}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Hidden local video elements & file inputs */}
+      <input
+        ref={fileAInputRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(e) => {
+          handleLoadFile('a', e.target.files?.[0] ?? null)
+          e.target.value = ''
+        }}
+      />
+      <input
+        ref={fileBInputRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(e) => {
+          handleLoadFile('b', e.target.files?.[0] ?? null)
+          e.target.value = ''
+        }}
+      />
       {!demoMode && urlA && (
         <video
           ref={videoARef}
@@ -854,332 +879,313 @@ export function VideoComparePlayerTool() {
         />
       )}
 
-      {/* Source Upload & Demo Panel */}
-      <ToolPanel
-        eyebrow={c.eyebrowSources}
-        title={c.titleSources}
-        actions={
-          <ToolButton variant="secondary" size="sm" onClick={handleEnableDemo}>
-            <Sparkles className="h-3.5 w-3.5" />
-            {c.loadDemo}
-          </ToolButton>
-        }
-      >
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="flex flex-col gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <ToolBadge tone="accent">{c.labelA}</ToolBadge>
-              <span className="truncate pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {metaA.name}
-              </span>
-            </div>
-            <input
-              ref={fileAInputRef}
-              type="file"
-              accept="video/*"
-              className="hidden"
-              onChange={(e) => handleLoadFile('a', e.target.files?.[0] ?? null)}
-            />
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => fileAInputRef.current?.click()}
-            >
-              <Upload className="h-3.5 w-3.5" />
-              {c.uploadA}
-            </ToolButton>
-            <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-              <span>{metaA.width ? `${metaA.width}×${metaA.height}` : '—'}</span>
-              <span>{metaA.duration ? `${metaA.duration.toFixed(2)}s` : '—'}</span>
-              <span>{formatBytes(metaA.size)}</span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <ToolBadge tone="accent2">{c.labelB}</ToolBadge>
-              <span className="truncate pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {metaB.name}
-              </span>
-            </div>
-            <input
-              ref={fileBInputRef}
-              type="file"
-              accept="video/*"
-              className="hidden"
-              onChange={(e) => handleLoadFile('b', e.target.files?.[0] ?? null)}
-            />
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => fileBInputRef.current?.click()}
-            >
-              <Upload className="h-3.5 w-3.5" />
-              {c.uploadB}
-            </ToolButton>
-            <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-              <span>{metaB.width ? `${metaB.width}×${metaB.height}` : '—'}</span>
-              <span>{metaB.duration ? `${metaB.duration.toFixed(2)}s` : '—'}</span>
-              <span>{formatBytes(metaB.size)}</span>
-            </div>
-          </div>
-        </div>
-        <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">{c.dropHint}</p>
-      </ToolPanel>
-
-      {/* Stats Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile
-          label={c.statResolution}
-          value={
-            metaA.width && metaB.width
-              ? `${metaA.width}×${metaA.height}`
-              : '—'
-          }
-          sub={metaB.width ? `B: ${metaB.width}×${metaB.height}` : undefined}
-        />
-        <StatTile
-          label={c.statSizeDelta}
-          value={sizeDeltaLabel}
-          sub={`${formatBytes(metaA.size)} → ${formatBytes(metaB.size)}`}
-        />
-        <StatTile
-          label={c.statPsnr}
-          value={hasBothVideos ? `${metrics.psnr.toFixed(2)} dB` : '—'}
-          sub={hasBothVideos ? `MAE: ${metrics.mae.toFixed(2)} / 255` : undefined}
-        />
-        <StatTile
-          label={c.statChangedPx}
-          value={hasBothVideos ? `${metrics.changedPct.toFixed(1)}%` : '—'}
-          sub={formatTimecode(currentTime, fps)}
-        />
-      </div>
-
-      {/* Main Stage */}
-      <ToolPanel
-        eyebrow={c.eyebrowStage}
-        title={c.titleStage}
-        actions={
+      {/* Unified Comparison Stage */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            {demoMode && <ToolBadge tone="accent">{c.demoModeBadge}</ToolBadge>}
             <ToolButton
               size="sm"
-              variant={viewMode === 'curtain' ? 'primary' : 'ghost'}
+              variant={viewMode === 'curtain' ? 'primary' : 'secondary'}
               onClick={() => setViewMode('curtain')}
             >
               <Columns2 className="h-3.5 w-3.5" />
-              {c.viewCurtain}
+              <span>{c.viewCurtain}</span>
             </ToolButton>
             <ToolButton
               size="sm"
-              variant={viewMode === 'side-by-side' ? 'primary' : 'ghost'}
+              variant={viewMode === 'side-by-side' ? 'primary' : 'secondary'}
               onClick={() => setViewMode('side-by-side')}
             >
               <Film className="h-3.5 w-3.5" />
-              {c.viewSide}
+              <span>{c.viewSide}</span>
             </ToolButton>
             <ToolButton
               size="sm"
-              variant={viewMode === 'diff' ? 'primary' : 'ghost'}
+              variant={viewMode === 'diff' ? 'primary' : 'secondary'}
               onClick={() => setViewMode('diff')}
             >
               <Flame className="h-3.5 w-3.5" />
-              {c.viewDiff}
+              <span>{c.viewDiff}</span>
             </ToolButton>
-          </div>
-        }
-      >
-        {!hasBothVideos ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-6 py-14 text-center">
-            <Film className="mb-3 h-8 w-8 text-[var(--pt-ink-muted)]" />
-            <div className="text-sm font-semibold text-[var(--pt-ink)]">{c.emptyTitle}</div>
-            <p className="mt-1 max-w-md text-xs text-[var(--pt-ink-muted)]">{c.emptySub}</p>
-            <ToolButton variant="primary" className="mt-4" onClick={handleEnableDemo}>
-              <Sparkles className="h-3.5 w-3.5" />
-              {c.loadDemo}
-            </ToolButton>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {/* Interactive Canvas Viewport */}
-            <div className="relative overflow-hidden rounded-xl border border-[var(--pt-border)] bg-black">
-              <canvas
-                ref={stageCanvasRef}
-                className="block h-auto w-full select-none"
-                style={{ cursor: viewMode === 'curtain' ? 'ew-resize' : 'default' }}
-                onPointerDown={(e) => {
-                  if (viewMode !== 'curtain') return
-                  isDraggingCurtainRef.current = true
-                  e.currentTarget.setPointerCapture(e.pointerId)
-                  updateSplitFromPointer(e.clientX)
-                }}
-                onPointerMove={(e) => {
-                  if (!isDraggingCurtainRef.current || viewMode !== 'curtain') return
-                  updateSplitFromPointer(e.clientX)
-                }}
-                onPointerUp={() => {
-                  isDraggingCurtainRef.current = false
-                }}
-              />
-              {viewMode !== 'diff' && (
-                <>
-                  <span className="pointer-events-none absolute top-2.5 left-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
-                    {c.labelA}
-                  </span>
-                  <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
-                    {c.labelB}
-                  </span>
-                </>
-              )}
-            </div>
 
-            {viewMode === 'curtain' && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
-                  <span>{c.curtainHint}</span>
-                  <span className="pt-mono font-semibold text-[var(--pt-ink)]">
-                    {Math.round(splitPct)}%
-                  </span>
+            {hasBothVideos && (
+              <span className="hidden items-center gap-1.5 pl-1 pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums xl:inline-flex">
+                <span>PSNR {metrics.psnr.toFixed(1)} dB</span>
+                <span>·</span>
+                <span>Δ {metrics.changedPct.toFixed(1)}%</span>
+                <span>·</span>
+                <span>{sizeDeltaLabel}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant={!demoMode && urlA ? 'secondary' : 'ghost'}
+              onClick={() => fileAInputRef.current?.click()}
+              title={`${metaA.name} (${formatBytes(metaA.size)})`}
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>A{!demoMode && urlA ? `: ${metaA.name.slice(0, 10)}` : ''}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={!demoMode && urlB ? 'secondary' : 'ghost'}
+              onClick={() => fileBInputRef.current?.click()}
+              title={`${metaB.name} (${formatBytes(metaB.size)})`}
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>B{!demoMode && urlB ? `: ${metaB.name.slice(0, 10)}` : ''}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={demoMode ? 'secondary' : 'ghost'}
+              onClick={handleEnableDemo}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{c.loadDemo}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={settingsOpen ? 'primary' : 'secondary'}
+              onClick={() => setSettingsOpen((v) => !v)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{c.settingsBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Sync & Audio Settings Tray */}
+        {settingsOpen && (
+          <div className="mt-3 space-y-3 border-b border-[var(--pt-border-subtle)] pb-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <ToolField label={c.fpsLabel}>
+                <div className="grid grid-cols-4 gap-1">
+                  {[24, 25, 30, 60].map((v) => (
+                    <ToolButton
+                      key={v}
+                      size="sm"
+                      variant={fps === v ? 'primary' : 'secondary'}
+                      onClick={() => setFps(v)}
+                    >
+                      {v}
+                    </ToolButton>
+                  ))}
                 </div>
+              </ToolField>
+
+              <ToolField label={c.speedLabel}>
+                <div className="grid grid-cols-5 gap-1">
+                  {[0.25, 0.5, 1, 1.5, 2].map((r) => (
+                    <ToolButton
+                      key={r}
+                      size="sm"
+                      variant={playbackRate === r ? 'primary' : 'secondary'}
+                      onClick={() => setPlaybackRate(r)}
+                    >
+                      {r}×
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={`${c.offsetLabel}: ${offsetMs > 0 ? '+' : ''}${offsetMs} ms`}>
                 <input
                   type="range"
-                  min={2}
-                  max={98}
-                  value={splitPct}
-                  onChange={(e) => setSplitPct(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
+                  min={-2000}
+                  max={2000}
+                  step={10}
+                  value={offsetMs}
+                  onChange={(e) => setOffsetMs(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-[var(--pt-accent)]"
                 />
-              </div>
-            )}
+              </ToolField>
 
-            {/* Timeline Scrubber */}
-            <div className="space-y-1.5 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-              <div className="flex items-center justify-between pt-mono text-xs">
-                <span className="font-bold text-[var(--pt-ink)]">
-                  {formatTimecode(currentTime, fps)}
-                </span>
-                <span className="text-[var(--pt-ink-muted)]">
-                  / {formatTimecode(maxDuration, fps)}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={maxDuration}
-                step={0.01}
-                value={Math.min(currentTime, maxDuration)}
-                onChange={(e) => seekBoth(Number(e.target.value))}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ToolButton variant="primary" size="sm" onClick={togglePlay}>
-                    {isPlaying ? (
-                      <Pause className="h-3.5 w-3.5" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5" />
-                    )}
-                    {isPlaying ? c.pause : c.play}
-                  </ToolButton>
-                  <ToolButton variant="secondary" size="sm" onClick={() => stepFrame(-1)}>
-                    <SkipBack className="h-3.5 w-3.5" />
-                    {c.stepBack}
-                  </ToolButton>
-                  <ToolButton variant="secondary" size="sm" onClick={() => stepFrame(1)}>
-                    <SkipForward className="h-3.5 w-3.5" />
-                    {c.stepForward}
-                  </ToolButton>
-                  <ToolButton variant="ghost" size="sm" onClick={() => seekBoth(0)}>
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    {c.resetStart}
-                  </ToolButton>
-                </div>
+              <ToolField label={`${c.diffGainLabel}: ${diffGain}×`}>
+                <input
+                  type="range"
+                  min={1}
+                  max={12}
+                  step={1}
+                  value={diffGain}
+                  onChange={(e) => setDiffGain(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+            </div>
 
-                <ToolButton variant="secondary" size="sm" onClick={exportSnapshot}>
-                  <Camera className="h-3.5 w-3.5" />
-                  {c.snapshotPng}
-                </ToolButton>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="pt-label flex items-center gap-1">
+                  {audioSource === 'none' ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                  {c.audioLabel}
+                </span>
+                {(['none', 'a', 'b'] as const).map((src) => (
+                  <ToolButton
+                    key={src}
+                    size="sm"
+                    variant={audioSource === src ? 'primary' : 'ghost'}
+                    onClick={() => setAudioSource(src)}
+                  >
+                    {src === 'none' ? c.audioNone : src === 'a' ? c.audioA : c.audioB}
+                  </ToolButton>
+                ))}
               </div>
+              <ToolToggle checked={loop} onChange={setLoop} label={c.loopLabel} />
             </div>
           </div>
         )}
-      </ToolPanel>
 
-      {/* Sync Controls Panel */}
-      <ToolPanel eyebrow={c.eyebrowMetrics} title={c.titleMetrics}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <ToolField label={c.fpsLabel}>
-            <ToolSelect value={fps} onChange={(e) => setFps(Number(e.target.value))}>
-              <option value={24}>24 fps (Cinema)</option>
-              <option value={25}>25 fps (PAL)</option>
-              <option value={30}>30 fps (Web / NTSC)</option>
-              <option value={60}>60 fps (High Frame Rate)</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={c.speedLabel}>
-            <ToolSelect
-              value={playbackRate}
-              onChange={(e) => setPlaybackRate(Number(e.target.value))}
+        {/* Main Interactive Comparison Canvas */}
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 pt-3 lg:my-auto">
+          {!hasBothVideos ? (
+            <div
+              className="flex w-full max-w-2xl flex-col items-center justify-center border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-6 py-12 text-center"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
             >
-              <option value={0.25}>0.25×</option>
-              <option value={0.5}>0.5×</option>
-              <option value={1}>1.0×</option>
-              <option value={1.5}>1.5×</option>
-              <option value={2}>2.0×</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={`${c.offsetLabel}: ${offsetMs > 0 ? '+' : ''}${offsetMs} ms`}>
-            <input
-              type="range"
-              min={-2000}
-              max={2000}
-              step={10}
-              value={offsetMs}
-              onChange={(e) => setOffsetMs(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <ToolField label={`${c.diffGainLabel}: ${diffGain}×`}>
-            <input
-              type="range"
-              min={1}
-              max={12}
-              step={1}
-              value={diffGain}
-              onChange={(e) => setDiffGain(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pt-border-subtle)] pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="pt-label flex items-center gap-1">
-              {audioSource === 'none' ? (
-                <VolumeX className="h-3.5 w-3.5" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5" />
-              )}
-              {c.audioLabel}
-            </span>
-            {(['none', 'a', 'b'] as const).map((src) => (
-              <ToolButton
-                key={src}
-                size="sm"
-                variant={audioSource === src ? 'primary' : 'ghost'}
-                onClick={() => setAudioSource(src)}
+              <Film className="mb-3 h-8 w-8 text-[var(--pt-ink-muted)]" />
+              <div className="text-sm font-semibold text-[var(--pt-ink)]">{c.emptyTitle}</div>
+              <p className="mt-1 max-w-md text-xs text-[var(--pt-ink-muted)]">{c.emptySub}</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <ToolButton variant="secondary" size="sm" onClick={() => fileAInputRef.current?.click()}>
+                  <Upload className="h-3.5 w-3.5" />
+                  {c.uploadA}
+                </ToolButton>
+                <ToolButton variant="secondary" size="sm" onClick={() => fileBInputRef.current?.click()}>
+                  <Upload className="h-3.5 w-3.5" />
+                  {c.uploadB}
+                </ToolButton>
+                <ToolButton variant="primary" size="sm" onClick={handleEnableDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {c.loadDemo}
+                </ToolButton>
+              </div>
+            </div>
+          ) : (
+            <div className="flex w-full max-w-[min(940px,calc((100svh-21rem)*1.777))] flex-col gap-2.5">
+              {/* Canvas Viewport */}
+              <div
+                className="relative overflow-hidden border border-[var(--pt-border)] bg-black"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                {src === 'none' ? c.audioNone : src === 'a' ? c.audioA : c.audioB}
-              </ToolButton>
-            ))}
-          </div>
+                <canvas
+                  ref={stageCanvasRef}
+                  className="block h-auto w-full select-none"
+                  style={{ cursor: viewMode === 'curtain' ? 'ew-resize' : 'default' }}
+                  onPointerDown={(e) => {
+                    if (viewMode !== 'curtain') return
+                    isDraggingCurtainRef.current = true
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    updateSplitFromPointer(e.clientX)
+                  }}
+                  onPointerMove={(e) => {
+                    if (!isDraggingCurtainRef.current || viewMode !== 'curtain') return
+                    updateSplitFromPointer(e.clientX)
+                  }}
+                  onPointerUp={() => {
+                    isDraggingCurtainRef.current = false
+                  }}
+                />
+                {viewMode !== 'diff' && (
+                  <>
+                    <span className="pointer-events-none absolute top-2.5 left-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[11px] font-bold text-white">
+                      {c.labelA} · {metaA.width ? `${metaA.width}×${metaA.height}` : '—'}
+                    </span>
+                    <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[11px] font-bold text-white">
+                      {c.labelB} · {metaB.width ? `${metaB.width}×${metaB.height}` : '—'}
+                    </span>
+                  </>
+                )}
+                {demoMode && (
+                  <span className="pointer-events-none absolute bottom-2.5 left-2.5">
+                    <ToolBadge tone="accent">{c.demoModeBadge}</ToolBadge>
+                  </span>
+                )}
+              </div>
 
-          <ToolToggle checked={loop} onChange={setLoop} label={c.loopLabel} />
+              {/* Integrated Scrubber & Transport */}
+              <div
+                className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={0}
+                    max={maxDuration}
+                    step={0.01}
+                    value={Math.min(currentTime, maxDuration)}
+                    onChange={(e) => seekBoth(Number(e.target.value))}
+                    className="flex-1 accent-[var(--pt-accent)]"
+                  />
+                  <span className="shrink-0 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] tabular-nums">
+                    {formatTimecode(currentTime, fps)} / {formatTimecode(maxDuration, fps)}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ToolButton variant="primary" size="sm" onClick={togglePlay}>
+                      {isPlaying ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" />
+                      )}
+                      {isPlaying ? c.pause : c.play}
+                    </ToolButton>
+                    <ToolButton variant="secondary" size="sm" onClick={() => stepFrame(-1)}>
+                      <SkipBack className="h-3.5 w-3.5" />
+                      {c.stepBack}
+                    </ToolButton>
+                    <ToolButton variant="secondary" size="sm" onClick={() => stepFrame(1)}>
+                      <SkipForward className="h-3.5 w-3.5" />
+                      {c.stepForward}
+                    </ToolButton>
+                    <ToolButton variant="ghost" size="sm" onClick={() => seekBoth(0)}>
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      {c.resetStart}
+                    </ToolButton>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {viewMode === 'curtain' && (
+                      <label className="hidden items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)] sm:flex">
+                        <span>{Math.round(splitPct)}%</span>
+                        <input
+                          type="range"
+                          min={2}
+                          max={98}
+                          value={splitPct}
+                          onChange={(e) => setSplitPct(Number(e.target.value))}
+                          className="w-24 accent-[var(--pt-accent)]"
+                        />
+                      </label>
+                    )}
+                    <ToolButton variant="secondary" size="sm" onClick={exportSnapshot}>
+                      <Camera className="h-3.5 w-3.5" />
+                      {c.snapshotPng}
+                    </ToolButton>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </ToolPanel>
+
+      {/* Hint Below Primary Stage */}
+      {hasBothVideos && viewMode === 'curtain' && (
+        <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          {c.curtainHint}
+        </p>
+      )}
     </div>
   )
 }

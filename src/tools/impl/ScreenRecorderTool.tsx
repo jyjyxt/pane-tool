@@ -6,6 +6,7 @@ import {
   Monitor,
   Pause,
   Play,
+  SlidersHorizontal,
   Square,
   Trash2,
   Volume2,
@@ -13,13 +14,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
   ToolSelect,
-  ToolToggle,
+  cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -61,10 +61,7 @@ const BITRATE_OPTIONS = [
 ] as const
 
 interface Copy {
-  eyebrow: string
-  title: string
-  controlsTitle: string
-  controlsEyebrow: string
+  settingsBtn: string
   startRecording: string
   pause: string
   resume: string
@@ -82,19 +79,13 @@ interface Copy {
   statusRecording: string
   statusPaused: string
   statusCountdown: string
-  durationStat: string
-  formatStat: string
-  audioStat: string
-  clipsStat: string
   audioBoth: string
   audioSys: string
   audioMic: string
   audioNone: string
-  previewTitle: string
   previewEmpty: string
   clipsTitle: string
   clipsEyebrow: string
-  clipsEmpty: string
   download: string
   remove: string
   clearAll: string
@@ -108,40 +99,31 @@ interface Copy {
 
 const COPY: Record<LocaleId, Copy> = {
   en: {
-    eyebrow: 'SCREEN CAPTURE',
-    title: 'Screen & Tab Recorder',
-    controlsEyebrow: 'CAPTURE OPTIONS',
-    controlsTitle: 'Source & Recording Settings',
+    settingsBtn: 'Settings',
     startRecording: 'Start Recording',
     pause: 'Pause',
     resume: 'Resume',
     stop: 'Stop & Save',
-    systemAudio: 'Capture tab / system audio',
-    micAudio: 'Mix microphone voiceover',
+    systemAudio: 'System Audio',
+    micAudio: 'Microphone',
     fpsLabel: 'Frame Rate',
     bitrateLabel: 'Video Bitrate',
     formatLabel: 'Container / Codec',
     autoFormat: 'Auto (best supported)',
     countdownLabel: 'Start Delay',
     countdownNone: 'Immediate',
-    countdown3s: '3s countdown',
+    countdown3s: '3s',
     statusIdle: 'Ready',
     statusRecording: 'Recording',
     statusPaused: 'Paused',
     statusCountdown: 'Starting in',
-    durationStat: 'Elapsed',
-    formatStat: 'Active Codec',
-    audioStat: 'Audio Mix',
-    clipsStat: 'Saved Clips',
     audioBoth: 'System + Mic',
     audioSys: 'System Only',
     audioMic: 'Mic Only',
     audioNone: 'Muted',
-    previewTitle: 'Live Capture Monitor',
     previewEmpty: 'Click "Start Recording" and pick a screen, window, or browser tab to capture.',
     clipsEyebrow: 'RECORDINGS',
     clipsTitle: 'Captured Clips',
-    clipsEmpty: 'No clips recorded yet. Stop a recording to preview and download it here.',
     download: 'Download',
     remove: 'Delete',
     clearAll: 'Clear All',
@@ -154,40 +136,31 @@ const COPY: Record<LocaleId, Copy> = {
     audioMixFallbackNotice: 'Web Audio mixer could not start — continuing with system audio only.',
   },
   'zh-CN': {
-    eyebrow: '屏幕录制',
-    title: '屏幕与标签页录屏工具',
-    controlsEyebrow: '录制参数',
-    controlsTitle: '画面与音频配置',
+    settingsBtn: '参数',
     startRecording: '开始录屏',
     pause: '暂停',
     resume: '继续录制',
     stop: '停止并保存',
-    systemAudio: '录制标签页 / 系统声音',
-    micAudio: '混入麦克风解说',
+    systemAudio: '系统/标签音',
+    micAudio: '麦克风解说',
     fpsLabel: '帧率 (FPS)',
     bitrateLabel: '视频码率',
     formatLabel: '封装与编码',
     autoFormat: '自动选择最佳支持格式',
     countdownLabel: '开录倒计时',
     countdownNone: '立即开始',
-    countdown3s: '3 秒倒计时',
+    countdown3s: '3 秒',
     statusIdle: '就绪',
     statusRecording: '录制中',
     statusPaused: '已暂停',
     statusCountdown: '即将开始',
-    durationStat: '录制时长',
-    formatStat: '当前编码',
-    audioStat: '音频轨道',
-    clipsStat: '已录片段',
     audioBoth: '系统音 + 麦克风',
     audioSys: '仅系统/标签音',
     audioMic: '仅麦克风',
     audioNone: '无声',
-    previewTitle: '实时录制监视器',
-    previewEmpty: '点击「开始录屏」，在弹窗中选择要录制的整个屏幕、应用窗口或浏览器标签页。',
+    previewEmpty: '点击「开始录屏」，选择要录制的整个屏幕、应用窗口或浏览器标签页。',
     clipsEyebrow: '录制列表',
     clipsTitle: '已保存的录屏片段',
-    clipsEmpty: '尚未生成录屏文件。结束录制后，片段会立即出现在此处供回放与下载。',
     download: '下载视频',
     remove: '删除',
     clearAll: '清空全部',
@@ -200,40 +173,31 @@ const COPY: Record<LocaleId, Copy> = {
     audioMixFallbackNotice: '浏览器混音引擎未能启动，已自动回退为仅录制系统/标签页声音。',
   },
   ja: {
-    eyebrow: '画面録画',
-    title: '画面・タブ録画ツール',
-    controlsEyebrow: '録画設定',
-    controlsTitle: '映像・音声オプション',
+    settingsBtn: '設定',
     startRecording: '録画を開始',
     pause: '一時停止',
     resume: '再開',
     stop: '停止して保存',
-    systemAudio: 'タブ / システム音声を録音',
-    micAudio: 'マイク音声をミックス',
+    systemAudio: 'システム音声',
+    micAudio: 'マイク音声',
     fpsLabel: 'フレームレート',
     bitrateLabel: '映像ビットレート',
     formatLabel: '形式 / コーデック',
     autoFormat: '自動（最適な形式）',
     countdownLabel: '開始ディレイ',
     countdownNone: 'すぐ開始',
-    countdown3s: '3秒カウントダウン',
+    countdown3s: '3秒',
     statusIdle: '待機中',
     statusRecording: '録画中',
     statusPaused: '一時停止',
     statusCountdown: '開始まで',
-    durationStat: '録画時間',
-    formatStat: '使用コーデック',
-    audioStat: '音声構成',
-    clipsStat: '保存済み',
     audioBoth: 'システム + マイク',
     audioSys: 'システムのみ',
     audioMic: 'マイクのみ',
     audioNone: '音声なし',
-    previewTitle: 'ライブプレビュー',
     previewEmpty: '「録画を開始」を押し、画面・ウィンドウ・ブラウザタブを選択してください。',
     clipsEyebrow: '録画リスト',
     clipsTitle: '保存されたクリップ',
-    clipsEmpty: 'まだ録画がありません。停止するとここにプレビューとダウンロードが表示されます。',
     download: 'ダウンロード',
     remove: '削除',
     clearAll: 'すべて削除',
@@ -670,232 +634,260 @@ export function ScreenRecorderTool() {
   }
 
   const isBusy = recState !== 'idle' || countdown > 0 || isStarting
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const codecSummary =
+    activeMime !== '—'
+      ? activeMime.split(';')[0]
+      : (resolvedCandidate?.label.split(' ')[0] ?? 'WebM')
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col gap-4">
       {!isSupported && (
         <ToolPanel title={copy.unsupportedTitle}>
           <p className="text-sm text-[var(--pt-ink-muted)]">{copy.unsupportedBody}</p>
         </ToolPanel>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile
-          label={copy.durationStat}
-          value={countdown > 0 ? `${countdown}s` : formatDuration(elapsedMs)}
-          sub={
-            countdown > 0
-              ? `${copy.statusCountdown} ${countdown}s`
-              : recState === 'recording'
-                ? copy.statusRecording
-                : recState === 'paused'
-                  ? copy.statusPaused
-                  : copy.statusIdle
-          }
-        />
-        <StatTile label={copy.audioStat} value={audioSummary} />
-        <StatTile
-          label={copy.formatStat}
-          value={
-            activeMime !== '—'
-              ? activeMime.split(';')[0]
-              : (resolvedCandidate?.label.split(' ')[0] ?? 'WebM')
-          }
-          sub={activeMime !== '—' ? activeMime : resolvedCandidate?.mimeType}
-        />
-        <StatTile label={copy.clipsStat} value={clips.length} />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <ToolPanel
-          eyebrow={copy.controlsEyebrow}
-          title={copy.controlsTitle}
-          className="lg:col-span-5"
-          actions={
-            recState === 'recording' ? (
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {recState === 'recording' ? (
               <ToolBadge tone="danger">
-                <Circle className="h-2.5 w-2.5 fill-current animate-pulse" />
+                <Circle className="h-2.5 w-2.5 animate-pulse fill-current" />
                 {copy.statusRecording}
               </ToolBadge>
             ) : recState === 'paused' ? (
               <ToolBadge tone="accent2">{copy.statusPaused}</ToolBadge>
+            ) : countdown > 0 ? (
+              <ToolBadge tone="accent">
+                {copy.statusCountdown} {countdown}s
+              </ToolBadge>
             ) : (
               <ToolBadge tone="neutral">{copy.statusIdle}</ToolBadge>
-            )
-          }
-        >
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {recState === 'idle' ? (
-                <ToolButton
-                  variant="primary"
-                  onClick={startCapture}
-                  disabled={!isSupported || isBusy}
-                >
-                  <Circle className="h-3.5 w-3.5 fill-current" />
-                  <span>{countdown > 0 ? `${copy.statusCountdown} ${countdown}s` : copy.startRecording}</span>
-                </ToolButton>
-              ) : (
-                <>
-                  <ToolButton variant="secondary" onClick={handlePauseResume}>
-                    {recState === 'recording' ? (
-                      <>
-                        <Pause className="h-3.5 w-3.5" />
-                        <span>{copy.pause}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-3.5 w-3.5" />
-                        <span>{copy.resume}</span>
-                      </>
-                    )}
-                  </ToolButton>
-                  <ToolButton variant="primary" onClick={handleStop}>
-                    <Square className="h-3.5 w-3.5 fill-current" />
-                    <span>{copy.stop}</span>
-                  </ToolButton>
-                </>
-              )}
-            </div>
-
-            {errorMsg && (
-              <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
-                {errorMsg}
-              </div>
-            )}
-            {noticeMsg && (
-              <div className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-ink-muted)]">
-                {noticeMsg}
-              </div>
             )}
 
-            <div className="space-y-2.5 border-t border-[var(--pt-border)] pt-3">
-              <div className="flex items-center justify-between gap-2">
-                <ToolToggle
-                  checked={captureSystemAudio}
-                  onChange={(v) => !isBusy && setCaptureSystemAudio(v)}
-                  label={copy.systemAudio}
-                />
-                {captureSystemAudio ? (
-                  <Volume2 className="h-4 w-4 text-[var(--pt-accent)]" />
-                ) : (
-                  <VolumeX className="h-4 w-4 text-[var(--pt-ink-muted)]" />
-                )}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <ToolToggle
-                  checked={captureMicAudio}
-                  onChange={(v) => !isBusy && setCaptureMicAudio(v)}
-                  label={copy.micAudio}
-                />
-                {captureMicAudio ? (
-                  <Mic className="h-4 w-4 text-[var(--pt-accent)]" />
-                ) : (
-                  <MicOff className="h-4 w-4 text-[var(--pt-ink-muted)]" />
-                )}
-              </div>
-            </div>
+            <span className="pt-mono text-sm font-bold text-[var(--pt-ink)] tabular-nums">
+              {formatDuration(elapsedMs)}
+            </span>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ToolField label={copy.fpsLabel}>
-                <ToolSelect
-                  value={fps}
-                  disabled={isBusy}
-                  onChange={(e) => setFps(Number(e.target.value))}
-                >
-                  {FPS_OPTIONS.map((v) => (
-                    <option key={v} value={v}>
-                      {v} FPS
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.bitrateLabel}>
-                <ToolSelect
-                  value={bitrate}
-                  disabled={isBusy}
-                  onChange={(e) => setBitrate(Number(e.target.value))}
-                >
-                  {BITRATE_OPTIONS.map((b) => (
-                    <option key={b.value} value={b.value}>
-                      {b.label}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.formatLabel}>
-                <ToolSelect
-                  value={selectedFormat}
-                  disabled={isBusy}
-                  onChange={(e) => setSelectedFormat(e.target.value)}
-                >
-                  <option value="auto">{copy.autoFormat}</option>
-                  {supportedFormats.map((fmt) => (
-                    <option key={fmt.id} value={fmt.id}>
-                      {fmt.label}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.countdownLabel}>
-                <ToolSelect
-                  value={delaySeconds}
-                  disabled={isBusy}
-                  onChange={(e) => setDelaySeconds(Number(e.target.value))}
-                >
-                  <option value={0}>{copy.countdownNone}</option>
-                  <option value={3}>{copy.countdown3s}</option>
-                </ToolSelect>
-              </ToolField>
-            </div>
+            <span className="hidden pt-mono text-xs text-[var(--pt-ink-muted)] sm:inline">
+              · {fps} FPS · {(bitrate / 1_000_000).toFixed(1).replace(/\.0$/, '')} Mbps · {codecSummary} · {audioSummary}
+            </span>
           </div>
-        </ToolPanel>
 
-        <ToolPanel
-          eyebrow={copy.eyebrow}
-          title={copy.previewTitle}
-          className="lg:col-span-7"
-        >
-          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-black/90">
+          <ToolButton
+            variant={settingsOpen ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>{copy.settingsBtn}</span>
+          </ToolButton>
+        </div>
+
+        {/* Collapsible Settings Tray */}
+        {settingsOpen && (
+          <div className="mt-3 grid gap-3 border-b border-[var(--pt-border-subtle)] pb-4 sm:grid-cols-2 lg:grid-cols-4">
+            <ToolField label={copy.fpsLabel}>
+              <div className="grid grid-cols-4 gap-1">
+                {FPS_OPTIONS.map((v) => (
+                  <ToolButton
+                    key={v}
+                    size="sm"
+                    disabled={isBusy}
+                    variant={fps === v ? 'primary' : 'secondary'}
+                    onClick={() => setFps(v)}
+                  >
+                    {v}
+                  </ToolButton>
+                ))}
+              </div>
+            </ToolField>
+
+            <ToolField label={copy.bitrateLabel}>
+              <div className="grid grid-cols-2 gap-1">
+                {BITRATE_OPTIONS.map((b) => (
+                  <ToolButton
+                    key={b.value}
+                    size="sm"
+                    disabled={isBusy}
+                    variant={bitrate === b.value ? 'primary' : 'secondary'}
+                    onClick={() => setBitrate(b.value)}
+                  >
+                    {(b.value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M
+                  </ToolButton>
+                ))}
+              </div>
+            </ToolField>
+
+            <ToolField label={copy.countdownLabel}>
+              <div className="grid grid-cols-2 gap-1">
+                <ToolButton
+                  size="sm"
+                  disabled={isBusy}
+                  variant={delaySeconds === 0 ? 'primary' : 'secondary'}
+                  onClick={() => setDelaySeconds(0)}
+                >
+                  {copy.countdownNone}
+                </ToolButton>
+                <ToolButton
+                  size="sm"
+                  disabled={isBusy}
+                  variant={delaySeconds === 3 ? 'primary' : 'secondary'}
+                  onClick={() => setDelaySeconds(3)}
+                >
+                  {copy.countdown3s}
+                </ToolButton>
+              </div>
+            </ToolField>
+
+            <ToolField label={copy.formatLabel}>
+              <ToolSelect
+                size="sm"
+                value={selectedFormat}
+                disabled={isBusy}
+                onChange={(e) => setSelectedFormat(e.target.value)}
+              >
+                <option value="auto">{copy.autoFormat}</option>
+                {supportedFormats.map((fmt) => (
+                  <option key={fmt.id} value={fmt.id}>
+                    {fmt.label}
+                  </option>
+                ))}
+              </ToolSelect>
+            </ToolField>
+          </div>
+        )}
+
+        {/* Centered 16:9 Live Capture Monitor */}
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 pt-4 lg:my-auto">
+          <div
+            className="relative flex aspect-video w-full max-w-[min(860px,calc((100svh-22rem)*1.777))] items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#0f131a]"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
             <video
               ref={liveVideoRef}
               muted
               playsInline
-              className={`h-full w-full object-contain ${recState === 'idle' ? 'hidden' : 'block'}`}
+              className={cn(
+                'h-full w-full object-contain',
+                recState === 'idle' ? 'hidden' : 'block',
+              )}
             />
             {recState === 'idle' && (
-              <div className="flex max-w-md flex-col items-center gap-2 px-6 text-center text-white/80">
-                <Monitor className="h-9 w-9 opacity-60" />
-                <p className="text-xs leading-relaxed">{copy.previewEmpty}</p>
+              <div className="flex max-w-md flex-col items-center gap-3 px-6 text-center text-white/80">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[var(--pt-accent)]">
+                  <Monitor className="h-6 w-6" />
+                </div>
+                <p className="text-xs leading-relaxed text-white/70">{copy.previewEmpty}</p>
+              </div>
+            )}
+            {recState === 'recording' && (
+              <div className="absolute top-3 left-3 flex items-center gap-2 rounded bg-red-600 px-2.5 py-1 pt-mono text-xs font-bold text-white">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+                <span>REC {formatDuration(elapsedMs)}</span>
               </div>
             )}
             {countdown > 0 && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/65">
-                <span className="pt-display text-6xl font-bold text-white">{countdown}</span>
+                <span className="pt-display text-7xl font-black text-white">{countdown}</span>
               </div>
             )}
           </div>
-        </ToolPanel>
-      </div>
 
-      <ToolPanel
-        eyebrow={copy.clipsEyebrow}
-        title={copy.clipsTitle}
-        actions={
-          clips.length > 0 ? (
+          {/* Primary Transport & Audio Switch Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {recState === 'idle' ? (
+              <ToolButton
+                variant="primary"
+                className="px-5 py-2.5 text-sm font-bold"
+                onClick={startCapture}
+                disabled={!isSupported || isBusy}
+              >
+                <Circle className="h-3.5 w-3.5 fill-current" />
+                <span>
+                  {countdown > 0
+                    ? `${copy.statusCountdown} ${countdown}s`
+                    : copy.startRecording}
+                </span>
+              </ToolButton>
+            ) : (
+              <>
+                <ToolButton variant="secondary" onClick={handlePauseResume}>
+                  {recState === 'recording' ? (
+                    <>
+                      <Pause className="h-3.5 w-3.5" />
+                      <span>{copy.pause}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5" />
+                      <span>{copy.resume}</span>
+                    </>
+                  )}
+                </ToolButton>
+                <ToolButton variant="primary" onClick={handleStop}>
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  <span>{copy.stop}</span>
+                </ToolButton>
+              </>
+            )}
+
+            <ToolButton
+              size="sm"
+              disabled={isBusy}
+              variant={captureSystemAudio ? 'secondary' : 'ghost'}
+              onClick={() => setCaptureSystemAudio((v) => !v)}
+            >
+              {captureSystemAudio ? (
+                <Volume2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+              <span>{copy.systemAudio}</span>
+            </ToolButton>
+
+            <ToolButton
+              size="sm"
+              disabled={isBusy}
+              variant={captureMicAudio ? 'secondary' : 'ghost'}
+              onClick={() => setCaptureMicAudio((v) => !v)}
+            >
+              {captureMicAudio ? (
+                <Mic className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+              ) : (
+                <MicOff className="h-3.5 w-3.5" />
+              )}
+              <span>{copy.micAudio}</span>
+            </ToolButton>
+          </div>
+
+          {errorMsg && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {errorMsg}
+            </div>
+          )}
+          {noticeMsg && (
+            <div className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-ink-muted)]">
+              {noticeMsg}
+            </div>
+          )}
+        </div>
+      </ToolPanel>
+
+      {/* Captured Clips Gallery (only shown once clips exist) */}
+      {clips.length > 0 && (
+        <ToolPanel
+          eyebrow={copy.clipsEyebrow}
+          title={`${copy.clipsTitle} (${clips.length})`}
+          actions={
             <ToolButton variant="ghost" size="sm" onClick={handleClearClips}>
               <Trash2 className="h-3.5 w-3.5" />
               <span>{copy.clearAll}</span>
             </ToolButton>
-          ) : undefined
-        }
-      >
-        {clips.length === 0 ? (
-          <p className="py-4 text-center text-xs text-[var(--pt-ink-muted)]">{copy.clipsEmpty}</p>
-        ) : (
+          }
+        >
           <div className="grid gap-4 md:grid-cols-2">
             {clips.map((clip) => (
               <div
@@ -939,8 +931,8 @@ export function ScreenRecorderTool() {
               </div>
             ))}
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }
