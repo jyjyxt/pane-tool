@@ -51,7 +51,6 @@ const PRESETS_MIN = [1, 3, 5, 10, 15, 25] as const
 const COPY: Record<
   LocaleId,
   {
-    eyebrowStage: string
     titleStage: string
     eyebrowSetup: string
     titleSetup: string
@@ -102,7 +101,6 @@ const COPY: Record<
     finishedBanner: string
     dismissAlert: string
     activeCount: string
-    progressLabel: string
     finishAtLabel: string
     shortcutsHint: string
     selectTimer: string
@@ -110,7 +108,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrowStage: 'Active Countdown',
     titleStage: 'Countdown Display',
     eyebrowSetup: 'Configure & Presets',
     titleSetup: 'Timer Setup & Audio',
@@ -167,14 +164,12 @@ const COPY: Record<
     finishedBanner: 'Countdown finished!',
     dismissAlert: 'Stop Alert',
     activeCount: 'Running Timers',
-    progressLabel: 'Progress',
     finishAtLabel: 'Ends At',
     shortcutsHint: 'Shortcuts: Space = Start/Pause · R = Reset · F = Fullscreen',
     selectTimer: 'Focus',
     removeTimer: 'Delete',
   },
   'zh-CN': {
-    eyebrowStage: '当前倒计时',
     titleStage: '倒计时主屏',
     eyebrowSetup: '时长与音效',
     titleSetup: '定时设置与预设',
@@ -231,14 +226,12 @@ const COPY: Record<
     finishedBanner: '倒计时已结束！',
     dismissAlert: '停止提醒',
     activeCount: '运行中定时器',
-    progressLabel: '完成进度',
     finishAtLabel: '预计结束时刻',
     shortcutsHint: '快捷键：空格 = 开始/暂停 · R = 重置 · F = 全屏',
     selectTimer: '切换主屏',
     removeTimer: '删除',
   },
   ja: {
-    eyebrowStage: 'アクティブタイマー',
     titleStage: 'カウントダウン表示',
     eyebrowSetup: '時間・サウンド設定',
     titleSetup: 'タイマー設定とプリセット',
@@ -295,7 +288,6 @@ const COPY: Record<
     finishedBanner: 'タイマーが終了しました！',
     dismissAlert: 'アラーム停止',
     activeCount: '実行中タイマー',
-    progressLabel: '進捗',
     finishAtLabel: '終了予定時刻',
     shortcutsHint: 'ショートカット：Space = 開始/停止 · R = リセット · F = 全画面',
     selectTimer: '選択',
@@ -758,18 +750,6 @@ export function CountdownTimerTool() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [activeTimer, toggleTimer, resetTimer, fullscreen])
 
-  const progressPct =
-    activeTimer && activeTimer.totalMs > 0
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            ((activeTimer.totalMs - activeTimer.remainingMs) / activeTimer.totalMs) *
-              100,
-          ),
-        )
-      : 0
-
   const endsAtLabel =
     activeTimer?.running && activeTimer.endAt
       ? new Date(activeTimer.endAt).toLocaleTimeString([], {
@@ -793,7 +773,13 @@ export function CountdownTimerTool() {
         ? copy.statusPaused
         : copy.statusReady
 
-  const activeDisplayName = activeTimer?.label || copy.defaultTimerName(1)
+  const customTimerTitle =
+    activeTimer?.label ||
+    (timers.length >= 2
+      ? copy.defaultTimerName(
+          Math.max(1, timers.findIndex((t) => t.id === activeTimer?.id) + 1),
+        )
+      : '')
 
   const handleToggleNotify = async (next: boolean) => {
     if (next) {
@@ -835,7 +821,6 @@ export function CountdownTimerTool() {
           {copy.finishAtLabel}: {endsAtLabel}
         </span>
       )}
-      <ToolBadge tone={statusTone}>{statusText}</ToolBadge>
       {wakeLock.active && <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>}
       <ToolButton
         variant="ghost"
@@ -984,11 +969,13 @@ export function CountdownTimerTool() {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Main Display Stage (Supports Native OS Fullscreen & iOS/Fallback Fullscreen) */}
       <div
         ref={stageRef}
         className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
           fullscreen.isFullscreen && !hudVisible && !ringingTimerId && 'cursor-none',
@@ -1110,11 +1097,20 @@ export function CountdownTimerTool() {
             </div>
           </>
         ) : (
-          <ToolPanel
-            eyebrow={copy.eyebrowStage}
-            title={activeDisplayName}
-            actions={headerActions}
-          >
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar (Mode Switch + Status on Left, Actions on Right) */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {dialModeSwitch}
+                <ToolBadge tone={statusTone}>{statusText}</ToolBadge>
+                {customTimerTitle && (
+                  <span className="truncate text-xs font-semibold text-[var(--pt-ink-soft)]">
+                    {customTimerTitle}
+                  </span>
+                )}
+              </div>
+              {headerActions}
+            </div>
             {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
             {settingsOpen && (
               <div className="mb-5 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
@@ -1187,7 +1183,7 @@ export function CountdownTimerTool() {
             )}
 
             {/* Single-Focus Hardware Centerpiece */}
-            <div className="flex flex-col items-center py-2 sm:py-4">
+            <div className="flex flex-col items-center py-1 lg:my-auto">
               {activeTimer && (
                 <TimerDialStage
                   remainingMs={activeTimer.remainingMs}
@@ -1196,11 +1192,11 @@ export function CountdownTimerTool() {
                   endAt={activeTimer.endAt}
                   finished={activeTimer.finished}
                   isFullscreen={false}
+                  fitViewport
                   muted={muted}
                   dialSoundEnabled={dialSoundEnabled}
                   dialUnit={dialUnit}
                   dualDial={dualDial}
-                  modeSlot={dialModeSwitch}
                   onDialUnitChange={(unit) => {
                     setDualDial(false)
                     setDialUnit(unit)
@@ -1215,7 +1211,7 @@ export function CountdownTimerTool() {
                   unitMinLabel={copy.dialUnitMin}
                   unitSecLabel={copy.dialUnitSec}
                   sprintBadgeLabel={copy.sprintBadge}
-                  dragHint={copy.dialDragHint}
+                  dragHint=""
                   playLabel={copy.start}
                   pauseLabel={copy.pause}
                   resetLabel={copy.reset}
@@ -1228,10 +1224,13 @@ export function CountdownTimerTool() {
                 />
               )}
 
-              {alertBanner && <div className="mt-4">{alertBanner}</div>}
+              {alertBanner && <div className="mt-3.5">{alertBanner}</div>}
+
+              {/* Primary Transport Bar (directly beneath the dial) */}
+              <div className="mt-4">{transportControls}</div>
 
               {/* Single-Row Clean Quick Preset Strip */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
                 {PRESETS_MIN.map((mins) => {
                   const isCurrentPreset =
                     activeTimer &&
@@ -1369,9 +1368,6 @@ export function CountdownTimerTool() {
                   </div>
                 </div>
               )}
-
-              {/* Primary Transport Bar */}
-              <div className="mt-5">{transportControls}</div>
             </div>
 
             {/* Parallel Timers Dock — only shown when >= 2 timers exist (zero single-timer duplication!) */}
@@ -1481,17 +1477,15 @@ export function CountdownTimerTool() {
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-              <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
-                {copy.progressLabel}: {Math.round(progressPct)}%
-              </span>
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {copy.shortcutsHint}
-              </span>
-            </div>
           </ToolPanel>
         )}
       </div>
+
+      {/* Operation Hint & Shortcuts (outside the tool panel for a distraction-free first screen) */}
+      <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        <span>{copy.dialDragHint}</span>
+        <span>{copy.shortcutsHint}</span>
+      </p>
     </div>
   )
 }

@@ -24,6 +24,8 @@ export interface TimerDialStageProps {
   dialUnit: DialUnit
   /** When true (desktop md+), renders side-by-side MIN + SEC twin mechanical dials sharing the top odometer. */
   dualDial?: boolean
+  /** When true (desktop lg+), scales dial cap smoothly with `svh` so the whole panel fits cleanly in one PC viewport. */
+  fitViewport?: boolean
   accentTone?: 'primary' | 'secondary'
   onDialUnitChange: (unit: DialUnit, isManual?: boolean) => void
   onCommitMs: (nextTotalMs: number) => void
@@ -926,6 +928,7 @@ export function TimerDialStage({
   dialSoundEnabled,
   dialUnit,
   dualDial = false,
+  fitViewport = false,
   accentTone = 'primary',
   onDialUnitChange,
   onCommitMs,
@@ -1051,19 +1054,23 @@ export function TimerDialStage({
 
   const singleSizeClass = isFullscreen
     ? 'h-[min(66vmin,570px)] w-[min(66vmin,570px)]'
-    : 'aspect-square w-full max-w-[340px] sm:max-w-[388px] xl:max-w-[412px]'
+    : fitViewport
+      ? 'aspect-square w-full max-w-[340px] sm:max-w-[388px] lg:max-w-[clamp(280px,calc(100svh-24.5rem),480px)]'
+      : 'aspect-square w-full max-w-[340px] sm:max-w-[388px] xl:max-w-[412px]'
 
   const dualWheelSizeClass = isFullscreen
     ? 'h-[min(42vmin,400px)] w-[min(42vmin,400px)]'
-    : 'aspect-square w-full max-w-[276px] lg:max-w-[312px]'
+    : fitViewport
+      ? 'aspect-square w-full max-w-[276px] lg:max-w-[clamp(220px,calc(100svh-26.5rem),360px)]'
+      : 'aspect-square w-full max-w-[276px] lg:max-w-[312px]'
 
   return (
     <div className="flex w-full flex-col items-center select-none">
-      {/* Top Odometer Readout with Clickable Min / Sec Segments */}
+      {/* Top Centered Odometer Readout (100% aligned with dial center) */}
       <div
         className={cn(
           'flex flex-col items-center gap-2',
-          isFullscreen ? 'mb-5 sm:mb-7' : 'mb-4',
+          isFullscreen ? 'mb-5 sm:mb-7' : fitViewport ? 'mb-2.5' : 'mb-4',
         )}
       >
         <div className="flex items-center gap-2">
@@ -1075,6 +1082,7 @@ export function TimerDialStage({
             activeUnit={effectiveUnit}
             accentTone={accentTone}
             isFullscreen={isFullscreen}
+            compact={fitViewport}
             finished={finished}
             running={running}
             isSprint={isAutoSprint}
@@ -1091,17 +1099,6 @@ export function TimerDialStage({
         </div>
 
         {modeSlot && !isFullscreen && <div>{modeSlot}</div>}
-
-        {!isFullscreen && (
-          <p
-            className={cn(
-              'pt-mono text-xs text-[var(--pt-ink-muted)] transition-opacity duration-200',
-              isDraggingAny || running ? 'opacity-60' : 'opacity-90',
-            )}
-          >
-            {dragHint}
-          </p>
-        )}
       </div>
 
       {/* Dial Stage: Single Centerpiece OR Desktop Twin MIN + SEC Dual Dials */}
@@ -1230,6 +1227,17 @@ export function TimerDialStage({
           onToggleRun={onToggleRun}
           onResetFromFinished={onResetFromFinished}
         />
+      )}
+
+      {!isFullscreen && dragHint && (
+        <p
+          className={cn(
+            'pt-mono mt-2.5 text-center text-xs text-[var(--pt-ink-muted)] transition-opacity duration-200',
+            isDraggingAny || running ? 'opacity-60' : 'opacity-85',
+          )}
+        >
+          {dragHint}
+        </p>
       )}
     </div>
   )

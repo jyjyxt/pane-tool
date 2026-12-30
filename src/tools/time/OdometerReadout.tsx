@@ -48,6 +48,7 @@ export interface OdometerReadoutProps {
   activeUnit: DialUnit
   accentTone?: 'primary' | 'secondary'
   isFullscreen: boolean
+  compact?: boolean
   finished: boolean
   running: boolean
   isSprint: boolean
@@ -68,6 +69,7 @@ export function OdometerReadout({
   activeUnit,
   accentTone = 'primary',
   isFullscreen,
+  compact = false,
   finished,
   running,
   isSprint,
@@ -97,7 +99,9 @@ export function OdometerReadout({
           'pt-mono inline-flex items-center font-bold tracking-tight tabular-nums leading-none',
           isFullscreen
             ? 'text-[clamp(2.9rem,7.6vmin,5.8rem)]'
-            : 'text-[clamp(2.45rem,6.5vw,3.75rem)]',
+            : compact
+              ? 'text-[2.1rem] sm:text-[2.55rem]'
+              : 'text-[clamp(2.45rem,6.5vw,3.75rem)]',
           finished ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-ink)]',
         )}
         aria-label={spokenTime}

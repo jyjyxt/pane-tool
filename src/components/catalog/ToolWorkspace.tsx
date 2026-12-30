@@ -49,6 +49,7 @@ import {
  */
 const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'video-converter',
+  'countdown-timer',
 ])
 
 const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-11rem)]'
