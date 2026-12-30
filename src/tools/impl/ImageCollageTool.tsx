@@ -197,7 +197,7 @@ interface CollageCopy {
 const COPY: Record<LocaleId, CollageCopy> = {
   en: {
     dropTitle: 'Drop images to stitch long strips, Bento collages, masonry, or movie subtitles',
-    dropSub: '100% local in your browser — supports drag-to-pan, swap, overlap trim & high-res export',
+    dropSub: 'Supports drag-to-pan, swap, overlap trim & high-res export',
     loadDemoBtn: 'Load 4 Demo Photos',
     loadingDemo: 'Creating demos…',
     addMore: 'Add Images',
@@ -299,7 +299,7 @@ const COPY: Record<LocaleId, CollageCopy> = {
   },
   'zh-CN': {
     dropTitle: '拖入多张图片，制作长图拼接、杂志模板拼图、瀑布流或电影台词长图',
-    dropSub: '100% 本地处理 — 支持画布内拖拽构图、拖拽互换、滚动截图智能去重与高清导出',
+    dropSub: '支持画布内拖拽构图、拖拽互换、滚动截图智能去重与高清导出',
     loadDemoBtn: '加载 4 张示例图体验',
     loadingDemo: '生成示例图…',
     addMore: '继续添加',
@@ -400,7 +400,7 @@ const COPY: Record<LocaleId, CollageCopy> = {
   },
   ja: {
     dropTitle: '複数画像から縦長連結・テンプレートコラージュ・メイソンリー・字幕連結を作成',
-    dropSub: '完全ローカル処理 — ドラッグ位置調整・入れ替え・重複自動カット・高画質出力対応',
+    dropSub: 'ドラッグ位置調整・入れ替え・重複自動カット・高画質出力に対応',
     loadDemoBtn: 'サンプル4枚で試す',
     loadingDemo: 'サンプル生成中…',
     addMore: '画像を追加',

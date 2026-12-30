@@ -77,7 +77,7 @@ const PLATFORM_PRESETS: readonly PlatformTargetPreset[] = [
       ja: 'Discord 8 MB',
     },
     sub: {
-      en: '8mb.video local alt',
+      en: '8mb.video alt',
       'zh-CN': '经典 8MB 上限',
       ja: '8mb.video 代替',
     },
@@ -209,8 +209,8 @@ interface CompressorCopy {
 
 const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
   en: {
-    quickPresetEyebrow: '1-Click Platform Size Limits (100% Local — Zero Upload)',
-    quickPresetBadge: '8mb.video Offline Alternative',
+    quickPresetEyebrow: '1-Click Platform Size Limits',
+    quickPresetBadge: '8mb.video Alternative',
     quickPresetHint: (cap, safe) =>
       `Targeting ${safe} MB to stay safely under the ${cap} MB hard upload cap after container overhead.`,
     quickPresetIdleHint:
@@ -277,8 +277,8 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
       'Already at strongest compression settings — keep the original file or mute audio to save more space.',
   },
   'zh-CN': {
-    quickPresetEyebrow: '一键平台体积预设（100% 本地压制 · 无需上传排队）',
-    quickPresetBadge: '8mb.video 本地免上传平替',
+    quickPresetEyebrow: '一键平台体积预设',
+    quickPresetBadge: '8mb.video 平替',
     quickPresetHint: (cap, safe) =>
       `已预留封装开销，按 ${safe} MB 自动反算码率，确保成品稳压在 ${cap} MB 限制以内。`,
     quickPresetIdleHint:
@@ -345,8 +345,8 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
       '已达到最强压缩参数，建议直接保留原视频或去除音轨。',
   },
   ja: {
-    quickPresetEyebrow: 'ワンクリック上限プリセット（100% ローカル・送信ゼロ）',
-    quickPresetBadge: '8mb.video ローカル代替',
+    quickPresetEyebrow: 'ワンクリック上限プリセット',
+    quickPresetBadge: '8mb.video 代替',
     quickPresetHint: (cap, safe) =>
       `コンテナ容量を考慮し ${safe} MB 目標でビットレートを自動逆算し、${cap} MB 未満へ収めます。`,
     quickPresetIdleHint:

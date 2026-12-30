@@ -35,8 +35,7 @@ const OMNI_OVERLAY_COPY: Record<
 > = {
   en: {
     dropTitle: 'Drop Anywhere to Detect & Launch',
-    dropSubtitle:
-      'Images, folders, videos, audio, PDFs, JSON, CSV, SQL, Markdown — 100% local in your browser',
+    dropSubtitle: 'Images, folders, videos, audio, PDFs, JSON, CSV, SQL, Markdown',
     dockTitle: 'Drop here to Smart-Route to another tool',
     dockSubtitle: 'Or drop on the tool area above as usual',
     modalEyebrowPaste: 'Omni Paste · Instant Compute',
@@ -47,8 +46,7 @@ const OMNI_OVERLAY_COPY: Record<
   },
   'zh-CN': {
     dropTitle: '拖放到此处 · 智能识别并直达工具',
-    dropSubtitle:
-      '支持图片、文件夹、视频、音频、PDF、JSON、CSV、SQL、Markdown —— 100% 纯本地，零上传',
+    dropSubtitle: '支持图片、文件夹、视频、音频、PDF、JSON、CSV、SQL、Markdown',
     dockTitle: '松开到此处 → 万能识别并切换其他工具',
     dockSubtitle: '也可直接拖入上方当前工具区域',
     modalEyebrowPaste: '万能粘贴 · 即时解析',
@@ -59,8 +57,7 @@ const OMNI_OVERLAY_COPY: Record<
   },
   ja: {
     dropTitle: 'ここにドロップして自動判別・起動',
-    dropSubtitle:
-      '画像・フォルダ・動画・音声・PDF・JSON・CSV・SQL・Markdown — 100% ブラウザ内ローカル処理',
+    dropSubtitle: '画像・フォルダ・動画・音声・PDF・JSON・CSV・SQL・Markdown 対応',
     dockTitle: 'ここにドロップ → 別ツールへスマート振り分け',
     dockSubtitle: '上の現在のツール領域へ直接ドロップも可能です',
     modalEyebrowPaste: 'オムニ貼付 · 即時解析',

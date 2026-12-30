@@ -467,7 +467,7 @@ interface CopyBundle {
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
     inputTitle: 'OpenAPI 3.x / Swagger 2.0 Specification (YAML or JSON)',
-    inputEyebrow: '100% LOCAL PARSER · NEVER UPLOADS INTERNAL API SPECS',
+    inputEyebrow: 'YAML / JSON SPECIFICATION PARSER',
     sampleYaml: 'Load E-Commerce YAML',
     sampleJson: 'Load AI Gateway JSON',
     uploadFile: 'Import .yaml / .json',
@@ -496,7 +496,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
   },
   'zh-CN': {
     inputTitle: 'OpenAPI 3.x / Swagger 2.0 规范文档（支持 YAML / JSON）',
-    inputEyebrow: '100% 纯本地解析 · 内部接口文档绝不上传云端',
+    inputEyebrow: 'YAML / JSON 规范解析',
     sampleYaml: '载入电商 API (YAML)',
     sampleJson: '载入 AI 推理 API (JSON)',
     uploadFile: '导入 .yaml / .json',
@@ -525,7 +525,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
   },
   ja: {
     inputTitle: 'OpenAPI 3.x / Swagger 2.0 仕様書（YAML / JSON）',
-    inputEyebrow: '100% ローカル解析 · 社内 API 仕様書を外部送信ゼロで検査',
+    inputEyebrow: 'YAML / JSON 仕様書パーサー',
     sampleYaml: 'EC API (YAML) 読込',
     sampleJson: 'AI Gateway (JSON) 読込',
     uploadFile: '.yaml / .json 読込',

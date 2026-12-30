@@ -149,15 +149,15 @@ const COPY: Record<
     previewTitle: 'Restored File Preview & Download',
     downloadRestored: 'Download Restored File',
     copyDataUri: 'Copy Data URI',
-    dropTitle: 'Select or Drop Any Local File',
-    dropHint: 'Convert images, fonts, PDFs, or binaries into Base64 & Data URI locally',
+    dropTitle: 'Select or Drop Any File',
+    dropHint: 'Convert images, fonts, PDFs, or binaries into Base64 & Data URI',
     pickFile: 'Choose File',
     dataUriTitle: 'Data URI Output',
     rawBase64Title: 'Raw Base64 Output',
   },
   'zh-CN': {
     tabDecode: 'Base64 / Data URI 还原文件',
-    tabEncode: '本地文件转 Base64 / Data URI',
+    tabEncode: '文件转 Base64 / Data URI',
     decodeInputTitle: '粘贴纯 Base64 或 data:...;base64,... 字符串',
     loadSample: '载入 SVG 示例',
     clearBtn: '清空',
@@ -168,8 +168,8 @@ const COPY: Record<
     previewTitle: '文件预览与原格式下载',
     downloadRestored: '下载还原文件',
     copyDataUri: '复制 Data URI',
-    dropTitle: '选择或拖入任意本地文件',
-    dropHint: '纯本地将图片、字体、PDF 或任意二进制文件编码为 Base64 与 Data URI',
+    dropTitle: '选择或拖入任意文件',
+    dropHint: '将图片、字体、PDF 或任意二进制文件编码为 Base64 与 Data URI',
     pickFile: '选择文件',
     dataUriTitle: 'Data URI 输出',
     rawBase64Title: '纯 Base64 编码输出',
@@ -187,8 +187,8 @@ const COPY: Record<
     previewTitle: '復元プレビュー＆ダウンロード',
     downloadRestored: 'ファイルを保存',
     copyDataUri: 'Data URI コピー',
-    dropTitle: 'ローカルファイルを選択・ドロップ',
-    dropHint: '画像・フォント・PDF をブラウザ内で Base64 / Data URI へ変換します',
+    dropTitle: 'ファイルを選択・ドロップ',
+    dropHint: '画像・フォント・PDF を Base64 / Data URI へ変換します',
     pickFile: 'ファイル選択',
     dataUriTitle: 'Data URI 出力',
     rawBase64Title: '生 Base64 出力',
@@ -372,7 +372,7 @@ export function Base64FileInspectorTool() {
       ) : (
         <div className="space-y-4">
           <ToolPanel
-            eyebrow="LOCAL ENCODER"
+            eyebrow="FILE ENCODER"
             title={copy.dropTitle}
             actions={
               <ToolButton size="sm" onClick={() => fileRef.current?.click()}>

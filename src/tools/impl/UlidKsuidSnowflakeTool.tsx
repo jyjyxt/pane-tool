@@ -442,7 +442,6 @@ const COPY: Record<
     seqId: string
     hexLabel: string
     emptyDecode: string
-    localNote: string
     clearBtn: string
   }
 > = {
@@ -478,7 +477,6 @@ const COPY: Record<
     seqId: 'Sequence',
     hexLabel: 'Full Hex',
     emptyDecode: 'Enter one or more ULID, KSUID, or Snowflake IDs to inspect.',
-    localNote: 'All IDs are generated locally via Web Crypto CSPRNG.',
     clearBtn: 'Clear',
   },
   'zh-CN': {
@@ -513,7 +511,6 @@ const COPY: Record<
     seqId: '序列号',
     hexLabel: '完整十六进制',
     emptyDecode: '输入一条或多条 ULID / KSUID / Snowflake ID 以开始解析。',
-    localNote: '所有 ID 均在浏览器本地通过 Web Crypto 密码学随机数生成。',
     clearBtn: '清空',
   },
   ja: {
@@ -548,7 +545,6 @@ const COPY: Record<
     seqId: 'シーケンス',
     hexLabel: '完全 Hex',
     emptyDecode: 'ULID・KSUID・Snowflake ID を入力してください。',
-    localNote: 'すべての ID はブラウザ内の Web Crypto CSPRNG でローカル生成されます。',
     clearBtn: 'クリア',
   },
 }
@@ -644,24 +640,21 @@ export function UlidKsuidSnowflakeTool() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <ToolButton
-            variant={tab === 'generate' ? 'primary' : 'secondary'}
-            onClick={() => setTab('generate')}
-          >
-            <Fingerprint className="h-3.5 w-3.5" />
-            {copy.tabGenerate}
-          </ToolButton>
-          <ToolButton
-            variant={tab === 'decode' ? 'primary' : 'secondary'}
-            onClick={() => setTab('decode')}
-          >
-            <Search className="h-3.5 w-3.5" />
-            {copy.tabDecode}
-          </ToolButton>
-        </div>
-        <span className="text-xs text-[var(--pt-ink-muted)]">{copy.localNote}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <ToolButton
+          variant={tab === 'generate' ? 'primary' : 'secondary'}
+          onClick={() => setTab('generate')}
+        >
+          <Fingerprint className="h-3.5 w-3.5" />
+          {copy.tabGenerate}
+        </ToolButton>
+        <ToolButton
+          variant={tab === 'decode' ? 'primary' : 'secondary'}
+          onClick={() => setTab('decode')}
+        >
+          <Search className="h-3.5 w-3.5" />
+          {copy.tabDecode}
+        </ToolButton>
       </div>
 
       {tab === 'generate' ? (

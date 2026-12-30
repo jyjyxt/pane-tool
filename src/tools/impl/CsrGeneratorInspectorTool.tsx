@@ -10,7 +10,6 @@ import {
   FileKey2,
   Fingerprint,
   KeyRound,
-  Lock,
   SearchCheck,
   ShieldAlert,
   ShieldCheck,
@@ -1635,7 +1634,6 @@ const PRESETS: PresetDef[] = [
 interface CopyBundle {
   tabGenerate: string
   tabInspect: string
-  localOnlyBadge: string
   presetsEyebrow: string
   presetsTitle: string
   presetWildcard: string
@@ -1768,7 +1766,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
   en: {
     tabGenerate: 'Generate CSR & Key Pair',
     tabInspect: 'Decode & Verify CSR',
-    localOnlyBadge: '100% Local · Keys Never Leave Browser',
     presetsEyebrow: 'QUICK TEMPLATES',
     presetsTitle: 'CSR Profiles & Presets',
     presetWildcard: 'Wildcard Web TLS (*.example.com)',
@@ -1899,7 +1896,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
   'zh-CN': {
     tabGenerate: '生成 CSR 与密钥对',
     tabInspect: '解码与验签 CSR',
-    localOnlyBadge: '100% 本地运算 · 私钥绝不离开浏览器',
     presetsEyebrow: '快捷模板',
     presetsTitle: 'CSR 常用场景预设',
     presetWildcard: '泛域名 Web TLS (*.example.com)',
@@ -2030,7 +2026,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
   ja: {
     tabGenerate: 'CSR・鍵ペア生成',
     tabInspect: 'CSR デコード・署名検証',
-    localOnlyBadge: '100% ローカル処理・秘密鍵はブラウザ外に送信されません',
     presetsEyebrow: 'クイックテンプレート',
     presetsTitle: 'CSR プリセット',
     presetWildcard: 'ワイルドカード Web TLS (*.example.com)',
@@ -2590,11 +2585,6 @@ export function CsrGeneratorInspectorTool() {
             <span>{copy.tabInspect}</span>
           </ToolButton>
         </div>
-
-        <ToolBadge tone="success">
-          <Lock className="h-3 w-3" />
-          <span>{copy.localOnlyBadge}</span>
-        </ToolBadge>
       </div>
 
       {/* ================================================================== */}
@@ -2849,10 +2839,6 @@ export function CsrGeneratorInspectorTool() {
                   label={copy.privateKeyLabel}
                   actions={
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <ToolBadge tone="accent2">
-                        <Lock className="h-3 w-3" />
-                        <span>{copy.localOnlyBadge}</span>
-                      </ToolBadge>
                       <ToolButton
                         variant="ghost"
                         size="sm"

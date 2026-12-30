@@ -238,9 +238,9 @@ const COPY: Record<
 > = {
   en: {
     playerEyebrow: 'Video Stage & Chapter Scrubber',
-    playerTitle: 'Local Video Preview & Timeline',
-    uploadBtn: 'Load Local Video',
-    dropHint: 'Drop MP4 / WebM / MOV here — 100% local in your browser, zero uploads. Or edit chapters directly on the timeline below without a video file.',
+    playerTitle: 'Video Preview & Timeline',
+    uploadBtn: 'Load Video',
+    dropHint: 'Drop MP4 / WebM / MOV here, or edit chapters directly on the timeline below without a video file.',
     demoTimelineNote: 'Timeline-only mode (load a video anytime to scrub frames & auto-capture thumbnails)',
     markHere: 'Mark Chapter Here (M)',
     captureAll: 'Capture All Thumbnails',
@@ -289,9 +289,9 @@ const COPY: Record<
   },
   'zh-CN': {
     playerEyebrow: '视频预览与章节时间轴',
-    playerTitle: '本地视频打点 & 缩略图采集',
-    uploadBtn: '选择本地视频',
-    dropHint: '拖拽 MP4 / WebM / MOV 到此处（100% 浏览器本地处理，零上传）；也可不传视频，直接规划时间轴并导出各类章节文件。',
+    playerTitle: '视频打点 & 缩略图采集',
+    uploadBtn: '选择视频文件',
+    dropHint: '拖拽 MP4 / WebM / MOV 到此处，也可不加载视频，直接规划时间轴并导出各类章节文件。',
     demoTimelineNote: '纯时间轴规划模式（随时加载本地视频即可逐帧打点并自动截取各章节画面缩略图）',
     markHere: '在当前时间打点 (M)',
     captureAll: '一键截取全部章节封面',
@@ -340,9 +340,9 @@ const COPY: Record<
   },
   ja: {
     playerEyebrow: 'ビデオステージ＆チャプタータイムライン',
-    playerTitle: 'ローカル動画プレビュー＆チャプター打点',
-    uploadBtn: 'ローカル動画を選択',
-    dropHint: 'MP4 / WebM / MOV をドロップ（完全ローカル処理・アップロード不要）。動画なしでもタイムライン作成・各種出力が可能です。',
+    playerTitle: '動画プレビュー＆チャプター打点',
+    uploadBtn: '動画を選択',
+    dropHint: 'MP4 / WebM / MOV をドロップしてください。動画なしでもタイムライン作成・各種出力が可能です。',
     demoTimelineNote: 'タイムライン単体モード（動画を読み込むとフレーム確認と各チャプターのサムネイル自動取得に対応）',
     markHere: '現在位置にチャプター追加 (M)',
     captureAll: '全チャプターのサムネイルを一括取得',

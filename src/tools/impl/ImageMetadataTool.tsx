@@ -324,7 +324,6 @@ interface ImageMetadataCopy {
   previewAlt: string
   demoOriginalAlt: string
   demoCleanAlt: string
-  localPrivacyFooter: string
 }
 
 const IMAGE_METADATA_COPY: Record<LocaleId, ImageMetadataCopy> = {
@@ -410,7 +409,6 @@ const IMAGE_METADATA_COPY: Record<LocaleId, ImageMetadataCopy> = {
     previewAlt: 'Inspected image preview',
     demoOriginalAlt: 'Sample photo with exposed EXIF and GPS tags',
     demoCleanAlt: 'Sample photo with EXIF and GPS metadata cleanly removed',
-    localPrivacyFooter: '100% local in your browser — photos & GPS never leave your device.',
   },
   'zh-CN': {
     uploadCta: '选择或拖入照片（支持批量）',
@@ -522,11 +520,10 @@ const IMAGE_METADATA_COPY: Record<LocaleId, ImageMetadataCopy> = {
     previewAlt: '待检测图片预览',
     demoOriginalAlt: '含 EXIF 与 GPS 定位标签的示例原图',
     demoCleanAlt: '已清除 EXIF 与 GPS 隐私信息的示例图',
-    localPrivacyFooter: '全程在本地浏览器处理，照片与 GPS 坐标绝不上传服务器。',
   },
   ja: {
     uploadCta: '写真を選択 / ドロップ（複数可）',
-    dropWhisper: 'EXIF・GPS をローカル解析 · 無劣化メタデータ削除 · ⌘V 貼り付け対応',
+    dropWhisper: 'EXIF・GPS を解析 · 無劣化メタデータ削除 · ⌘V 貼り付け対応',
     dropOverlayTitle: 'ドロップして EXIF・メタデータを解析',
     addImages: '追加',
     clearAll: 'クリア',
@@ -635,7 +632,6 @@ const IMAGE_METADATA_COPY: Record<LocaleId, ImageMetadataCopy> = {
     previewAlt: '解析対象の画像プレビュー',
     demoOriginalAlt: 'EXIF・GPS タグ付きのサンプル画像',
     demoCleanAlt: 'EXIF・GPS メタデータを削除したサンプル画像',
-    localPrivacyFooter: 'すべてブラウザ内で完結し、写真や位置情報は外部送信されません。',
   },
 }
 
@@ -2080,11 +2076,6 @@ export function ImageMetadataTool() {
                     )}
                   </div>
                 )}
-
-                <div className="flex items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2.5 text-[11.5px] text-[var(--pt-ink-muted)]">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-                  <span>{copy.localPrivacyFooter}</span>
-                </div>
               </div>
             </div>
           )}

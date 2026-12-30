@@ -4,7 +4,6 @@ import {
   KeyRound,
   Lock,
   RefreshCw,
-  ShieldCheck,
   Unlock,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -254,7 +253,6 @@ const COPY: Record<
     statStatus: string
     verifiedBadge: string
     failedBadge: string
-    securityNote: string
     sharePrefix: string
     validSharesCount: string
     sampleBtn: string
@@ -284,7 +282,6 @@ const COPY: Record<
     statStatus: 'Integrity',
     verifiedBadge: 'CRC-16 Verified',
     failedBadge: 'Mismatch / Incomplete',
-    securityNote: '100% local GF(256) arithmetic using Web Crypto CSPRNG. No secret ever leaves your browser.',
     sharePrefix: 'Share',
     validSharesCount: 'Valid Shares Parsed',
     sampleBtn: 'Sample',
@@ -313,7 +310,6 @@ const COPY: Record<
     statStatus: '完整性',
     verifiedBadge: 'CRC-16 校验通过',
     failedBadge: '分片不足或被篡改',
-    securityNote: '基于浏览器原生 Web Crypto CSPRNG 与 GF(256) 有限域本地运算，绝不上传任何数据。',
     sharePrefix: '分片',
     validSharesCount: '已识别有效分片',
     sampleBtn: '示例',
@@ -342,7 +338,6 @@ const COPY: Record<
     statStatus: '検証結果',
     verifiedBadge: 'CRC-16 検証OK',
     failedBadge: '不足または不一致',
-    securityNote: 'Web Crypto CSPRNG と GF(256) 有限体による完全ローカル計算。通信ゼロで動作します。',
     sharePrefix: 'シェア',
     validSharesCount: '有効シェア認識数',
     sampleBtn: 'サンプル',
@@ -407,27 +402,21 @@ export function ShamirSecretSharingTool() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <ToolButton
-            variant={mode === 'split' ? 'primary' : 'secondary'}
-            onClick={() => setMode('split')}
-          >
-            <Lock className="h-3.5 w-3.5" />
-            {copy.tabSplit}
-          </ToolButton>
-          <ToolButton
-            variant={mode === 'combine' ? 'primary' : 'secondary'}
-            onClick={() => setMode('combine')}
-          >
-            <Unlock className="h-3.5 w-3.5" />
-            {copy.tabCombine}
-          </ToolButton>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
-          <ShieldCheck className="h-4 w-4 text-[var(--pt-accent)]" />
-          <span>{copy.securityNote}</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <ToolButton
+          variant={mode === 'split' ? 'primary' : 'secondary'}
+          onClick={() => setMode('split')}
+        >
+          <Lock className="h-3.5 w-3.5" />
+          {copy.tabSplit}
+        </ToolButton>
+        <ToolButton
+          variant={mode === 'combine' ? 'primary' : 'secondary'}
+          onClick={() => setMode('combine')}
+        >
+          <Unlock className="h-3.5 w-3.5" />
+          {copy.tabCombine}
+        </ToolButton>
       </div>
 
       {mode === 'split' ? (

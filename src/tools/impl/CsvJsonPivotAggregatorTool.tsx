@@ -113,7 +113,7 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrowSource: 'Local Tabular Input',
+    eyebrowSource: 'Tabular Input',
     titleSource: 'Paste or Upload CSV, TSV, or JSON Array',
     eyebrowConfig: 'Pivot & Aggregation Controls',
     titleConfig: 'Group By, Cross-Tab Column, Metric & Filter',
@@ -158,7 +158,7 @@ const COPY: Record<
     emptyData: 'Paste valid CSV, TSV, or a JSON array of objects to build a pivot table.',
   },
   'zh-CN': {
-    eyebrowSource: '本地表格数据源',
+    eyebrowSource: '表格数据源',
     titleSource: '粘贴或上传 CSV / TSV / JSON 数组',
     eyebrowConfig: '透视与聚合维度',
     titleConfig: '分组字段、交叉列透视、统计指标与筛选',
@@ -169,7 +169,7 @@ const COPY: Record<
     presetOrders: '电商订单 CSV',
     presetApi: '接口耗时 JSON',
     dataLabel: '原始 CSV / TSV / JSON 对象数组',
-    dataHint: '自动识别逗号、制表符、分号分隔或 JSON 数组，100% 浏览器本地计算',
+    dataHint: '自动识别逗号、制表符、分号分隔或 JSON 数组',
     rowFieldLabel: '行分组字段 (Group By)',
     colFieldLabel: '列透视字段（可选二维交叉表）',
     noPivotCol: '— 不拆分列（一维分组汇总）—',
@@ -203,7 +203,7 @@ const COPY: Record<
     emptyData: '请粘贴有效的 CSV、TSV 或 JSON 对象数组以生成数据透视表。',
   },
   ja: {
-    eyebrowSource: 'ローカル表データ入力',
+    eyebrowSource: '表データ入力',
     titleSource: 'CSV・TSV・JSON 配列を貼付または読込',
     eyebrowConfig: 'ピボット＆集計設定',
     titleConfig: '行グループ・列ピボット・集計関数・フィルタ',

@@ -61,7 +61,7 @@ const COPY: Record<
   en: {
     eyebrow: 'Security Audit',
     title: 'Password Strength & Entropy Analyzer',
-    inputLabel: 'Test Password (100% offline — never leaves your browser)',
+    inputLabel: 'Test Password',
     placeholder: 'Type or paste a password to analyze…',
     clear: 'Clear',
     sampleWeak: 'Weak Sample',
@@ -93,7 +93,7 @@ const COPY: Record<
   'zh-CN': {
     eyebrow: '安全评估',
     title: '密码强度与熵值检测器',
-    inputLabel: '待检测密码（100% 本地离线计算，绝不上传）',
+    inputLabel: '待检测密码',
     placeholder: '输入或粘贴密码实时评估强度…',
     clear: '清空',
     sampleWeak: '弱密码示例',
@@ -125,7 +125,7 @@ const COPY: Record<
   ja: {
     eyebrow: 'セキュリティ診断',
     title: 'パスワード強度・エントロピー分析',
-    inputLabel: 'テスト対象パスワード（100% オフライン解析・送信なし）',
+    inputLabel: 'テスト対象パスワード',
     placeholder: 'パスワードを入力して強度をチェック…',
     clear: 'クリア',
     sampleWeak: '弱い例',

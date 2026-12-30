@@ -294,7 +294,6 @@ const COPY: Record<
   LocaleId,
   {
     tabs: Record<ValidatorTab, string>
-    privacyNote: string
     valid: string
     invalid: string
     luhnTitle: string
@@ -333,7 +332,6 @@ const COPY: Record<
       cnid: 'CN Resident ID',
       isbn: 'ISBN / EAN / UPC',
     },
-    privacyNote: '100% local validation — numbers never leave your browser.',
     valid: 'VALID',
     invalid: 'INVALID',
     luhnTitle: 'Luhn Mod-10 Validator & Test Card Generator',
@@ -371,7 +369,6 @@ const COPY: Record<
       cnid: '中国 18 位身份证',
       isbn: 'ISBN / EAN / UPC',
     },
-    privacyNote: '100% 浏览器本地离线校验，敏感号码绝不上传。',
     valid: '校验通过',
     invalid: '校验失败',
     luhnTitle: '银行卡 Luhn (Mod-10) 算法校验与测试卡号生成',
@@ -409,7 +406,6 @@ const COPY: Record<
       cnid: '中国 18桁ID',
       isbn: 'ISBN / EAN / UPC',
     },
-    privacyNote: '100% ローカル検証 — 入力番号は外部送信されません。',
     valid: '有効',
     invalid: '無効',
     luhnTitle: 'Luhn Mod-10 検証＆テスト番号生成',
@@ -474,7 +470,6 @@ export function ChecksumLuhnIbanTool() {
             </ToolButton>
           ))}
         </div>
-        <ToolBadge tone="neutral">{copy.privacyNote}</ToolBadge>
       </div>
 
       {tab === 'luhn' && (

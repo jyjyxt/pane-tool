@@ -114,7 +114,7 @@ const COPY: Record<
 > = {
   en: {
     dropTitle: 'Select or Drop a Local File to Hash',
-    dropHint: '100% local Web Crypto SHA-1 / SHA-256 / SHA-384 / SHA-512 & CRC32 — your file never leaves this device',
+    dropHint: 'Computes SHA-1 / SHA-256 / SHA-384 / SHA-512 & CRC32 checksums via Web Crypto',
     pickPrimary: 'Choose File',
     pickCompare: 'Compare 2nd File',
     clearBtn: 'Clear',
@@ -137,11 +137,11 @@ const COPY: Record<
   },
   'zh-CN': {
     dropTitle: '拖入或选择本地文件计算校验和',
-    dropHint: '本地调用 Web Crypto 同步计算 SHA-1 / SHA-256 / SHA-384 / SHA-512 与 CRC32，文件绝不上传',
+    dropHint: '通过 Web Crypto 同步计算 SHA-1 / SHA-256 / SHA-384 / SHA-512 与 CRC32 校验和',
     pickPrimary: '选择文件',
     pickCompare: '对比第二个文件',
     clearBtn: '清空',
-    computing: '正在本地计算哈希校验和…',
+    computing: '正在计算哈希校验和…',
     statFile: '文件名',
     statSize: '文件大小',
     statMime: '文件类型',
@@ -160,7 +160,7 @@ const COPY: Record<
   },
   ja: {
     dropTitle: 'ローカルファイルを選択またはドロップ',
-    dropHint: 'Web Crypto により SHA-1 / SHA-256 / SHA-384 / SHA-512・CRC32 をローカル計算（アップロード不要）',
+    dropHint: 'Web Crypto により SHA-1 / SHA-256 / SHA-384 / SHA-512・CRC32 を一括計算',
     pickPrimary: 'ファイルを選択',
     pickCompare: '2つ目のファイルと比較',
     clearBtn: 'クリア',

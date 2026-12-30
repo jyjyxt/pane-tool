@@ -874,9 +874,9 @@ interface CopyShape {
 
 const COPY: Record<LocaleId, CopyShape> = {
   en: {
-    dropTitle: 'Drop any PDF here to sign & stamp 100% locally in your browser',
+    dropTitle: 'Drop any PDF here to sign & stamp',
     dropSub:
-      'Draw pressure-sensitive signatures, craft official red seals, clean scanned stamps with white-background knockout, and export signed PDFs with zero server uploads.',
+      'Draw pressure-sensitive signatures, craft official red seals, clean scanned stamps with white-background knockout, and export signed PDFs.',
     pickPdf: 'Choose PDF',
     genSample: 'Generate 2-Page Sample Agreement PDF',
     statPages: 'PDF Pages',
@@ -931,7 +931,7 @@ const COPY: Record<LocaleId, CopyShape> = {
     exportingBtn: 'Embedding Signatures…',
     emptyCanvasTitle: 'No PDF loaded yet',
     emptyCanvasHint:
-      'Upload a local PDF above or click "Generate 2-Page Sample Agreement PDF" to test signing right away.',
+      'Select a PDF above or click "Generate 2-Page Sample Agreement PDF" to test signing right away.',
     inspectorTitle: 'Selected Mark Controls',
     inspectorNone: 'Click a signature on the page to drag, resize from the corner handle, rotate, or adjust opacity.',
     sizeLabel: 'Width',
@@ -959,7 +959,7 @@ const COPY: Record<LocaleId, CopyShape> = {
     workflowEyebrow: 'PRINTERLESS CONTRACT WORKFLOW',
     workflowTitle: 'Sign Without a Printer — Flatten or Make Look Scanned',
     workflowDesc:
-      'Asked by a bank, landlord, or government portal to "flatten" or "print, sign, and scan back"? Finish the entire workflow locally in 1 click.',
+      'Asked by a bank, landlord, or government portal to "flatten" or "print, sign, and scan back"? Finish the entire workflow in 1 click.',
     workflowSteps: ['1. Sign & Stamp', '2. Burn-In / Flatten', '3. Look Scanned'],
     workflowFlattenBtn: 'Export Portal-Ready Flattened PDF',
     workflowFlattenDesc: 'Burns signatures & form layers into static read-only pages (200 DPI)',
@@ -981,9 +981,9 @@ const COPY: Record<LocaleId, CopyShape> = {
     uploadFallbackLabel: 'Uploaded Stamp',
   },
   'zh-CN': {
-    dropTitle: '拖入任意 PDF，纯浏览器本地手写签名与盖电子公章',
+    dropTitle: '拖入任意 PDF，进行手写签名与盖电子公章',
     dropSub:
-      '支持压感手写签字板、圆形/方形红章生成、扫描件白底一键抠透明与多页拖拽缩放定位，合同文件绝不上传服务器。',
+      '支持压感手写签字板、圆形/方形红章生成、扫描件白底一键抠透明与多页拖拽缩放定位。',
     pickPdf: '选择 PDF 文件',
     genSample: '生成 2 页示例合同 PDF',
     statPages: 'PDF 总页数',
@@ -1035,9 +1035,9 @@ const COPY: Record<LocaleId, CopyShape> = {
     nextPage: '下一页',
     pageCounter: (c, t) => `第 ${c} / ${t} 页`,
     exportBtn: '导出已签名 PDF',
-    exportingBtn: '正在本地合成 PDF…',
+    exportingBtn: '正在合成 PDF…',
     emptyCanvasTitle: '尚未加载 PDF 文件',
-    emptyCanvasHint: '上传本地 PDF，或点击上方「生成 2 页示例合同 PDF」立即体验多页盖章。',
+    emptyCanvasHint: '选择 PDF 文件，或点击上方「生成 2 页示例合同 PDF」立即体验多页盖章。',
     inspectorTitle: '当前选中印章参数',
     inspectorNone: '点击页面上的签名或印章，可直接拖拽定位、拖拉右下角手柄缩放，或微调旋转与透明度。',
     sizeLabel: '宽度比例',
@@ -1053,7 +1053,7 @@ const COPY: Record<LocaleId, CopyShape> = {
     msgPlaced: (label, page) => `已将「${label}」放置到第 ${page} 页，可拖拽移动或缩放。`,
     msgDateInserted: (d, p) => `已将日期章「${d}」插入到第 ${p} 页。`,
     msgDupAll: (added) => (added > 0 ? `已将该印章复制到其余 ${added} 个页面。` : '当前 PDF 仅有 1 页。'),
-    msgExportDone: (pl, pg, sz) => `已本地导出签名版 PDF：共 ${pg} 页 ${pl} 处印记（${sz}），开始下载。`,
+    msgExportDone: (pl, pg, sz) => `已导出签名版 PDF：共 ${pg} 页 ${pl} 处印记（${sz}），开始下载。`,
     msgFlattenDone: (pg, sz) =>
       `已导出防拒收扁平化 PDF（${pg} 页静态只读，${sz}）：签名与表单已彻底合并固化。`,
     msgScanDone: (pg, sz) =>
@@ -1061,7 +1061,7 @@ const COPY: Record<LocaleId, CopyShape> = {
     workflowEyebrow: '免打印机签合同 WORKFLOW',
     workflowTitle: '一键扁平化防拒收 / 仿真打印扫描回传',
     workflowDesc:
-      '银行、房东、税务或政务门户要求「扁平化防篡改」或「打印签字后再扫描回传」？无需打印机，纯本地一键串联交付。',
+      '银行、房东、税务或政务门户要求「扁平化防篡改」或「打印签字后再扫描回传」？无需打印机，一键串联交付。',
     workflowSteps: ['1. 电子签字盖章', '2. 扁平化固化防拒收', '3. 仿真打印扫描'],
     workflowFlattenBtn: '导出扁平化只读 PDF（防门户拒收）',
     workflowFlattenDesc: '200 DPI 彻底烧录签名、公章与表单层，杜绝网站不显示签名或报错',
@@ -1083,9 +1083,9 @@ const COPY: Record<LocaleId, CopyShape> = {
     uploadFallbackLabel: '上传印章',
   },
   ja: {
-    dropTitle: 'PDF をドロップしてブラウザ内でローカル署名＆電子印鑑を押印',
+    dropTitle: 'PDF をドロップして手書き署名＆電子印鑑を押印',
     dropSub:
-      '速度感応の手書き署名、丸印・角印スタンプ生成、スキャン画像の白背景透過、複数ページへのドラッグ配置に対応。サーバー送信は一切ありません。',
+      '速度感応の手書き署名、丸印・角印スタンプ生成、スキャン画像の白背景透過、複数ページへのドラッグ配置に対応します。',
     pickPdf: 'PDF を選択',
     genSample: '2頁サンプル契約書 PDF を生成',
     statPages: '総ページ数',
@@ -1140,7 +1140,7 @@ const COPY: Record<LocaleId, CopyShape> = {
     exportingBtn: 'PDF に押印中…',
     emptyCanvasTitle: 'PDF が読み込まれていません',
     emptyCanvasHint:
-      'ローカル PDF を読み込むか「2頁サンプル契約書 PDF を生成」ですぐに署名をお試しください。',
+      'PDF を読み込むか「2頁サンプル契約書 PDF を生成」ですぐに署名をお試しください。',
     inspectorTitle: '選択中の印影コントロール',
     inspectorNone: 'ページ上の署名をクリックして、ドラッグ移動・右下ハンドル拡大縮小・回転・不透明度を調整できます。',
     sizeLabel: '幅サイズ',
@@ -1164,7 +1164,7 @@ const COPY: Record<LocaleId, CopyShape> = {
     workflowEyebrow: 'プリンタ不要の契約署名ワークフロー',
     workflowTitle: 'フラット化（提出用固定）・スキャン風変換をワンクリック連携',
     workflowDesc:
-      '役所・銀行・取引先から「印刷して押印しスキャン返送」や「フォームのフラット化」を求められても、ブラウザ内だけで完結します。',
+      '役所・銀行・取引先から「印刷して押印しスキャン返送」や「フォームのフラット化」を求められても、ワンクリックで仕上げられます。',
     workflowSteps: ['1. 署名・押印', '2. フラット化固定', '3. スキャン風仕上げ'],
     workflowFlattenBtn: '提出用フラット化 PDF を書き出し',
     workflowFlattenDesc: '署名・印影・フォームを 200 DPI の静的ページへ焼き付け固定',

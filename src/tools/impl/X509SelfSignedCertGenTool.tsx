@@ -12,7 +12,6 @@ import {
   Lock,
   RefreshCw,
   Shield,
-  ShieldCheck,
   Sparkles,
   Terminal,
 } from 'lucide-react'
@@ -1245,8 +1244,6 @@ async function issueX509Certificate(params: IssueCertParams): Promise<{
 /* -------------------------------------------------------------------------- */
 
 interface ToolCopy {
-  securityNoticeTitle: string
-  securityNoticeBody: string
   modeEyebrow: string
   modeTitle: string
   modeSingle: string
@@ -1350,9 +1347,6 @@ interface ToolCopy {
 
 const COPY: Record<LocaleId, ToolCopy> = {
   en: {
-    securityNoticeTitle: '100% Browser-Local WebCrypto · Zero Server Transmission',
-    securityNoticeBody:
-      'All key pairs, ASN.1 DER structures, and signatures are generated exclusively in your browser RAM via crypto.subtle. Intended for local HTTPS development, LAN labs, staging, and internal mTLS—not public CA replacement.',
     modeEyebrow: 'Issuance Mode & Quick Presets',
     modeTitle: 'X.509 v3 Certificate Architecture',
     modeSingle: 'Single Self-Signed Certificate',
@@ -1456,12 +1450,9 @@ const COPY: Record<LocaleId, ToolCopy> = {
     snippetLinux: 'Linux (Debian / Ubuntu) CA Trust Store',
     snippetWindows: 'Windows Root Certificate Store (Admin PowerShell / CMD)',
     snippetNodeJs: 'Node.js Runtime Trust (NODE_EXTRA_CA_CERTS)',
-    emptyOutputPrompt: 'Click Generate to build a real ASN.1 DER X.509 v3 certificate in your browser.',
+    emptyOutputPrompt: 'Click Generate to build a real ASN.1 DER X.509 v3 certificate.',
   },
   'zh-CN': {
-    securityNoticeTitle: '100% 浏览器本地 WebCrypto 生成 · 零网络上传',
-    securityNoticeBody:
-      '所有密钥对、ASN.1 DER 证书结构与数字签名均在浏览器内存中通过 crypto.subtle 完成，绝不离开本地设备。适用于本地 HTTPS 开发、局域网测试与内部 mTLS，请勿替代公网受信任 CA。',
     modeEyebrow: '签发模式与开发预设',
     modeTitle: 'X.509 v3 证书签发架构',
     modeSingle: '单张自签名证书',
@@ -1519,7 +1510,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     emailInvalidAscii: '邮箱地址 (emailAddress) 必须仅包含 7 位可打印 ASCII 字符（RFC 5280 IA5String 规范）。',
     inspectEyebrow: 'RFC 5280 证书密码学检视',
     inspectTitle: '指纹、信任链与扩展摘要',
-    inspectBadgeVerified: '本地验签通过',
+    inspectBadgeVerified: '验签通过',
     inspectBadgeChainLinked: 'AKI → 根 CA SKI 已关联',
     statKeyAlg: '叶子密钥 / 签名',
     statValidity: '有效期窗口',
@@ -1565,12 +1556,9 @@ const COPY: Record<LocaleId, ToolCopy> = {
     snippetLinux: 'Linux (Debian / Ubuntu) 导入 CA 信任库',
     snippetWindows: 'Windows 根证书存储（管理员 PowerShell / CMD）',
     snippetNodeJs: 'Node.js 运行时额外 CA 信任 (NODE_EXTRA_CA_CERTS)',
-    emptyOutputPrompt: '点击「生成」按钮，在浏览器本地构建符合 RFC 5280 标准的 X.509 v3 证书。',
+    emptyOutputPrompt: '点击「生成」按钮，构建符合 RFC 5280 标准的 X.509 v3 证书。',
   },
   ja: {
-    securityNoticeTitle: '100% ブラウザ内 WebCrypto 生成 · サーバー送信なし',
-    securityNoticeBody:
-      'すべての鍵ペア・ASN.1 DER 構造・署名はブラウザメモリ上の crypto.subtle で完結し、外部に送信されません。ローカル HTTPS 開発、LAN 検証、社内 mTLS 用途にお使いください。',
     modeEyebrow: '発行モード＆プリセット',
     modeTitle: 'X.509 v3 証明書アーキテクチャ',
     modeSingle: '単体 自己署名証明書',
@@ -1674,7 +1662,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     snippetLinux: 'Linux (Debian / Ubuntu) CA ストア登録',
     snippetWindows: 'Windows ルート証明書ストア登録（管理者 PowerShell / CMD）',
     snippetNodeJs: 'Node.js 追加 CA 指定 (NODE_EXTRA_CA_CERTS)',
-    emptyOutputPrompt: '「生成」ボタンを押すとブラウザ内で RFC 5280 準拠の X.509 v3 証明書を作成します。',
+    emptyOutputPrompt: '「生成」ボタンを押すと RFC 5280 準拠の X.509 v3 証明書を作成します。',
   },
 }
 
@@ -2095,15 +2083,6 @@ export function X509SelfSignedCertGenTool() {
 
   return (
     <div className="space-y-5">
-      {/* Local-Dev Security Notice */}
-      <div className="flex items-start gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-3">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-        <div className="space-y-0.5 text-xs">
-          <div className="font-semibold text-[var(--pt-ink)]">{copy.securityNoticeTitle}</div>
-          <p className="leading-relaxed text-[var(--pt-ink-muted)]">{copy.securityNoticeBody}</p>
-        </div>
-      </div>
-
       {/* Mode Switcher & Quick Presets */}
       <ToolPanel eyebrow={copy.modeEyebrow} title={copy.modeTitle}>
         <div className="space-y-4">

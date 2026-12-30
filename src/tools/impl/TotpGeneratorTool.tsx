@@ -21,7 +21,6 @@ const COPY: Record<
     eyebrow: string
     title: string
     secretLabel: string
-    secretHint: string
     digitsLabel: string
     periodLabel: string
     algoLabel: string
@@ -41,7 +40,6 @@ const COPY: Record<
     eyebrow: 'RFC 6238 Authenticator',
     title: 'TOTP 2FA Code Generator',
     secretLabel: 'Base32 Secret or otpauth:// URI',
-    secretHint: '100% local Web Crypto HMAC — never synced',
     digitsLabel: 'Digits',
     periodLabel: 'Period (seconds)',
     algoLabel: 'Algorithm',
@@ -60,7 +58,6 @@ const COPY: Record<
     eyebrow: 'RFC 6238 动态令牌',
     title: 'TOTP 2FA 双因素验证码生成器',
     secretLabel: 'Base32 密钥或 otpauth:// 链接',
-    secretHint: '纯本地 Web Crypto 计算，绝不上传密钥',
     digitsLabel: '验证码位数',
     periodLabel: '刷新周期（秒）',
     algoLabel: '哈希算法',
@@ -79,7 +76,6 @@ const COPY: Record<
     eyebrow: 'RFC 6238 認証コード',
     title: 'TOTP 2FA ワンタイムパスワード生成',
     secretLabel: 'Base32 シークレットまたは otpauth:// URI',
-    secretHint: '完全ローカル Web Crypto 計算',
     digitsLabel: '桁数',
     periodLabel: '更新周期（秒）',
     algoLabel: 'アルゴリズム',
@@ -304,7 +300,7 @@ export function TotpGeneratorTool() {
         }
       >
         <div className="space-y-4">
-          <ToolField label={copy.secretLabel} hint={copy.secretHint}>
+          <ToolField label={copy.secretLabel}>
             <ToolInput
               value={rawInput}
               onChange={(e) => handleRawInputChange(e.target.value)}

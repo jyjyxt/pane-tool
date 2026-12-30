@@ -57,8 +57,8 @@ interface HeicCopy {
 
 const COPY: Record<LocaleId, HeicCopy> = {
   en: {
-    dropTitle: 'Drop iPhone HEIC / HEIF photos here for instant local conversion',
-    dropSub: 'Batch convert .heic / .heif into universal JPEG, PNG, or WebP via local WASM — zero uploads',
+    dropTitle: 'Drop iPhone HEIC / HEIF photos here for instant conversion',
+    dropSub: 'Batch convert .heic / .heif into universal JPEG, PNG, or WebP via WASM',
     chooseFiles: 'Choose HEIC / HEIF Files',
     settingsEyebrow: 'Conversion Settings',
     settingsTitle: 'Apple HEIC / HEIF Decoder',
@@ -74,8 +74,8 @@ const COPY: Record<LocaleId, HeicCopy> = {
     saveBtn: 'Save',
   },
   'zh-CN': {
-    dropTitle: '拖入 iPhone 拍摄的 HEIC / HEIF 照片，纯本地批量转换',
-    dropSub: '基于本地 WASM 解码器，无需上传隐私照片即可一键转 JPG / PNG / WebP',
+    dropTitle: '拖入 iPhone 拍摄的 HEIC / HEIF 照片，一键批量转换',
+    dropSub: '基于 WASM 解码器，一键批量转换为 JPG / PNG / WebP',
     chooseFiles: '选择 HEIC / HEIF 文件',
     settingsEyebrow: '转换参数',
     settingsTitle: '苹果 HEIC / HEIF 批量转换',
@@ -86,13 +86,13 @@ const COPY: Record<LocaleId, HeicCopy> = {
     clearAll: '清空',
     queueEyebrow: '转换队列',
     queueTitle: (n) => `共 ${n} 张照片`,
-    converting: '正在本地解码 HEIC…',
+    converting: '正在解码 HEIC…',
     errorMsg: '解码失败，请确认是有效的 HEIC/HEIF 文件',
     saveBtn: '下载',
   },
   ja: {
-    dropTitle: 'iPhone の HEIC / HEIF 写真をドロップしてローカル一括変換',
-    dropSub: 'ローカル WASM デコーダで JPEG / PNG / WebP へ変換（アップロード不要）',
+    dropTitle: 'iPhone の HEIC / HEIF 写真をドロップして一括変換',
+    dropSub: 'WASM デコーダで JPEG / PNG / WebP へ一括変換',
     chooseFiles: 'HEIC / HEIF を選択',
     settingsEyebrow: '変換設定',
     settingsTitle: 'HEIC / HEIF デコーダー',

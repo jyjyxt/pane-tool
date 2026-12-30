@@ -4,7 +4,6 @@ import {
   Download,
   FileSearch,
   FolderOpen,
-  ShieldCheck,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -69,7 +68,6 @@ const COPY: Record<
     selectFiles: string
     selectFolder: string
     clearBtn: string
-    privacyNote: string
     scanning: string
     statTotalFiles: string
     statGroups: string
@@ -101,7 +99,6 @@ const COPY: Record<
     selectFiles: 'Select Files',
     selectFolder: 'Select Folder',
     clearBtn: 'Clear',
-    privacyNote: '100% local in-browser Web Crypto SHA-256 — zero files ever leave your device.',
     scanning: 'Hashing candidate files...',
     statTotalFiles: 'Scanned Files',
     statGroups: 'Duplicate Groups',
@@ -133,7 +130,6 @@ const COPY: Record<
     selectFiles: '选择多个文件',
     selectFolder: '选择整个文件夹',
     clearBtn: '清空结果',
-    privacyNote: '纯浏览器 Web Crypto 本地计算 SHA-256，文件绝不上传服务器。',
     scanning: '正在计算候选文件 SHA-256 指纹...',
     statTotalFiles: '已扫描文件',
     statGroups: '重复分组数',
@@ -165,7 +161,6 @@ const COPY: Record<
     selectFiles: 'ファイルを選択',
     selectFolder: 'フォルダを選択',
     clearBtn: 'クリア',
-    privacyNote: 'Web Crypto API による100%ローカル SHA-256 判定。外部送信は一切行いません。',
     scanning: '候補ファイルの SHA-256 を計算中...',
     statTotalFiles: 'スキャン済',
     statGroups: '重複グループ',
@@ -461,10 +456,6 @@ export function DuplicateFileFinderTool() {
               <FolderOpen className="h-3.5 w-3.5" />
               {copy.selectFolder}
             </ToolButton>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[var(--pt-success)]" />
-            {copy.privacyNote}
           </div>
 
           <input

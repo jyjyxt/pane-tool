@@ -127,12 +127,9 @@ const COPY: Record<
     noDetectionsYet: string
     formatLabel: string
     downloadBtn: string
-    exifStrippedBadge: string
     statDetected: string
     statRedacted: string
     statQrFound: string
-    statPrivacy: string
-    privacyLocal: string
     loadError: string
     scanError: string
     exportError: string
@@ -141,7 +138,7 @@ const COPY: Record<
 > = {
   en: {
     dropTitle: 'Drop, browse, or paste (⌘V / Ctrl+V) a screenshot, receipt, or document',
-    dropSub: 'Local OCR + QR scanner auto-detects phones, emails, IDs, cards, IPs & codes — zero uploads',
+    dropSub: 'OCR + QR scanner auto-detects phones, emails, IDs, cards, IPs & codes',
     demoBtn: 'Try Demo Screenshot',
     scanBtn: 'Auto-Scan Sensitive Info',
     scanning: (stage, pct) => `${stage} (${pct}%)…`,
@@ -187,15 +184,12 @@ const COPY: Record<
     canvasHintDraw: 'Drag anywhere on the image to add a custom redaction box (e.g. avatar)',
     listEyebrow: 'Detected Entities',
     listTitle: 'Scanned Text Blocks & QR Codes',
-    noDetectionsYet: 'Click "Auto-Scan Sensitive Info" to run local OCR & QR detection on this image.',
+    noDetectionsYet: 'Click "Auto-Scan Sensitive Info" to run OCR & QR detection on this image.',
     formatLabel: 'Export Format',
     downloadBtn: 'Export Clean Image',
-    exifStrippedBadge: 'EXIF & GPS Stripped',
     statDetected: 'Detected Boxes',
     statRedacted: 'Redacted',
     statQrFound: 'QR / Barcodes',
-    statPrivacy: 'Processing',
-    privacyLocal: '100% Local',
     loadError: 'Unable to read this image file.',
     scanError: 'OCR engine could not initialize. Check network for first-time language pack caching.',
     exportError: 'Unable to export image in the selected format. Please try PNG or JPEG.',
@@ -213,7 +207,7 @@ const COPY: Record<
   },
   'zh-CN': {
     dropTitle: '拖入、选择或粘贴（⌘V / Ctrl+V）聊天截图、订单页或证件照片',
-    dropSub: '浏览器本地 OCR + 二维码检测自动定位手机、邮箱、身份证、卡号、IP 与二维码，零上传',
+    dropSub: 'OCR + 二维码检测自动定位手机、邮箱、身份证、卡号、IP 与二维码',
     demoBtn: '生成演示截图体验',
     scanBtn: '智能扫描敏感信息',
     scanning: (stage, pct) => `${stage}（${pct}%）…`,
@@ -259,15 +253,12 @@ const COPY: Record<
     canvasHintDraw: '在图片任意区域（如头像、徽标）按住拖动，补充手动打码框',
     listEyebrow: '扫描清单',
     listTitle: '识别到的文字块与二维码',
-    noDetectionsYet: '点击「智能扫描敏感信息」，在本地自动识别文字行与二维码位置。',
+    noDetectionsYet: '点击「智能扫描敏感信息」，自动识别文字行与二维码位置。',
     formatLabel: '导出格式',
     downloadBtn: '导出脱敏图片',
-    exifStrippedBadge: '自动清除 EXIF/GPS',
     statDetected: '识别区域',
     statRedacted: '已打码',
     statQrFound: '二维码',
-    statPrivacy: '处理方式',
-    privacyLocal: '纯本地零上传',
     loadError: '无法读取该图片文件。',
     scanError: 'OCR 引擎初始化失败，请确认首次加载语言包时网络畅通。',
     exportError: '当前浏览器不支持导出所选格式，请改选 PNG 或 JPEG。',
@@ -285,7 +276,7 @@ const COPY: Record<
   },
   ja: {
     dropTitle: 'スクショ・領収書・書類画像をドロップ／選択／貼り付け (⌘V / Ctrl+V)',
-    dropSub: 'ローカル OCR＋QR 検出で電話番号・メール・ID・カード・IP・QR を自動検出し一括保護',
+    dropSub: 'OCR＋QR 検出で電話番号・メール・ID・カード・IP・QR を自動検出し一括保護',
     demoBtn: 'デモスクショで試す',
     scanBtn: '機密情報を自動スキャン',
     scanning: (stage, pct) => `${stage} (${pct}%)…`,
@@ -331,15 +322,12 @@ const COPY: Record<
     canvasHintDraw: 'アイコンやロゴなど文字以外の領域をドラッグして追加マスクできます',
     listEyebrow: '検出一覧',
     listTitle: '認識されたテキストブロック＆QR',
-    noDetectionsYet: '「機密情報を自動スキャン」を押すとローカル OCR＆QR 検出を開始します。',
+    noDetectionsYet: '「機密情報を自動スキャン」を押すと OCR＆QR 検出を開始します。',
     formatLabel: '書き出し形式',
     downloadBtn: '保護済み画像を保存',
-    exifStrippedBadge: 'EXIF・GPS 自動削除',
     statDetected: '検出領域',
     statRedacted: 'マスク適用',
     statQrFound: 'QR検出',
-    statPrivacy: '処理環境',
-    privacyLocal: '100% ローカル',
     loadError: '画像を読み込めませんでした。',
     scanError: 'OCR エンジンの初期化に失敗しました。初回言語データの通信環境をご確認ください。',
     exportError: '選択した形式での書き出しに失敗しました。PNG または JPEG をお試しください。',
@@ -1149,11 +1137,10 @@ export function AutoRedactImageTool() {
       )}
 
       {image && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <StatTile label={t.statDetected} value={boxes.length} />
           <StatTile label={t.statRedacted} value={redactedCount} />
           <StatTile label={t.statQrFound} value={qrCount} />
-          <StatTile label={t.statPrivacy} value={t.privacyLocal} sub={t.exifStrippedBadge} />
         </div>
       )}
 

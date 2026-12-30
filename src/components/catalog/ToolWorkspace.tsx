@@ -51,7 +51,7 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'video-converter',
 ])
 
-const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-11.5rem)]'
+const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-11rem)]'
 
 const WORKSPACE_ENHANCE_COPY: Record<
   LocaleId,
@@ -413,12 +413,12 @@ export function ToolWorkspace({
           </div>
 
           {/* Tool Identity Row */}
-          <div className="mt-2 flex items-center gap-2.5">
-            <div className="pt-icon-box flex h-8 w-8 shrink-0 items-center justify-center">
-              <ToolIcon name={tool.iconName} className="h-4 w-4 stroke-[1.6]" />
+          <div className="mt-1.5 flex items-center gap-2">
+            <div className="pt-icon-box flex h-7 w-7 shrink-0 items-center justify-center">
+              <ToolIcon name={tool.iconName} className="h-3.5 w-3.5 stroke-[1.7]" />
             </div>
 
-            <h1 className="pt-display min-w-0 flex-1 text-base font-bold leading-snug text-[var(--pt-ink)] sm:text-lg">
+            <h1 className="pt-display min-w-0 flex-1 text-sm font-semibold leading-snug text-[var(--pt-ink)] sm:text-[15px]">
               {toolCopy?.name ?? tool.name}
             </h1>
           </div>

@@ -261,7 +261,6 @@ interface IdCopy {
   printAlertTitle: string
   printAlertBody: string
   printChecklist: readonly string[]
-  zeroUploadNote: string
 }
 
 const COPY: Record<LocaleId, IdCopy> = {
@@ -300,7 +299,6 @@ const COPY: Record<LocaleId, IdCopy> = {
       'Set scaling to 100% / Actual Size and disable "Fit to Page" or kiosk "Auto-Fill/Crop".',
       'Trim cleanly along the faint grey cut lines — every tile is locked to exact 300 DPI physical mm.',
     ],
-    zeroUploadNote: '100% in-browser — your portrait never leaves your device.',
   },
   'zh-CN': {
     loadError: '无法读取人像照片',
@@ -337,7 +335,6 @@ const COPY: Record<LocaleId, IdCopy> = {
       '电脑或打印机驱动内选择「100% 实际大小 / Do Not Scale / 原尺寸无边距」。',
       '沿浅灰色虚线裁切线剪开即可，每张成品均严格锁定 300 DPI 实体毫米尺寸。',
     ],
-    zeroUploadNote: '100% 浏览器本地处理，人像与证件照绝不上传任何服务器。',
   },
   ja: {
     loadError: '画像を読み込めませんでした',
@@ -374,7 +371,6 @@ const COPY: Record<LocaleId, IdCopy> = {
       '印刷設定で必ず「100% / 実寸 / フチなし補正オフ（拡大縮小なし）」を選択してください。',
       '薄いグレーの破線カットラインに沿ってハサミまたはカッターで切り離してください。',
     ],
-    zeroUploadNote: '完全ブラウザ内処理のため、顔写真が外部サーバーへ送信されることはありません。',
   },
 }
 
@@ -942,7 +938,6 @@ export function ImageIdPhotoTool() {
               </strong>{' '}
               ({preset.pxW}×{preset.pxH} px @ 300 DPI) · {getPresetSpecNote(preset, locale)}
             </span>
-            <span className="pt-mono text-[11px]">{copy.zeroUploadNote}</span>
           </div>
         </div>
       </ToolPanel>

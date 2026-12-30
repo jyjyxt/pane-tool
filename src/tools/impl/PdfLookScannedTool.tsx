@@ -6,7 +6,6 @@ import {
   Download,
   Eye,
   FileText,
-  Lock,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
@@ -15,7 +14,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   StatTile,
-  ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
@@ -67,7 +65,6 @@ const COPY: Record<
     dropSub: string
     pickBtn: string
     demoBtn: string
-    privacyBadge: string
     presetsLabel: string
     presets: Record<ScannerPresetId, string>
     controlsEyebrow: string
@@ -111,14 +108,13 @@ const COPY: Record<
   }
 > = {
   en: {
-    uploadEyebrow: '100% Local Canvas & PDF-Lib · Zero Uploads',
+    uploadEyebrow: 'Canvas & PDF-Lib',
     uploadTitle: 'Make Any Digital PDF Look Printed & Scanned',
     dropTitle: 'Drop a PDF here or click to select',
     dropSub:
       'Skip printing, signing, and re-scanning · Adds realistic tilt, paper grain, scanner shadow & flattens text into an unselectable scanned PDF',
     pickBtn: 'Select PDF',
     demoBtn: 'Load Sample Signed Contract PDF',
-    privacyBadge: 'Offline · Zero Server Upload',
     presetsLabel: 'Scanner Presets',
     presets: {
       'office-bw': 'Office Copier (B&W)',
@@ -158,7 +154,7 @@ const COPY: Record<
     exporting: (p, n) => `Scanning page ${p} of ${n}…`,
     exportedReady: 'Scanned PDF ready (all pages flattened & rasterized).',
     downloadAgain: 'Download Again',
-    relayLabel: 'Continue locally:',
+    relayLabel: 'Continue with:',
     relaySign: 'Sign PDF First (A-48)',
     relayMeta: 'Clean PDF Metadata (A-43)',
     statPages: 'Pages',
@@ -171,14 +167,13 @@ const COPY: Record<
       'Signed PDF received from PDF Signer (Color Flatbed selected to preserve ink & seal colors). Adjust sliders or export below.',
   },
   'zh-CN': {
-    uploadEyebrow: '100% 浏览器本地渲染 · 零文件上传',
+    uploadEyebrow: 'Canvas & PDF-Lib 渲染',
     uploadTitle: '电子 PDF 一键做旧成「实体扫描件」',
-    dropTitle: '拖入 PDF 文件，或点击选择本地文档',
+    dropTitle: '拖入 PDF 文件，或点击选择文档',
     dropSub:
-      '告别“打印出来签字再扫描回传” · 本地添加自然微倾斜、纸张噪点、扫描仪阴影与轻微柔焦，同时彻底扁平化为不可选中文字的真实扫描 PDF',
+      '告别“打印出来签字再扫描回传” · 自动添加自然微倾斜、纸张噪点、扫描仪阴影与轻微柔焦，同时彻底扁平化为不可选中文字的真实扫描 PDF',
     pickBtn: '选择 PDF 文件',
     demoBtn: '加载已签字合同示例 PDF',
-    privacyBadge: '纯本地离线 · 绝不上传',
     presetsLabel: '扫描仪预设风格',
     presets: {
       'office-bw': '办公室黑白复印机',
@@ -218,7 +213,7 @@ const COPY: Record<
     exporting: (p, n) => `正在逐页模拟扫描 (${p}/${n})…`,
     exportedReady: '扫描版 PDF 已生成（全部页面已扁平化栅格化，无隐藏可编辑层）。',
     downloadAgain: '再次下载',
-    relayLabel: '无缝本地接力：',
+    relayLabel: '下一步接力：',
     relaySign: '先去签手写名 (A-48)',
     relayMeta: '清理 PDF 元数据 (A-43)',
     statPages: '总页数',
@@ -231,14 +226,13 @@ const COPY: Record<
       '已承接来自「PDF 电子签名」的已签合同（默认切换为彩色平板扫描以保留墨迹/红章原色），微调参数后即可导出。',
   },
   ja: {
-    uploadEyebrow: '完全ローカル Canvas & PDF-Lib · サーバー送信ゼロ',
+    uploadEyebrow: 'Canvas & PDF-Lib',
     uploadTitle: 'デジタル PDF をリアルなスキャン風 PDF に変換',
     dropTitle: 'PDF をここにドロップ、またはクリックして選択',
     dropSub:
-      '印刷・再スキャンの手間を省く · 微妙な傾き・紙ノイズ・スキャナ影をローカル付与し、テキスト選択不可のフラット化 PDF を出力',
+      '印刷・再スキャンの手間を省く · 微妙な傾き・紙ノイズ・スキャナ影を付与し、テキスト選択不可のフラット化 PDF を出力',
     pickBtn: 'PDF を選択',
     demoBtn: '署名済み契約書サンプルを読み込む',
-    privacyBadge: 'オフライン完結 · 送信ゼロ',
     presetsLabel: 'スキャナプリセット',
     presets: {
       'office-bw': 'オフィス白黒コピー機',
@@ -278,7 +272,7 @@ const COPY: Record<
     exporting: (p, n) => `ページ ${p}/${n} をスキャン処理中…`,
     exportedReady: 'スキャン風 PDF の生成が完了しました（全ページをラスタライズ済み）。',
     downloadAgain: '再ダウンロード',
-    relayLabel: 'ローカル連携：',
+    relayLabel: '次のツールへ連携：',
     relaySign: '先に電子署名 (A-48)',
     relayMeta: 'メタデータ削除 (A-43)',
     statPages: 'ページ数',
@@ -517,16 +511,7 @@ export function PdfLookScannedTool() {
   return (
     <div className="space-y-5">
       {/* Upload / Drop Zone */}
-      <ToolPanel
-        eyebrow={c.uploadEyebrow}
-        title={c.uploadTitle}
-        actions={
-          <ToolBadge tone="success">
-            <Lock className="h-3 w-3" />
-            {c.privacyBadge}
-          </ToolBadge>
-        }
-      >
+      <ToolPanel eyebrow={c.uploadEyebrow} title={c.uploadTitle}>
         <div
           onDragOver={(e) => {
             e.preventDefault()

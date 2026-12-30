@@ -1,4 +1,4 @@
-import { Download, FileDown, ImagePlus, Printer, RotateCw, ShieldAlert, Trash2 } from 'lucide-react'
+import { Download, FileDown, ImagePlus, Printer, RotateCw, Trash2 } from 'lucide-react'
 import { PDFDocument } from 'pdf-lib'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react'
@@ -92,7 +92,6 @@ const WATERMARK_PRESETS: Record<LocaleId, string[]> = {
 const COPY: Record<
   LocaleId,
   {
-    privacyNote: string
     uploadsTitle: string
     frontLabel: string
     backLabel: string
@@ -133,8 +132,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    privacyNote:
-      '100% offline processing inside your browser memory. Your ID photos never leave this device.',
     uploadsTitle: '1. Upload Front & Back Photos',
     frontLabel: 'Front Side',
     backLabel: 'Back Side (Optional)',
@@ -174,7 +171,6 @@ const COPY: Record<
     uploadError: 'Failed to decode image file. Please select a valid PNG, JPEG, or WebP photo.',
   },
   'zh-CN': {
-    privacyNote: '100% 浏览器纯本地内存绘制，证件照片绝不上传任何服务器，关闭页面即刻销毁。',
     uploadsTitle: '1. 导入证件正反面照片',
     frontLabel: '正面 / 人像面',
     backLabel: '反面 / 国徽面（可选）',
@@ -214,8 +210,6 @@ const COPY: Record<
     uploadError: '无法解析所选图片文件，请选择有效的 PNG、JPEG 或 WebP 证件照片。',
   },
   ja: {
-    privacyNote:
-      'すべての処理はお使いのブラウザ内で完結します。身分証の画像が外部サーバーへ送信されることはありません。',
     uploadsTitle: '1. 表面・裏面の画像を選択',
     frontLabel: '表面',
     backLabel: '裏面（任意）',
@@ -655,11 +649,6 @@ export function IdCardA4WatermarkTool() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5 text-xs text-[var(--pt-ink)]">
-        <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
-        <span>{copy.privacyNote}</span>
-      </div>
-
       <div className="grid gap-5 lg:grid-cols-[minmax(330px,0.9fr)_minmax(0,1.1fr)]">
         {/* Left: Controls */}
         <div className="flex flex-col gap-5">

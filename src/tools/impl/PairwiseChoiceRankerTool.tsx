@@ -419,7 +419,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     eloEndlessActive: 'Endless Elo Arena',
     importSuccess: 'Imported items from file.',
     dedupeDone: 'Removed duplicate lines.',
-    podiumCardSubtitle: '100% Local Pairwise Ranking Report',
+    podiumCardSubtitle: 'Pairwise Ranking Report',
     podiumMoreItems: 'more ranked items',
   },
   'zh-CN': {
@@ -572,9 +572,9 @@ const COPY: Record<LocaleId, ToolCopy> = {
     remainingExact: '局剩余',
     eloTargetReached: '已完成预设局数——可立即导出结果，或继续对战让 Elo 积分更精确。',
     eloEndlessActive: '无限 Elo 竞技场',
-    importSuccess: '已从本地文件导入候选项。',
+    importSuccess: '已从文件导入候选项。',
     dedupeDone: '已清理重复行。',
-    podiumCardSubtitle: '纯本地两两对决排序报告',
+    podiumCardSubtitle: '两两对决排序报告',
     podiumMoreItems: '项更多排名',
   },
   ja: {
@@ -729,7 +729,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     eloEndlessActive: 'エンドレス Elo アリーナ',
     importSuccess: 'ファイルから候補を読み込みました。',
     dedupeDone: '重複行を削除しました。',
-    podiumCardSubtitle: '完全ローカル ペアワイズ順位レポート',
+    podiumCardSubtitle: 'ペアワイズ順位レポート',
     podiumMoreItems: '件の追加順位',
   },
 }
@@ -1694,7 +1694,7 @@ function buildPodiumSvgString(
       ? `<text x="48" y="${H - 42}" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">+${overflow} ${escapeXml(copy.podiumMoreItems)}</text>`
       : ''
   }
-  <text x="${W - 48}" y="${H - 26}" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">100% BROWSER-LOCAL · PANETOOL R-29</text>
+  <text x="${W - 48}" y="${H - 26}" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">PANETOOL R-29</text>
 </svg>`
 }
 
@@ -1915,7 +1915,7 @@ function exportPodiumPng2x(
   ctx.textAlign = 'right'
   ctx.fillStyle = pal.muted
   ctx.font = `500 10px ${monoFont}`
-  ctx.fillText('100% BROWSER-LOCAL · PANETOOL R-29', W - 48, H - 26)
+  ctx.fillText('PANETOOL R-29', W - 48, H - 26)
   ctx.textAlign = 'left'
 
   canvas.toBlob((blob) => {

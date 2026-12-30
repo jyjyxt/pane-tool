@@ -346,7 +346,7 @@ const COPY: Record<
   },
   'zh-CN': {
     stageTitle: '摇签筒 · 抽签舞台',
-    stageEyebrow: 'CSPRNG 加密真随机 · 纯本地',
+    stageEyebrow: 'CSPRNG 加密真随机 · Web Crypto',
     modeCustom: '自定义名单 / 奖品抽签',
     modeFortune: '经典灵签 / 运势签筒',
     shakeBtn: '摇动签筒抽签',
@@ -378,7 +378,7 @@ const COPY: Record<
   },
   ja: {
     stageTitle: 'おみくじ筒・竹くじ抽選',
-    stageEyebrow: 'CSPRNG 暗号学的乱数・ローカル完結',
+    stageEyebrow: 'CSPRNG 暗号学的乱数 · Web Crypto',
     modeCustom: 'カスタム抽選くじ',
     modeFortune: '定番おみくじモード',
     shakeBtn: '筒を振って引く',

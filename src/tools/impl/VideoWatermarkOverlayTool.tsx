@@ -269,9 +269,9 @@ const COPY: Record<
 > = {
   en: {
     sourceTitle: 'Video Canvas & Live Burn-In Preview',
-    sourceEyebrow: 'Local Compositor · Zero Uploads',
-    dropPrompt: 'Drop a local MP4 / WebM / MOV video or click to browse',
-    dropHint: 'Everything renders on an HTML5 Canvas locally in your browser',
+    sourceEyebrow: 'Video Compositor',
+    dropPrompt: 'Drop an MP4 / WebM / MOV video or click to browse',
+    dropHint: 'Real-time HTML5 Canvas compositing and export',
     useDemo: 'Load 60fps Demo Clip',
     demoActive: 'Synthetic Demo Clip (12s loop)',
     play: 'Play',
@@ -325,13 +325,13 @@ const COPY: Record<
     unmute: 'Audio On',
     recorderUnsupported: 'MediaRecorder is not supported in this browser.',
     exportNotice:
-      'Real-time Canvas + MediaRecorder burn-in preserves original audio when playing local videos.',
+      'Real-time Canvas + MediaRecorder burn-in preserves original audio when playing video files.',
   },
   'zh-CN': {
     sourceTitle: '视频画布与实时叠加预览',
-    sourceEyebrow: '纯本地合成 · 零上传',
-    dropPrompt: '拖放本地 MP4 / WebM / MOV 视频，或点击选择文件',
-    dropHint: '全部图层在浏览器 Canvas 本地实时合成与录制导出',
+    sourceEyebrow: '实时视频合成',
+    dropPrompt: '拖放 MP4 / WebM / MOV 视频，或点击选择文件',
+    dropHint: '全部图层在 HTML5 Canvas 实时合成与录制导出',
     useDemo: '加载演示测试素材',
     demoActive: '内置演示素材（12 秒循环）',
     play: '播放',
@@ -383,15 +383,15 @@ const COPY: Record<
     statExport: '最近导出',
     mute: '已静音',
     unmute: '保留音频',
-    recorderUnsupported: '当前浏览器不支持 MediaRecorder 本地录制。',
+    recorderUnsupported: '当前浏览器不支持 MediaRecorder 录制。',
     exportNotice:
-      '基于 Canvas + MediaRecorder 实时烧录导出；加载本地视频时自动透传原始音轨。',
+      '基于 Canvas + MediaRecorder 实时烧录导出；加载视频文件时自动透传原始音轨。',
   },
   ja: {
     sourceTitle: '動画キャンバス＆リアルタイム焼き込みプレビュー',
-    sourceEyebrow: 'ローカル合成・アップロード不要',
-    dropPrompt: 'ローカルの MP4 / WebM / MOV 動画をドロップまたは選択',
-    dropHint: '全レイヤーをブラウザ内 HTML5 Canvas でローカル合成・書き出し',
+    sourceEyebrow: 'ビデオ合成',
+    dropPrompt: 'MP4 / WebM / MOV 動画をドロップまたは選択',
+    dropHint: '全レイヤーを HTML5 Canvas でリアルタイム合成・書き出し',
     useDemo: 'デモ映像を読み込む',
     demoActive: '内蔵デモ映像（12秒ループ）',
     play: '再生',
@@ -445,7 +445,7 @@ const COPY: Record<
     unmute: '音声あり',
     recorderUnsupported: 'このブラウザは MediaRecorder に対応していません。',
     exportNotice:
-      'Canvas + MediaRecorder でローカル焼き出し。ローカル動画再生時は元音声もそのまま合成します。',
+      'Canvas + MediaRecorder でリアルタイム焼き込み。動画ファイル再生時は元音声もそのまま合成します。',
   },
 }
 

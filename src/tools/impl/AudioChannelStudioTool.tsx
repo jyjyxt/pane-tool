@@ -105,10 +105,10 @@ interface CopyBundle {
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    eyebrowSource: 'Local Audio Input',
+    eyebrowSource: 'Audio Input',
     titleSource: 'Load Stereo Audio or Built-In Demo',
     dropTitle: 'Drop MP3, WAV, OGG, M4A, FLAC, or WebM here',
-    dropSub: '100% browser-local Web Audio PCM processing — audio never leaves your device',
+    dropSub: 'Web Audio PCM processing',
     chooseFile: 'Select Audio File',
     loadDemo: 'Load Built-In Stereo Demo',
     decodeErr: 'Could not decode this audio file. Try MP3, WAV, OGG, M4A, FLAC, or WebM.',
@@ -175,13 +175,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportProcessedMono: 'Export Processed Mono .wav',
     exportLeftOnly: 'Export Left Channel Only .wav',
     exportRightOnly: 'Export Right Channel Only .wav',
-    exportNote: 'Encoded locally as uncompressed 16-bit PCM WAV at the original sample rate.',
+    exportNote: 'Encoded as uncompressed 16-bit PCM WAV at the original sample rate.',
   },
   'zh-CN': {
-    eyebrowSource: '本地音频输入',
+    eyebrowSource: '音频输入',
     titleSource: '加载立体声音频或内置试音曲',
     dropTitle: '将 MP3 / WAV / OGG / M4A / FLAC / WebM 拖放到此处',
-    dropSub: '100% 浏览器本地 Web Audio PCM 实时运算，音频文件绝不上传服务器',
+    dropSub: 'Web Audio PCM 实时运算',
     chooseFile: '选择音频文件',
     loadDemo: '加载内置立体声试音',
     decodeErr: '无法解码该音频文件，请尝试标准 MP3、WAV、OGG、M4A、FLAC 或 WebM。',
@@ -248,13 +248,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportProcessedMono: '导出处理后单声道 .wav',
     exportLeftOnly: '仅导出左声道 .wav',
     exportRightOnly: '仅导出右声道 .wav',
-    exportNote: '在本地按原始采样率编码为无压缩 16-bit PCM WAV 文件。',
+    exportNote: '按原始采样率编码为无压缩 16-bit PCM WAV 文件。',
   },
   ja: {
-    eyebrowSource: 'ローカル音声入力',
+    eyebrowSource: '音声入力',
     titleSource: 'ステレオ音声の読み込み・内蔵デモ',
     dropTitle: 'MP3 / WAV / OGG / M4A / FLAC / WebM をドロップ',
-    dropSub: 'ブラウザ完結の Web Audio PCM 処理 — 音声は一切外部送信されません',
+    dropSub: 'Web Audio PCM 処理',
     chooseFile: '音声ファイルを選択',
     loadDemo: '内蔵ステレオデモを読み込む',
     decodeErr: '音声ファイルをデコードできませんでした。MP3 / WAV / OGG / M4A / FLAC / WebM をお試しください。',
@@ -321,7 +321,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportProcessedMono: '処理済みモノラル .wav を書き出し',
     exportLeftOnly: '左チャンネルのみ .wav を書き出し',
     exportRightOnly: '右チャンネルのみ .wav を書き出し',
-    exportNote: '元のサンプルレートで非圧縮 16-bit PCM WAV としてローカル生成します。',
+    exportNote: '元のサンプルレートで非圧縮 16-bit PCM WAV として出力します。',
   },
 }
 

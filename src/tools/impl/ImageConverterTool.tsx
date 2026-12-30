@@ -181,7 +181,6 @@ interface ConverterCopy {
   modeStudio: string
   modeBlitz: string
   modeHotFolder: string
-  zeroUploadBadge: string
   soundOn: string
   soundOff: string
   openFolderBtn: string
@@ -346,7 +345,6 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     modeStudio: 'Format Studio',
     modeBlitz: 'Clipboard Blitz',
     modeHotFolder: 'Hot Folder Factory',
-    zeroUploadBadge: '0 KB Uploaded · Local',
     soundOn: 'Dial Sound On',
     soundOff: 'Dial Sound Off',
     openFolderBtn: 'Import Folder',
@@ -456,7 +454,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     qualityPngNote: 'Lossless 32-bit RGBA PNG — pixel-exact output with no quality loss.',
     qualityBmpNote: 'Uncompressed 24-bit RGB BMP — raw pixel bitmap with no lossy artifacts.',
     qualityWasmLosslessNote: (label) =>
-      `Encoded locally via on-demand ImageMagick WASM (${label}) with EXIF stripped.`,
+      `Encoded via on-demand ImageMagick WASM (${label}) with EXIF stripped.`,
     wasmLoadingBanner: (pct) =>
       `Loading on-demand ImageMagick WASM engine (~4.5 MB, cached for future visits)… ${pct}%`,
     wasmReadyBadge: 'WASM Ready',
@@ -500,7 +498,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     keepOriginalSameFormatToggle: 'Keep original file if already in target format & size',
     keepOriginalSameFormatHint: 'Skips re-encoding unchanged files; uncheck to force EXIF strip',
     exifPrivacyNotice:
-      'Local re-encoding automatically strips EXIF GPS coordinates and camera metadata.',
+      'Re-encoding automatically strips EXIF GPS coordinates and camera metadata.',
     queueEyebrow: 'Batch Queue',
     queueTitle: (count) => `Files (${count})`,
     convertingProgress: (done, total) => `Converting ${done} / ${total}…`,
@@ -544,7 +542,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     blitzEyebrow: 'Clipboard Lightning Relay',
     blitzTitle: 'Paste (⌘V / Ctrl+V) → Instant Convert & Copy Back',
     blitzSubtitle:
-      'Take a screenshot anywhere, press ⌘V / Ctrl+V here — it shoots through the local conversion gate and writes the lightweight result right back to your clipboard.',
+      'Take a screenshot anywhere, press ⌘V / Ctrl+V here — it converts instantly and writes the lightweight result right back to your clipboard.',
     blitzPastePrompt: 'Press ⌘V / Ctrl+V right now to blitz an image',
     blitzAutoCopyToggle: 'Auto-copy converted image back to clipboard',
     blitzTrySample: 'Test Gate with Sample',
@@ -553,15 +551,15 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     blitzHistoryTitle: (count) => `Session Blitz Log (${count})`,
     blitzTotalSaved: (size) => `Total saved: ${size}`,
     blitzClearHistory: 'Clear Log',
-    hotFolderEyebrow: 'Browser Local Automation',
+    hotFolderEyebrow: 'Folder Automation',
     hotFolderTitle: 'Hot Folder Auto-Converter',
     hotFolderSubtitle:
-      'Turn any local folder on your Mac/PC into an automated zero-upload conversion pipeline. Drop images into it and PaneTool writes converted files directly into the output subfolder every 2s.',
+      'Turn any folder on your Mac/PC into an automated conversion pipeline. Drop images into it and PaneTool writes converted files directly into the output subfolder every 2s.',
     hotFolderPipelineLabel: (fmt, quality, targetKb) =>
       targetKb && targetKb > 0
         ? `Active Pipeline → ${fmt} (≤ ${targetKb} KB)`
         : `Active Pipeline → ${fmt} (${quality}%)`,
-    hotFolderLiveTag: 'LOCAL PIPELINE READY',
+    hotFolderLiveTag: 'PIPELINE READY',
     toastCopied: 'Copied converted image to clipboard',
     toastDemoLoaded: (name) => `Loaded sample: ${name}`,
     toastMismatchFixed: (label) => `Switched target to ${label} to fix disguised files`,
@@ -570,7 +568,6 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     modeStudio: '格式转盘舞台',
     modeBlitz: '剪贴板闪电中转',
     modeHotFolder: '热文件夹工厂',
-    zeroUploadBadge: '0 KB 上传 · 纯本地',
     soundOn: '旋钮音效：开',
     soundOff: '旋钮音效：关',
     openFolderBtn: '导入本地文件夹',
@@ -629,7 +626,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
       'image/png': '无损压缩并完整保留透明背景，适合截图、UI 图标、文字图和 Logo。',
       'image/jpeg': '兼容性最广的照片格式，适合各类上传表单与老旧软件（不支持透明背景）。',
       'image/avif': '新一代极致压缩格式，体积最小且支持透明（浏览器不支持时自动启用 Magick WASM 编码）。',
-      'image/jxl': 'JPEG XL 新锐格式：摄影师最爱的高保真次世代压缩格式，按需通过 Magick WASM 本地编码。',
+      'image/jxl': 'JPEG XL 新锐格式：摄影师最爱的高保真次世代压缩格式，按需通过 Magick WASM 编码。',
       'image/gif': '256 色静态 GIF，支持 1-bit 透明背景，适合兼容旧平台或徽章图标。',
       'image/tiff': '无损印刷/扫描/归档行业标准 TIFF，完整保留透明通道（按需 Magick WASM）。',
       'image/vnd.adobe.photoshop': 'Adobe Photoshop (.psd) 位图导出，兼容 PS 直接打开编辑（按需 Magick WASM）。',
@@ -660,7 +657,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     qualityPngNote: '无损 32 位 RGBA PNG —— 逐像素保真，无压缩画质损失。',
     qualityBmpNote: '无压缩 24 位 RGB 位图 —— 原始像素无损保存。',
     qualityWasmLosslessNote: (label) =>
-      `按需调用本地 ImageMagick WASM 编码输出 ${label}，自动清除 EXIF 隐私头。`,
+      `按需调用 ImageMagick WASM 编码输出 ${label}，自动清除 EXIF 元数据。`,
     wasmLoadingBanner: (pct) =>
       `正在按需加载 ImageMagick WASM 扩展引擎（约 4.5 MB，缓存后下次秒开）… ${pct}%`,
     wasmReadyBadge: 'WASM 已就绪',
@@ -703,7 +700,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     resamplingPixelated: '像素画锐利（临近采样）',
     keepOriginalSameFormatToggle: '源格式与尺寸未变时直接保留原文件',
     keepOriginalSameFormatHint: '避免重复有损压缩；如需强制清除 EXIF 请保持关闭',
-    exifPrivacyNotice: '本地重新编码会自动清除 EXIF GPS 定位与相机参数，外发更安心。',
+    exifPrivacyNotice: '重新编码会自动清除 EXIF GPS 定位与相机参数。',
     queueEyebrow: '批量队列',
     queueTitle: (count) => `文件列表（${count}）`,
     convertingProgress: (done, total) => `正在转换 ${done} / ${total}…`,
@@ -756,7 +753,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     blitzHistoryTitle: (count) => `本次闪电转换记录（${count}）`,
     blitzTotalSaved: (size) => `累计已省 ${size}`,
     blitzClearHistory: '清空记录',
-    hotFolderEyebrow: '浏览器本地自动化',
+    hotFolderEyebrow: '文件夹自动化',
     hotFolderTitle: '热文件夹全自动转图工厂',
     hotFolderSubtitle:
       '不用装桌面客户端！选定电脑上的任意文件夹，保持本页打开，往里丢入新图片每 2 秒自动按下方参数完成转换并直接落盘到输出子目录。',
@@ -764,7 +761,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
       targetKb && targetKb > 0
         ? `当前流水线 → ${fmt}（≤ ${targetKb} KB）`
         : `当前流水线 → ${fmt}（画质 ${quality}%）`,
-    hotFolderLiveTag: '本地流水线就绪',
+    hotFolderLiveTag: '流水线就绪',
     toastCopied: '已复制转换后的图片到剪贴板',
     toastDemoLoaded: (name) => `已加载试玩样图：${name}`,
     toastMismatchFixed: (label) => `已切换为 ${label}，正在批量修复伪装格式`,
@@ -773,7 +770,6 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     modeStudio: '形式ダイヤル',
     modeBlitz: 'クリップボード高速変換',
     modeHotFolder: 'ホットフォルダ工場',
-    zeroUploadBadge: '0 KB 送信 · 完全ローカル',
     soundOn: 'ダイヤル音: ON',
     soundOff: 'ダイヤル音: OFF',
     openFolderBtn: 'フォルダを読込',
@@ -832,7 +828,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
       'image/png': '可逆圧縮・フル透過対応。スクリーンショットやロゴ、UI 素材に最適。',
       'image/jpeg': '最も汎用的な写真形式（透過ピクセルは背景色で塗りつぶされます）。',
       'image/avif': '最小サイズを実現する次世代形式（非対応環境では Magick WASM で自動エンコード）。',
-      'image/jxl': 'JPEG XL 次世代写真形式。Magick WASM によりローカルで高画質圧縮。',
+      'image/jxl': 'JPEG XL 次世代写真形式。Magick WASM により高画質圧縮。',
       'image/gif': '最大 256 色の静止 GIF（1bit 透過対応）。レガシー環境向け。',
       'image/tiff': '印刷・スキャン・アーカイブ向けの可逆 TIFF 形式（Magick WASM）。',
       'image/vnd.adobe.photoshop': 'Adobe Photoshop (.psd) ビットマップ書き出し（Magick WASM）。',
@@ -863,7 +859,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     qualityPngNote: '可逆 32-bit RGBA PNG — 画質劣化なしで正確に保存します。',
     qualityBmpNote: '非圧縮 24-bit RGB BMP — 生ピクセルをそのまま出力します。',
     qualityWasmLosslessNote: (label) =>
-      `ローカル ImageMagick WASM で ${label} を書き出します（EXIF 自動削除）。`,
+      `ImageMagick WASM で ${label} を書き出します（EXIF 自動削除）。`,
     wasmLoadingBanner: (pct) =>
       `ImageMagick WASM エンジンをオンデマンド読込中（約4.5MB・次回以降キャッシュ利用）… ${pct}%`,
     wasmReadyBadge: 'WASM 準備完了',
@@ -907,7 +903,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     keepOriginalSameFormatToggle: '同じ形式・同サイズなら元ファイルをそのまま維持',
     keepOriginalSameFormatHint: '再圧縮を防ぎます（EXIF 削除を強制するには OFF）',
     exifPrivacyNotice:
-      'ローカル再エンコード時に EXIF の GPS 位置情報やカメラ情報は自動的に削除されます。',
+      '再エンコード時に EXIF の GPS 位置情報やカメラ情報は自動的に削除されます。',
     queueEyebrow: '一括キュー',
     queueTitle: (count) => `ファイル一覧 (${count})`,
     convertingProgress: (done, total) => `変換中 ${done} / ${total}…`,
@@ -951,7 +947,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     blitzEyebrow: 'クリップボード高速リレー',
     blitzTitle: '⌘V / Ctrl+V で貼付 → 即変換してクリップボードへ書き戻し',
     blitzSubtitle:
-      'スクショ後にこの画面で ⌘V / Ctrl+V を押すだけ。ローカルゲートを通過して即座に軽量形式へ変換し、そのまま貼り付け可能にします。',
+      'スクショ後にこの画面で ⌘V / Ctrl+V を押すだけ。即座に軽量形式へ変換し、そのまま貼り付け可能にします。',
     blitzPastePrompt: '今すぐ ⌘V / Ctrl+V で画像を貼り付けてお試しください',
     blitzAutoCopyToggle: '変換後に自動でクリップボードへ書き戻す',
     blitzTrySample: 'サンプル画像でテスト',
@@ -960,15 +956,15 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     blitzHistoryTitle: (count) => `今回の変換ログ (${count})`,
     blitzTotalSaved: (size) => `累計削減: ${size}`,
     blitzClearHistory: 'ログを消去',
-    hotFolderEyebrow: 'ブラウザローカル自動化',
+    hotFolderEyebrow: 'フォルダ自動化',
     hotFolderTitle: 'ホットフォルダ自動変換工場',
     hotFolderSubtitle:
-      'デスクトップアプリ不要。ローカルフォルダを指定してこのページを開いたままにすると、追加された画像を2秒ごとに自動変換して出力します。',
+      'デスクトップアプリ不要。フォルダを指定してこのページを開いたままにすると、追加された画像を2秒ごとに自動変換して出力します。',
     hotFolderPipelineLabel: (fmt, quality, targetKb) =>
       targetKb && targetKb > 0
         ? `稼働パイプライン → ${fmt} (≤ ${targetKb} KB)`
         : `稼働パイプライン → ${fmt} (品質 ${quality}%)`,
-    hotFolderLiveTag: 'ローカルライン待機中',
+    hotFolderLiveTag: 'パイプライン待機中',
     toastCopied: '変換済み画像をクリップボードにコピーしました',
     toastDemoLoaded: (name) => `サンプルを読込: ${name}`,
     toastMismatchFixed: (label) => `出力形式を ${label} に切替えて修復を開始しました`,
@@ -2227,11 +2223,6 @@ export function ImageConverterTool({
               <span>{copy.wasmReadyBadge}</span>
             </ToolBadge>
           )}
-
-          <ToolBadge tone="success">
-            <ShieldCheck className="h-3 w-3" />
-            <span>{copy.zeroUploadBadge}</span>
-          </ToolBadge>
         </div>
       </div>
 
@@ -2540,7 +2531,6 @@ export function ImageConverterTool({
                     effectiveTargetMaxKb,
                   )}
                 </span>
-                <span>{copy.zeroUploadBadge}</span>
               </div>
             </div>
 

@@ -118,7 +118,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
   en: {
     dropTitle: 'Drop images or videos to scan & erase AI footprints, C2PA & EXIF',
     dropSubtitle:
-      'Supports JPEG, PNG, WebP, HEIC, AVIF & MP4/MOV/M4V — 100% local in your browser, zero uploads',
+      'Supports JPEG, PNG, WebP, HEIC, AVIF & MP4/MOV/M4V',
     dropButton: 'Choose Files',
     loadSample: 'Load Sample AI File',
     addMore: 'Add Files',
@@ -204,9 +204,9 @@ const COPY: Record<LocaleId, ToolCopy> = {
     previewUnavailable: 'Preview unavailable in browser for this format (binary scan & clean still work)',
   },
   'zh-CN': {
-    dropTitle: '拖放图片或视频，本地扫描并一键清除 AI 足迹、C2PA 与 EXIF',
+    dropTitle: '拖放图片或视频，扫描并一键清除 AI 足迹、C2PA 与 EXIF',
     dropSubtitle:
-      '支持 JPEG / PNG / WebP / HEIC / AVIF 与 MP4 / MOV / M4V —— 100% 浏览器本地运行，零文件上传',
+      '支持 JPEG / PNG / WebP / HEIC / AVIF 与 MP4 / MOV / M4V',
     dropButton: '选择文件',
     loadSample: '加载 AI 测试样本',
     addMore: '继续添加',
@@ -288,13 +288,13 @@ const COPY: Record<LocaleId, ToolCopy> = {
     verifyFilenameNote: '文件二进制数据已 100% 干净。如需一并抹去文件名中的 AI 线索，请开启「随机化输出文件名」。',
     gpsExposed: '含 GPS 定位',
     downloadJson: '下载 JSON',
-    videoRemuxHint: '视频清理基于浏览器本地 FFmpeg.wasm（-map_metadata -1 -c copy），无损拷贝音视频流不重编码。',
+    videoRemuxHint: '视频清理基于 FFmpeg.wasm（-map_metadata -1 -c copy），无损拷贝音视频流不重编码。',
     previewUnavailable: '当前浏览器暂不支持直接预览此格式（不影响二进制扫描与无损清理）',
   },
   ja: {
-    dropTitle: '画像や動画をドロップして AI 痕跡・C2PA・EXIF をローカル検査＆完全削除',
+    dropTitle: '画像や動画をドロップして AI 痕跡・C2PA・EXIF を検査＆完全削除',
     dropSubtitle:
-      'JPEG / PNG / WebP / HEIC / AVIF・MP4 / MOV / M4V 対応 — ブラウザ完結・ファイル送信ゼロ',
+      'JPEG / PNG / WebP / HEIC / AVIF・MP4 / MOV / M4V 対応',
     dropButton: 'ファイルを選択',
     loadSample: 'AI サンプルを読み込む',
     addMore: 'ファイル追加',
@@ -376,7 +376,7 @@ const COPY: Record<LocaleId, ToolCopy> = {
     verifyFilenameNote: 'バイナリ領域は 100% クリーンです。ファイル名由来の痕跡も消す場合はランダム化を有効にしてください。',
     gpsExposed: 'GPS 露出',
     downloadJson: 'JSON を保存',
-    videoRemuxHint: '動画はローカル FFmpeg.wasm（-map_metadata -1 -c copy）で再エンコードなしに無劣化削除します。',
+    videoRemuxHint: '動画は FFmpeg.wasm（-map_metadata -1 -c copy）で再エンコードなしに無劣化削除します。',
     previewUnavailable: 'この形式はブラウザ直接プレビュー非対応です（解析と無劣化削除は利用可能）',
   },
 }

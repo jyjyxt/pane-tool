@@ -134,12 +134,9 @@ const COPY: Record<
     statDetected: string
     statCensored: string
     statEngine: string
-    statPrivacy: string
     engineNative: string
     engineHeuristic: string
     enginePending: string
-    privacyLocal: string
-    exifNote: string
     loadError: string
     exportError: string
     noAutoFoundHint: string
@@ -147,11 +144,11 @@ const COPY: Record<
 > = {
   en: {
     dropTitle: 'Drop, browse, or paste (⌘V / Ctrl+V) a group photo or portrait',
-    dropSub: 'Auto-detects faces locally in your browser — mosaic, blur, eye-bar, or Emoji stickers with zero uploads',
+    dropSub: 'Auto-detects faces — mosaic, blur, eye-bar, or Emoji stickers',
     demoBtn: 'Try Demo Group Photo',
     detectBtn: 'Auto-Detect Faces',
     detecting: 'Scanning faces…',
-    controlsEyebrow: 'Local Face Privacy',
+    controlsEyebrow: 'Face Privacy',
     controlsTitle: 'Face Censor & Sticker Options',
     effectLabel: 'Censor Effect',
     effectMosaic: 'Pixel Mosaic',
@@ -190,23 +187,20 @@ const COPY: Record<
     statDetected: 'Faces Found',
     statCensored: 'Censored',
     statEngine: 'Detector Engine',
-    statPrivacy: 'Privacy',
     engineNative: 'Native FaceDetector',
-    engineHeuristic: 'Local Vision Fallback',
+    engineHeuristic: 'Vision Fallback',
     enginePending: 'Ready',
-    privacyLocal: '100% Local',
-    exifNote: 'EXIF & GPS Stripped',
     loadError: 'Unable to load this photo.',
     exportError: 'Unable to export photo in the selected format. Please try JPEG or PNG.',
     noAutoFoundHint: 'No frontal face auto-detected — switch to "Add Face Box" to drag boxes over any face.',
   },
   'zh-CN': {
     dropTitle: '拖入、选择或粘贴（⌘V / Ctrl+V）合照、街拍或人像照片',
-    dropSub: '纯本地自动检测人脸并一键马赛克、模糊、黑条遮眼或 Emoji 贴纸遮脸，零上传',
+    dropSub: '自动检测人脸并一键马赛克、模糊、黑条遮眼或 Emoji 贴纸遮脸',
     demoBtn: '生成测试合照体验',
     detectBtn: '自动检测人脸',
     detecting: '正在识别人脸…',
-    controlsEyebrow: '本地人脸隐私保护',
+    controlsEyebrow: '人脸隐私保护',
     controlsTitle: '遮脸样式与参数设置',
     effectLabel: '遮挡效果',
     effectMosaic: '像素马赛克',
@@ -245,23 +239,20 @@ const COPY: Record<
     statDetected: '检测到人脸',
     statCensored: '已遮挡',
     statEngine: '检测引擎',
-    statPrivacy: '隐私保护',
-    engineNative: '浏览器原生 FaceDetector',
-    engineHeuristic: '本地视觉特征检测',
+    engineNative: '原生 FaceDetector',
+    engineHeuristic: '视觉特征检测',
     enginePending: '待检测',
-    privacyLocal: '100% 本地',
-    exifNote: '自动抹除 EXIF/GPS',
     loadError: '无法读取该照片。',
     exportError: '当前浏览器不支持导出所选格式，请改选 JPEG 或 PNG。',
     noAutoFoundHint: '未自动检出正脸，可切换「手动补框」直接拖拽框选任意人脸。',
   },
   ja: {
     dropTitle: '集合写真や人物画像をドロップ／選択／貼り付け (⌘V / Ctrl+V)',
-    dropSub: 'ブラウザ内で顔を自動検出し、モザイク・ぼかし・目線バー・絵文字スタンプで一括保護',
+    dropSub: '顔を自動検出し、モザイク・ぼかし・目線バー・絵文字スタンプで一括保護',
     demoBtn: 'デモ集合写真で試す',
     detectBtn: '顔を自動検出',
     detecting: '顔をスキャン中…',
-    controlsEyebrow: 'ローカル顔隠しスタジオ',
+    controlsEyebrow: '顔隠しスタジオ',
     controlsTitle: '顔モザイク＆スタンプ設定',
     effectLabel: '隠しスタイル',
     effectMosaic: 'ピクセルモザイク',
@@ -300,12 +291,9 @@ const COPY: Record<
     statDetected: '検出人数',
     statCensored: '顔隠し適用',
     statEngine: '検出エンジン',
-    statPrivacy: 'プライバシー',
     engineNative: 'ネイティブ FaceDetector',
-    engineHeuristic: 'ローカル視覚フォールバック',
+    engineHeuristic: '視覚フォールバック',
     enginePending: '待機中',
-    privacyLocal: '100% ローカル',
-    exifNote: 'EXIF・GPS 自動削除',
     loadError: '写真を読み込めませんでした。',
     exportError: '選択した形式での書き出しに失敗しました。JPEG または PNG をお試しください。',
     noAutoFoundHint: '正面顔が自動検出されませんでした。「顔枠を手動追加」で直接ドラッグ指定できます。',
@@ -972,7 +960,7 @@ export function AutoBlurFacesTool() {
       )}
 
       {image && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <StatTile label={t.statDetected} value={faces.length} />
           <StatTile label={t.statCensored} value={censoredCount} />
           <StatTile
@@ -985,7 +973,6 @@ export function AutoBlurFacesTool() {
                   : t.enginePending
             }
           />
-          <StatTile label={t.statPrivacy} value={t.privacyLocal} sub={t.exifNote} />
         </div>
       )}
 

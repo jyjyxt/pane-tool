@@ -127,7 +127,7 @@ const COPY: Record<
     copyAll: 'Copy Tickets',
     ticketPrefix: (n) => `Line ${String(n).padStart(2, '0')}`,
     emptyPrompt: 'Pick a preset or customize your rules, then press Generate Tickets.',
-    disclaimer: 'Generated locally with Web Crypto CSPRNG for entertainment and quick-pick convenience.',
+    disclaimer: 'Generated with Web Crypto CSPRNG for entertainment and quick-pick convenience.',
     emptyPoolError: 'All main pool numbers are excluded. Remove some exclusions or increase the main pool size.',
     shortPoolWarning: (available, requested) =>
       `Only ${available} main number(s) available after exclusions (requested ${requested}); generated tickets pick ${available}.`,
@@ -149,7 +149,7 @@ const COPY: Record<
     copyAll: '复制全部号码',
     ticketPrefix: (n) => `第 ${String(n).padStart(2, '0')} 注`,
     emptyPrompt: '选择预设玩法或自定义规则，点击「立即机选」生成真随机号码。',
-    disclaimer: '纯本地密码学真随机生成，仅供娱乐与机选参考，请理性购彩。',
+    disclaimer: '采用密码学真随机（Web Crypto CSPRNG）生成，仅供娱乐与机选参考，请理性购彩。',
     emptyPoolError: '前区所有备选号码均已被排除，请减少排除号码或增大前区最大号。',
     shortPoolWarning: (available, requested) =>
       `排除后前区仅剩 ${available} 个可用号码（少于设定的 ${requested} 个），已按 ${available} 个生成。`,
@@ -171,7 +171,7 @@ const COPY: Record<
     copyAll: 'すべてコピー',
     ticketPrefix: (n) => `#${String(n).padStart(2, '0')}`,
     emptyPrompt: 'プリセットを選ぶかルールを設定して「番号を生成」を押してください。',
-    disclaimer: 'Web Crypto CSPRNG によるローカル生成です。娯楽・参考用としてご利用ください。',
+    disclaimer: 'Web Crypto CSPRNG による暗号学的乱数で生成しています。娯楽・参考用としてご利用ください。',
     emptyPoolError: 'メイン番号がすべて除外されています。除外設定を減らすか最大番号を増やしてください。',
     shortPoolWarning: (available, requested) =>
       `除外後のメイン候補が ${available} 個のみのため（指定 ${requested} 個）、${available} 個で生成しました。`,

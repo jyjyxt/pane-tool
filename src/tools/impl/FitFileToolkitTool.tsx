@@ -8,7 +8,6 @@ import {
   Download,
   FileCode2,
   Layers,
-  Lock,
   Map as MapIcon,
   Plus,
   RotateCcw,
@@ -86,7 +85,6 @@ type WorkbenchTab = 'overview' | 'trim' | 'clean' | 'multi' | 'inspect'
 const COPY: Record<
   LocaleId,
   {
-    uploadEyebrow: string
     uploadTitle: string
     dropTitle: string
     dropSub: string
@@ -94,8 +92,6 @@ const COPY: Record<
     addFileBtn: string
     demoCleanBtn: string
     demoCorruptBtn: string
-    privacyBadge: string
-    privacyProof: string
     resetBtn: string
     clearAllBtn: string
     tabOverview: string
@@ -166,16 +162,13 @@ const COPY: Record<
   }
 > = {
   en: {
-    uploadEyebrow: '100% LOCAL · ZERO UPLOADS',
     uploadTitle: 'FIT Activity File Workbench',
     dropTitle: 'Drop .FIT or Garmin .ZIP files here (supports multiple files)',
-    dropSub: 'Works with Garmin, Wahoo, COROS, Suunto, Polar, Zwift & Hammerhead — parsed locally in browser memory.',
+    dropSub: 'Works with Garmin, Wahoo, COROS, Suunto, Polar, Zwift & Hammerhead .FIT files.',
     pickBtn: 'Select .FIT / .ZIP',
     addFileBtn: 'Add Another .FIT',
     demoCleanBtn: 'Load Sample Ride',
     demoCorruptBtn: 'Load Corrupted Demo (Broken CRC + Spikes + Car Tail)',
-    privacyBadge: '100% Client-Side',
-    privacyProof: 'GPS coordinates and health metrics never leave your device.',
     resetBtn: 'Reset Edits',
     clearAllBtn: 'Clear All',
     tabOverview: 'Map & Telemetry',
@@ -245,16 +238,13 @@ const COPY: Record<
     editsApplied: 'Active Edits',
   },
   'zh-CN': {
-    uploadEyebrow: '100% 本地解析 · 零上传隐私保护',
     uploadTitle: 'FIT 运动数据文件全能工具箱',
     dropTitle: '拖入 .FIT 或佳明导出的 .ZIP 文件（支持同时拖入多个文件）',
-    dropSub: '支持 Garmin 佳明、Wahoo、COROS 高驰、Suunto 颂拓、Polar、Zwift、迈金等设备，全部在浏览器内存离线处理。',
+    dropSub: '支持 Garmin 佳明、Wahoo、COROS 高驰、Suunto 颂拓、Polar、Zwift、迈金等设备的 .FIT 文件。',
     pickBtn: '选择 .FIT / .ZIP 文件',
     addFileBtn: '追加 .FIT 文件',
     demoCleanBtn: '加载示例骑行记录',
     demoCorruptBtn: '加载故障示例（断电损坏 + 2480W毛刺 + 忘关表开车）',
-    privacyBadge: '100% 浏览器本地',
-    privacyProof: '家庭住址轨迹与心率健康数据绝不离开你的设备。',
     resetBtn: '重置编辑',
     clearAllBtn: '清空文件',
     tabOverview: '轨迹与曲线总览',
@@ -324,16 +314,13 @@ const COPY: Record<
     editsApplied: '已启用修改',
   },
   ja: {
-    uploadEyebrow: '100% ローカル処理 · 外部送信ゼロ',
     uploadTitle: 'FIT アクティビティファイル総合ツール',
     dropTitle: '.FIT または Garmin .ZIP ファイルをドロップ（複数対応）',
-    dropSub: 'Garmin・Wahoo・COROS・Suunto・Polar・Zwift に対応。すべてブラウザ内メモリで完結します。',
+    dropSub: 'Garmin・Wahoo・COROS・Suunto・Polar・Zwift などの .FIT ファイルに対応しています。',
     pickBtn: '.FIT / .ZIP を選択',
     addFileBtn: '.FIT を追加',
     demoCleanBtn: 'サンプルライド読込',
     demoCorruptBtn: '破損デモ読込（CRC破損＋スパイク＋車移動）',
-    privacyBadge: '完全ローカル実行',
-    privacyProof: 'GPS座標や心拍データは外部サーバーへ一切送信されません。',
     resetBtn: '編集リセット',
     clearAllBtn: 'すべてクリア',
     tabOverview: '地図＆グラフ',
@@ -628,45 +615,38 @@ export function FitFileToolkitTool() {
 
       {/* Upload / File Drop Panel */}
       <ToolPanel
-        eyebrow={copy.uploadEyebrow}
         title={copy.uploadTitle}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ToolBadge tone="success">
-              <Lock className="h-3 w-3" />
-              {copy.privacyBadge}
-            </ToolBadge>
-            {files.length > 0 && (
-              <>
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {copy.addFileBtn}
-                </ToolButton>
-                <ToolButton variant="ghost" size="sm" onClick={handleResetEdits}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  {copy.resetBtn}
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    filesRef.current = []
-                    setFiles([])
-                    setPowerScaleDraft(null)
-                    setHoverIdx(null)
-                    setErrorMsg(null)
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {copy.clearAllBtn}
-                </ToolButton>
-              </>
-            )}
-          </div>
+          files.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {copy.addFileBtn}
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={handleResetEdits}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                {copy.resetBtn}
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  filesRef.current = []
+                  setFiles([])
+                  setPowerScaleDraft(null)
+                  setHoverIdx(null)
+                  setErrorMsg(null)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {copy.clearAllBtn}
+              </ToolButton>
+            </div>
+          ) : undefined
         }
       >
         {files.length === 0 ? (
@@ -705,10 +685,6 @@ export function FitFileToolkitTool() {
                 {copy.demoCorruptBtn}
               </ToolButton>
             </div>
-            <p className="mt-4 flex items-center gap-1.5 text-[11px] text-[var(--pt-ink-muted)]">
-              <Lock className="h-3 w-3 text-[var(--pt-success)]" />
-              {copy.privacyProof}
-            </p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">

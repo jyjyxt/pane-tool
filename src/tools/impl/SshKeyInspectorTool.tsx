@@ -1,4 +1,4 @@
-import { KeyRound, RefreshCw, ShieldCheck } from 'lucide-react'
+import { KeyRound, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   CodeOutput,
@@ -358,7 +358,6 @@ interface Copy {
   generating: string
   generatedPubLabel: string
   generatedPrivLabel: string
-  localNote: string
   clearBtn: string
 }
 
@@ -377,7 +376,7 @@ const COPY: Record<LocaleId, Copy> = {
     sha256Label: 'SHA-256 Fingerprint (OpenSSH Standard)',
     md5Label: 'MD5 Fingerprint (Legacy Colon Hex)',
     randomartLabel: 'Visual Randomart (ssh-keygen -lv)',
-    genEyebrow: 'Web Crypto Local Keygen',
+    genEyebrow: 'Web Crypto Keygen',
     genTitle: 'Generate New SSH Keypair',
     genAlgLabel: 'Algorithm',
     genCommentLabel: 'Key Comment (Email / Label)',
@@ -385,7 +384,6 @@ const COPY: Record<LocaleId, Copy> = {
     generating: 'Generating…',
     generatedPubLabel: 'Generated OpenSSH Public Key (authorized_keys)',
     generatedPrivLabel: 'Generated Private Key (PKCS#8 PEM)',
-    localNote: 'Generated 100% locally via Web Crypto API — private keys never leave your browser.',
     clearBtn: 'Clear',
   },
   'zh-CN': {
@@ -402,15 +400,14 @@ const COPY: Record<LocaleId, Copy> = {
     sha256Label: 'SHA-256 指纹（OpenSSH 现代标准）',
     md5Label: 'MD5 指纹（兼容十六进制格式）',
     randomartLabel: '可视化指纹字符画（ssh-keygen -lv）',
-    genEyebrow: 'Web Crypto 离线生成',
-    genTitle: '本地生成 SSH 密钥对',
+    genEyebrow: 'Web Crypto 密钥生成',
+    genTitle: '生成 SSH 密钥对',
     genAlgLabel: '密钥算法',
     genCommentLabel: '公钥备注（邮箱或主机名）',
     genButton: '生成密钥对',
     generating: '生成中…',
     generatedPubLabel: '生成的 OpenSSH 公钥（可直接写入 authorized_keys）',
     generatedPrivLabel: '生成的私钥（PKCS#8 PEM 格式）',
-    localNote: '密钥完全由浏览器 Web Crypto API 本地生成，私钥绝不上传至任何服务器。',
     clearBtn: '清空',
   },
   ja: {
@@ -427,7 +424,7 @@ const COPY: Record<LocaleId, Copy> = {
     sha256Label: 'SHA-256 フィンガープリント（標準）',
     md5Label: 'MD5 フィンガープリント（コロン区切り）',
     randomartLabel: 'ビジュアル Randomart（ssh-keygen -lv）',
-    genEyebrow: 'Web Crypto ローカル鍵生成',
+    genEyebrow: 'Web Crypto 鍵生成',
     genTitle: 'SSH 鍵ペアを生成',
     genAlgLabel: 'アルゴリズム',
     genCommentLabel: 'コメント（メール／ラベル）',
@@ -435,7 +432,6 @@ const COPY: Record<LocaleId, Copy> = {
     generating: '生成中…',
     generatedPubLabel: '生成された OpenSSH 公開鍵（authorized_keys 用）',
     generatedPrivLabel: '生成された秘密鍵（PKCS#8 PEM）',
-    localNote: 'Web Crypto API でブラウザ内完結生成。秘密鍵が外部送信されることはありません。',
     clearBtn: 'クリア',
   },
 }
@@ -563,12 +559,6 @@ export function SshKeyInspectorTool() {
       <ToolPanel
         eyebrow={copy.genEyebrow}
         title={copy.genTitle}
-        actions={
-          <ToolBadge tone="success">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>100% Local</span>
-          </ToolBadge>
-        }
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-end">
@@ -591,8 +581,6 @@ export function SshKeyInspectorTool() {
               <span>{generating ? copy.generating : copy.genButton}</span>
             </ToolButton>
           </div>
-
-          <p className="text-xs text-[var(--pt-ink-muted)]">{copy.localNote}</p>
 
           {generatedPriv && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

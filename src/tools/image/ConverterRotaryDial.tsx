@@ -216,7 +216,7 @@ const DIAL_COPY: Record<LocaleId, DialCopy> = {
     pinToWheel: 'Pin onto wheel',
     pinnedOnWheel: 'Pinned on wheel',
     inputUniverseHeading: 'Also accepts 100+ pro source formats directly (drag & drop):',
-    inputUniverseSub: 'Zero uploads · Auto-decoded locally',
+    inputUniverseSub: 'Auto-detected by file header',
     categories: {
       web: 'Web & Next-Gen',
       design: 'Design, Print & Game',
@@ -246,7 +246,7 @@ const DIAL_COPY: Record<LocaleId, DialCopy> = {
     },
   },
   'zh-CN': {
-    eyebrow: '全能本地图片格式工作台',
+    eyebrow: '全能图片格式工作台',
     heroCountOutput: (count) => `${count} 种输出格式`,
     heroCountInput: '100+ 源格式直拖解码',
     dropPrompt: '直接把图拖进左侧转盘，或拖到右侧任意格式卡片松手即转',
@@ -274,8 +274,8 @@ const DIAL_COPY: Record<LocaleId, DialCopy> = {
     wasmReadyTip: '⚡ Magick WASM 已就绪',
     pinToWheel: '钉选到左侧转盘',
     pinnedOnWheel: '已在转盘上',
-    inputUniverseHeading: '不仅能转出 20 种格式，更支持直接拖入 100+ 专业源文件本地解码：',
-    inputUniverseSub: '零上传 · 自动识别魔数',
+    inputUniverseHeading: '不仅能转出 20 种格式，更支持直接拖入 100+ 专业源文件解码：',
+    inputUniverseSub: '自动识别魔数',
     categories: {
       web: '网页 / 新一代',
       design: '设计 / 印刷 / 游戏',
@@ -334,7 +334,7 @@ const DIAL_COPY: Record<LocaleId, DialCopy> = {
     pinToWheel: 'ダイヤルに固定',
     pinnedOnWheel: 'ダイヤル固定中',
     inputUniverseHeading: '100+ 種類のプロ向けソース形式もそのままドラッグ＆ドロップで読込可能：',
-    inputUniverseSub: '完全ローカル処理',
+    inputUniverseSub: '形式を自動判別',
     categories: {
       web: 'Web / 次世代',
       design: 'デザイン / 印刷 / ゲーム',

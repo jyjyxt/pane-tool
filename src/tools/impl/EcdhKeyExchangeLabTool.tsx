@@ -216,7 +216,7 @@ const COPY: Record<
   }
 > = {
   en: {
-    controlsEyebrow: 'Web Crypto API · Zero Network',
+    controlsEyebrow: 'Web Crypto API',
     controlsTitle: 'Curve & Ephemeral Keypair Controls',
     curveLabel: 'Elliptic Curve',
     regenBoth: 'Regenerate Both Keypairs',
@@ -226,7 +226,7 @@ const COPY: Record<
     aliceTitle: 'Party A · Alice (Sender)',
     bobTitle: 'Party B · Bob (Receiver)',
     pubJwkLabel: 'Public Key (JWK · Shareable / Editable)',
-    privJwkLabel: 'Private Key (JWK · Never Leaves Device)',
+    privJwkLabel: 'Private Key (JWK · Keep Secret)',
     secretEyebrow: 'Diffie-Hellman Proof',
     secretTitle: 'Independent Shared Secret & HKDF Session Key',
     aliceSecret: 'Alice computed: ECDH(Alice.priv, Bob.pub)',
@@ -262,7 +262,7 @@ const COPY: Record<
     emptyPlaintextHint: 'Enter a plaintext message or click Sample to encrypt and verify.',
   },
   'zh-CN': {
-    controlsEyebrow: '纯浏览器 Web Crypto API · 零上传',
+    controlsEyebrow: 'Web Crypto API',
     controlsTitle: '椭圆曲线与临时密钥对控制台',
     curveLabel: '椭圆曲线算法',
     regenBoth: '同时重新生成双方密钥对',
@@ -272,7 +272,7 @@ const COPY: Record<
     aliceTitle: '发送方 A · Alice',
     bobTitle: '接收方 B · Bob',
     pubJwkLabel: '公钥（JWK · 可公开交换或粘贴对方公钥）',
-    privJwkLabel: '私钥（JWK · 永不离开本地设备）',
+    privJwkLabel: '私钥（JWK · 严格保密）',
     secretEyebrow: '迪菲-赫尔曼密钥协商验证',
     secretTitle: '双端独立共享密钥 & HKDF 会话密钥派生',
     aliceSecret: 'Alice 独立算出：ECDH(Alice私钥, Bob公钥)',
@@ -292,7 +292,7 @@ const COPY: Record<
     encryptBtn: '重新随机 IV 并加密发送',
     tamperBtn: '篡改密文 1 比特（模拟中间人篡改）',
     wireEnvelopeLabel: '网络传输信封（可安全经由不可信信道传输）',
-    bobDecryptedLabel: 'Bob 本地解密与认证结果',
+    bobDecryptedLabel: 'Bob 解密与认证结果',
     decryptOk: 'GCM 认证标签校验通过 — Bob 完整还原了 Alice 的明文。',
     decryptFail: 'AES-GCM 完整性校验失败！密文/AAD 遭到篡改或密钥不匹配，已拒绝解密。',
     codeEyebrow: '可直接复用的工程代码',
@@ -308,7 +308,7 @@ const COPY: Record<
     emptyPlaintextHint: '输入明文消息或点击“示例”以加密并验证 Bob 解密结果。',
   },
   ja: {
-    controlsEyebrow: 'ブラウザ標準 Web Crypto API・ローカル完結',
+    controlsEyebrow: 'Web Crypto API',
     controlsTitle: '楕円曲線＆エフェメラル鍵ペア制御',
     curveLabel: '楕円曲線アルゴリズム',
     regenBoth: '両者の鍵ペアを再生成',
@@ -318,7 +318,7 @@ const COPY: Record<
     aliceTitle: '送信側 A・Alice',
     bobTitle: '受信側 B・Bob',
     pubJwkLabel: '公開鍵（JWK・共有/編集可能）',
-    privJwkLabel: '秘密鍵（JWK・ローカル限定）',
+    privJwkLabel: '秘密鍵（JWK・非公開）',
     secretEyebrow: 'ディフィー・ヘルマン鍵共有検証',
     secretTitle: '独立算出された共有シークレット＆HKDF セッション鍵',
     aliceSecret: 'Alice 計算結果: ECDH(Alice秘密鍵, Bob公開鍵)',

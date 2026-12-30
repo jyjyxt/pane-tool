@@ -8,7 +8,6 @@ import {
   ImagePlus,
   Move,
   RotateCcw,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Stamp,
@@ -235,7 +234,6 @@ interface ImageWatermarkCopy {
   qualityLabel: (q: number) => string
   previewAlt: string
   originalAlt: string
-  localPrivacyFooter: string
 }
 
 const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
@@ -342,7 +340,6 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     qualityLabel: (q) => `Quality: ${q}%`,
     previewAlt: 'Watermarked preview',
     originalAlt: 'Original image',
-    localPrivacyFooter: '100% local in your browser — originals & IDs never leave your device.',
   },
   'zh-CN': {
     loadError: '图片加载失败',
@@ -447,7 +444,6 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     qualityLabel: (q) => `导出质量：${q}%`,
     previewAlt: '水印合成预览',
     originalAlt: '原始图片',
-    localPrivacyFooter: '100% 本地浏览器合成，证件与原图素材绝不上传服务器。',
   },
   ja: {
     loadError: '画像の読み込みに失敗しました',
@@ -552,7 +548,6 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     qualityLabel: (q) => `画質：${q}%`,
     previewAlt: '透かし合成プレビュー',
     originalAlt: '元画像',
-    localPrivacyFooter: '完全ブラウザ完結 — 元画像や証明書が外部送信されることはありません。',
   },
 }
 
@@ -2344,11 +2339,6 @@ export function ImageWatermarkTool() {
                     </div>
                   </div>
                 )}
-
-                <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2 text-[11px] text-[var(--pt-ink-muted)]">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-                  <span>{copy.localPrivacyFooter}</span>
-                </div>
               </div>
             )}
           </div>

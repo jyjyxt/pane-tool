@@ -683,7 +683,7 @@ const COPY: Record<
 > = {
   en: {
     controlsTitle: 'Codec Mode & Payload',
-    controlsEyebrow: 'MESSAGEPACK · CBOR (RFC 8949) · ZERO-DEPENDENCY LOCAL CODEC',
+    controlsEyebrow: 'MESSAGEPACK · CBOR (RFC 8949) · BINARY CODEC',
     formatLabel: 'Binary Format',
     directionEncode: 'JSON → Binary',
     directionDecode: 'Binary → JSON',
@@ -709,7 +709,7 @@ const COPY: Record<
   },
   'zh-CN': {
     controlsTitle: '编解码模式与数据输入',
-    controlsEyebrow: 'MESSAGEPACK · CBOR (RFC 8949) · 纯本地二进制序列化剖析',
+    controlsEyebrow: 'MESSAGEPACK · CBOR (RFC 8949) · 二进制序列化剖析',
     formatLabel: '二进制协议格式',
     directionEncode: 'JSON → 编码为二进制',
     directionDecode: '二进制 → 解码为 JSON',
@@ -735,7 +735,7 @@ const COPY: Record<
   },
   ja: {
     controlsTitle: 'コーデック切替＆ペイロード入力',
-    controlsEyebrow: 'MESSAGEPACK · CBOR (RFC 8949) · ローカルバイナリ解析',
+    controlsEyebrow: 'MESSAGEPACK · CBOR (RFC 8949) · バイナリ解析',
     formatLabel: 'フォーマット',
     directionEncode: 'JSON → バイナリ',
     directionDecode: 'バイナリ → JSON',

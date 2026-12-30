@@ -23,8 +23,7 @@ const VIDEO_DROPZONE_COPY: Record<
 > = {
   en: {
     defaultTitle: 'Drop a video file here or click to browse',
-    defaultSubtitle:
-      'MP4, WebM, MOV, MKV, AVI, FLV — 100% local in your browser (zero uploads)',
+    defaultSubtitle: 'MP4, WebM, MOV, MKV, AVI, FLV',
     chooseVideo: 'Choose Video',
     replace: 'Replace',
     clear: 'Clear',
@@ -36,8 +35,7 @@ const VIDEO_DROPZONE_COPY: Record<
   },
   'zh-CN': {
     defaultTitle: '将视频文件拖放到此处，或点击选择',
-    defaultSubtitle:
-      '支持 MP4、WebM、MOV、MKV、AVI、FLV —— 100% 在浏览器本地处理，零上传',
+    defaultSubtitle: '支持 MP4、WebM、MOV、MKV、AVI、FLV',
     chooseVideo: '选择视频',
     replace: '更换视频',
     clear: '清空',
@@ -49,8 +47,7 @@ const VIDEO_DROPZONE_COPY: Record<
   },
   ja: {
     defaultTitle: '動画ファイルをここにドロップ、またはクリックして選択',
-    defaultSubtitle:
-      'MP4・WebM・MOV・MKV・AVI・FLV 対応 — 100% ブラウザ内ローカル処理（アップロード不要）',
+    defaultSubtitle: 'MP4・WebM・MOV・MKV・AVI・FLV 対応',
     chooseVideo: '動画を選択',
     replace: '差し替え',
     clear: 'クリア',

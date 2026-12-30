@@ -92,7 +92,6 @@ interface Copy {
   audioNone: string
   previewTitle: string
   previewEmpty: string
-  previewTip: string
   clipsTitle: string
   clipsEyebrow: string
   clipsEmpty: string
@@ -109,8 +108,8 @@ interface Copy {
 
 const COPY: Record<LocaleId, Copy> = {
   en: {
-    eyebrow: 'LOCAL SCREEN CAPTURE',
-    title: 'Browser Screen & Tab Recorder',
+    eyebrow: 'SCREEN CAPTURE',
+    title: 'Screen & Tab Recorder',
     controlsEyebrow: 'CAPTURE OPTIONS',
     controlsTitle: 'Source & Recording Settings',
     startRecording: 'Start Recording',
@@ -140,8 +139,7 @@ const COPY: Record<LocaleId, Copy> = {
     audioNone: 'Muted',
     previewTitle: 'Live Capture Monitor',
     previewEmpty: 'Click "Start Recording" and pick a screen, window, or browser tab to capture.',
-    previewTip: 'Everything records locally in browser memory — zero uploads, zero watermarks.',
-    clipsEyebrow: 'LOCAL RECORDINGS',
+    clipsEyebrow: 'RECORDINGS',
     clipsTitle: 'Captured Clips',
     clipsEmpty: 'No clips recorded yet. Stop a recording to preview and download it here.',
     download: 'Download',
@@ -156,8 +154,8 @@ const COPY: Record<LocaleId, Copy> = {
     audioMixFallbackNotice: 'Web Audio mixer could not start — continuing with system audio only.',
   },
   'zh-CN': {
-    eyebrow: '本地屏幕录制',
-    title: '浏览器本地录屏工具',
+    eyebrow: '屏幕录制',
+    title: '屏幕与标签页录屏工具',
     controlsEyebrow: '录制参数',
     controlsTitle: '画面与音频配置',
     startRecording: '开始录屏',
@@ -187,8 +185,7 @@ const COPY: Record<LocaleId, Copy> = {
     audioNone: '无声',
     previewTitle: '实时录制监视器',
     previewEmpty: '点击「开始录屏」，在弹窗中选择要录制的整个屏幕、应用窗口或浏览器标签页。',
-    previewTip: '全程纯浏览器内存录制，无水印、不限时长、零文件上传。',
-    clipsEyebrow: '本地录制列表',
+    clipsEyebrow: '录制列表',
     clipsTitle: '已保存的录屏片段',
     clipsEmpty: '尚未生成录屏文件。结束录制后，片段会立即出现在此处供回放与下载。',
     download: '下载视频',
@@ -203,8 +200,8 @@ const COPY: Record<LocaleId, Copy> = {
     audioMixFallbackNotice: '浏览器混音引擎未能启动，已自动回退为仅录制系统/标签页声音。',
   },
   ja: {
-    eyebrow: 'ローカル画面録画',
-    title: 'ブラウザ画面・タブ録画ツール',
+    eyebrow: '画面録画',
+    title: '画面・タブ録画ツール',
     controlsEyebrow: '録画設定',
     controlsTitle: '映像・音声オプション',
     startRecording: '録画を開始',
@@ -234,7 +231,6 @@ const COPY: Record<LocaleId, Copy> = {
     audioNone: '音声なし',
     previewTitle: 'ライブプレビュー',
     previewEmpty: '「録画を開始」を押し、画面・ウィンドウ・ブラウザタブを選択してください。',
-    previewTip: 'すべてブラウザ内のメモリでローカル処理されます。アップロードや透かしは一切ありません。',
     clipsEyebrow: '録画リスト',
     clipsTitle: '保存されたクリップ',
     clipsEmpty: 'まだ録画がありません。停止するとここにプレビューとダウンロードが表示されます。',
@@ -874,7 +870,6 @@ export function ScreenRecorderTool() {
               <div className="flex max-w-md flex-col items-center gap-2 px-6 text-center text-white/80">
                 <Monitor className="h-9 w-9 opacity-60" />
                 <p className="text-xs leading-relaxed">{copy.previewEmpty}</p>
-                <p className="text-xs text-white/55">{copy.previewTip}</p>
               </div>
             )}
             {countdown > 0 && (

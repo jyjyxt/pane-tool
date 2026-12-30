@@ -8,7 +8,6 @@ import {
   FileText,
   ImagePlus,
   Package,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -139,7 +138,6 @@ interface PdfCopy {
   pdfError: string
   loadImageError: string
   buildPdfError: string
-  localPrivacyFooter: string
   switchToPdf2Img: string
   switchToImg2Pdf: string
   demoPhotoAlt: string
@@ -198,7 +196,6 @@ const COPY: Record<LocaleId, PdfCopy> = {
     pdfError: 'Unable to parse or render this PDF (ensure it is valid and not password-protected).',
     loadImageError: 'Some image files could not be decoded.',
     buildPdfError: 'Failed to generate PDF document.',
-    localPrivacyFooter: '100% local in your browser — contracts, IDs, and photos never leave your device.',
     switchToPdf2Img: 'PDF → Images',
     switchToImg2Pdf: 'Images → PDF',
     demoPhotoAlt: 'Sample document page preview',
@@ -255,7 +252,6 @@ const COPY: Record<LocaleId, PdfCopy> = {
     pdfError: '无法解析或渲染该 PDF 文件（请确认文件未加密且格式有效）。',
     loadImageError: '部分图片无法解码，已自动跳过。',
     buildPdfError: '生成 PDF 文档失败，请重试。',
-    localPrivacyFooter: '全程纯本地渲染，发票、合同与证件照片绝不上传服务器。',
     switchToPdf2Img: '切到 PDF 转图',
     switchToImg2Pdf: '切到图片转 PDF',
     demoPhotoAlt: '示例文档页面预览',
@@ -312,7 +308,6 @@ const COPY: Record<LocaleId, PdfCopy> = {
     pdfError: 'PDF を解析または描画できませんでした（暗号化されていない有効な PDF かご確認ください）。',
     loadImageError: '一部の画像を読み込めませんでした。',
     buildPdfError: 'PDF の生成に失敗しました。',
-    localPrivacyFooter: 'すべてブラウザ内で完結 — 契約書や証明書が外部送信されることはありません。',
     switchToPdf2Img: 'PDF → 画像へ',
     switchToImg2Pdf: '画像 → PDF へ',
     demoPhotoAlt: 'サンプルページのプレビュー',
@@ -1556,11 +1551,6 @@ export function ImagePdfTool() {
                     </span>
                   </div>
                 </ToolField>
-              </div>
-
-              <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2.5 text-[11.5px] text-[var(--pt-ink-muted)]">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-                <span>{copy.localPrivacyFooter}</span>
               </div>
             </div>
           )}

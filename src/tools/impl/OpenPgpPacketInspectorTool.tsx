@@ -620,7 +620,7 @@ interface CopyBundle {
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
     samplesTitle: 'Sample OpenPGP Blocks & File Import',
-    samplesEyebrow: 'TEST PUBLIC KEYS, DETACHED SIGNATURES OR ENCRYPTED MESSAGES LOCALLY',
+    samplesEyebrow: 'TEST PUBLIC KEYS, DETACHED SIGNATURES OR ENCRYPTED MESSAGES',
     sampleNames: {
       pubkey: 'Ed25519 Public Key + UID',
       signature: 'Detached RSA Signature',
@@ -628,7 +628,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     },
     uploadBtn: 'Load .asc / .gpg File',
     inputTitle: 'ASCII-Armored OpenPGP / GPG Input',
-    inputEyebrow: 'RFC 4880 / 9580 PACKET STREAM & CRC-24 VERIFIER · 100% LOCAL',
+    inputEyebrow: 'RFC 4880 / 9580 PACKET STREAM & CRC-24 VERIFIER',
     inputPlaceholder:
       'Paste -----BEGIN PGP PUBLIC KEY BLOCK-----, PGP SIGNATURE, or PGP MESSAGE...',
     statArmor: 'Armor Type',
@@ -639,7 +639,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     crcInvalid: 'MISMATCH',
     crcNone: 'Raw Binary',
     summaryTitle: 'Identity & Primary Fingerprint',
-    summaryEyebrow: 'COMPUTED LOCALLY VIA WEB CRYPTO SHA-1 (RFC 4880 V4)',
+    summaryEyebrow: 'COMPUTED VIA WEB CRYPTO SHA-1 (RFC 4880 V4)',
     fingerprintLabel: '40-Char SHA-1 Fingerprint',
     userIdsLabel: 'User IDs',
     armorHeadersLabel: 'Armor Headers',
@@ -649,8 +649,8 @@ const COPY: Record<LocaleId, CopyBundle> = {
     clearBtn: 'Clear',
   },
   'zh-CN': {
-    samplesTitle: '内置 OpenPGP 示例与本地文件导入',
-    samplesEyebrow: '支持 .asc / .gpg / .pgp 公钥、签名与加密消息本地拆解',
+    samplesTitle: '内置 OpenPGP 示例与文件导入',
+    samplesEyebrow: '支持 .asc / .gpg / .pgp 公钥、签名与加密消息拆解',
     sampleNames: {
       pubkey: 'Ed25519 公钥 + UID 示例',
       signature: 'RSA 分离签名示例',
@@ -658,7 +658,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     },
     uploadBtn: '导入 .asc / .gpg 文件',
     inputTitle: 'ASCII Armor OpenPGP / GPG 输入区',
-    inputEyebrow: 'RFC 4880 / 9580 二进制数据包流解析与 CRC-24 校验 · 零上传',
+    inputEyebrow: 'RFC 4880 / 9580 二进制数据包流解析与 CRC-24 校验',
     inputPlaceholder:
       '粘贴 -----BEGIN PGP PUBLIC KEY BLOCK-----、PGP SIGNATURE 或 PGP MESSAGE…',
     statArmor: '封装类型',
@@ -669,7 +669,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     crcInvalid: '校验失败',
     crcNone: '裸二进制',
     summaryTitle: '身份信息与主密钥指纹',
-    summaryEyebrow: '基于 Web Crypto 本地按 RFC 4880 v4 规范计算 40 位指纹',
+    summaryEyebrow: '基于 Web Crypto 按 RFC 4880 v4 规范计算 40 位指纹',
     fingerprintLabel: '40 位 SHA-1 密钥指纹',
     userIdsLabel: '用户身份 (User ID)',
     armorHeadersLabel: 'Armor 头部字段',
@@ -680,7 +680,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
   },
   ja: {
     samplesTitle: 'OpenPGP サンプル＆ファイル読込',
-    samplesEyebrow: '公開鍵・署名・暗号化メッセージを 100% ブラウザ内でローカル解析',
+    samplesEyebrow: '公開鍵・署名・暗号化メッセージのパケット解析',
     sampleNames: {
       pubkey: 'Ed25519 公開鍵 + UID',
       signature: 'RSA 分離署名サンプル',
@@ -699,7 +699,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     crcInvalid: '不一致',
     crcNone: '生バイナリ',
     summaryTitle: 'ID 情報＆主鍵フィンガープリント',
-    summaryEyebrow: 'Web Crypto SHA-1 により RFC 4880 v4 フィンガープリントをローカル算出',
+    summaryEyebrow: 'Web Crypto SHA-1 により RFC 4880 v4 フィンガープリントを算出',
     fingerprintLabel: '40 桁 SHA-1 フィンガープリント',
     userIdsLabel: 'ユーザー ID',
     armorHeadersLabel: 'Armor ヘッダ',

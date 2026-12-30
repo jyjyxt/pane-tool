@@ -6,7 +6,6 @@ import {
   Maximize2,
   Minimize2,
   MoveHorizontal,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -140,7 +139,6 @@ interface UpscalerCopy {
   originalAlt: string
   enhancedAlt: string
   capNotice: string
-  localPrivacyFooter: string
 }
 
 const COPY: Record<LocaleId, UpscalerCopy> = {
@@ -148,7 +146,7 @@ const COPY: Record<LocaleId, UpscalerCopy> = {
     loadError: 'Failed to load image',
     upscaleError: 'Failed to upscale or encode image',
     uploadCta: 'Upload or Drop Images',
-    dropWhisper: 'Enlarge 2×–4× locally · Batch JPG, PNG, WebP · ⌘V paste · Free & no watermark',
+    dropWhisper: 'Enlarge 2×–4× · Batch JPG, PNG, WebP · ⌘V paste · Free & no watermark',
     dropOverlayTitle: 'Release to upscale images',
     addImages: 'Add',
     clearAll: 'Clear',
@@ -186,7 +184,6 @@ const COPY: Record<LocaleId, UpscalerCopy> = {
     originalAlt: 'Original low-resolution photo',
     enhancedAlt: 'Upscaled high-resolution preview',
     capNotice: 'Max output edge is capped at 4096 px to keep browser memory fast.',
-    localPrivacyFooter: '100% local in your browser — zero server uploads.',
   },
   'zh-CN': {
     loadError: '图片加载失败',
@@ -230,7 +227,6 @@ const COPY: Record<LocaleId, UpscalerCopy> = {
     originalAlt: '低清原图预览',
     enhancedAlt: '高清放大后预览',
     capNotice: '单边输出上限 4096 px，保障大倍率放大流畅不卡顿。',
-    localPrivacyFooter: '全程纯本地计算，图片不上传服务器。',
   },
   ja: {
     loadError: '画像の読み込みに失敗しました',
@@ -274,7 +270,6 @@ const COPY: Record<LocaleId, UpscalerCopy> = {
     originalAlt: '拡大前の低解像度画像',
     enhancedAlt: '拡大後の高解像度プレビュー',
     capNotice: 'ブラウザの安定動作のため、最大出力辺は 4096 px に制限されます。',
-    localPrivacyFooter: '完全ブラウザ完結 — 画像が外部送信されることはありません。',
   },
 }
 
@@ -1322,12 +1317,8 @@ export function ImageUpscalerTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5 text-[11.5px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 border-t border-[var(--pt-border-subtle)] pt-2.5 text-[11.5px] text-[var(--pt-ink-muted)]">
                 <span>{copy.capNotice}</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-                  <span>{copy.localPrivacyFooter}</span>
-                </span>
               </div>
             </div>
           )}

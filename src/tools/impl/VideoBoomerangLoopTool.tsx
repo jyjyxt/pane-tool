@@ -92,7 +92,6 @@ interface BoomerangCopy {
   sourceEyebrow: string
   sourceTitle: string
   dropTitle: string
-  dropSub: string
   chooseVideoBtn: string
   loadDemoBtn: string
   replaceVideoBtn: string
@@ -190,8 +189,7 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
   en: {
     sourceEyebrow: 'Input Source',
     sourceTitle: 'Load Video or Kinetic Demo',
-    dropTitle: 'Drop a local video here (MP4 / WebM / MOV)',
-    dropSub: '100% browser-local processing — nothing leaves your device.',
+    dropTitle: 'Drop a video here (MP4 / WebM / MOV)',
     chooseVideoBtn: 'Choose Video File',
     loadDemoBtn: 'Load Demo Animation',
     replaceVideoBtn: 'Replace Video',
@@ -248,7 +246,7 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
     phaseForward: 'FWD ▶',
     phaseReverse: '◀ REV',
     phaseCrossfade: 'XFADE ✦',
-    exportEyebrow: 'Local Export',
+    exportEyebrow: 'Export',
     exportTitle: 'Export Loop Assets',
     exportGifBtn: 'Export Animated GIF',
     exportWebmBtn: 'Export WebM Video',
@@ -279,9 +277,8 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
   'zh-CN': {
     sourceEyebrow: '视频源',
     sourceTitle: '载入视频或内置动态演示',
-    dropTitle: '拖拽本地视频到此处（MP4 / WebM / MOV）',
-    dropSub: '100% 浏览器本地处理，视频不会上传到任何服务器。',
-    chooseVideoBtn: '选择本地视频',
+    dropTitle: '拖拽视频到此处（MP4 / WebM / MOV）',
+    chooseVideoBtn: '选择视频文件',
     loadDemoBtn: '载入 3 秒演示动画',
     replaceVideoBtn: '更换视频',
     clearSourceBtn: '清空',
@@ -337,7 +334,7 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
     phaseForward: 'FWD ▶',
     phaseReverse: '◀ REV',
     phaseCrossfade: 'XFADE ✦',
-    exportEyebrow: '本地导出',
+    exportEyebrow: '导出',
     exportTitle: '导出循环成品',
     exportGifBtn: '导出 GIF 动图',
     exportWebmBtn: '导出 WebM 视频',
@@ -368,8 +365,7 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
   ja: {
     sourceEyebrow: '入力ソース',
     sourceTitle: '動画の読み込み・デモアニメ起動',
-    dropTitle: 'ローカル動画をドロップ（MP4 / WebM / MOV）',
-    dropSub: 'すべてブラウザ内で完結します。ファイルは外部へ送信されません。',
+    dropTitle: '動画をドロップ（MP4 / WebM / MOV）',
     chooseVideoBtn: '動画を選択',
     loadDemoBtn: 'デモアニメを読み込む',
     replaceVideoBtn: '動画を変更',
@@ -426,7 +422,7 @@ const COPY: Record<LocaleId, BoomerangCopy> = {
     phaseForward: 'FWD ▶',
     phaseReverse: '◀ REV',
     phaseCrossfade: 'XFADE ✦',
-    exportEyebrow: 'ローカル出力',
+    exportEyebrow: '書き出し',
     exportTitle: 'ループを書き出し',
     exportGifBtn: 'GIF アニメを書き出し',
     exportWebmBtn: 'WebM 動画を書き出し',
@@ -1831,7 +1827,6 @@ export function VideoBoomerangLoopTool() {
             </div>
             <div className="space-y-1">
               <p className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</p>
-              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <ToolButton

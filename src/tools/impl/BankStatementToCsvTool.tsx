@@ -185,8 +185,6 @@ function createThumbBlobUrl(canvas: HTMLCanvasElement): Promise<string> {
 interface CopyBundle {
   uploadEyebrow: string
   uploadTitle: string
-  privacyBadge: string
-  privacyProof: string
   pickBtn: string
   demoBtn: string
   emptyDropPrompt: string
@@ -296,14 +294,12 @@ interface CopyBundle {
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    uploadEyebrow: '100% Browser-Local PDF Parser · Zero Financial Data Uploads',
+    uploadEyebrow: 'PDF Statement Parser',
     uploadTitle: 'Bank Statement & Invoice PDF → Clean CSV / Excel',
-    privacyBadge: 'Local Only · Zero Uploads',
-    privacyProof: 'Disconnect Wi-Fi or inspect F12 → Network — zero bytes leave your browser.',
     pickBtn: 'Select Statement PDF(s)',
     demoBtn: 'Try 2-Page Sample',
     emptyDropPrompt: 'Drop one or multiple bank statement PDFs here to extract rows',
-    emptyDropActive: 'Release to parse locally & extract transaction rows…',
+    emptyDropActive: 'Release to parse & extract transaction rows…',
     emptySampleCaptionDesktop: 'Drag this sample statement into the ledger above — or click to load',
     emptySampleCaptionMobile: 'Tap to try with a 2-page sample statement',
     emptySampleHintDrag: 'Drag into ledger',
@@ -314,19 +310,19 @@ const COPY: Record<LocaleId, CopyBundle> = {
     demoCardRow2Desc: 'AWS CLOUD SERVICES',
     demoCardRow3Desc: 'WEWORK STUDIO RENT',
     readingLabel: (name) => `Reading ${name}…`,
-    readingMultiLabel: (n) => `Reading ${n} statements locally…`,
+    readingMultiLabel: (n) => `Reading ${n} statements…`,
     errPdf: 'Unable to parse this PDF. Please ensure it is a valid PDF with selectable text.',
     errEncrypted: 'This PDF is password-protected.',
     errNotPdf: 'Please drop or select a .pdf bank statement file.',
     passwordPromptTitle: 'Password-Protected Statement PDF',
     passwordPromptHint:
-      'Enter PDF password to unlock locally — never leaves your browser.',
+      'Enter PDF password to unlock and parse this statement.',
     passwordPlaceholder: 'Enter PDF password…',
     passwordWrongHint: 'Incorrect password. Please try again.',
     passwordUnlockBtn: 'Unlock & Parse',
     passwordCancelBtn: 'Cancel',
     scannedWarning:
-      'Almost no digital text layer was detected — this appears to be a scanned image PDF. Download the digital PDF from your bank portal or run local Image OCR first.',
+      'Almost no digital text layer was detected — this appears to be a scanned image PDF. Download the digital PDF from your bank portal or run Image OCR first.',
     appendPdfBtn: 'Append PDF',
     appendJanDemoBtn: '+ Append Jan Demo',
     replaceBtn: 'Replace',
@@ -386,7 +382,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportJson: 'JSON',
     copyTsv: 'Copy for Excel',
     mobilePdfBtn: 'PDF',
-    relayLabel: 'Continue locally:',
+    relayLabel: 'Continue in:',
     relayCsvEditor: 'CSV Table Editor',
     relayPivot: 'Pivot Aggregator',
     noRowsHint:
@@ -417,7 +413,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
       resetDividers: 'Reset Auto',
       dragHint: 'Drag colored pills left or right directly over the statement (Arrow keys supported)',
       clickBandHint: 'Click any highlighted line on the PDF to jump to its ledger row',
-      loadingPage: 'Rendering PDF page locally…',
+      loadingPage: 'Rendering PDF page…',
       closeViewer: 'Close PDF viewer',
       locateRow: (date, desc) => `Locate ${date} ${desc}`,
       dividerLabels: {
@@ -434,14 +430,12 @@ const COPY: Record<LocaleId, CopyBundle> = {
     },
   },
   'zh-CN': {
-    uploadEyebrow: '100% 浏览器本地解析 · 银行流水绝不上传云端',
+    uploadEyebrow: '银行对账单 PDF 解析',
     uploadTitle: '银行对账单 / 发票 PDF → 干净 CSV / Excel',
-    privacyBadge: '纯本地 · 零上传',
-    privacyProof: '可断网操作，或按 F12 查看 Network 面板验证零字节外发。',
     pickBtn: '选择对账单 PDF（支持多选）',
     demoBtn: '加载 2 页示例账单',
-    emptyDropPrompt: '拖入一份或多份银行对账单 PDF，本地直接提取为表格行',
-    emptyDropActive: '松手即可本地解析并写入下方流水表…',
+    emptyDropPrompt: '拖入一份或多份银行对账单 PDF，直接提取为表格行',
+    emptyDropActive: '松手即可解析并写入下方流水表…',
     emptySampleCaptionDesktop: '把这张示例对账单直接拖进上方表格，或点击立即体验',
     emptySampleCaptionMobile: '轻点直接加载 2 页企业对账单示例',
     emptySampleHintDrag: '拖入表格体验',
@@ -452,18 +446,18 @@ const COPY: Record<LocaleId, CopyBundle> = {
     demoCardRow2Desc: 'AWS 云服务账单扣款',
     demoCardRow3Desc: 'WEWORK 办公场地月租',
     readingLabel: (name) => `正在解析 ${name}…`,
-    readingMultiLabel: (n) => `正在本地解析 ${n} 份对账单…`,
+    readingMultiLabel: (n) => `正在解析 ${n} 份对账单…`,
     errPdf: '无法解析该 PDF，请确认文件有效且包含可选中文本层。',
     errEncrypted: '该 PDF 设有打开密码。',
     errNotPdf: '请拖入或选择 .pdf 格式的银行对账单文件。',
     passwordPromptTitle: '需要密码才能解锁该对账单 PDF',
-    passwordPromptHint: '请输入 PDF 打开密码在浏览器本地解锁——密码与文件均不会上传。',
+    passwordPromptHint: '请输入 PDF 打开密码以解锁并解析该对账单。',
     passwordPlaceholder: '输入 PDF 打开密码…',
     passwordWrongHint: '密码不正确，请核对后重试。',
-    passwordUnlockBtn: '本地解锁并解析',
+    passwordUnlockBtn: '解锁并解析',
     passwordCancelBtn: '取消',
     scannedWarning:
-      '未检测到足够的电子文本层，该文件可能是图片扫描件。建议从网银下载原版电子对账单，或先用本地 OCR 提取文字。',
+      '未检测到足够的电子文本层，该文件可能是图片扫描件。建议从网银下载原版电子对账单，或先用图片 OCR 提取文字。',
     appendPdfBtn: '追加月份 PDF',
     appendJanDemoBtn: '+ 追加次月示例',
     replaceBtn: '替换文件',
@@ -523,7 +517,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportJson: 'JSON',
     copyTsv: '复制给 Excel',
     mobilePdfBtn: '原件',
-    relayLabel: '本地无缝接力：',
+    relayLabel: '无缝接力：',
     relayCsvEditor: 'CSV 表格清洗器',
     relayPivot: '数据透视分组统计',
     noRowsHint:
@@ -554,7 +548,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
       resetDividers: '恢复自动检测',
       dragHint: '直接在 PDF 顶部左右拖动彩色标尺（也支持键盘方向键微调）',
       clickBandHint: '点击原 PDF 中的高亮交易行，可定位到左侧表格',
-      loadingPage: '正在本地渲染 PDF 页面…',
+      loadingPage: '正在渲染 PDF 页面…',
       closeViewer: '关闭 PDF 原件对照',
       locateRow: (date, desc) => `定位到 ${date} ${desc}`,
       dividerLabels: {
@@ -571,14 +565,12 @@ const COPY: Record<LocaleId, CopyBundle> = {
     },
   },
   ja: {
-    uploadEyebrow: '完全ブラウザローカル解析 · 銀行明細の外部送信ゼロ',
+    uploadEyebrow: '銀行明細 PDF パーサー',
     uploadTitle: '銀行明細・請求書 PDF → クリーンな CSV / Excel',
-    privacyBadge: '完全ローカル · 送信ゼロ',
-    privacyProof: 'Wi-Fi オフや F12 の Network タブでデータ送信ゼロを確認できます。',
     pickBtn: '明細 PDF を選択（複数可）',
     demoBtn: '2ページ明細サンプル',
-    emptyDropPrompt: '銀行明細 PDF を 1 つ以上ドロップして取引行をローカル抽出',
-    emptyDropActive: 'ドロップしてローカル解析・取引行を抽出…',
+    emptyDropPrompt: '銀行明細 PDF を 1 つ以上ドロップして取引行を抽出',
+    emptyDropActive: 'ドロップして解析・取引行を抽出…',
     emptySampleCaptionDesktop: 'このサンプル明細を上部のテーブルへドラッグ、またはクリックで読込',
     emptySampleCaptionMobile: 'タップして2ページの明細サンプルを読み込む',
     emptySampleHintDrag: 'テーブルへドラッグ',
@@ -589,13 +581,13 @@ const COPY: Record<LocaleId, CopyBundle> = {
     demoCardRow2Desc: 'AWS クラウド利用料',
     demoCardRow3Desc: 'WEWORK オフィス賃料',
     readingLabel: (name) => `${name} を解析中…`,
-    readingMultiLabel: (n) => `${n} 件の明細をローカル解析中…`,
+    readingMultiLabel: (n) => `${n} 件の明細を解析中…`,
     errPdf: 'PDF を解析できませんでした。テキスト層を含む有効な PDF か確認してください。',
     errEncrypted: 'この PDF はパスワードで保護されています。',
     errNotPdf: '.pdf 形式の銀行明細ファイルを選択またはドロップしてください。',
     passwordPromptTitle: 'パスワード保護された明細 PDF',
     passwordPromptHint:
-      'PDF パスワードを入力してブラウザ内でローカル解除（外部送信なし）。',
+      'PDF パスワードを入力してロックを解除し解析します。',
     passwordPlaceholder: 'PDF パスワードを入力…',
     passwordWrongHint: 'パスワードが正しくありません。もう一度お試しください。',
     passwordUnlockBtn: '解除して解析',
@@ -661,7 +653,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportJson: 'JSON',
     copyTsv: 'Excel 用コピー',
     mobilePdfBtn: '原紙',
-    relayLabel: 'ローカル連携：',
+    relayLabel: '次のツールへ連携：',
     relayCsvEditor: 'CSV テーブル編集',
     relayPivot: 'ピボット集計',
     noRowsHint:
@@ -692,7 +684,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
       resetDividers: '自動検出に戻す',
       dragHint: '上部のカラーハンドルを左右にドラッグ（矢印キーでも微調整可）',
       clickBandHint: 'PDF 上の取引行をクリックすると対応する明細行へ移動します',
-      loadingPage: 'PDF ページをローカル描画中…',
+      loadingPage: 'PDF ページを描画中…',
       closeViewer: 'PDF 照合を閉じる',
       locateRow: (date, desc) => `${date} ${desc} を表示`,
       dividerLabels: {
@@ -1881,12 +1873,6 @@ export function BankStatementToCsvTool() {
         <ToolPanel
           eyebrow={c.uploadEyebrow}
           title={c.uploadTitle}
-          actions={
-            <ToolBadge tone="success">
-              <Lock className="h-3 w-3" />
-              {c.privacyBadge}
-            </ToolBadge>
-          }
         >
           <div className="space-y-4">
             {/* Target Ledger Drop Zone */}
@@ -1947,10 +1933,6 @@ export function BankStatementToCsvTool() {
                         ? c.emptyDropActive
                         : c.emptyDropPrompt}
                   </div>
-                  <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
-                    <Lock className="h-3 w-3 shrink-0 text-[var(--pt-success)]" />
-                    <span>{c.privacyProof}</span>
-                  </p>
                 </div>
 
                 <div className="flex w-full flex-col items-stretch justify-center gap-2 pt-1 sm:w-auto sm:flex-row sm:items-center">
@@ -2145,11 +2127,6 @@ export function BankStatementToCsvTool() {
                     </div>
                   )
                 })}
-
-                <ToolBadge tone="success" className="hidden sm:inline-flex">
-                  <Lock className="h-3 w-3" />
-                  {c.privacyBadge}
-                </ToolBadge>
               </div>
 
               {/* Compact Workspace Action Buttons */}

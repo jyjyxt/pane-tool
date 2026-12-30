@@ -115,7 +115,7 @@ const COPY: Record<
   }
 > = {
   en: {
-    stageTitle: 'Local Webcam Stage',
+    stageTitle: 'Webcam Stage',
     controlsTitle: 'Camera & Recording Settings',
     clipsTitle: 'Recorded Video Clips',
     photosTitle: 'Captured Snapshots',
@@ -134,7 +134,7 @@ const COPY: Record<
     includeAudio: 'Record Microphone Audio',
     mirrorPreview: 'Mirror Horizontally (Selfie)',
     defaultDevice: 'Default Device',
-    cameraOffHint: 'Click "Enable Camera" to preview your webcam locally. Nothing is ever uploaded.',
+    cameraOffHint: 'Click "Enable Camera" to preview your webcam, take photos, or record video.',
     statusIdle: 'Camera Off',
     statusReady: 'Ready',
     statusCountdown: 'Starting…',
@@ -151,7 +151,7 @@ const COPY: Record<
     unsupportedError: 'This browser does not support getUserMedia / MediaRecorder APIs.',
   },
   'zh-CN': {
-    stageTitle: '本地摄像头预览与录制舞台',
+    stageTitle: '摄像头预览与录制舞台',
     controlsTitle: '摄像头与录制参数',
     clipsTitle: '已录制视频片段',
     photosTitle: '拍照快照',
@@ -170,7 +170,7 @@ const COPY: Record<
     includeAudio: '同时录制麦克风声音',
     mirrorPreview: '水平镜像翻转（自拍模式）',
     defaultDevice: '系统默认设备',
-    cameraOffHint: '点击「开启摄像头」即可在浏览器纯本地预览、拍照或录像，视频数据绝不上传服务器。',
+    cameraOffHint: '点击「开启摄像头」即可预览、拍照或录像。',
     statusIdle: '未开启',
     statusReady: '就绪',
     statusCountdown: '倒计时…',
@@ -187,7 +187,7 @@ const COPY: Record<
     unsupportedError: '当前浏览器不支持摄像头媒体录制 API（需在 HTTPS 或 localhost 下访问）。',
   },
   ja: {
-    stageTitle: 'ローカル Webカメラ録画ステージ',
+    stageTitle: 'Webカメラ録画ステージ',
     controlsTitle: 'カメラ＆録画設定',
     clipsTitle: '録画済みクリップ',
     photosTitle: '撮影したスナップショット',
@@ -206,7 +206,7 @@ const COPY: Record<
     includeAudio: 'マイク音声を録音',
     mirrorPreview: '左右ミラー反転（自撮り）',
     defaultDevice: '既定のデバイス',
-    cameraOffHint: '「カメラを起動」を押すとローカルでプレビュー・撮影・録画できます。外部送信はありません。',
+    cameraOffHint: '「カメラを起動」を押すとプレビュー・撮影・録画できます。',
     statusIdle: 'オフ',
     statusReady: '待機中',
     statusCountdown: 'カウントダウン…',

@@ -188,8 +188,8 @@ const COPY: Record<
   }
 > = {
   en: {
-    dropTitle: 'Drop PDF files here to merge locally',
-    dropSub: '100% browser-local via pdf-lib & PDF.js — your contracts and documents never leave your device',
+    dropTitle: 'Drop PDF files here to merge',
+    dropSub: 'Reorder files, select custom page ranges, and combine PDFs via pdf-lib & PDF.js',
     pickFiles: 'Add PDF Files',
     loadDemo: 'Load Sample PDFs',
     clearAll: 'Clear Queue',
@@ -198,7 +198,7 @@ const COPY: Record<
     queueTitle: 'PDF Queue & Page Selection',
     queueEyebrow: 'DRAG TO REORDER · CUSTOM PAGE RANGES',
     settingsTitle: 'Merge Output',
-    settingsEyebrow: 'LOCAL PDF COMPILER',
+    settingsEyebrow: 'PDF COMPILER',
     outputNameLabel: 'Output Filename',
     docTitleLabel: 'PDF Document Title (optional)',
     docTitlePlaceholder: 'e.g. Q4 Combined Report',
@@ -231,8 +231,8 @@ const COPY: Record<
     quickFirst: '1st Page',
   },
   'zh-CN': {
-    dropTitle: '拖入多个 PDF 文件，纯本地无上传合并',
-    dropSub: '基于 pdf-lib 与 PDF.js 浏览器本地运行，合同、发票与扫描件绝不上传任何服务器',
+    dropTitle: '拖入多个 PDF 文件进行合并',
+    dropSub: '基于 pdf-lib 与 PDF.js 驱动，支持拖拽排序与自定义页码范围合并',
     pickFiles: '添加 PDF 文件',
     loadDemo: '加载示例 PDF',
     clearAll: '清空列表',
@@ -241,12 +241,12 @@ const COPY: Record<
     queueTitle: '待合并队列与页码范围',
     queueEyebrow: '拖拽调整顺序 · 支持自定义提取页码',
     settingsTitle: '导出设置',
-    settingsEyebrow: '本地 PDF 合成',
+    settingsEyebrow: 'PDF 合成',
     outputNameLabel: '输出文件名',
     docTitleLabel: 'PDF 文档标题（可选元数据）',
     docTitlePlaceholder: '例如：2026 季度合并报告',
     mergeBtn: '合并并下载 PDF',
-    mergingBtn: '正在本地合并…',
+    mergingBtn: '正在合并…',
     downloadLast: '重新下载合并结果',
     statFiles: '文件数',
     statPages: '合并后总页数',
@@ -274,8 +274,8 @@ const COPY: Record<
     quickFirst: '仅首页',
   },
   ja: {
-    dropTitle: 'PDF ファイルをドロップしてローカル結合',
-    dropSub: 'pdf-lib と PDF.js によりブラウザ内で完結。機密文書や契約書を外部へ送信しません',
+    dropTitle: 'PDF ファイルをドロップして結合',
+    dropSub: 'pdf-lib と PDF.js により、並び替えやページ範囲指定での PDF 結合に対応',
     pickFiles: 'PDF を追加',
     loadDemo: 'サンプル PDF を読込',
     clearAll: 'すべてクリア',
@@ -284,7 +284,7 @@ const COPY: Record<
     queueTitle: '結合キューとページ指定',
     queueEyebrow: 'ドラッグで並び替え・ページ範囲抽出対応',
     settingsTitle: '出力設定',
-    settingsEyebrow: 'ローカル PDF 結合',
+    settingsEyebrow: 'PDF 結合',
     outputNameLabel: '出力ファイル名',
     docTitleLabel: 'PDF タイトルメタデータ（任意）',
     docTitlePlaceholder: '例：統合レポート',
@@ -393,7 +393,7 @@ async function buildSamplePdf(
       maxWidth: width - 96,
       lineHeight: 20,
     })
-    page.drawText('Generated 100% locally in PaneTool PDF Merger', {
+    page.drawText('Generated in PaneTool PDF Merger', {
       x: 48,
       y: 42,
       size: 9,
@@ -574,7 +574,7 @@ export function PdfMergerTool() {
       if (docTitle.trim()) {
         merged.setTitle(docTitle.trim())
       }
-      merged.setProducer('PaneTool Local PDF Merger')
+      merged.setProducer('PaneTool PDF Merger')
       merged.setCreator('PaneTool')
 
       for (const item of items) {

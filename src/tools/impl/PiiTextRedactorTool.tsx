@@ -3,7 +3,6 @@ import {
   Download,
   EyeOff,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -134,9 +133,9 @@ const COPY: Record<
     downloadTxt: 'Download .txt',
     mappingTitle: 'Detected Entities & Replacement Map',
     restoreInputLabel: 'Paste LLM / External Reply Containing [TAGS]',
-    restoreOutputLabel: 'Restored Original Text (Local Only)',
+    restoreOutputLabel: 'Restored Original Text',
     restoreHint:
-      'Works with Reversible Tags mode — paste an AI response using [EMAIL_1] to restore real values locally',
+      'Works with Reversible Tags mode — paste an AI response using [EMAIL_1] to restore the original values',
     noFindings: 'No sensitive entities matched the enabled detectors.',
   },
   'zh-CN': {
@@ -145,7 +144,7 @@ const COPY: Record<
     eyebrowOutput: '脱敏后安全文本',
     titleOutput: '脱敏结果与敏感实体映射表',
     eyebrowRestore: '可逆还原（配合大模型使用）',
-    titleRestore: '将 AI 回复中的占位标签本地还原',
+    titleRestore: '将 AI 回复中的占位标签还原',
     loadSample: '加载示例文本',
     modeLabel: '脱敏打码模式',
     modePlaceholder: '可逆占位符 ([EMAIL_1])',
@@ -179,9 +178,9 @@ const COPY: Record<
     downloadTxt: '下载脱敏文本',
     mappingTitle: '命中的敏感实体与替换对照',
     restoreInputLabel: '粘贴包含 [EMAIL_1] 等占位符的大模型回复',
-    restoreOutputLabel: '本地还原后的完整文本',
+    restoreOutputLabel: '还原后的完整文本',
     restoreHint:
-      '在「可逆占位符」模式下，可将脱敏文本安全发给 AI，再把 AI 的回答粘到此处本地一键还原',
+      '在「可逆占位符」模式下，可将脱敏文本安全发给 AI，再把 AI 的回答粘到此处一键还原',
     noFindings: '当前启用的检测规则未在原文中发现敏感信息。',
   },
   ja: {
@@ -190,7 +189,7 @@ const COPY: Record<
     eyebrowOutput: 'マスキング結果',
     titleOutput: '匿名化テキスト＆置換マップ',
     eyebrowRestore: '可逆復元（AI 応答向け）',
-    titleRestore: 'AI の回答内プレースホルダーをローカル復元',
+    titleRestore: 'AI の回答内プレースホルダーを復元',
     loadSample: 'サンプル読込',
     modeLabel: 'マスキング方式',
     modePlaceholder: '可逆タグ ([EMAIL_1])',
@@ -224,9 +223,9 @@ const COPY: Record<
     downloadTxt: '.txt 保存',
     mappingTitle: '検出エンティティと置換対応表',
     restoreInputLabel: '[EMAIL_1] 等を含む AI 応答を貼り付け',
-    restoreOutputLabel: 'ローカル復元されたテキスト',
+    restoreOutputLabel: '復元されたテキスト',
     restoreHint:
-      '可逆タグ方式で AI に質問した後、回答をここへ貼り付けると元の値をブラウザ内だけで復元できます',
+      '可逆タグ方式で AI に質問した後、回答をここへ貼り付けると元の値へ復元できます',
     noFindings: '有効なルールに一致する機密情報は見つかりませんでした。',
   },
 }
@@ -477,16 +476,7 @@ export function PiiTextRedactorTool() {
         </ToolPanel>
       </div>
 
-      <ToolPanel
-        eyebrow={t.eyebrowRestore}
-        title={t.titleRestore}
-        actions={
-          <ToolBadge tone="success">
-            <ShieldCheck className="h-3 w-3" />
-            <span>100% Local Vault</span>
-          </ToolBadge>
-        }
-      >
+      <ToolPanel eyebrow={t.eyebrowRestore} title={t.titleRestore}>
         <div className="grid gap-4 lg:grid-cols-2">
           <ToolField
             label={t.restoreInputLabel}

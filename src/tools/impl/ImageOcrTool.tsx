@@ -34,7 +34,7 @@ interface OcrCopy {
   langJaEng: string
   recognizeBtn: string
   statusText: (stage: string, pct: number) => string
-  privacyNote: string
+  engineNote: string
   statConfidence: string
   statChars: string
   statLines: string
@@ -48,7 +48,7 @@ const COPY: Record<LocaleId, OcrCopy> = {
   en: {
     loadError: 'Unable to load image',
     controlsEyebrow: 'Tesseract WASM Engine',
-    controlsTitle: 'Local Image OCR',
+    controlsTitle: 'Image OCR',
     langLabel: 'Recognition Language',
     langEng: 'English (eng)',
     langZh: 'Simplified Chinese (chi_sim)',
@@ -57,7 +57,7 @@ const COPY: Record<LocaleId, OcrCopy> = {
     langJaEng: 'Japanese + English (jpn+eng)',
     recognizeBtn: 'Extract Text (OCR)',
     statusText: (stage, pct) => `${stage} (${pct}%)…`,
-    privacyNote: 'Powered by Tesseract.js WebAssembly in your browser. Language traineddata is cached locally on first run — images never leave your device.',
+    engineNote: 'Powered by Tesseract.js WebAssembly. Language traineddata is downloaded and cached on first run.',
     statConfidence: 'Confidence',
     statChars: 'Characters',
     statLines: 'Lines',
@@ -69,7 +69,7 @@ const COPY: Record<LocaleId, OcrCopy> = {
   'zh-CN': {
     loadError: '无法读取图片',
     controlsEyebrow: 'Tesseract WASM 引擎',
-    controlsTitle: '本地图片文字识别 (OCR)',
+    controlsTitle: '图片文字识别 (OCR)',
     langLabel: '识别语言',
     langEng: '英文（eng）',
     langZh: '简体中文（chi_sim）',
@@ -78,7 +78,7 @@ const COPY: Record<LocaleId, OcrCopy> = {
     langJaEng: '日英混合（jpn+eng）',
     recognizeBtn: '开始识别文字',
     statusText: (stage, pct) => `${stage}（${pct}%）…`,
-    privacyNote: '基于 Tesseract.js 在浏览器本地运行；首次使用会按需下载语言包并缓存在本地，截图与证件照片不上传服务器。',
+    engineNote: '基于 Tesseract.js WebAssembly 运行，首次识别某一语言时会按需下载并缓存语言包。',
     statConfidence: '识别置信度',
     statChars: '字符数',
     statLines: '行数',
@@ -90,7 +90,7 @@ const COPY: Record<LocaleId, OcrCopy> = {
   ja: {
     loadError: '画像を読み込めませんでした',
     controlsEyebrow: 'Tesseract WASM エンジン',
-    controlsTitle: 'ローカル画像文字起こし (OCR)',
+    controlsTitle: '画像文字起こし (OCR)',
     langLabel: '認識言語',
     langEng: '英語 (eng)',
     langZh: '中国語簡体字 (chi_sim)',
@@ -99,7 +99,7 @@ const COPY: Record<LocaleId, OcrCopy> = {
     langJaEng: '日本語 + 英語',
     recognizeBtn: '文字を抽出する (OCR)',
     statusText: (stage, pct) => `${stage} (${pct}%)…`,
-    privacyNote: 'Tesseract.js によりブラウザ内で文字認識を実行します。初回のみ言語データをキャッシュし、画像は外部へ送信されません。',
+    engineNote: 'Tesseract.js WebAssembly で動作します。初回実行時のみ言語データをダウンロードしてキャッシュします。',
     statConfidence: '信頼度',
     statChars: '文字数',
     statLines: '行数',
@@ -346,7 +346,7 @@ export function ImageOcrTool() {
               </ToolButton>
 
               <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
-                {copy.privacyNote}
+                {copy.engineNote}
               </p>
 
               {image && (

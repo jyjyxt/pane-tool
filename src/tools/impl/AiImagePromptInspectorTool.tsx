@@ -602,7 +602,7 @@ const COPY: Record<
 > = {
   en: {
     dropTitle: 'Drop a Stable Diffusion / ComfyUI / NovelAI PNG image here',
-    dropSub: 'Reads PNG tEXt / iTXt / zTXt chunks 100% locally — inspect prompts, seeds, samplers, ComfyUI JSON workflows, or strip all metadata losslessly',
+    dropSub: 'Reads PNG tEXt / iTXt / zTXt chunks — inspect prompts, seeds, samplers, ComfyUI JSON workflows, or strip all metadata losslessly',
     pickImg: 'Select Image',
     loadDemo: 'Load Sample AI PNG',
     stripBtn: 'Strip Metadata & Download Clean PNG',
@@ -629,7 +629,7 @@ const COPY: Record<
   },
   'zh-CN': {
     dropTitle: '拖入 Stable Diffusion / ComfyUI / NovelAI 生成的 PNG 图片',
-    dropSub: '100% 本地解析 PNG tEXt / iTXt / zTXt 数据块：提取正反向提示词、种子、采样器与 ComfyUI 工作流 JSON，或无损一键抹除隐私元数据',
+    dropSub: '解析 PNG tEXt / iTXt / zTXt 数据块：提取正反向提示词、种子、采样器与 ComfyUI 工作流 JSON，或无损一键抹除隐私元数据',
     pickImg: '选择图片文件',
     loadDemo: '加载示例 AI 图片',
     stripBtn: '无损抹除元数据并下载干净 PNG',
@@ -652,11 +652,11 @@ const COPY: Record<
     noMetaHint: '该图片未包含 PNG 文本信息块，或已被微信/社媒平台二次压缩抹除。',
     strippedDone: (s) => `已无损清除所有元数据块（减少 ${s}），干净 PNG 已开始下载。`,
     emptyTitle: '尚未载入图片',
-    emptyHint: '拖入本地 AI 绘图 PNG，或点击「加载示例 AI 图片」立即体验提示词解析与隐私清除。',
+    emptyHint: '拖入 AI 绘图 PNG，或点击「加载示例 AI 图片」立即体验提示词解析与隐私清除。',
   },
   ja: {
     dropTitle: 'Stable Diffusion / ComfyUI / NovelAI の PNG 画像をドロップ',
-    dropSub: 'PNG の tEXt / iTXt / zTXt チャンクをローカル解析。プロンプト・シード・ComfyUI ワークフロー JSON の確認と無劣化メタデータ削除に対応',
+    dropSub: 'PNG の tEXt / iTXt / zTXt チャンクを解析。プロンプト・シード・ComfyUI ワークフロー JSON の確認と無劣化メタデータ削除に対応',
     pickImg: '画像を選択',
     loadDemo: 'サンプル AI PNG を読込',
     stripBtn: 'メタデータを無劣化削除して保存',

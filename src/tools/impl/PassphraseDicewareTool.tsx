@@ -174,7 +174,7 @@ const COPY: Record<
   }
 > = {
   en: {
-    heroEyebrow: 'WEB CRYPTO CSPRNG · ZERO NETWORK',
+    heroEyebrow: 'WEB CRYPTO CSPRNG',
     heroTitle: 'Primary Memorable Passphrase',
     regenerate: 'Roll New Passphrase',
     controlsTitle: 'Diceware Parameters',
@@ -206,7 +206,7 @@ const COPY: Record<
     diceHint: 'Every word is sampled uniformly with rejection sampling via window.crypto.getRandomValues().',
   },
   'zh-CN': {
-    heroEyebrow: 'WEB CRYPTO 真随机 · 纯本地离线生成',
+    heroEyebrow: 'WEB CRYPTO 真随机生成',
     heroTitle: '主推荐易记短语密码',
     regenerate: '重新掷骰生成',
     controlsTitle: 'Diceware 生成参数',
@@ -235,10 +235,10 @@ const COPY: Record<
     strengthGood: '强',
     strengthStrong: '极强',
     strengthParanoid: '军事级高熵',
-    diceHint: '每个单词均通过浏览器 Web Crypto 拒绝采样算法均匀抽取，杜绝模偏差。',
+    diceHint: '每个单词均通过 Web Crypto 拒绝采样算法均匀抽取，杜绝模偏差。',
   },
   ja: {
-    heroEyebrow: 'WEB CRYPTO CSPRNG · ローカル完結',
+    heroEyebrow: 'WEB CRYPTO CSPRNG',
     heroTitle: 'おすすめパスフレーズ',
     regenerate: '新しく生成',
     controlsTitle: 'Diceware 設定',

@@ -3,7 +3,6 @@ import {
   Crop,
   Download,
   FileText,
-  Lock,
   Printer,
   RotateCw,
   Sparkles,
@@ -64,7 +63,6 @@ const COPY: Record<
     pickBtn: string
     demoBtn: string
     clearBtn: string
-    privacyBadge: string
     vectorBadge: string
     settingsEyebrow: string
     settingsTitle: string
@@ -101,7 +99,7 @@ const COPY: Record<
   }
 > = {
   en: {
-    uploadEyebrow: '100% Local Vector PDF Crop · Zero Address Uploads',
+    uploadEyebrow: 'Vector PDF Crop',
     uploadTitle: 'Batch Crop 8.5×11 / A4 Shipping Labels to 4×6 Thermal PDF',
     dropTitle: 'Drop one or more carrier PDFs here (eBay, USPS, UPS, FedEx, Mercari, Poshmark, DHL, Vinted)',
     dropSub:
@@ -109,7 +107,6 @@ const COPY: Record<
     pickBtn: 'Add Label PDFs',
     demoBtn: 'Load 2-Page Sample Carrier PDF',
     clearBtn: 'Clear All',
-    privacyBadge: 'Customer Addresses Stay Local',
     vectorBadge: 'Vector Barcodes Preserved',
     settingsEyebrow: 'Thermal Layout & Crop',
     settingsTitle: 'Carrier Crop & Printer Settings',
@@ -161,7 +158,7 @@ const COPY: Record<
     analyzing: 'Detecting label bounds & barcodes…',
   },
   'zh-CN': {
-    uploadEyebrow: '100% 本地矢量裁切 · 买家收货地址绝不上传',
+    uploadEyebrow: '矢量 PDF 裁切',
     uploadTitle: '快递面单 A4 / Letter 批量裁切 4×6 热敏纸 PDF',
     dropTitle: '拖入单份或多份快递面单 PDF（支持 eBay / USPS / UPS / FedEx / DHL / Mercari / Vinted 等）',
     dropSub:
@@ -169,7 +166,6 @@ const COPY: Record<
     pickBtn: '添加面单 PDF',
     demoBtn: '加载 2 页快递面单示例',
     clearBtn: '清空列表',
-    privacyBadge: '买家地址零上传',
     vectorBadge: '保留原始矢量条码',
     settingsEyebrow: '裁切与热敏设置',
     settingsTitle: '裁切区域与热敏纸规格',
@@ -221,7 +217,7 @@ const COPY: Record<
     analyzing: '正在智能检测面单边框与条码区域…',
   },
   ja: {
-    uploadEyebrow: '完全ローカルベクター切り抜き · 宛先データ送信ゼロ',
+    uploadEyebrow: 'ベクター PDF 切り抜き',
     uploadTitle: 'A4 / Letter 配送ラベルを 4×6 サーマル用紙 PDF へ一括トリミング',
     dropTitle: '配送ラベル PDF を1件または複数ドロップ（eBay / USPS / UPS / DHL / FedEx / Vinted）',
     dropSub:
@@ -229,7 +225,6 @@ const COPY: Record<
     pickBtn: 'PDF を追加',
     demoBtn: '2ページのサンプルラベルを読み込む',
     clearBtn: 'すべてクリア',
-    privacyBadge: '顧客住所を外部送信しません',
     vectorBadge: 'ベクターバーコード保持',
     settingsEyebrow: 'トリミング・用紙設定',
     settingsTitle: 'ラベル領域とサーマル用紙',
@@ -451,16 +446,10 @@ export function ShippingLabelCropperTool() {
         eyebrow={c.uploadEyebrow}
         title={c.uploadTitle}
         actions={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ToolBadge tone="success">
-              <Lock className="h-3 w-3" />
-              {c.privacyBadge}
-            </ToolBadge>
-            <ToolBadge tone="accent2">
-              <Crop className="h-3 w-3" />
-              {c.vectorBadge}
-            </ToolBadge>
-          </div>
+          <ToolBadge tone="accent2">
+            <Crop className="h-3 w-3" />
+            {c.vectorBadge}
+          </ToolBadge>
         }
       >
         <div

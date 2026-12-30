@@ -39,8 +39,7 @@ const DROPZONE_COPY: Record<
 > = {
   en: {
     defaultTitle: 'Drop an image here, click to browse, or paste (⌘V / Ctrl+V)',
-    defaultSubtitle:
-      'PNG, JPEG, WebP, AVIF, SVG, BMP, GIF — 100% local in your browser',
+    defaultSubtitle: 'PNG, JPEG, WebP, AVIF, SVG, BMP, GIF',
     addImages: 'Add Images',
     replace: 'Replace',
     clear: 'Clear',
@@ -56,8 +55,7 @@ const DROPZONE_COPY: Record<
   },
   'zh-CN': {
     defaultTitle: '将图片拖放到此处、点击选择，或直接粘贴 (⌘V / Ctrl+V)',
-    defaultSubtitle:
-      '支持 PNG、JPEG、WebP、AVIF、SVG、BMP、GIF —— 100% 在浏览器本地处理',
+    defaultSubtitle: '支持 PNG、JPEG、WebP、AVIF、SVG、BMP、GIF',
     addImages: '添加图片',
     replace: '更换图片',
     clear: '清空',
@@ -73,8 +71,7 @@ const DROPZONE_COPY: Record<
   ja: {
     defaultTitle:
       '画像をここにドロップ、クリックして選択、または貼り付け (⌘V / Ctrl+V)',
-    defaultSubtitle:
-      'PNG・JPEG・WebP・AVIF・SVG・BMP・GIF 対応 — すべてブラウザ内でローカル処理',
+    defaultSubtitle: 'PNG・JPEG・WebP・AVIF・SVG・BMP・GIF 対応',
     addImages: '画像を追加',
     replace: '差し替え',
     clear: 'クリア',

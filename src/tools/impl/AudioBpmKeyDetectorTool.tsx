@@ -89,7 +89,6 @@ const COPY: Record<
     eyebrowFile: string
     titleFile: string
     dropTitle: string
-    dropSub: string
     chooseFile: string
     analyzing: string
     decodeError: string
@@ -133,10 +132,9 @@ const COPY: Record<
     tabAnalyze: 'Audio File BPM Analyzer',
     tabTap: 'Tap Tempo & Delay Sync',
     tabTuner: 'Live Pitch Tuner',
-    eyebrowFile: 'Local Web Audio Analysis',
+    eyebrowFile: 'Web Audio Analysis',
     titleFile: 'Drop Audio File for BPM & Beat Grid',
     dropTitle: 'Drop MP3, WAV, OGG, M4A, or WebM audio here',
-    dropSub: 'Decoded 100% locally in your browser — zero uploads',
     chooseFile: 'Select Audio File',
     analyzing: 'Analyzing onset envelope & autocorrelation…',
     decodeError: 'Could not decode this audio file. Try standard WAV, MP3, OGG, or M4A.',
@@ -179,10 +177,9 @@ const COPY: Record<
     tabAnalyze: '音频文件 BPM 测速',
     tabTap: '手动打拍与延迟换算',
     tabTuner: '实时乐器调音器',
-    eyebrowFile: '本地 Web Audio 音频分析',
+    eyebrowFile: 'Web Audio 音频分析',
     titleFile: '拖入音频检测 BPM、节拍与响度',
     dropTitle: '将 MP3 / WAV / OGG / M4A / WebM 拖放到此处',
-    dropSub: '纯浏览器本地解码计算，音频文件绝不上传服务器',
     chooseFile: '选择音频文件',
     analyzing: '正在计算瞬态包络与自相关 BPM…',
     decodeError: '无法解码该音频文件，请尝试标准 WAV、MP3、OGG 或 M4A 文件。',
@@ -225,10 +222,9 @@ const COPY: Record<
     tabAnalyze: '音声ファイル BPM 解析',
     tabTap: 'タップテンポ＆ディレイ計算',
     tabTuner: 'ライブ音程チューナー',
-    eyebrowFile: 'ローカル Web Audio 解析',
+    eyebrowFile: 'Web Audio 解析',
     titleFile: '音声ファイルから BPM・ビート・音量を検出',
     dropTitle: 'MP3 / WAV / OGG / M4A / WebM ファイルをドロップ',
-    dropSub: 'ブラウザ内で完全ローカル解析 — サーバー送信なし',
     chooseFile: '音声ファイルを選択',
     analyzing: 'オンセット包絡線と自己相関から BPM を計算中…',
     decodeError: '音声をデコードできませんでした。WAV / MP3 / OGG / M4A をお試しください。',
@@ -801,7 +797,6 @@ export function AudioBpmKeyDetectorTool() {
             >
               <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
               <div className="text-sm font-semibold text-[var(--pt-ink)]">{t.dropTitle}</div>
-              <div className="text-xs text-[var(--pt-ink-muted)]">{t.dropSub}</div>
               <input
                 ref={fileInputRef}
                 type="file"

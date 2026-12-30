@@ -136,7 +136,7 @@ const COPY: Record<
     statCompressed: 'Compressed',
     statRatio: 'Compression Ratio',
     statSaved: 'Space Saved',
-    note: 'Uses native browser CompressionStream / DecompressionStream — zero uploads.',
+    note: 'Uses the Web CompressionStream / DecompressionStream API.',
   },
   'zh-CN': {
     modeCompress: '压缩 (Compress)',
@@ -154,7 +154,7 @@ const COPY: Record<
     statCompressed: '压缩后字节数',
     statRatio: '压缩率',
     statSaved: '节省空间',
-    note: '基于浏览器原生 CompressionStream / DecompressionStream API，零依赖纯本地运算。',
+    note: '基于 Web 标准 CompressionStream / DecompressionStream API 实现。',
   },
   ja: {
     modeCompress: '圧縮 (Compress)',
@@ -172,7 +172,7 @@ const COPY: Record<
     statCompressed: '圧縮後サイズ',
     statRatio: '圧縮比',
     statSaved: '削減率',
-    note: 'ブラウザ標準の CompressionStream / DecompressionStream で完全ローカル処理します。',
+    note: 'Web 標準の CompressionStream / DecompressionStream API を使用します。',
   },
 }
 

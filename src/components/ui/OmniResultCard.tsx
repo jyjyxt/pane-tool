@@ -18,7 +18,6 @@ const OMNI_CARD_COPY: Record<
     copied: string
     openInTool: string
     enterToCopy: string
-    localZeroUpload: string
   }
 > = {
   en: {
@@ -26,21 +25,18 @@ const OMNI_CARD_COPY: Record<
     copied: 'Copied',
     openInTool: 'Open with payload',
     enterToCopy: '↵ Copy',
-    localZeroUpload: '100% local · 0 B uploaded',
   },
   'zh-CN': {
     instantBadge: '即时解析',
     copied: '已复制',
     openInTool: '带入工具继续处理',
     enterToCopy: '↵ 复制',
-    localZeroUpload: '100% 纯本地 · 零上传',
   },
   ja: {
     instantBadge: '即時解析',
     copied: 'コピー済み',
     openInTool: 'データ付きで開く',
     enterToCopy: '↵ コピー',
-    localZeroUpload: '100% ローカル処理 · アップロードなし',
   },
 }
 
@@ -262,7 +258,6 @@ export function OmniFileResultCard({
   detection: OmniFileDetection
   onRunAction: (action: OmniToolAction) => void
 }) {
-  const copy = useLocalizedCopy(OMNI_CARD_COPY)
   const { isToolVisible } = useToolboxStore()
 
   const visibleActions = useMemo(() => {
@@ -306,9 +301,6 @@ export function OmniFileResultCard({
             >
               <Zap className="h-3 w-3" />
               {detection.badge}
-            </span>
-            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-              {copy.localZeroUpload}
             </span>
           </div>
           <h3 className="pt-display text-base font-bold text-[var(--pt-ink)]">

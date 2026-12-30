@@ -9,7 +9,6 @@ import {
   Plus,
   QrCode,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
@@ -634,9 +633,6 @@ interface LabCopy {
   statAccounts: string
   statBatch: string
   statBytes: string
-  statPrivacy: string
-  privacyBadge: string
-  privacySub: string
   decodeEyebrow: string
   decodeTitle: string
   uriLabel: string
@@ -700,9 +696,6 @@ const COPY: Record<LocaleId, LabCopy> = {
     statAccounts: 'Accounts',
     statBatch: 'Batch Info',
     statBytes: 'Payload Bytes',
-    statPrivacy: 'Privacy Mode',
-    privacyBadge: '100% Local',
-    privacySub: 'Zero network calls',
     decodeEyebrow: 'Google Authenticator Export Input',
     decodeTitle: 'Paste Migration URI or Scan Export QR Screenshot',
     uriLabel: 'otpauth-migration:// URI or Base64 Data',
@@ -711,8 +704,8 @@ const COPY: Record<LocaleId, LabCopy> = {
     loadDemoBtn: 'Load Demo Migration Payload',
     clearBtn: 'Clear',
     dropLabel: 'Drop or choose a Google Authenticator Export QR screenshot (PNG / JPG)',
-    dropHint: 'Scanned locally in your browser via Canvas + jsQR — never uploaded',
-    scanning: 'Scanning QR image locally...',
+    dropHint: 'Decoded automatically via Canvas + jsQR',
+    scanning: 'Scanning QR image...',
     noQrFound: 'No QR code detected in this image. Try cropping tightly around the QR code.',
     singleUriHint: 'This looks like a standard single-account otpauth:// URI rather than a Google Authenticator otpauth-migration:// batch export.',
     resultsEyebrow: 'Extracted Credentials',
@@ -764,9 +757,6 @@ const COPY: Record<LocaleId, LabCopy> = {
     statAccounts: '账号数量',
     statBatch: '分批信息',
     statBytes: 'Protobuf 字节',
-    statPrivacy: '隐私保障',
-    privacyBadge: '100% 本地运行',
-    privacySub: '零网络请求，密钥不出浏览器',
     decodeEyebrow: 'Google Authenticator 迁移输入',
     decodeTitle: '粘贴迁移链接或拖入导出二维码截图',
     uriLabel: 'otpauth-migration:// 链接或 Base64 数据',
@@ -775,8 +765,8 @@ const COPY: Record<LocaleId, LabCopy> = {
     loadDemoBtn: '加载示例迁移数据',
     clearBtn: '清空',
     dropLabel: '拖入或点击上传 Google 身份验证器导出二维码截图（PNG / JPG）',
-    dropHint: '通过浏览器 Canvas + jsQR 纯本地识别，图片绝不上传服务器',
-    scanning: '正在本地识别二维码...',
+    dropHint: '通过 Canvas + jsQR 自动识别二维码',
+    scanning: '正在识别二维码...',
     noQrFound: '未在图片中识别到二维码，请裁剪放大二维码区域后重试。',
     singleUriHint: '检测到这是单个账号的标准 otpauth:// 链接，而非 Google Authenticator 的 otpauth-migration:// 批量迁移导出。',
     resultsEyebrow: '已提取的 2FA 凭据',
@@ -828,9 +818,6 @@ const COPY: Record<LocaleId, LabCopy> = {
     statAccounts: 'アカウント数',
     statBatch: 'バッチ情報',
     statBytes: 'ペイロード長',
-    statPrivacy: 'プライバシー',
-    privacyBadge: '完全ローカル',
-    privacySub: '外部送信ゼロ',
     decodeEyebrow: 'Google Authenticator 移行データ入力',
     decodeTitle: '移行 URI の貼り付け または エクスポート QR 画像をスキャン',
     uriLabel: 'otpauth-migration:// URI または Base64 データ',
@@ -839,8 +826,8 @@ const COPY: Record<LocaleId, LabCopy> = {
     loadDemoBtn: 'デモ移行データを読み込む',
     clearBtn: 'クリア',
     dropLabel: 'Google Authenticator のエクスポート QR スクリーンショット (PNG / JPG) をドロップまたは選択',
-    dropHint: 'Canvas + jsQR でブラウザ内ローカル解析（サーバー送信なし）',
-    scanning: 'QR 画像をローカル解析中...',
+    dropHint: 'Canvas + jsQR で自動解析します',
+    scanning: 'QR 画像を解析中...',
     noQrFound: '画像から QR コードを検出できませんでした。QR 部分をトリミングして再試行してください。',
     singleUriHint: '単一アカウント用の標準 otpauth:// URI のようです。Google Authenticator の一括移行形式 (otpauth-migration://) を入力してください。',
     resultsEyebrow: '抽出された認証情報',
@@ -1198,41 +1185,30 @@ export function OtpauthMigrationLabTool() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatTile label={copy.statAccounts} value={activeAccountCount} />
         <StatTile label={copy.statBatch} value={activeBatchText} />
         <StatTile
           label={copy.statBytes}
           value={activePayloadBytes > 0 ? `${activePayloadBytes} B` : '0 B'}
         />
-        <StatTile
-          label={copy.statPrivacy}
-          value={copy.privacyBadge}
-          sub={copy.privacySub}
-        />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <ToolButton
-            variant={tab === 'decode' ? 'primary' : 'secondary'}
-            onClick={() => setTab('decode')}
-          >
-            <QrCode className="h-3.5 w-3.5" />
-            <span>{copy.tabDecode}</span>
-          </ToolButton>
-          <ToolButton
-            variant={tab === 'build' ? 'primary' : 'secondary'}
-            onClick={() => setTab('build')}
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            <span>{copy.tabBuild}</span>
-          </ToolButton>
-        </div>
-        <ToolBadge tone="success">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>{copy.privacyBadge}</span>
-        </ToolBadge>
+      <div className="flex flex-wrap items-center gap-2">
+        <ToolButton
+          variant={tab === 'decode' ? 'primary' : 'secondary'}
+          onClick={() => setTab('decode')}
+        >
+          <QrCode className="h-3.5 w-3.5" />
+          <span>{copy.tabDecode}</span>
+        </ToolButton>
+        <ToolButton
+          variant={tab === 'build' ? 'primary' : 'secondary'}
+          onClick={() => setTab('build')}
+        >
+          <KeyRound className="h-3.5 w-3.5" />
+          <span>{copy.tabBuild}</span>
+        </ToolButton>
       </div>
 
       {tab === 'decode' ? (

@@ -179,10 +179,10 @@ const COPY: Record<
   }
 > = {
   en: {
-    uploadEyebrow: 'PDF Source · 100% Local',
+    uploadEyebrow: 'PDF Source',
     uploadTitle: 'Load PDF to Inspect & Clean Metadata',
     dropTitle: 'Drop any PDF file here or click to browse',
-    dropSub: 'Inspect hidden Author, Creator software, timestamps, XMP packets, and page dimensions — zero server uploads.',
+    dropSub: 'Inspect hidden Author, Creator software, timestamps, XMP packets, and page dimensions.',
     pickBtn: 'Select PDF File',
     demoBtn: 'Load Sample PDF with Hidden Metadata',
     loading: 'Inspecting PDF structure...',
@@ -213,7 +213,7 @@ const COPY: Record<
     exportCleanBtn: 'Download Cleaned PDF',
     exportingBtn: 'Rebuilding PDF...',
     copyJsonBtn: 'Copy JSON Report',
-    savedMsg: (name, size) => `Saved ${name} (${size}) locally.`,
+    savedMsg: (name, size) => `Saved ${name} (${size}).`,
     fields: {
       title: 'Title',
       author: 'Author',
@@ -237,10 +237,10 @@ const COPY: Record<
     leakedFields: (list) => `Currently exposed fields: ${list}`,
   },
   'zh-CN': {
-    uploadEyebrow: 'PDF 源文件 · 纯本地解析',
+    uploadEyebrow: 'PDF 源文件',
     uploadTitle: '载入 PDF 检查并清理隐藏元数据',
     dropTitle: '拖拽任意 PDF 到此处，或点击选择文件',
-    dropSub: '本地深度查看隐藏的作者、导出软件、创建/修改时间、XMP xml 数据包与页面尺寸，文件全程不上传服务器。',
+    dropSub: '深度查看隐藏的作者、导出软件、创建/修改时间、XMP XML 数据包与页面尺寸。',
     pickBtn: '选择 PDF 文件',
     demoBtn: '加载含隐藏信息的示例 PDF',
     loading: '正在解析 PDF 内部结构...',
@@ -270,7 +270,7 @@ const COPY: Record<
     exportCleanBtn: '导出清理后的 PDF',
     exportingBtn: '正在重构 PDF...',
     copyJsonBtn: '复制 JSON 体检报告',
-    savedMsg: (name, size) => `已在本地导出 ${name}（${size}）。`,
+    savedMsg: (name, size) => `已导出 ${name}（${size}）。`,
     fields: {
       title: '文档标题 (Title)',
       author: '作者 (Author)',
@@ -294,10 +294,10 @@ const COPY: Record<
     leakedFields: (list) => `当前暴露字段：${list}`,
   },
   ja: {
-    uploadEyebrow: 'PDF ソース · 完全ローカル',
+    uploadEyebrow: 'PDF ソース',
     uploadTitle: 'PDF メタデータの検査とプライバシー削除',
     dropTitle: 'PDF ファイルをドラッグ＆ドロップ、またはクリックして選択',
-    dropSub: '作成者・使用ソフト・作成日時・XMP XML・ページ寸法をブラウザ内だけで解析。外部送信は一切ありません。',
+    dropSub: '作成者・使用ソフト・作成日時・XMP XML・ページ寸法を解析します。',
     pickBtn: 'PDF ファイルを選択',
     demoBtn: 'メタデータ入りサンプル PDF を読み込む',
     loading: 'PDF 構造を解析中...',
@@ -328,7 +328,7 @@ const COPY: Record<
     exportCleanBtn: 'クリーン済み PDF を保存',
     exportingBtn: 'PDF を再構築中...',
     copyJsonBtn: 'JSON レポートをコピー',
-    savedMsg: (name, size) => `${name} (${size}) をローカル保存しました。`,
+    savedMsg: (name, size) => `${name} (${size}) を保存しました。`,
     fields: {
       title: 'タイトル (Title)',
       author: '作成者 (Author)',

@@ -183,7 +183,6 @@ const COPY: Record<
     formatLabel: string
     exifStripped: string
     maskedCounter: string
-    localBadge: string
     toastUndid: (label: string) => string
     toastCopied: string
     toastCopyFailed: string
@@ -196,10 +195,10 @@ const COPY: Record<
   }
 > = {
   en: {
-    heroEyebrow: 'Chat Privacy Studio · Zero Uploads',
+    heroEyebrow: 'Chat Privacy Studio',
     heroTitle: 'Auto-Redact WeChat, LINE & Telegram Screenshots',
     heroSub:
-      'Instantly detects avatars, group nicknames, top contact headers, and sensitive messages 100% locally — replace avatars with consistent anonymous role badges or Emoji stickers.',
+      'Instantly detects avatars, group nicknames, top contact headers, and sensitive messages — replace avatars with consistent anonymous role badges or Emoji stickers.',
     dropTitle: 'Drop, browse, or paste (⌘V / Ctrl+V) a chat screenshot',
     dropSub: 'Supports single chats, group chats, light/dark themes, and long scrolling screenshots',
     browseBtn: 'Choose Screenshot',
@@ -282,7 +281,6 @@ const COPY: Record<
     formatLabel: 'Export Format',
     exifStripped: 'EXIF Stripped',
     maskedCounter: 'Masked',
-    localBadge: '100% Local',
     toastUndid: (label) => `Undid: ${label}`,
     toastCopied: 'Clean image copied to clipboard',
     toastCopyFailed: 'Clipboard copy not permitted here — use Export instead',
@@ -290,7 +288,7 @@ const COPY: Record<
     toastManualAdded: 'Added custom privacy box',
     toastPlatformRescanned: (name) => `Scanned with ${name} layout`,
     errorLoad: 'Unable to load this image file.',
-    errorOcr: 'Local OCR failed to initialize. Check network for first-time language caching.',
+    errorOcr: 'OCR engine failed to initialize. Check network for first-time language caching.',
     kindLabels: {
       avatar: 'Avatar',
       header: 'Header',
@@ -302,7 +300,7 @@ const COPY: Record<
     },
   },
   'zh-CN': {
-    heroEyebrow: '聊天截图隐私工作室 · 纯本地零上传',
+    heroEyebrow: '聊天截图隐私工作室',
     heroTitle: '微信 · LINE · Telegram 聊天截图智能打码',
     heroSub:
       '毫秒级自动识别头像、群昵称与顶部联系人栏，同一人自动归类为统一匿名角色标徽或 Emoji 贴纸，分享聊天记录既保隐私又看得清对话脉络。',
@@ -336,7 +334,7 @@ const COPY: Record<
     layerStatusbar: '状态栏',
     layerSensitive: '敏感字/码',
     deepScanBtn: '深度扫描文字与二维码',
-    deepScanning: (pct) => `本地文字扫描中 (${pct}%)…`,
+    deepScanning: (pct) => `文字扫描中 (${pct}%)…`,
     deepScanDone: (count) => `捕获 ${count} 处敏感信息`,
     modeSelect: '点选微调',
     modeDraw: '自由框选',
@@ -374,7 +372,7 @@ const COPY: Record<
     speakersEmpty: '暂未检测到明显头像列，可切换上方平台预设或用「自由框选」补充。',
     cycleStickerHint: '点击左侧头像徽标可切换该角色的 Emoji / 配色',
     messagesUnit: (n) => `${n} 条发言`,
-    ocrLangLabel: '本地 OCR 语言包',
+    ocrLangLabel: 'OCR 语言包',
     langZhEng: '中文 + 英文',
     langEng: '仅英文（最快）',
     langJaEng: '日文 + 英文',
@@ -386,7 +384,6 @@ const COPY: Record<
     formatLabel: '导出格式',
     exifStripped: '已剥离 EXIF',
     maskedCounter: '已遮挡',
-    localBadge: '100% 本地',
     toastUndid: (label) => `已撤销：${label}`,
     toastCopied: '已复制打码后的高清图片到剪贴板',
     toastCopyFailed: '当前浏览器限制剪贴板写入，请点击导出图片',
@@ -394,7 +391,7 @@ const COPY: Record<
     toastManualAdded: '已添加自定义遮挡框',
     toastPlatformRescanned: (name) => `已按 ${name} 布局重新扫描`,
     errorLoad: '无法读取该图片文件，请换一张常见格式图片。',
-    errorOcr: '本地 OCR 引擎初始化失败（首次使用需联网缓存语言包）。',
+    errorOcr: 'OCR 引擎初始化失败（首次使用需联网缓存语言包）。',
     kindLabels: {
       avatar: '头像',
       header: '顶栏名称',
@@ -406,10 +403,10 @@ const COPY: Record<
     },
   },
   ja: {
-    heroEyebrow: 'チャットプライバシー保護 · 完全ローカル処理',
+    heroEyebrow: 'チャットプライバシー保護',
     heroTitle: 'LINE・WeChat・Telegram スクショ自動モザイク',
     heroSub:
-      'アイコン・グループ名・送信者名をローカルで瞬時に自動検出し、同一人物ごとに統一ロールバッジや絵文字スタンプへ差し替えられます。',
+      'アイコン・グループ名・送信者名を瞬時に自動検出し、同一人物ごとに統一ロールバッジや絵文字スタンプへ差し替えられます。',
     dropTitle: 'チャット画面のスクショをドロップ・選択、または貼り付け（⌘V / Ctrl+V）',
     dropSub: '1対1・グループチャット・ライト/ダークモード・縦長スクショに対応',
     browseBtn: 'スクショを選択',
@@ -440,7 +437,7 @@ const COPY: Record<
     layerStatusbar: 'ステータスバー',
     layerSensitive: '機密文字/QR',
     deepScanBtn: '文字＆QR詳細スキャン',
-    deepScanning: (pct) => `ローカルOCR解析中 (${pct}%)…`,
+    deepScanning: (pct) => `OCR解析中 (${pct}%)…`,
     deepScanDone: (count) => `${count} 件の機密を検出`,
     modeSelect: '選択・調整',
     modeDraw: '枠を追加',
@@ -478,7 +475,7 @@ const COPY: Record<
     speakersEmpty: 'アイコン列が検出されていません。アプリ切替か「枠を追加」をご利用ください。',
     cycleStickerHint: 'バッジをクリックすると絵文字・色を変更できます',
     messagesUnit: (n) => `${n} 件の発言`,
-    ocrLangLabel: 'ローカルOCR言語',
+    ocrLangLabel: 'OCR言語',
     langZhEng: '中国語 + 英語',
     langEng: '英語のみ（最速）',
     langJaEng: '日本語 + 英語',
@@ -490,7 +487,6 @@ const COPY: Record<
     formatLabel: '書き出し形式',
     exifStripped: 'EXIF自動削除',
     maskedCounter: 'マスク済',
-    localBadge: '100% ローカル',
     toastUndid: (label) => `元に戻しました：${label}`,
     toastCopied: '加工済み画像をクリップボードにコピーしました',
     toastCopyFailed: 'クリップボードへの書き込みが制限されています。書き出しをご利用ください',
@@ -498,7 +494,7 @@ const COPY: Record<
     toastManualAdded: 'カスタム枠を追加しました',
     toastPlatformRescanned: (name) => `${name} レイアウトで再スキャンしました`,
     errorLoad: '画像を読み込めませんでした。',
-    errorOcr: 'ローカルOCRの初期化に失敗しました。初回は言語パック取得に通信が必要です。',
+    errorOcr: 'OCRエンジンの初期化に失敗しました。初回は言語パック取得に通信が必要です。',
     kindLabels: {
       avatar: 'アイコン',
       header: 'タイトル',
@@ -1892,7 +1888,6 @@ export function ChatScreenshotRedactTool() {
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.28fr)_minmax(310px,0.72fr)] lg:items-start">
             {/* LEFT: Interactive Screenshot Stage */}
             <ToolPanel
-              eyebrow={t.localBadge}
               title={image.name}
               actions={
                 <div className="flex flex-wrap items-center gap-1.5">
