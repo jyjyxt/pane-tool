@@ -16,6 +16,12 @@ export interface ToolFaqItem {
   answer: string
 }
 
+export interface ToolCredit {
+  label: string
+  name: string
+  href: string
+}
+
 export interface ToolGuide {
   summary: string
   specs: readonly CapabilityItem[]
@@ -23,6 +29,8 @@ export interface ToolGuide {
   steps?: readonly string[]
   /** Concise practical tip when genuinely helpful */
   note?: string
+  /** Optional external inspiration/author attribution rendered with rel="nofollow" */
+  credit?: ToolCredit
   /** Real user questions & practical answers (never filler) */
   faq?: readonly ToolFaqItem[]
 }

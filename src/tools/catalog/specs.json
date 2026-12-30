@@ -2906,6 +2906,7 @@
     "iconName": "qr-code",
     "engineId": "qr-code",
     "relatedIds": [
+      "cursed-qr-code",
       "image-qr-reader",
       "svg-pattern-background",
       "image-favicon",
@@ -8676,6 +8677,39 @@
     "seo": {
       "titleOverride": "WeChat, LINE & Telegram Chat Privacy Redactor | PaneTool",
       "descriptionOverride": "Auto-detect and mask avatars, nicknames, headers, and messages in WeChat, LINE, and Telegram screenshots with badges, stickers, and EXIF strip. Zero uploads."
+    }
+  },
+  {
+    "id": "cursed-qr-code",
+    "code": "H-33",
+    "name": "Cursed QR Code Lab (Dual-Scan · Doodle · ECC X-Ray)",
+    "shortName": "Cursed QR Lab",
+    "description": "Create dual-scan left/right split QR codes that open two links from one code, freehand center-dot doodle QR art, byte-level Reed-Solomon ECC block X-rays for safe logo placement, and zero-ECC padding pixel art locally.",
+    "category": "generators",
+    "keywords": [
+      "cursed qr code",
+      "dual qr code",
+      "two links one qr code",
+      "split qr code",
+      "hand drawn qr code",
+      "doodle qr code",
+      "qr error correction visualizer",
+      "reed solomon qr blocks",
+      "qr padding art",
+      "40c3 qr code"
+    ],
+    "iconName": "qr-code",
+    "engineId": "cursed-qr-code",
+    "relatedIds": [
+      "qr-code",
+      "image-qr-reader",
+      "barcode-generator",
+      "svg-pattern-background",
+      "image-pixel-dither"
+    ],
+    "seo": {
+      "titleOverride": "Cursed QR Lab: Dual-Scan, Doodle & ECC X-Ray | PaneTool",
+      "descriptionOverride": "Create dual-scan left/right split QR codes, hand-drawn doodle QR art, Reed-Solomon ECC block X-rays, and zero-ECC padding pixel art locally in your browser."
     }
   }
 ]

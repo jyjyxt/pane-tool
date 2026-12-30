@@ -1,4 +1,4 @@
-import { Lightbulb, ShieldCheck } from 'lucide-react'
+import { ExternalLink, Lightbulb, ShieldCheck, Sparkles } from 'lucide-react'
 import { ToolPanel } from '#/components/ui/Primitives'
 import { useI18n } from '#/i18n/I18nProvider'
 import { useGuideMeta, useToolGuide } from '#/tools/guides'
@@ -94,6 +94,24 @@ export function ToolGuideSection({
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
             <span>{privacyCopy}</span>
           </p>
+
+          {guide.credit && (
+            <p className="mt-2.5 flex items-center gap-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+              <span>
+                <span>{guide.credit.label} </span>
+                <a
+                  href={guide.credit.href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="inline-flex items-center gap-0.5 pt-mono font-semibold text-[var(--pt-ink)] underline decoration-[var(--pt-border)] underline-offset-2 transition-colors hover:text-[var(--pt-accent)] hover:decoration-[var(--pt-accent)]"
+                >
+                  <span>{guide.credit.name}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </span>
+            </p>
+          )}
 
           {guide.note && (
             <div

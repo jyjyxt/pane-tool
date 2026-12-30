@@ -328,6 +328,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   ),
   'csv-table-editor': lazyEngine(() => import('./impl/CsvTableEditorTool'), 'CsvTableEditorTool'),
   'curl-to-code': lazyEngine(() => import('./impl/CurlToCodeTool'), 'CurlToCodeTool'),
+  'cursed-qr-code': lazyEngine(
+    () => import('./impl/CursedQrCodeTool'),
+    'CursedQrCodeTool',
+  ),
   'dartboard-raffle-picker': lazyEngine(
     () => import('./impl/DartboardRafflePickerTool'),
     'DartboardRafflePickerTool',

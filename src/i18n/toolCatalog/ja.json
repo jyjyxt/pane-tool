@@ -4221,5 +4221,20 @@
       "WeChat スクショ加工",
       "送信者名 隠し"
     ]
+  },
+  "cursed-qr-code": {
+    "name": "変態QRコード実験室（左右デュアル・手描き・RSブロック透視）",
+    "shortName": "変態QR実験室",
+    "description": "40C3 発のハードコア QR ハックをブラウザ内で体験：左右から別URLを読み取れる分割QR、中央サンプリング点を使った手描き落書きQR、Reed-Solomon 誤り訂正ブロック透視＆安全なロゴ配置、訂正消費0%のPadding無劣化ドット絵をリアルタイム検証付きで生成。",
+    "keywords": [
+      "デュアルQRコード",
+      "1つのQRで2つのURL",
+      "手描きQRコード",
+      "落書きQR",
+      "QR誤り訂正可視化",
+      "Reed-Solomon QR",
+      "PaddingアートQR",
+      "Cursed QR"
+    ]
   }
 }
