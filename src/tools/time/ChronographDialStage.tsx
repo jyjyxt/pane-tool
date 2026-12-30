@@ -14,6 +14,7 @@ export interface ChronographDialStageProps {
   running: boolean
   threeDigits: boolean
   isFullscreen: boolean
+  fitViewport?: boolean
   onToggleRun: () => void
   onLap: () => void
   onReset: () => void
@@ -124,6 +125,7 @@ export function ChronographDialStage({
   running,
   threeDigits,
   isFullscreen,
+  fitViewport = false,
   onToggleRun,
   onLap,
   onReset,
@@ -229,7 +231,9 @@ export function ChronographDialStage({
 
   const dialSizeClass = isFullscreen
     ? 'h-[min(58vmin,510px)] w-[min(58vmin,510px)]'
-    : 'h-[min(74vw,320px)] w-[min(74vw,320px)] sm:h-[352px] sm:w-[352px]'
+    : fitViewport
+      ? 'h-[min(74vw,320px)] w-[min(74vw,320px)] sm:h-[352px] sm:w-[352px] lg:h-[clamp(280px,calc(100svh-24rem),480px)] lg:w-[clamp(280px,calc(100svh-24rem),480px)]'
+      : 'h-[min(74vw,320px)] w-[min(74vw,320px)] sm:h-[352px] sm:w-[352px]'
 
   const canLapOrReset = running || safeElapsed > 0 || lapCount > 0
   const leftPusherActionLabel = running ? lapLabel : resetLabel
@@ -260,7 +264,7 @@ export function ChronographDialStage({
       <div
         className={cn(
           'flex flex-col items-center gap-1.5',
-          isFullscreen ? 'mb-4 sm:mb-6' : 'mb-4',
+          isFullscreen ? 'mb-4 sm:mb-6' : fitViewport ? 'mb-2.5' : 'mb-4',
         )}
       >
         <div
@@ -268,7 +272,9 @@ export function ChronographDialStage({
             'pt-mono inline-flex items-baseline font-bold leading-none tabular-nums tracking-tight text-[var(--pt-ink)]',
             isFullscreen
               ? 'text-[clamp(2.8rem,7.8vmin,5.6rem)]'
-              : 'text-[clamp(2.35rem,6.5vw,3.6rem)]',
+              : fitViewport
+                ? 'text-[2.1rem] sm:text-[2.55rem]'
+                : 'text-[clamp(2.35rem,6.5vw,3.6rem)]',
           )}
           aria-label={readout.full}
         >
@@ -284,9 +290,9 @@ export function ChronographDialStage({
           </span>
         </div>
 
-        {/* Live Current Lap Split Pill */}
+        {/* Live Current Lap Split Pill (height reserved to prevent CLS on first lap) */}
         <div className="min-h-[22px]">
-          {lapCount > 0 ? (
+          {lapCount > 0 && (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-xs">
               <span
                 className="h-2 w-2 rounded-full"
@@ -300,10 +306,6 @@ export function ChronographDialStage({
                 {splitReadout.full}
               </span>
             </div>
-          ) : (
-            <span className="pt-mono text-[11px] tracking-widest text-[var(--pt-ink-muted)] opacity-75">
-              CHRONOGRAPH · 60S
-            </span>
           )}
         </div>
       </div>

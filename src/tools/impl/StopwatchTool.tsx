@@ -35,13 +35,9 @@ interface LapRecord {
   totalMs: number
 }
 
-type DisplayMode = 'dial' | 'digital'
-
 const COPY: Record<
   LocaleId,
   {
-    stageEyebrow: string
-    stageTitle: string
     lapsEyebrow: string
     lapsTitle: string
     start: string
@@ -72,16 +68,12 @@ const COPY: Record<
     statusPaused: string
     statusReady: string
     currentSplitLabel: string
-    modeDial: string
-    modeDigital: string
     soundOn: string
     soundOff: string
     dialAriaLabel: string
   }
 > = {
   en: {
-    stageEyebrow: 'High-Precision Chronograph',
-    stageTitle: 'Stopwatch',
     lapsEyebrow: 'Split Records',
     lapsTitle: 'Lap History',
     start: 'Start',
@@ -113,15 +105,11 @@ const COPY: Record<
     statusPaused: 'Paused',
     statusReady: 'Ready',
     currentSplitLabel: 'Lap',
-    modeDial: 'Chrono',
-    modeDigital: 'Digital',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     dialAriaLabel: 'Mechanical chronograph stopwatch dial',
   },
   'zh-CN': {
-    stageEyebrow: '高精度计时码表',
-    stageTitle: '秒表与计圈',
     lapsEyebrow: '分段计次',
     lapsTitle: '计圈记录',
     start: '开始',
@@ -153,15 +141,11 @@ const COPY: Record<
     statusPaused: '已暂停',
     statusReady: '就绪',
     currentSplitLabel: '当前圈',
-    modeDial: '码表盘',
-    modeDigital: '纯数字',
     soundOn: '按键声开',
     soundOff: '已静音',
     dialAriaLabel: '机械计时码表表盘',
   },
   ja: {
-    stageEyebrow: '高精度クロノグラフ',
-    stageTitle: 'ストップウォッチ',
     lapsEyebrow: 'スプリット記録',
     lapsTitle: 'ラップ履歴',
     start: '開始',
@@ -194,8 +178,6 @@ const COPY: Record<
     statusPaused: '一時停止',
     statusReady: '待機中',
     currentSplitLabel: 'ラップ',
-    modeDial: 'クロノ',
-    modeDigital: 'デジタル',
     soundOn: '音声オン',
     soundOff: 'ミュート',
     dialAriaLabel: '機械式クロノグラフ・ストップウォッチ文字盤',
@@ -216,7 +198,6 @@ export function StopwatchTool() {
   const [running, setRunning] = useState(false)
   const [laps, setLaps] = useState<LapRecord[]>([])
   const [threeDigits, setThreeDigits] = useState(false)
-  const [displayMode, setDisplayMode] = useState<DisplayMode>('dial')
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [hudVisible, setHudVisible] = useState(true)
 
@@ -413,37 +394,6 @@ export function StopwatchTool() {
     ])
   }
 
-  const modeSwitcher = (
-    <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-      <button
-        type="button"
-        aria-pressed={displayMode === 'dial'}
-        onClick={() => setDisplayMode('dial')}
-        className={cn(
-          'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-          displayMode === 'dial'
-            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-        )}
-      >
-        {copy.modeDial}
-      </button>
-      <button
-        type="button"
-        aria-pressed={displayMode === 'digital'}
-        onClick={() => setDisplayMode('digital')}
-        className={cn(
-          'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-          displayMode === 'digital'
-            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-        )}
-      >
-        {copy.modeDigital}
-      </button>
-    </div>
-  )
-
   const transportControls = (
     <div className="flex flex-wrap items-center justify-center gap-2.5">
       <ToolButton
@@ -477,56 +427,36 @@ export function StopwatchTool() {
     </div>
   )
 
-  const stageFace =
-    displayMode === 'dial' ? (
-      <ChronographDialStage
-        elapsedMs={elapsedMs}
-        currentLapSplitMs={currentLapSplitMs}
-        lapCount={laps.length}
-        fastestLapMs={lapStats?.fastestMs ?? null}
-        lastLapMs={laps.length > 0 ? laps[0].splitMs : null}
-        running={running}
-        threeDigits={threeDigits}
-        isFullscreen={fullscreen.isFullscreen}
-        onToggleRun={toggleRun}
-        onLap={recordLap}
-        onReset={resetAll}
-        currentSplitLabel={copy.currentSplitLabel}
-        startLabel={copy.start}
-        pauseLabel={copy.pause}
-        lapLabel={copy.lap}
-        resetLabel={copy.reset}
-        dialAriaLabel={copy.dialAriaLabel}
-      />
-    ) : (
-      <div className="flex flex-col items-center py-4 sm:py-6">
-        <div
-          className={cn(
-            'pt-mono select-none font-bold leading-none tabular-nums tracking-tight text-[var(--pt-ink)]',
-            fullscreen.isFullscreen
-              ? 'text-[clamp(3.8rem,15vw,12rem)]'
-              : 'text-[clamp(2.8rem,9.5vw,5.8rem)]',
-          )}
-        >
-          {formatTime(elapsedMs)}
-        </div>
-
-        {laps.length > 0 && (
-          <div className="mt-3 pt-mono text-xs text-[var(--pt-ink-muted)]">
-            {copy.currentSplitLabel} #{laps.length + 1}:{' '}
-            <span className="font-bold text-[var(--pt-accent)]">
-              {formatTime(currentLapSplitMs)}
-            </span>
-          </div>
-        )}
-      </div>
-    )
+  const stageFace = (
+    <ChronographDialStage
+      elapsedMs={elapsedMs}
+      currentLapSplitMs={currentLapSplitMs}
+      lapCount={laps.length}
+      fastestLapMs={lapStats?.fastestMs ?? null}
+      lastLapMs={laps.length > 0 ? laps[0].splitMs : null}
+      running={running}
+      threeDigits={threeDigits}
+      isFullscreen={fullscreen.isFullscreen}
+      fitViewport={!fullscreen.isFullscreen}
+      onToggleRun={toggleRun}
+      onLap={recordLap}
+      onReset={resetAll}
+      currentSplitLabel={copy.currentSplitLabel}
+      startLabel={copy.start}
+      pauseLabel={copy.pause}
+      lapLabel={copy.lap}
+      resetLabel={copy.reset}
+      dialAriaLabel={copy.dialAriaLabel}
+    />
+  )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
         ref={stageRef}
         className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--pt-bg)] p-4 sm:p-8',
           fullscreen.isFullscreen && !hudVisible && 'cursor-none',
@@ -574,7 +504,6 @@ export function StopwatchTool() {
               )}
             >
               <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5">
-                {modeSwitcher}
                 <ToolButton
                   variant="ghost"
                   size="sm"
@@ -606,10 +535,9 @@ export function StopwatchTool() {
             </div>
           </>
         ) : (
-          <ToolPanel
-            eyebrow={copy.stageEyebrow}
-            title={copy.stageTitle}
-            actions={
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <ToolBadge tone={running ? 'accent' : 'neutral'}>
                   {running
@@ -618,7 +546,14 @@ export function StopwatchTool() {
                       ? copy.statusPaused
                       : copy.statusReady}
                 </ToolBadge>
-                {modeSwitcher}
+                {laps.length > 0 && (
+                  <ToolBadge tone="neutral">
+                    {copy.totalLaps}: {laps.length}
+                  </ToolBadge>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <ToolButton
                   variant="ghost"
                   size="sm"
@@ -630,13 +565,13 @@ export function StopwatchTool() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setSoundEnabled((v) => !v)}
+                  aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
                 >
                   {soundEnabled ? (
                     <Volume2 className="h-3.5 w-3.5" />
                   ) : (
                     <VolumeX className="h-3.5 w-3.5" />
                   )}
-                  <span>{soundEnabled ? copy.soundOn : copy.soundOff}</span>
                 </ToolButton>
                 <ToolButton
                   variant="secondary"
@@ -647,38 +582,22 @@ export function StopwatchTool() {
                   <span>{copy.fullscreen}</span>
                 </ToolButton>
               </div>
-            }
-          >
-            <div className="flex flex-col items-center py-3 sm:py-5">
-              {stageFace}
-
-              <div className="mt-6">{transportControls}</div>
-
-              <p className="mt-4 pt-mono text-center text-xs text-[var(--pt-ink-muted)]">
-                {copy.shortcutsHint}
-              </p>
             </div>
 
-            <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatTile label={copy.totalLaps} value={laps.length} />
-              <StatTile
-                label={copy.fastestLap}
-                value={lapStats ? formatTime(lapStats.fastestMs) : '—'}
-              />
-              <StatTile
-                label={copy.slowestLap}
-                value={lapStats ? formatTime(lapStats.slowestMs) : '—'}
-              />
-              <StatTile
-                label={copy.averageLap}
-                value={lapStats ? formatTime(lapStats.avgMs) : '—'}
-              />
+            <div className="flex flex-col items-center py-1 lg:my-auto">
+              {stageFace}
+              <div className="mt-4">{transportControls}</div>
             </div>
           </ToolPanel>
         )}
       </div>
 
-      {/* Lap History Table */}
+      {/* Shortcuts Hint (outside the tool panel for a clean first screen) */}
+      <p className="px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutsHint}
+      </p>
+
+      {/* Lap History & Split Stats */}
       <ToolPanel
         eyebrow={copy.lapsEyebrow}
         title={copy.lapsTitle}
@@ -694,6 +613,24 @@ export function StopwatchTool() {
           ) : undefined
         }
       >
+        {laps.length > 0 && (
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label={copy.totalLaps} value={laps.length} />
+            <StatTile
+              label={copy.fastestLap}
+              value={lapStats ? formatTime(lapStats.fastestMs) : '—'}
+            />
+            <StatTile
+              label={copy.slowestLap}
+              value={lapStats ? formatTime(lapStats.slowestMs) : '—'}
+            />
+            <StatTile
+              label={copy.averageLap}
+              value={lapStats ? formatTime(lapStats.avgMs) : '—'}
+            />
+          </div>
+        )}
+
         {laps.length === 0 ? (
           <p className="py-6 text-center text-xs text-[var(--pt-ink-muted)]">
             {copy.emptyLaps}
