@@ -13,7 +13,7 @@ import {
   focusToolCoCreationInput,
 } from '#/components/catalog/ToolCoCreationSection'
 import { ToolGuideSection } from '#/components/catalog/ToolGuideSection'
-import { ToolBadge, ToolPanel, cn } from '#/components/ui/Primitives'
+import { ToolBadge, ToolPanel, ToolStageSkeleton, cn } from '#/components/ui/Primitives'
 import { RelayedPayloadBar } from '#/components/ui/RelayedPayloadBar'
 import { SplitPaneStage } from '#/components/workbench/SplitPaneStage'
 import { ToolDraftPresetBar } from '#/components/workbench/ToolDraftPresetBar'
@@ -25,7 +25,7 @@ import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
-import { resolveToolEngine } from '#/tools/engines'
+import { useToolEngine } from '#/tools/engines'
 import type { LocalizedToolGuide } from '#/tools/guides/types'
 import { ToolIcon } from '#/tools/icons'
 import {
@@ -310,7 +310,7 @@ export function ToolWorkspace({
   const categoryCopy = getCategoryCopy(tool.category)
   const toolCopy = getToolCopy(hydratedTool)
   const toolDescription = toolCopy?.description ?? tool.description
-  const ToolEngine = resolveToolEngine(tool.engineId)
+  const ToolEngine = useToolEngine(tool.engineId)
 
   const visibleRelatedTools = useMemo(
     () => hydratedRelated.filter((t) => isToolVisible(t.id, t.category)),
@@ -570,15 +570,11 @@ export function ToolWorkspace({
           {ToolEngine ? (
             <Suspense
               fallback={
-                <div
-                  aria-busy="true"
-                  className={cn(
-                    'pt-panel flex min-h-[240px] items-center justify-center p-6',
-                    useDesktopViewportStage && DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS,
-                  )}
-                >
-                  <div className="h-2.5 w-40 animate-pulse bg-[var(--pt-border-subtle)]" />
-                </div>
+                <ToolStageSkeleton
+                  className={
+                    useDesktopViewportStage ? DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS : undefined
+                  }
+                />
               }
             >
               <ToolRelayScopeProvider toolId={tool.id} isPrimaryStage>

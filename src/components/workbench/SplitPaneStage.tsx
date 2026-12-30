@@ -9,13 +9,14 @@ import {
   X,
 } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { ToolStageSkeleton } from '#/components/ui/Primitives'
 import { ToolDraftPresetBar } from '#/components/workbench/ToolDraftPresetBar'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import { useWorkbench } from '#/store/WorkbenchProvider'
 import { catalogRepository } from '#/tools/catalog/repository'
-import { preloadToolEngine, resolveToolEngine } from '#/tools/engines'
+import { preloadToolEngine, useToolEngine } from '#/tools/engines'
 import { ToolIcon } from '#/tools/icons'
 import { ToolRelayScopeProvider } from '#/tools/omni/payloadRelay'
 import type { ToolDetail, ToolSummary } from '#/tools/types'
@@ -204,7 +205,7 @@ export function SplitPaneStage({
   }
 
   const toolCopy = tool ? getToolCopy(tool) : null
-  const ToolEngine = tool ? resolveToolEngine(tool.engineId) : null
+  const ToolEngine = useToolEngine(tool?.engineId)
 
   return (
     <section
@@ -362,17 +363,9 @@ export function SplitPaneStage({
       {/* Right Pane Tool Engine */}
       <div ref={rightStageRef} data-pt-split-stage="true" className="min-w-0">
         {loading || !tool || !ToolEngine ? (
-          <div className="pt-panel flex min-h-[240px] items-center justify-center p-6">
-            <div className="h-2.5 w-36 animate-pulse bg-[var(--pt-border-subtle)]" />
-          </div>
+          <ToolStageSkeleton compact />
         ) : (
-          <Suspense
-            fallback={
-              <div className="pt-panel flex min-h-[240px] items-center justify-center p-6">
-                <div className="h-2.5 w-36 animate-pulse bg-[var(--pt-border-subtle)]" />
-              </div>
-            }
-          >
+          <Suspense fallback={<ToolStageSkeleton compact />}>
             <ToolRelayScopeProvider toolId={tool.id} isPrimaryStage={false}>
               <ToolEngine
                 key={`${tool.id}-${engineResetKey}`}

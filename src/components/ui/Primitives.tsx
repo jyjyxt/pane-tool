@@ -347,3 +347,65 @@ export function ToolBadge({
     </span>
   )
 }
+
+export function ToolStageSkeleton({
+  compact = false,
+  className,
+}: {
+  compact?: boolean
+  className?: string
+}) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      className={cn(
+        'pt-panel flex min-h-[240px] flex-col p-4 sm:p-5',
+        className,
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className="pt-skeleton-delayed flex flex-1 flex-col gap-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex items-center gap-2">
+            <div className="pt-skeleton-pill h-7 w-20" />
+            <div className="pt-skeleton-pill h-7 w-16" />
+            {!compact && (
+              <div className="pt-skeleton-pill hidden h-7 w-16 sm:block" />
+            )}
+          </div>
+          <div className="pt-skeleton-pill h-7 w-24" />
+        </div>
+
+        <div
+          className={cn(
+            'grid max-h-[420px] flex-1 gap-4',
+            compact ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2',
+          )}
+        >
+          <div className="flex flex-col gap-2">
+            <div className="pt-skeleton-line h-2.5 w-20" />
+            <div className="pt-skeleton-bone flex min-h-[136px] flex-1 flex-col gap-2.5 p-3.5">
+              <div className="pt-skeleton-line h-2.5 w-3/4" />
+              <div className="pt-skeleton-line h-2.5 w-1/2" />
+              <div className="pt-skeleton-line h-2.5 w-2/3" />
+            </div>
+          </div>
+
+          {!compact && (
+            <div className="flex flex-col gap-2">
+              <div className="pt-skeleton-line h-2.5 w-24" />
+              <div className="pt-skeleton-bone flex min-h-[136px] flex-1 flex-col gap-2.5 p-3.5">
+                <div className="pt-skeleton-line h-2.5 w-5/6" />
+                <div className="pt-skeleton-line h-2.5 w-2/3" />
+                <div className="pt-skeleton-line h-2.5 w-3/5" />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, useMemo } from 'react'
 import { importWithRetry } from '#/lib/chunkRecovery'
 import type { ToolEngineComponent } from './types'
 
@@ -1048,17 +1048,19 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'yes-no-oracle': lazyEngine(() => import('./impl/YesNoOracleTool'), 'YesNoOracleTool'),
 }
 
-export function resolveToolEngine(engineId: string): ToolEngineComponent | undefined {
-  const entry = ENGINE_REGISTRY[engineId]
-  if (!entry) return undefined
-  // On the server, return the preloaded component directly so cold-start SSR renders
-  // synchronously without emitting a Suspense fallback or streaming $RC swap script.
-  // On the client, keep returning the stable React.lazy wrapper so element type never
-  // flips mid-lifecycle and causes an unmount/remount.
-  if (typeof window === 'undefined' && entry.resolved) {
-    return entry.resolved
-  }
-  return entry.component
+export function useToolEngine(
+  engineId: string | undefined,
+): ToolEngineComponent | undefined {
+  return useMemo(() => {
+    if (!engineId) return undefined
+    const entry = ENGINE_REGISTRY[engineId]
+    if (!entry) return undefined
+    // Return the already-loaded component directly so preloaded / SSR / revisited tools
+    // render synchronously without a 1-frame React.lazy Suspense fallback flash.
+    // Memoizing by engineId keeps the element type stable for the mounted tool so
+    // it never flips from lazy -> resolved mid-lifecycle.
+    return entry.resolved ?? entry.component
+  }, [engineId])
 }
 
 export async function preloadToolEngineAsync(engineId: string): Promise<void> {
