@@ -1,5 +1,5 @@
 import { AlertTriangle, Sparkles, Ticket } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CopyButton,
   ToolBadge,
@@ -9,7 +9,7 @@ import {
   ToolPanel,
   cn,
 } from '#/components/ui/Primitives'
-import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { pickSample } from '#/tools/random/randomEngine'
 
@@ -179,6 +179,7 @@ const COPY: Record<
 }
 
 export function LotteryGeneratorTool() {
+  const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
   const [activePreset, setActivePreset] = useState<string>('ssq')
   const [mainMax, setMainMax] = useState(33)
@@ -192,6 +193,91 @@ export function LotteryGeneratorTool() {
     null,
   )
 
+  const generateWithParams = useCallback(
+    (params: {
+      mainMax: number
+      mainPick: number
+      bonusMax: number
+      bonusPick: number
+      ticketCount: number
+      excludeRaw: string
+    }) => {
+      const excluded = new Set(
+        params.excludeRaw
+          .split(/[\s,，]+/)
+          .map((s) => Number.parseInt(s, 10))
+          .filter((n) => Number.isFinite(n)),
+      )
+
+      const safeMainMax = Math.max(2, Math.min(200, Math.floor(params.mainMax) || 33))
+      const mainPool: number[] = []
+      for (let i = 1; i <= safeMainMax; i++) {
+        if (!excluded.has(i)) mainPool.push(i)
+      }
+
+      if (mainPool.length === 0) {
+        setTickets([])
+        setPoolNotice({ tone: 'error', message: copy.emptyPoolError })
+        return
+      }
+
+      const requestedMainPick = Math.max(1, Math.floor(params.mainPick) || 1)
+      const safeMainPick = Math.min(mainPool.length, requestedMainPick)
+      if (mainPool.length < requestedMainPick) {
+        setPoolNotice({
+          tone: 'warning',
+          message: copy.shortPoolWarning(mainPool.length, requestedMainPick),
+        })
+      } else {
+        setPoolNotice(null)
+      }
+
+      const safeBonusMax = Math.max(0, Math.min(100, Math.floor(params.bonusMax) || 0))
+      const bonusPool: number[] = []
+      for (let i = 1; i <= safeBonusMax; i++) bonusPool.push(i)
+      const safeBonusPick =
+        safeBonusMax > 0
+          ? Math.max(0, Math.min(bonusPool.length, Math.floor(params.bonusPick) || 0))
+          : 0
+
+      const qty = Math.max(1, Math.min(20, Math.floor(params.ticketCount) || 1))
+      const generated: GeneratedTicket[] = []
+      for (let t = 0; t < qty; t++) {
+        const main = pickSample(mainPool, safeMainPick, false).sort((a, b) => a - b)
+        const bonus =
+          safeBonusPick > 0
+            ? pickSample(bonusPool, safeBonusPick, false).sort((a, b) => a - b)
+            : []
+        generated.push({ main, bonus })
+      }
+      setTickets(generated)
+    },
+    [copy],
+  )
+
+  const generate = useCallback(() => {
+    generateWithParams({
+      mainMax,
+      mainPick,
+      bonusMax,
+      bonusPick,
+      ticketCount,
+      excludeRaw,
+    })
+  }, [bonusMax, bonusPick, excludeRaw, generateWithParams, mainMax, mainPick, ticketCount])
+
+  // Auto-generate initial quick-pick tickets on client mount so stage opens alive (hydration-safe)
+  useEffect(() => {
+    generateWithParams({
+      mainMax: 33,
+      mainPick: 6,
+      bonusMax: 16,
+      bonusPick: 1,
+      ticketCount: 5,
+      excludeRaw: '',
+    })
+  }, [generateWithParams])
+
   const applyPreset = (preset: LotteryPreset) => {
     setActivePreset(preset.id)
     setMainMax(preset.mainMax)
@@ -199,59 +285,15 @@ export function LotteryGeneratorTool() {
     setBonusMax(preset.bonusMax)
     setBonusPick(preset.bonusPick)
     setPoolNotice(null)
+    generateWithParams({
+      mainMax: preset.mainMax,
+      mainPick: preset.mainPick,
+      bonusMax: preset.bonusMax,
+      bonusPick: preset.bonusPick,
+      ticketCount,
+      excludeRaw,
+    })
   }
-
-  const generate = useCallback(() => {
-    const excluded = new Set(
-      excludeRaw
-        .split(/[\s,，]+/)
-        .map((s) => Number.parseInt(s, 10))
-        .filter((n) => Number.isFinite(n)),
-    )
-
-    const safeMainMax = Math.max(2, Math.min(200, Math.floor(mainMax) || 33))
-    const mainPool: number[] = []
-    for (let i = 1; i <= safeMainMax; i++) {
-      if (!excluded.has(i)) mainPool.push(i)
-    }
-
-    if (mainPool.length === 0) {
-      setTickets([])
-      setPoolNotice({ tone: 'error', message: copy.emptyPoolError })
-      return
-    }
-
-    const requestedMainPick = Math.max(1, Math.floor(mainPick) || 1)
-    const safeMainPick = Math.min(mainPool.length, requestedMainPick)
-    if (mainPool.length < requestedMainPick) {
-      setPoolNotice({
-        tone: 'warning',
-        message: copy.shortPoolWarning(mainPool.length, requestedMainPick),
-      })
-    } else {
-      setPoolNotice(null)
-    }
-
-    const safeBonusMax = Math.max(0, Math.min(100, Math.floor(bonusMax) || 0))
-    const bonusPool: number[] = []
-    for (let i = 1; i <= safeBonusMax; i++) bonusPool.push(i)
-    const safeBonusPick =
-      safeBonusMax > 0
-        ? Math.max(0, Math.min(bonusPool.length, Math.floor(bonusPick) || 0))
-        : 0
-
-    const qty = Math.max(1, Math.min(20, Math.floor(ticketCount) || 1))
-    const generated: GeneratedTicket[] = []
-    for (let t = 0; t < qty; t++) {
-      const main = pickSample(mainPool, safeMainPick, false).sort((a, b) => a - b)
-      const bonus =
-        safeBonusPick > 0
-          ? pickSample(bonusPool, safeBonusPick, false).sort((a, b) => a - b)
-          : []
-      generated.push({ main, bonus })
-    }
-    setTickets(generated)
-  }, [bonusMax, bonusPick, copy, excludeRaw, mainMax, mainPick, ticketCount])
 
   const copyPayload = useMemo(
     () =>
@@ -269,184 +311,193 @@ export function LotteryGeneratorTool() {
   )
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-      <ToolPanel eyebrow={copy.rulesEyebrow} title={copy.rulesTitle}>
-        <div className="space-y-4">
-          <ToolField label={copy.presetsLabel}>
-            <div className="flex flex-wrap gap-1.5">
-              {PRESETS.map((preset) => (
-                <ToolButton
-                  key={preset.id}
-                  variant={activePreset === preset.id ? 'primary' : 'ghost'}
+    <div className="flex flex-1 flex-col gap-4">
+      <div className="grid gap-5 lg:my-auto lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <ToolPanel eyebrow={copy.rulesEyebrow} title={copy.rulesTitle}>
+          <div className="space-y-3.5">
+            <ToolField label={copy.presetsLabel}>
+              <div className="flex flex-wrap gap-1.5">
+                {PRESETS.map((preset) => (
+                  <ToolButton
+                    key={preset.id}
+                    variant={activePreset === preset.id ? 'primary' : 'ghost'}
+                    size="sm"
+                    onClick={() => applyPreset(preset)}
+                  >
+                    {preset.name[locale]}
+                  </ToolButton>
+                ))}
+              </div>
+            </ToolField>
+
+            <div className="grid grid-cols-2 gap-3">
+              <ToolField label={copy.mainMaxLabel}>
+                <ToolInput
                   size="sm"
-                  onClick={() => applyPreset(preset)}
+                  type="number"
+                  min={2}
+                  max={200}
+                  value={mainMax}
+                  onChange={(e) => {
+                    setActivePreset('custom')
+                    setMainMax(Number(e.target.value))
+                  }}
+                />
+              </ToolField>
+              <ToolField label={copy.mainPickLabel}>
+                <ToolInput
+                  size="sm"
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={mainPick}
+                  onChange={(e) => {
+                    setActivePreset('custom')
+                    setMainPick(Number(e.target.value))
+                  }}
+                />
+              </ToolField>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <ToolField label={copy.bonusMaxLabel}>
+                <ToolInput
+                  size="sm"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={bonusMax}
+                  onChange={(e) => {
+                    setActivePreset('custom')
+                    setBonusMax(Number(e.target.value))
+                  }}
+                />
+              </ToolField>
+              <ToolField label={copy.bonusPickLabel}>
+                <ToolInput
+                  size="sm"
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={bonusPick}
+                  onChange={(e) => {
+                    setActivePreset('custom')
+                    setBonusPick(Number(e.target.value))
+                  }}
+                />
+              </ToolField>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <ToolField label={copy.ticketCountLabel}>
+                <ToolInput
+                  size="sm"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={ticketCount}
+                  onChange={(e) => setTicketCount(Number(e.target.value))}
+                />
+              </ToolField>
+              <ToolField label={copy.excludeLabel}>
+                <ToolInput
+                  size="sm"
+                  value={excludeRaw}
+                  onChange={(e) => setExcludeRaw(e.target.value)}
+                  placeholder={copy.excludePlaceholder}
+                />
+              </ToolField>
+            </div>
+
+            <ToolButton variant="primary" className="w-full" onClick={generate}>
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.generateBtn}</span>
+            </ToolButton>
+
+            {poolNotice && (
+              <div
+                role="alert"
+                className={cn(
+                  'flex items-start gap-2 rounded-[var(--pt-radius-input)] border bg-[var(--pt-surface-alt)] p-3 text-xs leading-relaxed',
+                  poolNotice.tone === 'error'
+                    ? 'border-[var(--pt-danger)] text-[var(--pt-danger)]'
+                    : 'border-[var(--pt-accent)] text-[var(--pt-ink)]',
+                )}
+              >
+                <AlertTriangle
+                  className={cn(
+                    'mt-0.5 h-4 w-4 shrink-0',
+                    poolNotice.tone === 'error' ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-accent)]',
+                  )}
+                />
+                <span>{poolNotice.message}</span>
+              </div>
+            )}
+
+            <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
+              {copy.disclaimer}
+            </p>
+          </div>
+        </ToolPanel>
+
+        <ToolPanel
+          eyebrow={copy.ticketsEyebrow}
+          title={copy.ticketsTitle}
+          actions={
+            <div className="flex items-center gap-2">
+              <ToolButton size="sm" variant="secondary" onClick={generate}>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.generateBtn}</span>
+              </ToolButton>
+              {copyPayload && <CopyButton value={copyPayload} label={copy.copyAll} />}
+            </div>
+          }
+        >
+          {tickets.length === 0 ? (
+            <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-6 text-center">
+              <Ticket className="h-10 w-10 text-[var(--pt-ink-muted)] opacity-60" />
+              <p className="max-w-sm text-xs text-[var(--pt-ink-muted)]">{copy.emptyPrompt}</p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {tickets.map((ticket, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
-                  {preset.name.en === preset.name['zh-CN']
-                    ? preset.name.en
-                    : copy.presetsLabel === '常见玩法预设'
-                      ? preset.name['zh-CN']
-                      : copy.presetsLabel === '定番プリセット'
-                        ? preset.name.ja
-                        : preset.name.en}
-                </ToolButton>
+                  <ToolBadge>{copy.ticketPrefix(idx + 1)}</ToolBadge>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {ticket.main.map((num) => (
+                      <span
+                        key={`m-${num}`}
+                        className="pt-mono inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--pt-accent)] bg-[var(--pt-accent)] text-sm font-bold text-[var(--pt-accent-ink)] tabular-nums shadow-sm"
+                      >
+                        {String(num).padStart(2, '0')}
+                      </span>
+                    ))}
+                    {ticket.bonus.length > 0 && (
+                      <>
+                        <span className="px-1 pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
+                          +
+                        </span>
+                        {ticket.bonus.map((num) => (
+                          <span
+                            key={`b-${num}`}
+                            className="pt-mono inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--pt-accent-2)] bg-[var(--pt-accent-2)] text-sm font-bold text-[var(--pt-accent-2-ink)] tabular-nums shadow-sm"
+                          >
+                            {String(num).padStart(2, '0')}
+                          </span>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
-          </ToolField>
-
-          <div className="grid grid-cols-2 gap-3">
-            <ToolField label={copy.mainMaxLabel}>
-              <ToolInput
-                type="number"
-                min={2}
-                max={200}
-                value={mainMax}
-                onChange={(e) => {
-                  setActivePreset('custom')
-                  setMainMax(Number(e.target.value))
-                }}
-              />
-            </ToolField>
-            <ToolField label={copy.mainPickLabel}>
-              <ToolInput
-                type="number"
-                min={1}
-                max={30}
-                value={mainPick}
-                onChange={(e) => {
-                  setActivePreset('custom')
-                  setMainPick(Number(e.target.value))
-                }}
-              />
-            </ToolField>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <ToolField label={copy.bonusMaxLabel}>
-              <ToolInput
-                type="number"
-                min={0}
-                max={100}
-                value={bonusMax}
-                onChange={(e) => {
-                  setActivePreset('custom')
-                  setBonusMax(Number(e.target.value))
-                }}
-              />
-            </ToolField>
-            <ToolField label={copy.bonusPickLabel}>
-              <ToolInput
-                type="number"
-                min={0}
-                max={10}
-                value={bonusPick}
-                onChange={(e) => {
-                  setActivePreset('custom')
-                  setBonusPick(Number(e.target.value))
-                }}
-              />
-            </ToolField>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <ToolField label={copy.ticketCountLabel}>
-              <ToolInput
-                type="number"
-                min={1}
-                max={20}
-                value={ticketCount}
-                onChange={(e) => setTicketCount(Number(e.target.value))}
-              />
-            </ToolField>
-            <ToolField label={copy.excludeLabel}>
-              <ToolInput
-                value={excludeRaw}
-                onChange={(e) => setExcludeRaw(e.target.value)}
-                placeholder={copy.excludePlaceholder}
-              />
-            </ToolField>
-          </div>
-
-          <ToolButton variant="primary" className="w-full" onClick={generate}>
-            <Sparkles className="h-4 w-4" />
-            <span>{copy.generateBtn}</span>
-          </ToolButton>
-
-          {poolNotice && (
-            <div
-              role="alert"
-              className={cn(
-                'flex items-start gap-2 rounded-[var(--pt-radius-input)] border bg-[var(--pt-surface-alt)] p-3 text-xs leading-relaxed',
-                poolNotice.tone === 'error'
-                  ? 'border-[var(--pt-danger)] text-[var(--pt-danger)]'
-                  : 'border-[var(--pt-accent)] text-[var(--pt-ink)]',
-              )}
-            >
-              <AlertTriangle
-                className={cn(
-                  'mt-0.5 h-4 w-4 shrink-0',
-                  poolNotice.tone === 'error' ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-accent)]',
-                )}
-              />
-              <span>{poolNotice.message}</span>
-            </div>
           )}
-
-          <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
-            {copy.disclaimer}
-          </p>
-        </div>
-      </ToolPanel>
-
-      <ToolPanel
-        eyebrow={copy.ticketsEyebrow}
-        title={copy.ticketsTitle}
-        actions={copyPayload && <CopyButton value={copyPayload} label={copy.copyAll} />}
-      >
-        {tickets.length === 0 ? (
-          <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-6 text-center">
-            <Ticket className="h-10 w-10 text-[var(--pt-ink-muted)] opacity-60" />
-            <p className="max-w-sm text-xs text-[var(--pt-ink-muted)]">{copy.emptyPrompt}</p>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {tickets.map((ticket, idx) => (
-              <div
-                key={idx}
-                className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5"
-              >
-                <ToolBadge>{copy.ticketPrefix(idx + 1)}</ToolBadge>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {ticket.main.map((num) => (
-                    <span
-                      key={`m-${num}`}
-                      className={cn(
-                        'pt-mono inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--pt-accent)] bg-[var(--pt-accent)] text-sm font-bold text-[var(--pt-accent-ink)] tabular-nums',
-                      )}
-                    >
-                      {String(num).padStart(2, '0')}
-                    </span>
-                  ))}
-                  {ticket.bonus.length > 0 && (
-                    <>
-                      <span className="px-1 pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
-                        +
-                      </span>
-                      {ticket.bonus.map((num) => (
-                        <span
-                          key={`b-${num}`}
-                          className="pt-mono inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--pt-accent-2)] bg-[var(--pt-accent-2)] text-sm font-bold text-[var(--pt-accent-2-ink)] tabular-nums"
-                        >
-                          {String(num).padStart(2, '0')}
-                        </span>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      </div>
     </div>
   )
 }

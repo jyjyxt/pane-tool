@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 
 interface PageItem {
   uid: string
@@ -85,8 +86,6 @@ const COPY: Record<
     rotateRight: string
     duplicate: string
     remove: string
-    emptyTitle: string
-    emptyHint: string
     doneMsg: (pages: number, size: string) => string
     errPdf: string
     errEmpty: string
@@ -121,8 +120,6 @@ const COPY: Record<
     rotateRight: 'Rotate +90°',
     duplicate: 'Duplicate page',
     remove: 'Delete page',
-    emptyTitle: 'No PDF loaded yet',
-    emptyHint: 'Drop any PDF above or click "Load 6-Page Demo PDF" to organize pages immediately.',
     doneMsg: (pages, size) => `Exported ${pages}-page PDF (${size}).`,
     errPdf: 'Could not read PDF. Please make sure the file is valid and not password-encrypted.',
     errEmpty: 'At least one page is required to export a PDF.',
@@ -156,8 +153,6 @@ const COPY: Record<
     rotateRight: '顺时针 90°',
     duplicate: '复制此页',
     remove: '删除此页',
-    emptyTitle: '尚未加载 PDF 文件',
-    emptyHint: '拖入 PDF 或点击「加载 6 页示例 PDF」即可立刻体验页面排序与旋转。',
     doneMsg: (pages, size) => `已导出 ${pages} 页整理后的 PDF（${size}），开始自动下载。`,
     errPdf: '无法读取 PDF，请确认文件未损坏且无密码保护。',
     errEmpty: '至少需要保留 1 个页面才能导出 PDF。',
@@ -191,8 +186,6 @@ const COPY: Record<
     rotateRight: '右へ 90°',
     duplicate: 'ページ複製',
     remove: 'ページ削除',
-    emptyTitle: 'PDF が読み込まれていません',
-    emptyHint: 'PDF を選択するか、「6頁サンプル PDF を読込」でお試しください。',
     doneMsg: (pages, size) => `${pages} ページの PDF（${size}）を書き出しました。`,
     errPdf: 'PDF を読み込めませんでした。有効な PDF かご確認ください。',
     errEmpty: '書き出すには最低 1 ページ残す必要があります。',
@@ -219,6 +212,7 @@ export function PdfPageOrganizerTool() {
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
   const [draggingFile, setDraggingFile] = useState(false)
+  const dragDepthRef = useRef(0)
   const [busy, setBusy] = useState(false)
   const [renderingThumbs, setRenderingThumbs] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
@@ -362,6 +356,16 @@ export function PdfPageOrganizerTool() {
     const ab = await file.arrayBuffer()
     await loadPdf(file.name, new Uint8Array(ab))
   }
+
+  const handleFilePickRef = useRef(handleFilePick)
+  handleFilePickRef.current = handleFilePick
+
+  useRelayedFiles('pdf-page-organizer', (files) => {
+    const f = files.find(
+      (item) => item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf'),
+    )
+    if (f) void handleFilePickRef.current(f)
+  })
 
   const loadDemoPdf = async () => {
     setErrorMsg(null)
@@ -529,73 +533,272 @@ export function PdfPageOrganizerTool() {
   }
 
   return (
-    <div className="space-y-4">
-      <ToolPanel>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="pdf"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDraggingFile(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDraggingFile(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDraggingFile(false)
+        const file = e.dataTransfer.files?.[0]
+        if (file) void handleFilePick(file)
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file) void handleFilePick(file)
+          e.currentTarget.value = ''
+        }}
+      />
+
+      {draggingFile && (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDraggingFile(true)
-          }}
-          onDragLeave={() => setDraggingFile(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDraggingFile(false)
-            const file = e.dataTransfer.files?.[0]
-            if (file) void handleFilePick(file)
-          }}
-          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-7 text-center transition-colors ${
-            draggingFile
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <FileText className="mb-2 h-8 w-8 text-[var(--pt-accent)]" />
-          <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-          <div className="mt-1 max-w-2xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</div>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) void handleFilePick(file)
-                e.currentTarget.value = ''
-              }}
-            />
-            <ToolButton variant="primary" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <RotateCw className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — PDF Page Organizer Deck */}
+      {!pdfBytes && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Visual Storyboard Grid Preview */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  PAGE STORYBOARD
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  DRAG · ROTATE · DELETE
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="grid flex-1 grid-cols-3 gap-2.5">
+                  {[
+                    { out: '#1', orig: 'P1', rot: 0, accent: false },
+                    { out: '#2', orig: 'P3', rot: 90, accent: true },
+                    { out: '#3', orig: 'P2', rot: 0, accent: false },
+                  ].map((card) => (
+                    <div
+                      key={card.out}
+                      className={`flex flex-col justify-between rounded border p-2 ${
+                        card.accent
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between pt-mono text-[9px] font-bold">
+                        <span className="text-[var(--pt-accent)]">{card.out}</span>
+                        <span className="text-[var(--pt-ink-muted)]">{card.orig}</span>
+                      </div>
+                      <div className="my-auto flex items-center justify-center py-2">
+                        <div
+                          className="h-10 w-8 rounded-sm border border-[var(--pt-border-strong)] bg-white shadow-xs"
+                          style={{ transform: `rotate(${card.rot}deg)` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between pt-mono text-[9px] text-[var(--pt-ink-muted)]">
+                        <span>{card.rot ? `${card.rot}°` : '0°'}</span>
+                        <span>⇄</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="truncate">{copy.dropTitle}</span>
+                  <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                    {copy.pickPdf} →
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <RotateCw className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                REORDER · 90°
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Batch Capabilities Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.toolbarTitle}
+                </span>
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { icon: RotateCw, label: copy.rotateAllCw },
+                  { icon: FlipHorizontal2, label: copy.reverseOrder },
+                  { icon: Copy, label: copy.duplicate },
+                  { icon: Trash2, label: `${copy.deleteOdd} / ${copy.deleteEven}` },
+                ].map(({ icon: Icon, label }) => (
+                  <div
+                    key={label}
+                    className="flex items-center gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2 text-xs font-medium text-[var(--pt-ink)]"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                    <span className="truncate">{label}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>document-organized.pdf</span>
+                <span>LOSSLESS PDF-LIB</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <FileText className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
               <span>{copy.pickPdf}</span>
             </ToolButton>
-            <ToolButton variant="secondary" onClick={() => void loadDemoPdf()} disabled={busy}>
-              <Sparkles className="h-3.5 w-3.5" />
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={() => void loadDemoPdf()}
+              disabled={busy}
+            >
+              <Sparkles className="h-4 w-4" />
               <span>{copy.loadDemo}</span>
             </ToolButton>
           </div>
-          {fileName && (
-            <div className="mt-3 flex items-center gap-2">
-              <ToolBadge tone="accent">{fileName}</ToolBadge>
-              {renderingThumbs && <ToolBadge tone="neutral">{copy.renderingThumbs}</ToolBadge>}
+
+          {errorMsg && (
+            <div className="rounded-lg border border-[var(--pt-danger)] bg-[var(--pt-surface)] px-4 py-2.5 text-xs font-medium text-[var(--pt-danger)]">
+              {errorMsg}
             </div>
           )}
         </div>
-      </ToolPanel>
-
-      {errorMsg && (
-        <div className="rounded-lg border border-[var(--pt-danger)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-danger)]">
-          {errorMsg}
-        </div>
       )}
 
-      {statusMsg && (
-        <div className="rounded-lg border border-[var(--pt-success)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-success)]">
-          {statusMsg}
-        </div>
-      )}
-
-      {pdfBytes ? (
+      {/* STATE 2: ACTIVE — PDF Loaded Page Organizer */}
+      {pdfBytes && (
         <>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-bold text-[var(--pt-ink)]">{fileName}</span>
+                  {renderingThumbs && <ToolBadge tone="neutral">{copy.renderingThumbs}</ToolBadge>}
+                </div>
+                <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {formatBytes(pdfBytes.byteLength)} · {pages.length}p
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{copy.pickPdf}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => void loadDemoPdf()}
+                disabled={busy}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.loadDemo}</span>
+              </ToolButton>
+            </div>
+          </div>
+
+          {errorMsg && (
+            <div className="rounded-lg border border-[var(--pt-danger)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-danger)]">
+              {errorMsg}
+            </div>
+          )}
+
+          {statusMsg && (
+            <div className="rounded-lg border border-[var(--pt-success)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-success)]">
+              {statusMsg}
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label={copy.statOriginal} value={initialPages.length} />
             <StatTile label={copy.statCurrent} value={pages.length} />
@@ -768,13 +971,6 @@ export function PdfPageOrganizerTool() {
             </div>
           </ToolPanel>
         </>
-      ) : (
-        <ToolPanel>
-          <div className="py-6 text-center">
-            <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.emptyTitle}</div>
-            <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</div>
-          </div>
-        </ToolPanel>
       )}
     </div>
   )

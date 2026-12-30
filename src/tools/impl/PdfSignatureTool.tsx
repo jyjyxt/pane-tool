@@ -1264,6 +1264,8 @@ export function PdfSignatureTool() {
 
   // UI feedback state
   const [draggingFile, setDraggingFile] = useState(false)
+  const dragDepthRef = useRef(0)
+  const [standaloneStudio, setStandaloneStudio] = useState(false)
   const [busy, setBusy] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -1980,56 +1982,244 @@ export function PdfSignatureTool() {
     }
   })
 
+  const showActiveWorkspace = Boolean(pdfBytes) || standaloneStudio
+
   return (
-    <div className="space-y-4">
-      {/* PDF Loader & Sample Generator */}
-      <ToolPanel>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="pdf"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDraggingFile(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDraggingFile(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDraggingFile(false)
+        const f = e.dataTransfer.files[0]
+        if (f && (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) {
+          void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
+        }
+      }}
+    >
+      <input
+        ref={pdfInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
+          e.target.value = ''
+        }}
+      />
+
+      {draggingFile && (
         <div
-          data-pt-dropzone="pdf"
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDraggingFile(true)
-          }}
-          onDragLeave={() => setDraggingFile(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDraggingFile(false)
-            const f = e.dataTransfer.files[0]
-            if (f && (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) {
-              void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
-            }
-          }}
-          className={`flex flex-col items-center justify-center gap-3 rounded-[var(--pt-radius-card)] border-2 border-dashed px-4 py-5 text-center transition-colors ${
-            draggingFile
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]">
-            <Stamp className="h-5 w-5" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Stamp className="h-8 w-8" />
           </div>
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-            <p className="max-w-2xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <input
-              ref={pdfInputRef}
-              type="file"
-              accept=".pdf,application/pdf"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
-                e.target.value = ''
-              }}
-            />
-            <ToolButton variant="primary" disabled={busy} onClick={() => pdfInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" />
-              {copy.pickPdf}
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — PDF Sign & Seal Deck */}
+      {!showActiveWorkspace && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Contract Execution Page Preview */}
+            <button
+              type="button"
+              onClick={() => pdfInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Stamp className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  EXECUTION STAGE
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  SIGN · FLATTEN · SCAN
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#23262d] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex h-full w-[78%] flex-col justify-between rounded-[2px] bg-white p-3.5 shadow-lg">
+                  <div className="space-y-1.5">
+                    <div className="h-2 w-2/3 rounded-sm bg-slate-800" />
+                    <div className="h-1.5 w-full rounded-sm bg-slate-300" />
+                    <div className="h-1.5 w-5/6 rounded-sm bg-slate-300" />
+                  </div>
+
+                  {/* Signature & Official Seal Box */}
+                  <div className="grid grid-cols-2 gap-2.5 pt-2">
+                    <div className="flex flex-col justify-end rounded border border-slate-200 bg-slate-50 p-2">
+                      <span
+                        className="font-serif text-base italic leading-none"
+                        style={{ color: drawColor }}
+                      >
+                        Alex Morgan
+                      </span>
+                      <div className="mt-1 h-px w-full bg-slate-400" />
+                      <span className="mt-0.5 pt-mono text-[8px] text-slate-400">SIGNATURE</span>
+                    </div>
+                    <div className="flex items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 p-2">
+                      <div
+                        className="flex h-11 w-11 items-center justify-center rounded-full border-2 pt-mono text-[8px] font-extrabold"
+                        style={{
+                          borderColor: typeColor === '#111827' ? '#DC2626' : typeColor,
+                          color: typeColor === '#111827' ? '#DC2626' : typeColor,
+                        }}
+                      >
+                        SEAL
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{copy.dropTitle}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {copy.pickPdf} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Stamp className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                PDF + SEAL
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Signature Mode & Ink Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.studioTitle}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'draw', label: copy.tabDraw, Icon: PenTool },
+                      { id: 'type', label: copy.tabType, Icon: Type },
+                      { id: 'upload', label: copy.tabUpload, Icon: ImageIcon },
+                    ] as const
+                  ).map(({ id, label, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setStudioTab(id)}
+                      className={`flex cursor-pointer flex-col items-center justify-center gap-1 border px-2 py-2.5 text-center text-xs font-semibold transition-all ${
+                        studioTab === id
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <ToolField label={copy.inkColorLabel}>
+                <div className="flex flex-wrap items-center gap-2">
+                  {INK_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={inkLabelMap[preset.id]}
+                      onClick={() => {
+                        setDrawColor(preset.hex)
+                        setTypeColor(preset.hex)
+                      }}
+                      className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
+                        drawColor.toLowerCase() === preset.hex.toLowerCase()
+                          ? 'scale-110 border-[var(--pt-ink)]'
+                          : 'border-transparent'
+                      }`}
+                      style={{ backgroundColor: preset.hex }}
+                    />
+                  ))}
+                  <ToolButton
+                    size="sm"
+                    variant="ghost"
+                    className="ml-auto"
+                    onClick={() => setStandaloneStudio(true)}
+                  >
+                    <PenTool className="h-3.5 w-3.5" />
+                    <span>PNG Studio →</span>
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>{copy.workflowSteps.join(' → ')}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => pdfInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Stamp className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              disabled={busy}
+              onClick={() => pdfInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{copy.pickPdf}</span>
             </ToolButton>
             <ToolButton
               variant="secondary"
+              className="px-4 py-2.5 text-sm"
               disabled={busy}
               onClick={() =>
                 void createSampleAgreementPdf().then((b) =>
@@ -2037,28 +2227,84 @@ export function PdfSignatureTool() {
                 )
               }
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              {copy.genSample}
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.genSample}</span>
             </ToolButton>
-            {fileName && <ToolBadge tone="neutral">{fileName}</ToolBadge>}
           </div>
+
+          {errorMsg && (
+            <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {errorMsg}
+            </div>
+          )}
         </div>
-      </ToolPanel>
+      )}
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statPages} value={pageCount} />
-        <StatTile label={copy.statAssets} value={assets.length} />
-        <StatTile
-          label={copy.statPlacements}
-          value={placements.length}
-          sub={pageCount > 0 ? copy.statPlacementsSub(activePagePlacements.length) : undefined}
-        />
-        <StatTile label={copy.statSize} value={pdfBytes ? formatBytes(pdfBytes.byteLength) : '—'} />
-      </div>
+      {/* STATE 2: ACTIVE — Signature Studio & Multi-Page PDF Placement */}
+      {showActiveWorkspace && (
+        <>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                <Stamp className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-[var(--pt-ink)]">
+                  {fileName || copy.studioTitle}
+                </div>
+                <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {pdfBytes
+                    ? `${formatBytes(pdfBytes.byteLength)} · ${pageCount}p`
+                    : copy.emptyCanvasTitle}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => pdfInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{copy.pickPdf}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  void createSampleAgreementPdf().then((b) =>
+                    loadPdf('sample-agreement.pdf', b, 1, copy.msgSampleLoaded),
+                  )
+                }
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.genSample}</span>
+              </ToolButton>
+            </div>
+          </div>
 
-      {/* Main Split Workspace */}
-      <div className="grid gap-4 lg:grid-cols-12">
+          {/* Summary Stats */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label={copy.statPages} value={pageCount} />
+            <StatTile label={copy.statAssets} value={assets.length} />
+            <StatTile
+              label={copy.statPlacements}
+              value={placements.length}
+              sub={pageCount > 0 ? copy.statPlacementsSub(activePagePlacements.length) : undefined}
+            />
+            <StatTile
+              label={copy.statSize}
+              value={pdfBytes ? formatBytes(pdfBytes.byteLength) : '—'}
+            />
+          </div>
+
+          {/* Main Split Workspace */}
+          <div className="grid gap-4 lg:grid-cols-12">
         {/* Left Column: Studio + Saved Tray */}
         <div className="space-y-4 lg:col-span-5">
           <ToolPanel eyebrow={copy.studioEyebrow} title={copy.studioTitle}>
@@ -2851,6 +3097,8 @@ export function PdfSignatureTool() {
           </div>
         </ToolPanel>
       </div>
+        </>
+      )}
     </div>
   )
 }

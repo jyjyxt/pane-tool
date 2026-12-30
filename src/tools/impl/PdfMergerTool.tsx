@@ -172,8 +172,6 @@ const COPY: Record<
     rangeInvalid: (token: string, max: number) => string
     rotateLabel: string
     encryptedBadge: string
-    emptyTitle: string
-    emptyHint: string
     mergedSuccess: (pages: number, size: string) => string
     loadError: (name: string) => string
     mergeError: string
@@ -216,8 +214,6 @@ const COPY: Record<
     rangeInvalid: (tok, max) => `Invalid range "${tok}" (valid pages: 1–${max})`,
     rotateLabel: 'Rotate',
     encryptedBadge: 'Protected',
-    emptyTitle: 'No PDF files queued yet',
-    emptyHint: 'Add 2 or more PDF files above, or click "Load Sample PDFs" to test merging right away.',
     mergedSuccess: (pages, size) => `Merged ${pages} pages successfully (${size}). Download started.`,
     loadError: (name) => `Could not read "${name}". Make sure it is a valid, uncorrupted PDF.`,
     mergeError: 'Merge failed. One of the PDFs may be password-encrypted or corrupted.',
@@ -259,8 +255,6 @@ const COPY: Record<
     rangeInvalid: (tok, max) => `无效页码范围 "${tok}"（有效范围：1–${max}）`,
     rotateLabel: '旋转角度',
     encryptedBadge: '已加密',
-    emptyTitle: '尚未添加 PDF 文件',
-    emptyHint: '请拖入或选择 2 个以上 PDF，也可以点击“加载示例 PDF”立即体验合并与页码提取。',
     mergedSuccess: (pages, size) => `合并完成！共 ${pages} 页（${size}），已自动触发下载。`,
     loadError: (name) => `无法解析 “${name}”，请确认它是未损坏的 PDF 文件。`,
     mergeError: '合并失败：部分 PDF 可能带有打开密码保护或结构损坏。',
@@ -302,8 +296,6 @@ const COPY: Record<
     rangeInvalid: (tok, max) => `無効な範囲 "${tok}"（有効範囲: 1〜${max}）`,
     rotateLabel: '回転',
     encryptedBadge: '保護あり',
-    emptyTitle: 'PDF ファイルが追加されていません',
-    emptyHint: '2つ以上の PDF を追加するか、「サンプル PDF を読込」ですぐに動作を試せます。',
     mergedSuccess: (pages, size) => `${pages} ページの結合が完了しました（${size}）。ダウンロードを開始しました。`,
     loadError: (name) => `「${name}」を読み込めませんでした。有効な PDF ファイルか確認してください。`,
     mergeError: '結合に失敗しました。パスワード保護または破損した PDF が含まれている可能性があります。',
@@ -412,6 +404,7 @@ export function PdfMergerTool() {
   const [outputName, setOutputName] = useState('merged-document.pdf')
   const [docTitle, setDocTitle] = useState('')
   const [dragging, setDragging] = useState(false)
+  const dragDepthRef = useRef(0)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [loadingFiles, setLoadingFiles] = useState(false)
@@ -620,345 +613,535 @@ export function PdfMergerTool() {
   })
 
   return (
-    <div className="space-y-4">
-      {/* Dropzone */}
-      <ToolPanel>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="pdf"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDragging(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDragging(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDragging(false)
+        if (e.dataTransfer.files.length > 0) {
+          void handleFiles(e.dataTransfer.files)
+        }
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            void handleFiles(e.target.files)
+          }
+          e.target.value = ''
+        }}
+      />
+
+      {dragging && (
         <div
-          data-pt-dropzone="pdf"
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragging(false)
-            if (e.dataTransfer.files.length > 0) {
-              void handleFiles(e.dataTransfer.files)
-            }
-          }}
-          className={`flex flex-col items-center justify-center gap-3 rounded-[var(--pt-radius-card)] border-2 border-dashed px-4 py-7 text-center transition-colors ${
-            dragging
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]">
-            <Upload className="h-5 w-5" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Layers className="h-8 w-8" />
           </div>
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-            <p className="max-w-xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,application/pdf"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  void handleFiles(e.target.files)
-                }
-                e.target.value = ''
-              }}
-            />
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — PDF Merge Deck */}
+      {items.length === 0 && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Multi-PDF Stack Preview */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Layers className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  PDF MERGE QUEUE
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  MULTI-FILE
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="grid flex-1 grid-cols-3 items-center gap-3">
+                  {[
+                    { idx: '#1', name: '01-proposal.pdf', pages: '1–2' },
+                    { idx: '#2', name: '02-budget.pdf', pages: 'odd' },
+                    { idx: '#3', name: '03-appendix.pdf', pages: 'all' },
+                  ].map((doc) => (
+                    <div
+                      key={doc.idx}
+                      className="flex h-full max-h-[126px] flex-col justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5 shadow-sm transition-transform group-hover:-translate-y-0.5"
+                    >
+                      <div className="flex items-center justify-between pt-mono text-[10px] font-bold">
+                        <span className="text-[var(--pt-accent)]">{doc.idx}</span>
+                        <span className="rounded bg-[var(--pt-surface-alt)] px-1 text-[9px] text-[var(--pt-ink-muted)]">
+                          {doc.pages}
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="h-1.5 w-full rounded bg-[var(--pt-border-strong)]" />
+                        <div className="h-1.5 w-3/4 rounded bg-[var(--pt-border)]" />
+                      </div>
+                      <span className="truncate pt-mono text-[9px] text-[var(--pt-ink-muted)]">
+                        {doc.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="truncate">{copy.dropTitle}</span>
+                  <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                    {copy.pickFiles} →
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Layers className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                N → 1 PDF
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Merge Output Spec Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.settingsEyebrow}
+                </span>
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+              </div>
+
+              <ToolField label={copy.outputNameLabel}>
+                <ToolInput
+                  size="sm"
+                  value={outputName}
+                  onChange={(e) => setOutputName(e.target.value)}
+                  placeholder="merged-document.pdf"
+                  className="w-full pt-mono text-xs"
+                />
+              </ToolField>
+
+              <ToolField label={copy.docTitleLabel}>
+                <ToolInput
+                  size="sm"
+                  value={docTitle}
+                  onChange={(e) => setDocTitle(e.target.value)}
+                  placeholder={copy.docTitlePlaceholder}
+                  className="w-full text-xs"
+                />
+              </ToolField>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{outputName.trim() || 'merged-document.pdf'}</span>
+                <span>CUSTOM RANGES · ROTATE</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <ToolButton
               variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
               disabled={loadingFiles}
               onClick={() => fileInputRef.current?.click()}
             >
-              <FilePlus2 className="h-3.5 w-3.5" />
-              {copy.pickFiles}
+              <FilePlus2 className="h-4 w-4" />
+              <span>{copy.pickFiles}</span>
             </ToolButton>
-            <ToolButton variant="secondary" disabled={loadingFiles} onClick={() => void handleLoadDemo()}>
-              <Sparkles className="h-3.5 w-3.5" />
-              {copy.loadDemo}
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={loadingFiles}
+              onClick={() => void handleLoadDemo()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.loadDemo}</span>
             </ToolButton>
           </div>
-        </div>
-      </ToolPanel>
 
-      {/* Stats Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statFiles} value={items.length} />
-        <StatTile label={copy.statPages} value={totals.selectedPages} />
-        <StatTile label={copy.statInputSize} value={formatBytes(totals.inputBytes)} />
-        <StatTile
-          label={copy.statOutputSize}
-          value={lastMerged ? formatBytes(lastMerged.size) : '—'}
-        />
-      </div>
-
-      {/* Main Split */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Queue List */}
-        <ToolPanel
-          className="lg:col-span-8"
-          eyebrow={copy.queueEyebrow}
-          title={copy.queueTitle}
-          actions={
-            items.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name)))
-                  }
-                >
-                  {copy.sortAZ}
-                </ToolButton>
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setItems((prev) => [...prev].reverse())}
-                >
-                  {copy.reverseOrder}
-                </ToolButton>
-                <ToolButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setItems([])
-                    setLastMerged(null)
-                    setStatusMsg(null)
-                    setErrorMsg(null)
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {copy.clearAll}
-                </ToolButton>
-              </div>
-            )
-          }
-        >
-          {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-4 py-12 text-center">
-              <Layers className="h-8 w-8 text-[var(--pt-ink-muted)] opacity-60" />
-              <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.emptyTitle}</div>
-              <p className="max-w-md text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</p>
+          {errorMsg && (
+            <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {errorMsg}
             </div>
-          ) : (
-            <div className="space-y-2.5">
-              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
-              {items.map((item, idx) => {
-                const parsed = parsedMap.get(item.uid) ?? { indices: [], error: null }
-                return (
-                  <div
-                    key={item.uid}
-                    draggable
-                    onDragStart={() => setDragIndex(idx)}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => {
-                      if (dragIndex !== null && dragIndex !== idx) {
-                        moveItem(dragIndex, idx)
-                      }
-                      setDragIndex(null)
-                    }}
-                    onDragEnd={() => setDragIndex(null)}
-                    className={`flex flex-col gap-3 rounded-[var(--pt-radius-input)] border p-3 transition-colors sm:flex-row sm:items-start ${
-                      dragIndex === idx
-                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-                    }`}
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded PDF Queue Workspace */}
+      {items.length > 0 && (
+        <>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                <Layers className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-[var(--pt-ink)]">
+                  {items.length} PDF · {totals.selectedPages}p
+                </div>
+                <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {formatBytes(totals.inputBytes)}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="primary"
+                size="sm"
+                disabled={loadingFiles}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <FilePlus2 className="h-3.5 w-3.5" />
+                <span>{copy.pickFiles}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                disabled={loadingFiles}
+                onClick={() => void handleLoadDemo()}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.loadDemo}</span>
+              </ToolButton>
+            </div>
+          </div>
+
+          {/* Stats Strip */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label={copy.statFiles} value={items.length} />
+            <StatTile label={copy.statPages} value={totals.selectedPages} />
+            <StatTile label={copy.statInputSize} value={formatBytes(totals.inputBytes)} />
+            <StatTile
+              label={copy.statOutputSize}
+              value={lastMerged ? formatBytes(lastMerged.size) : '—'}
+            />
+          </div>
+
+          {/* Main Split */}
+          <div className="grid gap-4 lg:grid-cols-12">
+            {/* Queue List */}
+            <ToolPanel
+              className="lg:col-span-8"
+              eyebrow={copy.queueEyebrow}
+              title={copy.queueTitle}
+              actions={
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name)))
+                    }
                   >
-                    {/* Handle + Thumbnail */}
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex flex-col items-center gap-1 text-[var(--pt-ink-muted)]">
-                        <GripVertical className="h-4 w-4 cursor-grab" />
-                        <span className="pt-mono text-[0.75rem] font-bold">#{idx + 1}</span>
-                      </div>
-                      <div className="flex h-20 w-15 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--pt-border)] bg-white">
-                        {item.thumbnailUrl ? (
-                          <img
-                            src={item.thumbnailUrl}
-                            alt={item.name}
-                            className="h-full w-full object-contain transition-transform"
-                            style={{ transform: `rotate(${item.rotation}deg)` }}
-                          />
-                        ) : (
-                          <FileText className="h-6 w-6 text-slate-400" />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Info + Range Controls */}
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-[var(--pt-ink)]">
-                          {item.name}
-                        </span>
-                        <ToolBadge tone="neutral">{formatBytes(item.size)}</ToolBadge>
-                        <ToolBadge tone={parsed.error ? 'danger' : 'accent2'}>
-                          {copy.pagesLabel(parsed.indices.length, item.pageCount)}
-                        </ToolBadge>
-                        {item.encrypted && (
-                          <ToolBadge tone="danger">{copy.encryptedBadge}</ToolBadge>
-                        )}
-                      </div>
-
-                      <div className="grid gap-2 sm:grid-cols-12">
-                        <div className="sm:col-span-8">
-                          <div className="mb-1 flex items-center justify-between gap-2">
-                            <span className="pt-label">{copy.rangeLabel}</span>
-                            <div className="flex items-center gap-1">
-                              {[
-                                { label: copy.quickAll, val: '' },
-                                { label: copy.quickFirst, val: '1' },
-                                { label: copy.quickOdd, val: 'odd' },
-                                { label: copy.quickEven, val: 'even' },
-                              ].map((q) => (
-                                <button
-                                  key={q.label}
-                                  type="button"
-                                  onClick={() => updateItem(item.uid, { rangeInput: q.val })}
-                                  className="cursor-pointer rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
-                                >
-                                  {q.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                          <ToolInput
-                            value={item.rangeInput}
-                            onChange={(e) =>
-                              updateItem(item.uid, { rangeInput: e.target.value })
-                            }
-                            placeholder={copy.rangePlaceholder}
-                            className="w-full pt-mono text-xs"
-                          />
-                          {parsed.error ? (
-                            <p className="mt-1 text-xs text-[var(--pt-danger)]">
-                              {copy.rangeInvalid(parsed.error, item.pageCount)}
-                            </p>
+                    {copy.sortAZ}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setItems((prev) => [...prev].reverse())}
+                  >
+                    {copy.reverseOrder}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setItems([])
+                      setLastMerged(null)
+                      setStatusMsg(null)
+                      setErrorMsg(null)
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {copy.clearAll}
+                  </ToolButton>
+                </div>
+              }
+            >
+              <div className="space-y-2.5">
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dragHint}</p>
+                {items.map((item, idx) => {
+                  const parsed = parsedMap.get(item.uid) ?? { indices: [], error: null }
+                  return (
+                    <div
+                      key={item.uid}
+                      draggable
+                      onDragStart={() => setDragIndex(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragIndex !== null && dragIndex !== idx) {
+                          moveItem(dragIndex, idx)
+                        }
+                        setDragIndex(null)
+                      }}
+                      onDragEnd={() => setDragIndex(null)}
+                      className={`flex flex-col gap-3 rounded-[var(--pt-radius-input)] border p-3 transition-colors sm:flex-row sm:items-start ${
+                        dragIndex === idx
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
+                      }`}
+                    >
+                      {/* Handle + Thumbnail */}
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex flex-col items-center gap-1 text-[var(--pt-ink-muted)]">
+                          <GripVertical className="h-4 w-4 cursor-grab" />
+                          <span className="pt-mono text-[0.75rem] font-bold">#{idx + 1}</span>
+                        </div>
+                        <div className="flex h-20 w-15 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--pt-border)] bg-white">
+                          {item.thumbnailUrl ? (
+                            <img
+                              src={item.thumbnailUrl}
+                              alt={item.name}
+                              className="h-full w-full object-contain transition-transform"
+                              style={{ transform: `rotate(${item.rotation}deg)` }}
+                            />
                           ) : (
-                            <p className="mt-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
-                              {copy.rangeHint}
-                            </p>
+                            <FileText className="h-6 w-6 text-slate-400" />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Info + Range Controls */}
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-[var(--pt-ink)]">
+                            {item.name}
+                          </span>
+                          <ToolBadge tone="neutral">{formatBytes(item.size)}</ToolBadge>
+                          <ToolBadge tone={parsed.error ? 'danger' : 'accent2'}>
+                            {copy.pagesLabel(parsed.indices.length, item.pageCount)}
+                          </ToolBadge>
+                          {item.encrypted && (
+                            <ToolBadge tone="danger">{copy.encryptedBadge}</ToolBadge>
                           )}
                         </div>
 
-                        <div className="sm:col-span-4">
-                          <div className="mb-1">
-                            <span className="pt-label">{copy.rotateLabel}</span>
+                        <div className="grid gap-2 sm:grid-cols-12">
+                          <div className="sm:col-span-8">
+                            <div className="mb-1 flex items-center justify-between gap-2">
+                              <span className="pt-label">{copy.rangeLabel}</span>
+                              <div className="flex items-center gap-1">
+                                {[
+                                  { label: copy.quickAll, val: '' },
+                                  { label: copy.quickFirst, val: '1' },
+                                  { label: copy.quickOdd, val: 'odd' },
+                                  { label: copy.quickEven, val: 'even' },
+                                ].map((q) => (
+                                  <button
+                                    key={q.label}
+                                    type="button"
+                                    onClick={() => updateItem(item.uid, { rangeInput: q.val })}
+                                    className="cursor-pointer rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-medium text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                                  >
+                                    {q.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            <ToolInput
+                              size="sm"
+                              value={item.rangeInput}
+                              onChange={(e) =>
+                                updateItem(item.uid, { rangeInput: e.target.value })
+                              }
+                              placeholder={copy.rangePlaceholder}
+                              className="w-full pt-mono text-xs"
+                            />
+                            {parsed.error ? (
+                              <p className="mt-1 text-xs text-[var(--pt-danger)]">
+                                {copy.rangeInvalid(parsed.error, item.pageCount)}
+                              </p>
+                            ) : (
+                              <p className="mt-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
+                                {copy.rangeHint}
+                              </p>
+                            )}
                           </div>
-                          <ToolButton
-                            size="sm"
-                            variant="secondary"
-                            className="w-full"
-                            onClick={() =>
-                              updateItem(item.uid, {
-                                rotation: ((item.rotation + 90) % 360) as 0 | 90 | 180 | 270,
-                              })
-                            }
-                          >
-                            <RotateCw className="h-3.5 w-3.5" />
-                            <span className="pt-mono">{item.rotation}°</span>
-                          </ToolButton>
+
+                          <div className="sm:col-span-4">
+                            <div className="mb-1">
+                              <span className="pt-label">{copy.rotateLabel}</span>
+                            </div>
+                            <ToolButton
+                              size="sm"
+                              variant="secondary"
+                              className="w-full"
+                              onClick={() =>
+                                updateItem(item.uid, {
+                                  rotation: ((item.rotation + 90) % 360) as 0 | 90 | 180 | 270,
+                                })
+                              }
+                            >
+                              <RotateCw className="h-3.5 w-3.5" />
+                              <span className="pt-mono">{item.rotation}°</span>
+                            </ToolButton>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Row Actions */}
-                    <div className="flex shrink-0 items-center gap-1 sm:flex-col">
-                      <ToolButton
-                        size="sm"
-                        variant="ghost"
-                        disabled={idx === 0}
-                        title={copy.moveUp}
-                        onClick={() => moveItem(idx, idx - 1)}
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </ToolButton>
-                      <ToolButton
-                        size="sm"
-                        variant="ghost"
-                        disabled={idx === items.length - 1}
-                        title={copy.moveDown}
-                        onClick={() => moveItem(idx, idx + 1)}
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </ToolButton>
-                      <ToolButton
-                        size="sm"
-                        variant="ghost"
-                        title={copy.remove}
-                        onClick={() => removeItem(item.uid)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-[var(--pt-danger)]" />
-                      </ToolButton>
+                      {/* Row Actions */}
+                      <div className="flex shrink-0 items-center gap-1 sm:flex-col">
+                        <ToolButton
+                          size="sm"
+                          variant="ghost"
+                          disabled={idx === 0}
+                          title={copy.moveUp}
+                          onClick={() => moveItem(idx, idx - 1)}
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </ToolButton>
+                        <ToolButton
+                          size="sm"
+                          variant="ghost"
+                          disabled={idx === items.length - 1}
+                          title={copy.moveDown}
+                          onClick={() => moveItem(idx, idx + 1)}
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </ToolButton>
+                        <ToolButton
+                          size="sm"
+                          variant="ghost"
+                          title={copy.remove}
+                          onClick={() => removeItem(item.uid)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--pt-danger)]" />
+                        </ToolButton>
+                      </div>
                     </div>
+                  )
+                })}
+              </div>
+            </ToolPanel>
+
+            {/* Output Controls */}
+            <ToolPanel
+              className="lg:col-span-4"
+              eyebrow={copy.settingsEyebrow}
+              title={copy.settingsTitle}
+            >
+              <div className="space-y-4">
+                <ToolField label={copy.outputNameLabel}>
+                  <ToolInput
+                    size="sm"
+                    value={outputName}
+                    onChange={(e) => setOutputName(e.target.value)}
+                    placeholder="merged-document.pdf"
+                    className="w-full pt-mono text-xs"
+                  />
+                </ToolField>
+
+                <ToolField label={copy.docTitleLabel}>
+                  <ToolInput
+                    size="sm"
+                    value={docTitle}
+                    onChange={(e) => setDocTitle(e.target.value)}
+                    placeholder={copy.docTitlePlaceholder}
+                    className="w-full text-xs"
+                  />
+                </ToolField>
+
+                <div className="space-y-2 pt-1">
+                  <ToolButton
+                    variant="primary"
+                    className="w-full"
+                    disabled={busy || totals.selectedPages === 0 || totals.hasError}
+                    onClick={() => void handleMerge()}
+                  >
+                    <Layers className="h-4 w-4" />
+                    {busy ? copy.mergingBtn : copy.mergeBtn}
+                  </ToolButton>
+
+                  {lastMerged && (
+                    <ToolButton
+                      variant="secondary"
+                      className="w-full"
+                      onClick={() => downloadBlob(lastMerged.blob, lastMerged.filename)}
+                    >
+                      <Download className="h-4 w-4" />
+                      {copy.downloadLast}
+                    </ToolButton>
+                  )}
+                </div>
+
+                {statusMsg && (
+                  <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
+                    {statusMsg}
                   </div>
-                )
-              })}
-            </div>
-          )}
-        </ToolPanel>
+                )}
 
-        {/* Output Controls */}
-        <ToolPanel
-          className="lg:col-span-4"
-          eyebrow={copy.settingsEyebrow}
-          title={copy.settingsTitle}
-        >
-          <div className="space-y-4">
-            <ToolField label={copy.outputNameLabel}>
-              <ToolInput
-                value={outputName}
-                onChange={(e) => setOutputName(e.target.value)}
-                placeholder="merged-document.pdf"
-                className="w-full pt-mono text-xs"
-              />
-            </ToolField>
-
-            <ToolField label={copy.docTitleLabel}>
-              <ToolInput
-                value={docTitle}
-                onChange={(e) => setDocTitle(e.target.value)}
-                placeholder={copy.docTitlePlaceholder}
-                className="w-full text-xs"
-              />
-            </ToolField>
-
-            <div className="space-y-2 pt-1">
-              <ToolButton
-                variant="primary"
-                className="w-full"
-                disabled={busy || items.length === 0 || totals.selectedPages === 0 || totals.hasError}
-                onClick={() => void handleMerge()}
-              >
-                <Layers className="h-4 w-4" />
-                {busy ? copy.mergingBtn : copy.mergeBtn}
-              </ToolButton>
-
-              {lastMerged && (
-                <ToolButton
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => downloadBlob(lastMerged.blob, lastMerged.filename)}
-                >
-                  <Download className="h-4 w-4" />
-                  {copy.downloadLast}
-                </ToolButton>
-              )}
-            </div>
-
-            {statusMsg && (
-              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
-                {statusMsg}
+                {errorMsg && (
+                  <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+                    {errorMsg}
+                  </div>
+                )}
               </div>
-            )}
-
-            {errorMsg && (
-              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
-                {errorMsg}
-              </div>
-            )}
+            </ToolPanel>
           </div>
-        </ToolPanel>
-      </div>
+        </>
+      )}
     </div>
   )
 }

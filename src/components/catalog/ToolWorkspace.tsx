@@ -55,6 +55,9 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'pdf-look-scanned',
   'pdf-metadata-cleaner',
   'pdf-splitter',
+  'pdf-merger',
+  'pdf-page-organizer',
+  'pdf-signature',
   'countdown-timer',
   'pomodoro-timer',
   'stopwatch',
@@ -84,11 +87,13 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'image-palette',
   'image-meme',
   'image-mockup',
+  'image-ocr',
   'spin-wheel',
   'random-palette',
   'text-magnifier',
   'dice-roller',
   'coin-flip',
+  'lottery-generator',
 ])
 
 const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-11rem)]'
