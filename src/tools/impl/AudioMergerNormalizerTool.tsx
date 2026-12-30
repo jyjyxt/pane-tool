@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 interface AudioClip {
   id: string
@@ -486,14 +487,13 @@ function synthesizeDemoClips(ctx: AudioContext): AudioClip[] {
 }
 
 interface CopyBundle {
-  dropTitle: string
-  dropSub: string
+  deckEyebrow: string
   addFilesBtn: string
   demoBtn: string
   clearAllBtn: string
+  clipsBadge: (n: number) => string
   queueTitle: string
   queueEyebrow: string
-  emptyQueue: string
   gainLabel: string
   trimStartLabel: string
   trimEndLabel: string
@@ -505,6 +505,7 @@ interface CopyBundle {
   fadeOutLabel: string
   targetLabel: string
   targets: Record<LoudnessTarget, string>
+  targetShort: Record<LoudnessTarget, string>
   limiterLabel: string
   channelsLabel: string
   stereoLabel: string
@@ -520,21 +521,19 @@ interface CopyBundle {
   statAfterLufs: string
   statPeak: string
   gainApplied: string
-  estSize: string
   decodingMsg: string
   errorMsg: string
 }
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    dropTitle: 'Drop Audio Files to Merge & Normalize',
-    dropSub: 'Supports MP3, WAV, M4A, OGG, FLAC, WebM — decoded & mixed via Web Audio',
+    deckEyebrow: 'MERGER · LUFS NORMALIZER',
     addFilesBtn: 'Add Audio Files',
     demoBtn: 'Load 3 Demo Clips',
     clearAllBtn: 'Clear Queue',
+    clipsBadge: (n) => `${n} clip${n === 1 ? '' : 's'}`,
     queueTitle: 'Clip Sequence & Per-Clip Trim / Gain',
     queueEyebrow: 'REORDER CLIPS · ADJUST GAIN & TRIM POINTS',
-    emptyQueue: 'Add 1 or more audio files above, or click "Load 3 Demo Clips" to try crossfade merging & LUFS loudness normalization.',
     gainLabel: 'Gain (dB)',
     trimStartLabel: 'In (s)',
     trimEndLabel: 'Out (s)',
@@ -553,6 +552,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
       '-23': '-23 LUFS (EBU R128 Broadcast)',
       'peak-1': 'Peak Normalize (-1.0 dBFS)',
     },
+    targetShort: {
+      '-14': '-14 LUFS',
+      '-16': '-16 LUFS',
+      '-18': '-18 LUFS',
+      '-23': '-23 LUFS',
+      'peak-1': 'Peak -1 dB',
+      none: 'Off (Raw)',
+    },
     limiterLabel: 'Soft-Knee True-Peak Limiter (-1.0 dBTP)',
     channelsLabel: 'Channels',
     stereoLabel: 'Stereo (2ch)',
@@ -568,19 +575,17 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statAfterLufs: 'Output Loudness',
     statPeak: 'Output Peak',
     gainApplied: 'Norm Gain',
-    estSize: 'Est. WAV Size',
     decodingMsg: 'Decoding audio files…',
     errorMsg: 'Could not decode one or more files. Please ensure they are valid audio files.',
   },
   'zh-CN': {
-    dropTitle: '拖入多个音频文件进行合并与响度标准化',
-    dropSub: '支持 MP3、WAV、M4A、OGG、FLAC、WebM — 通过 Web Audio 解码与混音',
+    deckEyebrow: '音频合并 · LUFS 响度均衡',
     addFilesBtn: '添加音频文件',
     demoBtn: '加载 3 段示例音频',
     clearAllBtn: '清空列表',
+    clipsBadge: (n) => `${n} 段音频`,
     queueTitle: '音频拼接顺序与单段增益 / 裁剪',
     queueEyebrow: '自由调整前后顺序 · 独立调节音量增益与入出点',
-    emptyQueue: '请先添加 1 个或多个音频文件，或点击「加载 3 段示例音频」立即体验交叉淡化拼接与 LUFS 响度均衡。',
     gainLabel: '增益 (dB)',
     trimStartLabel: '起点 (秒)',
     trimEndLabel: '终点 (秒)',
@@ -599,6 +604,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
       '-23': '-23 LUFS（EBU R128 广电标准）',
       'peak-1': '峰值归一化（-1.0 dBFS）',
     },
+    targetShort: {
+      '-14': '-14 LUFS',
+      '-16': '-16 LUFS',
+      '-18': '-18 LUFS',
+      '-23': '-23 LUFS',
+      'peak-1': '峰值 -1 dB',
+      none: '关闭',
+    },
     limiterLabel: '防削波软限幅器 (-1.0 dBTP)',
     channelsLabel: '输出声道',
     stereoLabel: '立体声 (2ch)',
@@ -614,19 +627,17 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statAfterLufs: '输出响度',
     statPeak: '输出峰值',
     gainApplied: '增益补偿',
-    estSize: '预计 WAV 体积',
     decodingMsg: '正在解码音频…',
     errorMsg: '部分文件无法解码，请确认是有效的常见音频格式。',
   },
   ja: {
-    dropTitle: '音声ファイルをドロップして結合＆ラウドネス正規化',
-    dropSub: 'MP3 / WAV / M4A / OGG / FLAC / WebM 対応 — Web Audio API でデコード＆ミックス',
+    deckEyebrow: '結合 · LUFS ラウドネス正規化',
     addFilesBtn: '音声を追加',
     demoBtn: 'デモ音源 3 本を読込',
     clearAllBtn: 'すべてクリア',
+    clipsBadge: (n) => `${n} クリップ`,
     queueTitle: 'クリップ順序・個別ゲイン＆トリム',
     queueEyebrow: '並び替え・クリップ毎の音量調整と前後カット',
-    emptyQueue: '音声ファイルを追加するか「デモ音源 3 本を読込」でクロスフェード結合と LUFS 正規化をお試しください。',
     gainLabel: 'ゲイン (dB)',
     trimStartLabel: '開始 (秒)',
     trimEndLabel: '終了 (秒)',
@@ -645,6 +656,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
       '-23': '-23 LUFS（EBU R128 放送基準）',
       'peak-1': 'ピーク正規化 (-1.0 dBFS)',
     },
+    targetShort: {
+      '-14': '-14 LUFS',
+      '-16': '-16 LUFS',
+      '-18': '-18 LUFS',
+      '-23': '-23 LUFS',
+      'peak-1': 'ピーク -1 dB',
+      none: 'オフ',
+    },
     limiterLabel: 'トゥルーピーク保護リミッター (-1.0 dBTP)',
     channelsLabel: 'チャンネル',
     stereoLabel: 'ステレオ (2ch)',
@@ -660,11 +679,12 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statAfterLufs: '出力ラウドネス',
     statPeak: '出力ピーク',
     gainApplied: '補正ゲイン',
-    estSize: '推定 WAV サイズ',
     decodingMsg: '音声ファイルをデコード中…',
     errorMsg: '一部ファイルのデコードに失敗しました。有効な音声ファイルかご確認ください。',
   },
 }
+
+const LOUDNESS_ORDER: LoudnessTarget[] = ['-14', '-16', '-18', '-23', 'peak-1', 'none']
 
 export function AudioMergerNormalizerTool() {
   const copy = useLocalizedCopy(COPY)
@@ -683,7 +703,6 @@ export function AudioMergerNormalizerTool() {
   const [isPlaying, setIsPlaying] = useState(false)
   const [playheadSec, setPlayheadSec] = useState(0)
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const activeSourceRef = useRef<AudioBufferSourceNode | null>(null)
   const playStartCtxTimeRef = useRef(0)
@@ -728,8 +747,8 @@ export function AudioMergerNormalizerTool() {
     }
   }, [stopPlayback])
 
-  const handleFiles = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return
+  const handleFiles = async (files: readonly File[]) => {
+    if (files.length === 0) return
     setIsDecoding(true)
     setErrorMsg('')
     stopPlayback()
@@ -737,7 +756,7 @@ export function AudioMergerNormalizerTool() {
     const decoded: AudioClip[] = []
     let hadError = false
 
-    for (const file of Array.from(fileList)) {
+    for (const file of files) {
       try {
         const arr = await file.arrayBuffer()
         const buf = await ctx.decodeAudioData(arr.slice(0))
@@ -956,355 +975,559 @@ export function AudioMergerNormalizerTool() {
     setClips((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)))
   }
 
+  const stage = useAudioStageInput({
+    onFiles: (files) => void handleFiles(files),
+    hasAudio: clips.length > 0,
+    multiple: true,
+  })
+
   const estWavBytes = useMemo(() => {
     if (!merged) return 0
     const bps = bitDepth === '24' ? 3 : 2
     return 44 + merged.channelData[0].length * merged.channelData.length * bps
   }, [bitDepth, merged])
 
+  const activeError = errorMsg || stage.fileError
+
   return (
-    <div className="space-y-4">
-      <ToolPanel>
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="audio/*,video/*"
+        multiple
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
         <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault()
-            void handleFiles(e.dataTransfer.files)
-          }}
-          className="flex flex-col items-center justify-center gap-3 rounded border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center"
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <Music className="h-7 w-7 text-[var(--pt-accent)]" />
-          <div>
-            <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-            <p className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Music className="h-8 w-8" />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <ToolButton variant="primary" size="sm" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" />
-              <span>{copy.addFilesBtn}</span>
-            </ToolButton>
-            <ToolButton variant="secondary" size="sm" onClick={handleLoadDemo}>
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{copy.demoBtn}</span>
-            </ToolButton>
-            {clips.length > 0 && (
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  stopPlayback()
-                  setClips([])
-                  setPlayheadSec(0)
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>{copy.clearAllBtn}</span>
-              </ToolButton>
-            )}
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
           </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/*"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              void handleFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-          {isDecoding && <p className="text-xs text-[var(--pt-accent)]">{copy.decodingMsg}</p>}
-          {errorMsg && <p className="text-xs text-[var(--pt-danger)]">{errorMsg}</p>}
-        </div>
-      </ToolPanel>
-
-      {merged && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile
-            label={copy.statTotalDur}
-            value={formatDuration(merged.durationSec)}
-            sub={`${merged.sampleRate} Hz · ${formatBytes(estWavBytes)}`}
-          />
-          <StatTile
-            label={copy.statBeforeLufs}
-            value={`${merged.measuredBefore.lufs.toFixed(1)} LUFS`}
-            sub={`Peak ${merged.measuredBefore.peakDb.toFixed(1)} dBFS`}
-          />
-          <StatTile
-            label={copy.statAfterLufs}
-            value={`${merged.measuredAfter.lufs.toFixed(1)} LUFS`}
-            sub={`${copy.gainApplied}: ${merged.appliedGainDb >= 0 ? '+' : ''}${merged.appliedGainDb.toFixed(1)} dB`}
-          />
-          <StatTile
-            label={copy.statPeak}
-            value={`${merged.measuredAfter.peakDb.toFixed(1)} dBFS`}
-            sub={truePeakLimiter ? 'Limiter ON (-1 dBTP)' : 'Limiter OFF'}
-          />
         </div>
       )}
 
-      {merged && (
-        <ToolPanel
-          title={copy.previewTitle}
-          eyebrow={copy.previewEyebrow}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolButton
-                variant="primary"
-                size="sm"
-                onClick={() => (isPlaying ? stopPlayback() : startPlayback(playheadSec))}
-              >
-                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{isPlaying ? copy.stopBtn : copy.playBtn}</span>
-              </ToolButton>
-              <ToolButton variant="secondary" size="sm" onClick={handleExportWav}>
-                <Download className="h-3.5 w-3.5" />
-                <span>{copy.exportBtn}</span>
-              </ToolButton>
-            </div>
-          }
-        >
-          <div className="mb-2 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-            <span>{formatDuration(playheadSec)}</span>
-            <span>{formatDuration(merged.durationSec)}</span>
-          </div>
-          <canvas
-            ref={canvasRef}
-            onClick={handleWaveformClick}
-            className="h-[150px] w-full cursor-pointer rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
-          />
-        </ToolPanel>
-      )}
-
-      <ToolPanel title={copy.masterTitle} eyebrow={copy.masterEyebrow}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ToolField label={copy.targetLabel} className="sm:col-span-2">
-            <ToolSelect
-              value={loudnessTarget}
-              onChange={(e) => {
-                stopPlayback()
-                setLoudnessTarget(e.target.value as LoudnessTarget)
-              }}
+      {/* STATE 1: EMPTY — 3-Column Merger & LUFS Normalizer Deck */}
+      {clips.length === 0 && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Multi-Clip Mix & LUFS Monitor */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
-              {(Object.keys(copy.targets) as LoudnessTarget[]).map((k) => (
-                <option key={k} value={k}>
-                  {copy.targets[k]}
-                </option>
-              ))}
-            </ToolSelect>
-          </ToolField>
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Music className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.deckEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {outputChannels === 'mono' ? '1CH' : '2CH'} · {bitDepth}-BIT WAV
+                </span>
+              </div>
 
-          <ToolField label={copy.channelsLabel}>
-            <ToolSelect
-              value={outputChannels}
-              onChange={(e) => {
-                stopPlayback()
-                setOutputChannels(e.target.value as OutputChannels)
-              }}
-            >
-              <option value="stereo">{copy.stereoLabel}</option>
-              <option value="mono">{copy.monoLabel}</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={copy.bitDepthLabel}>
-            <ToolSelect value={bitDepth} onChange={(e) => setBitDepth(e.target.value as BitDepth)}>
-              <option value="16">16-bit PCM (CD Quality)</option>
-              <option value="24">24-bit PCM (Studio Master)</option>
-            </ToolSelect>
-          </ToolField>
-
-          <ToolField label={`${copy.crossfadeLabel}: ${crossfadeSec.toFixed(2)}s`}>
-            <input
-              type="range"
-              min={0}
-              max={4}
-              step={0.05}
-              value={crossfadeSec}
-              disabled={gapSec > 0}
-              onChange={(e) => {
-                stopPlayback()
-                setCrossfadeSec(Number(e.target.value))
-              }}
-              className="w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <ToolField label={`${copy.gapLabel}: ${gapSec.toFixed(2)}s`}>
-            <input
-              type="range"
-              min={0}
-              max={5}
-              step={0.1}
-              value={gapSec}
-              onChange={(e) => {
-                stopPlayback()
-                setGapSec(Number(e.target.value))
-              }}
-              className="w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <ToolField label={`${copy.fadeInLabel}: ${fadeInSec.toFixed(2)}s`}>
-            <input
-              type="range"
-              min={0}
-              max={4}
-              step={0.05}
-              value={fadeInSec}
-              onChange={(e) => {
-                stopPlayback()
-                setFadeInSec(Number(e.target.value))
-              }}
-              className="w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-
-          <ToolField label={`${copy.fadeOutLabel}: ${fadeOutSec.toFixed(2)}s`}>
-            <input
-              type="range"
-              min={0}
-              max={4}
-              step={0.05}
-              value={fadeOutSec}
-              onChange={(e) => {
-                stopPlayback()
-                setFadeOutSec(Number(e.target.value))
-              }}
-              className="w-full accent-[var(--pt-accent)]"
-            />
-          </ToolField>
-        </div>
-
-        <div className="mt-4 border-t border-[var(--pt-border)] pt-3">
-          <ToolToggle
-            checked={truePeakLimiter}
-            onChange={(v) => {
-              stopPlayback()
-              setTruePeakLimiter(v)
-            }}
-            label={copy.limiterLabel}
-          />
-        </div>
-      </ToolPanel>
-
-      <ToolPanel
-        title={copy.queueTitle}
-        eyebrow={copy.queueEyebrow}
-        actions={
-          <ToolButton variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()}>
-            <Plus className="h-3.5 w-3.5" />
-            <span>{copy.addFilesBtn}</span>
-          </ToolButton>
-        }
-      >
-        {clips.length === 0 ? (
-          <p className="py-6 text-center text-xs text-[var(--pt-ink-muted)]">{copy.emptyQueue}</p>
-        ) : (
-          <div className="space-y-3">
-            {clips.map((clip, idx) => (
               <div
-                key={clip.id}
-                className="rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ToolBadge tone="accent">#{idx + 1}</ToolBadge>
-                    <span className="max-w-[260px] truncate text-xs font-bold text-[var(--pt-ink)]">
-                      {clip.name}
-                    </span>
-                    <ToolBadge tone="neutral">
-                      {formatDuration(clip.trimEnd - clip.trimStart)}
-                    </ToolBadge>
-                    <ToolBadge tone="neutral">{clip.lufs.toFixed(1)} LUFS</ToolBadge>
-                  </div>
+                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>XFADE {crossfadeSec.toFixed(1)}s</span>
+                  <span>{truePeakLimiter ? 'LIMITER -1 dBTP' : 'NO LIMITER'}</span>
+                </div>
+
+                {/* Stylized 3-clip sequence bars */}
+                <div className="space-y-2">
                   <div className="flex items-center gap-1">
-                    <ToolButton
-                      variant="ghost"
-                      size="sm"
-                      disabled={idx === 0}
-                      onClick={() => moveClip(idx, -1)}
-                      aria-label="Move up"
-                    >
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </ToolButton>
-                    <ToolButton
-                      variant="ghost"
-                      size="sm"
-                      disabled={idx === clips.length - 1}
-                      onClick={() => moveClip(idx, 1)}
-                      aria-label="Move down"
-                    >
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </ToolButton>
-                    <ToolButton
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        stopPlayback()
-                        setClips((prev) => prev.filter((c) => c.id !== clip.id))
-                      }}
-                      aria-label="Remove clip"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </ToolButton>
+                    <div className="flex h-9 flex-1 items-center justify-center rounded bg-[var(--pt-accent)]/25 border border-[var(--pt-accent)]/60 pt-mono text-[10px] font-bold text-white">
+                      CLIP 01
+                    </div>
+                    <div className="flex h-9 flex-[1.2] items-center justify-center rounded bg-[var(--pt-accent-2)]/25 border border-[var(--pt-accent-2)]/60 pt-mono text-[10px] font-bold text-white">
+                      CLIP 02
+                    </div>
+                    <div className="flex h-9 flex-1 items-center justify-center rounded bg-[var(--pt-accent)]/25 border border-[var(--pt-accent)]/60 pt-mono text-[10px] font-bold text-white">
+                      CLIP 03
+                    </div>
+                  </div>
+                  <div className="text-center pt-mono text-xs font-bold text-white tabular-nums">
+                    {copy.targetShort[loudnessTarget]}
                   </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <ToolField
-                    label={`${copy.gainLabel}: ${clip.gainDb >= 0 ? '+' : ''}${clip.gainDb.toFixed(1)} dB`}
-                  >
-                    <input
-                      type="range"
-                      min={-18}
-                      max={18}
-                      step={0.5}
-                      value={clip.gainDb}
-                      onChange={(e) => updateClip(clip.id, { gainDb: Number(e.target.value) })}
-                      className="w-full accent-[var(--pt-accent)]"
-                    />
-                  </ToolField>
-
-                  <ToolField label={copy.trimStartLabel}>
-                    <ToolInput
-                      type="number"
-                      min={0}
-                      max={Math.max(0, clip.trimEnd - 0.1)}
-                      step={0.05}
-                      value={Number(clip.trimStart.toFixed(2))}
-                      onChange={(e) => {
-                        const v = Math.max(
-                          0,
-                          Math.min(clip.trimEnd - 0.1, Number(e.target.value) || 0),
-                        )
-                        updateClip(clip.id, { trimStart: v })
-                      }}
-                    />
-                  </ToolField>
-
-                  <ToolField label={copy.trimEndLabel}>
-                    <ToolInput
-                      type="number"
-                      min={clip.trimStart + 0.1}
-                      max={Number(clip.buffer.duration.toFixed(2))}
-                      step={0.05}
-                      value={Number(clip.trimEnd.toFixed(2))}
-                      onChange={(e) => {
-                        const v = Math.max(
-                          clip.trimStart + 0.1,
-                          Math.min(clip.buffer.duration, Number(e.target.value) || clip.buffer.duration),
-                        )
-                        updateClip(clip.id, { trimEnd: v })
-                      }}
-                    />
-                  </ToolField>
+                <div className="text-center pt-mono text-[10px] text-white/60">
+                  {stage.stageCopy.dropHint}
                 </div>
               </div>
-            ))}
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>MULTI-FILE MERGE · ITU-R BS.1770</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {copy.addFilesBtn} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Music className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {copy.targetShort[loudnessTarget]}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Loudness & Format Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.targetLabel}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {LOUDNESS_ORDER.map((k) => (
+                    <ToolButton
+                      key={k}
+                      size="sm"
+                      variant={loudnessTarget === k ? 'primary' : 'secondary'}
+                      onClick={() => setLoudnessTarget(k)}
+                    >
+                      {copy.targetShort[k]}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={`${copy.crossfadeLabel}: ${crossfadeSec.toFixed(2)}s`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={4}
+                  step={0.05}
+                  value={crossfadeSec}
+                  onChange={(e) => setCrossfadeSec(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <div className="grid grid-cols-2 gap-2">
+                <ToolField label={copy.channelsLabel}>
+                  <div className="grid grid-cols-2 gap-1">
+                    <ToolButton
+                      size="sm"
+                      variant={outputChannels === 'stereo' ? 'primary' : 'secondary'}
+                      onClick={() => setOutputChannels('stereo')}
+                    >
+                      2ch
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant={outputChannels === 'mono' ? 'primary' : 'secondary'}
+                      onClick={() => setOutputChannels('mono')}
+                    >
+                      1ch
+                    </ToolButton>
+                  </div>
+                </ToolField>
+
+                <ToolField label={copy.bitDepthLabel}>
+                  <div className="grid grid-cols-2 gap-1">
+                    <ToolButton
+                      size="sm"
+                      variant={bitDepth === '16' ? 'primary' : 'secondary'}
+                      onClick={() => setBitDepth('16')}
+                    >
+                      16-bit
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant={bitDepth === '24' ? 'primary' : 'secondary'}
+                      onClick={() => setBitDepth('24')}
+                    >
+                      24-bit
+                    </ToolButton>
+                  </div>
+                </ToolField>
+              </div>
+            </div>
           </div>
-        )}
-      </ToolPanel>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Music className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+              disabled={isDecoding}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{isDecoding ? copy.decodingMsg : copy.addFilesBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={handleLoadDemo}
+              disabled={isDecoding}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.demoBtn}</span>
+            </ToolButton>
+          </div>
+
+          {activeError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {activeError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Multi-Clip Merger & LUFS Normalizer */}
+      {clips.length > 0 && (
+        <>
+          <ToolPanel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolBadge tone="accent">{copy.clipsBadge(clips.length)}</ToolBadge>
+                <ToolBadge tone="neutral">{copy.targetShort[loudnessTarget]}</ToolBadge>
+                {isDecoding && <ToolBadge tone="accent2">{copy.decodingMsg}</ToolBadge>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton variant="primary" size="sm" onClick={stage.openFilePicker}>
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{copy.addFilesBtn}</span>
+                </ToolButton>
+                <ToolButton variant="secondary" size="sm" onClick={handleLoadDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{copy.demoBtn}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    stopPlayback()
+                    setClips([])
+                    setPlayheadSec(0)
+                    setErrorMsg('')
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{copy.clearAllBtn}</span>
+                </ToolButton>
+              </div>
+            </div>
+            {activeError && <p className="mt-2 text-xs text-[var(--pt-danger)]">{activeError}</p>}
+          </ToolPanel>
+
+          {merged && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <StatTile
+                label={copy.statTotalDur}
+                value={formatDuration(merged.durationSec)}
+                sub={`${merged.sampleRate} Hz · ${formatBytes(estWavBytes)}`}
+              />
+              <StatTile
+                label={copy.statBeforeLufs}
+                value={`${merged.measuredBefore.lufs.toFixed(1)} LUFS`}
+                sub={`Peak ${merged.measuredBefore.peakDb.toFixed(1)} dBFS`}
+              />
+              <StatTile
+                label={copy.statAfterLufs}
+                value={`${merged.measuredAfter.lufs.toFixed(1)} LUFS`}
+                sub={`${copy.gainApplied}: ${merged.appliedGainDb >= 0 ? '+' : ''}${merged.appliedGainDb.toFixed(1)} dB`}
+              />
+              <StatTile
+                label={copy.statPeak}
+                value={`${merged.measuredAfter.peakDb.toFixed(1)} dBFS`}
+                sub={truePeakLimiter ? 'Limiter ON (-1 dBTP)' : 'Limiter OFF'}
+              />
+            </div>
+          )}
+
+          {merged && (
+            <ToolPanel
+              title={copy.previewTitle}
+              eyebrow={copy.previewEyebrow}
+              actions={
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => (isPlaying ? stopPlayback() : startPlayback(playheadSec))}
+                  >
+                    {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                    <span>{isPlaying ? copy.stopBtn : copy.playBtn}</span>
+                  </ToolButton>
+                  <ToolButton variant="secondary" size="sm" onClick={handleExportWav}>
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{copy.exportBtn}</span>
+                  </ToolButton>
+                </div>
+              }
+            >
+              <div className="mb-2 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
+                <span>{formatDuration(playheadSec)}</span>
+                <span>{formatDuration(merged.durationSec)}</span>
+              </div>
+              <canvas
+                ref={canvasRef}
+                onClick={handleWaveformClick}
+                className="h-[150px] w-full cursor-pointer rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
+              />
+            </ToolPanel>
+          )}
+
+          <ToolPanel title={copy.masterTitle} eyebrow={copy.masterEyebrow}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <ToolField label={copy.targetLabel} className="sm:col-span-2">
+                <ToolSelect
+                  value={loudnessTarget}
+                  onChange={(e) => {
+                    stopPlayback()
+                    setLoudnessTarget(e.target.value as LoudnessTarget)
+                  }}
+                >
+                  {(Object.keys(copy.targets) as LoudnessTarget[]).map((k) => (
+                    <option key={k} value={k}>
+                      {copy.targets[k]}
+                    </option>
+                  ))}
+                </ToolSelect>
+              </ToolField>
+
+              <ToolField label={copy.channelsLabel}>
+                <ToolSelect
+                  value={outputChannels}
+                  onChange={(e) => {
+                    stopPlayback()
+                    setOutputChannels(e.target.value as OutputChannels)
+                  }}
+                >
+                  <option value="stereo">{copy.stereoLabel}</option>
+                  <option value="mono">{copy.monoLabel}</option>
+                </ToolSelect>
+              </ToolField>
+
+              <ToolField label={copy.bitDepthLabel}>
+                <ToolSelect value={bitDepth} onChange={(e) => setBitDepth(e.target.value as BitDepth)}>
+                  <option value="16">16-bit PCM (CD Quality)</option>
+                  <option value="24">24-bit PCM (Studio Master)</option>
+                </ToolSelect>
+              </ToolField>
+
+              <ToolField label={`${copy.crossfadeLabel}: ${crossfadeSec.toFixed(2)}s`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={4}
+                  step={0.05}
+                  value={crossfadeSec}
+                  disabled={gapSec > 0}
+                  onChange={(e) => {
+                    stopPlayback()
+                    setCrossfadeSec(Number(e.target.value))
+                  }}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <ToolField label={`${copy.gapLabel}: ${gapSec.toFixed(2)}s`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={5}
+                  step={0.1}
+                  value={gapSec}
+                  onChange={(e) => {
+                    stopPlayback()
+                    setGapSec(Number(e.target.value))
+                  }}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <ToolField label={`${copy.fadeInLabel}: ${fadeInSec.toFixed(2)}s`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={4}
+                  step={0.05}
+                  value={fadeInSec}
+                  onChange={(e) => {
+                    stopPlayback()
+                    setFadeInSec(Number(e.target.value))
+                  }}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <ToolField label={`${copy.fadeOutLabel}: ${fadeOutSec.toFixed(2)}s`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={4}
+                  step={0.05}
+                  value={fadeOutSec}
+                  onChange={(e) => {
+                    stopPlayback()
+                    setFadeOutSec(Number(e.target.value))
+                  }}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+            </div>
+
+            <div className="mt-4 border-t border-[var(--pt-border)] pt-3">
+              <ToolToggle
+                checked={truePeakLimiter}
+                onChange={(v) => {
+                  stopPlayback()
+                  setTruePeakLimiter(v)
+                }}
+                label={copy.limiterLabel}
+              />
+            </div>
+          </ToolPanel>
+
+          <ToolPanel
+            title={copy.queueTitle}
+            eyebrow={copy.queueEyebrow}
+            actions={
+              <ToolButton variant="ghost" size="sm" onClick={stage.openFilePicker}>
+                <Plus className="h-3.5 w-3.5" />
+                <span>{copy.addFilesBtn}</span>
+              </ToolButton>
+            }
+          >
+            <div className="space-y-3">
+              {clips.map((clip, idx) => (
+                <div
+                  key={clip.id}
+                  className="rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ToolBadge tone="accent">#{idx + 1}</ToolBadge>
+                      <span className="max-w-[260px] truncate text-xs font-bold text-[var(--pt-ink)]">
+                        {clip.name}
+                      </span>
+                      <ToolBadge tone="neutral">
+                        {formatDuration(clip.trimEnd - clip.trimStart)}
+                      </ToolBadge>
+                      <ToolBadge tone="neutral">{clip.lufs.toFixed(1)} LUFS</ToolBadge>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        disabled={idx === 0}
+                        onClick={() => moveClip(idx, -1)}
+                        aria-label="Move up"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </ToolButton>
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        disabled={idx === clips.length - 1}
+                        onClick={() => moveClip(idx, 1)}
+                        aria-label="Move down"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </ToolButton>
+                      <ToolButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          stopPlayback()
+                          setClips((prev) => prev.filter((c) => c.id !== clip.id))
+                        }}
+                        aria-label="Remove clip"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </ToolButton>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <ToolField
+                      label={`${copy.gainLabel}: ${clip.gainDb >= 0 ? '+' : ''}${clip.gainDb.toFixed(1)} dB`}
+                    >
+                      <input
+                        type="range"
+                        min={-18}
+                        max={18}
+                        step={0.5}
+                        value={clip.gainDb}
+                        onChange={(e) => updateClip(clip.id, { gainDb: Number(e.target.value) })}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+
+                    <ToolField label={copy.trimStartLabel}>
+                      <ToolInput
+                        type="number"
+                        min={0}
+                        max={Math.max(0, clip.trimEnd - 0.1)}
+                        step={0.05}
+                        value={Number(clip.trimStart.toFixed(2))}
+                        onChange={(e) => {
+                          const v = Math.max(
+                            0,
+                            Math.min(clip.trimEnd - 0.1, Number(e.target.value) || 0),
+                          )
+                          updateClip(clip.id, { trimStart: v })
+                        }}
+                      />
+                    </ToolField>
+
+                    <ToolField label={copy.trimEndLabel}>
+                      <ToolInput
+                        type="number"
+                        min={clip.trimStart + 0.1}
+                        max={Number(clip.buffer.duration.toFixed(2))}
+                        step={0.05}
+                        value={Number(clip.trimEnd.toFixed(2))}
+                        onChange={(e) => {
+                          const v = Math.max(
+                            clip.trimStart + 0.1,
+                            Math.min(clip.buffer.duration, Number(e.target.value) || clip.buffer.duration),
+                          )
+                          updateClip(clip.id, { trimEnd: v })
+                        }}
+                      />
+                    </ToolField>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ToolPanel>
+        </>
+      )}
     </div>
   )
 }

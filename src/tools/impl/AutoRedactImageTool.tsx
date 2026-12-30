@@ -13,6 +13,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
@@ -44,6 +45,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type OcrLang = 'chi_sim+eng' | 'eng' | 'jpn+eng' | 'chi_sim' | 'jpn'
 type RedactStyle = 'hide-text' | 'mosaic' | 'blur' | 'solid' | 'marker'
@@ -534,6 +536,7 @@ export function AutoRedactImageTool() {
 
   const [boxes, setBoxes] = useState<DetectedBox[]>([])
   const [busy, setBusy] = useState<boolean>(false)
+  const [loadingDemo, setLoadingDemo] = useState<boolean>(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [draftRect, setDraftRect] = useState<{ x: number; y: number; w: number; h: number } | null>(
@@ -622,8 +625,14 @@ export function AutoRedactImageTool() {
   )
 
   const handleLoadDemo = async () => {
-    const file = await generateDemoScreenshotFile()
-    await loadFiles([file])
+    if (loadingDemo) return
+    setLoadingDemo(true)
+    try {
+      const file = await generateDemoScreenshotFile()
+      await loadFiles([file])
+    } finally {
+      setLoadingDemo(false)
+    }
   }
 
   const runAutoScan = async () => {
@@ -1106,276 +1115,566 @@ export function AutoRedactImageTool() {
     }
   }
 
+  const stage = useImageStageInput({
+    onFiles: loadFiles,
+    hasImage: Boolean(image),
+  })
+
   const redactedCount = boxes.filter((b) => b.redacted).length
   const qrCount = boxes.filter((b) => b.source === 'qr').length
+  const activeRuleCount = Object.values(rules).filter(Boolean).length
 
-  return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={loadFiles}
-          title={t.dropTitle}
-          subtitle={t.dropSub}
-          compact
-          currentImage={image}
-          onClear={() => {
-            imageGenerationRef.current += 1
-            revokeLoadedImage(image)
-            setImage(null)
-            setBoxes([])
-            setBusy(false)
-            setStatus(null)
-            setComparing(false)
+  const styleOptions: Array<{ id: RedactStyle; label: string }> = [
+    { id: 'hide-text', label: t.styleHideText },
+    { id: 'mosaic', label: t.styleMosaic },
+    { id: 'blur', label: t.styleBlur },
+    { id: 'solid', label: t.styleSolid },
+    { id: 'marker', label: t.styleMarker },
+  ]
+
+  const langOptions: Array<{ id: OcrLang; label: string }> = [
+    { id: 'chi_sim+eng', label: t.langZhEng },
+    { id: 'eng', label: t.langEng },
+    { id: 'jpn+eng', label: t.langJaEng },
+    { id: 'chi_sim', label: t.langZh },
+    { id: 'jpn', label: t.langJa },
+  ]
+
+  const ruleOptions = [
+    ['phone', t.rulePhone],
+    ['email', t.ruleEmail],
+    ['card', t.ruleCard],
+    ['id', t.ruleId],
+    ['ip', t.ruleIp],
+    ['qr', t.ruleQr],
+  ] as const
+
+  const renderPreviewMask = (active: boolean, text: string) => {
+    if (!active) {
+      return <span className="pt-mono text-[10px] font-semibold text-slate-800">{text}</span>
+    }
+    if (style === 'hide-text') {
+      return (
+        <span className="inline-block h-3.5 w-28 rounded bg-slate-100/95 ring-1 ring-red-400/50" />
+      )
+    }
+    if (style === 'mosaic') {
+      return (
+        <span
+          className="inline-block h-3.5 w-28 rounded-xs ring-1 ring-red-400/50"
+          style={{
+            backgroundImage:
+              'repeating-conic-gradient(#64748b 0% 25%, #cbd5e1 0% 50%)',
+            backgroundSize: '6px 6px',
           }}
         />
-      )}
+      )
+    }
+    if (style === 'blur') {
+      return (
+        <span className="pt-mono text-[10px] font-semibold text-slate-700 blur-[3px] select-none">
+          {text}
+        </span>
+      )
+    }
+    return (
+      <span
+        className={cn(
+          'inline-block h-3.5 w-28',
+          style === 'marker' ? '-rotate-1 rounded-full' : 'rounded-xs',
+        )}
+        style={{ backgroundColor: solidColor }}
+      />
+    )
+  }
 
-      {error && (
-        <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
-          {error}
+  return (
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <ScanSearch className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      {image && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatTile label={t.statDetected} value={boxes.length} />
-          <StatTile label={t.statRedacted} value={redactedCount} />
-          <StatTile label={t.statQrFound} value={qrCount} />
-        </div>
-      )}
+      {/* STATE 1: EMPTY — Smart Redaction Landing Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Sensitive Document Redaction Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <ScanSearch className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {t.controlsEyebrow}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  <ShieldCheck className="h-3 w-3 text-emerald-500" />
+                  EXIF OFF
+                </span>
+              </div>
 
-      <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
-        {/* Left Controls */}
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel
-            eyebrow={t.controlsEyebrow}
-            title={t.controlsTitle}
-            actions={
-              <ToolBadge tone="success">
-                <ShieldCheck className="h-3 w-3" />
-                EXIF OFF
-              </ToolBadge>
-            }
-          >
-            <div className="space-y-4">
-              <ToolField label={t.langLabel}>
-                <ToolSelect
-                  value={lang}
-                  onChange={(e) => setLang(e.target.value as OcrLang)}
-                  disabled={busy}
-                >
-                  <option value="chi_sim+eng">{t.langZhEng}</option>
-                  <option value="eng">{t.langEng}</option>
-                  <option value="jpn+eng">{t.langJaEng}</option>
-                  <option value="chi_sim">{t.langZh}</option>
-                  <option value="jpn">{t.langJa}</option>
-                </ToolSelect>
-              </ToolField>
-
-              <ToolButton
-                variant="primary"
-                onClick={runAutoScan}
-                disabled={!image || busy}
-                className="w-full"
+              <div
+                className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-[var(--pt-border)] bg-slate-100 p-3.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ScanSearch className="h-4 w-4" />
-                  )}
-                  <span>{busy && status ? status : t.scanBtn}</span>
-                </ToolButton>
-
-                {/* Auto-redact category checkboxes */}
-                <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
-                  <span className="pt-label block">{t.rulesLabel}</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(
-                      [
-                        ['phone', t.rulePhone],
-                        ['email', t.ruleEmail],
-                        ['card', t.ruleCard],
-                        ['id', t.ruleId],
-                        ['ip', t.ruleIp],
-                        ['qr', t.ruleQr],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <ToolToggle
-                        key={key}
-                        checked={rules[key]}
-                        onChange={(v) => setRules((prev) => ({ ...prev, [key]: v }))}
-                        label={label}
+                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                  <span className="text-[11px] font-bold text-slate-900">Order #ORD-882940</span>
+                  <span
+                    className={cn(
+                      'flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-slate-800',
+                      rules.qr && 'relative overflow-hidden',
+                    )}
+                  >
+                    <QrCode className="h-5 w-5" />
+                    {rules.qr && (
+                      <span
+                        className={cn(
+                          'absolute inset-0',
+                          style === 'blur' ? 'bg-white/70 backdrop-blur-xs' : '',
+                        )}
+                        style={
+                          style === 'hide-text'
+                            ? { backgroundColor: '#ffffff' }
+                            : style === 'mosaic'
+                              ? {
+                                  backgroundImage:
+                                    'repeating-conic-gradient(#64748b 0% 25%, #cbd5e1 0% 50%)',
+                                  backgroundSize: '6px 6px',
+                                }
+                              : style === 'solid' || style === 'marker'
+                                ? { backgroundColor: solidColor }
+                                : undefined
+                        }
                       />
-                    ))}
+                    )}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5 py-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold text-slate-500">{t.rulePhone}</span>
+                    {renderPreviewMask(rules.phone, '+1 415-890-4421')}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold text-slate-500">{t.ruleEmail}</span>
+                    {renderPreviewMask(rules.email, 'alex@acme-demo.io')}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold text-slate-500">{t.ruleCard}</span>
+                    {renderPreviewMask(rules.card, '4532 0151 1283')}
                   </div>
                 </div>
 
-                <ToolField label={t.customWordsLabel}>
-                  <ToolInput
-                    value={customWords}
-                    onChange={(e) => setCustomWords(e.target.value)}
-                    placeholder={t.customWordsPlaceholder}
-                  />
-                </ToolField>
+                <div className="flex justify-center">
+                  <span className="rounded-full bg-slate-900/75 px-3 py-0.5 pt-mono text-[10px] font-semibold text-white">
+                    {stage.stageCopy.dropOrPasteHint}
+                  </span>
+                </div>
+              </div>
 
-                {/* Redaction Style */}
-                <div className="space-y-3 border-t border-[var(--pt-border)] pt-3">
-                  <ToolField label={t.styleLabel}>
-                    <ToolSelect
-                      value={style}
-                      onChange={(e) => setStyle(e.target.value as RedactStyle)}
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{t.dropSub}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <ScanSearch className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {activeRuleCount} RULES · {style.toUpperCase()}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Style, OCR Language & Rules Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={t.styleLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {styleOptions.map((opt) => (
+                    <ToolButton
+                      key={opt.id}
+                      size="sm"
+                      variant={style === opt.id ? 'primary' : 'secondary'}
+                      onClick={() => setStyle(opt.id)}
                     >
-                      <option value="hide-text">{t.styleHideText}</option>
-                      <option value="mosaic">{t.styleMosaic}</option>
-                      <option value="blur">{t.styleBlur}</option>
-                      <option value="solid">{t.styleSolid}</option>
-                      <option value="marker">{t.styleMarker}</option>
+                      {opt.label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={t.langLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {langOptions.map((opt) => (
+                    <ToolButton
+                      key={opt.id}
+                      size="sm"
+                      variant={lang === opt.id ? 'primary' : 'secondary'}
+                      onClick={() => setLang(opt.id)}
+                    >
+                      {opt.label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={t.rulesLabel}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ruleOptions.map(([key, label]) => (
+                    <ToolButton
+                      key={key}
+                      size="sm"
+                      variant={rules[key] ? 'primary' : 'secondary'}
+                      onClick={() => setRules((prev) => ({ ...prev, [key]: !prev[key] }))}
+                    >
+                      {label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <ScanSearch className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="flex flex-wrap gap-1.5">
+              {styleOptions.map((opt) => (
+                <ToolButton
+                  key={opt.id}
+                  size="sm"
+                  variant={style === opt.id ? 'primary' : 'secondary'}
+                  onClick={() => setStyle(opt.id)}
+                >
+                  {opt.label}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={loadingDemo}
+              onClick={() => void handleLoadDemo()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{loadingDemo ? stage.stageCopy.generating : t.demoBtn}</span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Smart Redaction Workspace */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={loadFiles}
+            title={t.dropTitle}
+            subtitle={t.dropSub}
+            compact
+            currentImage={image}
+            onClear={() => {
+              imageGenerationRef.current += 1
+              revokeLoadedImage(image)
+              setImage(null)
+              setBoxes([])
+              setBusy(false)
+              setStatus(null)
+              setComparing(false)
+            }}
+          />
+
+          {error && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <StatTile label={t.statDetected} value={boxes.length} />
+            <StatTile label={t.statRedacted} value={redactedCount} />
+            <StatTile label={t.statQrFound} value={qrCount} />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
+            {/* Left Controls */}
+            <div>
+              <ToolPanel
+                eyebrow={t.controlsEyebrow}
+                title={t.controlsTitle}
+                actions={
+                  <ToolBadge tone="success">
+                    <ShieldCheck className="h-3 w-3" />
+                    EXIF OFF
+                  </ToolBadge>
+                }
+              >
+                <div className="space-y-4">
+                  <ToolField label={t.langLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={lang}
+                      onChange={(e) => setLang(e.target.value as OcrLang)}
+                      disabled={busy}
+                    >
+                      <option value="chi_sim+eng">{t.langZhEng}</option>
+                      <option value="eng">{t.langEng}</option>
+                      <option value="jpn+eng">{t.langJaEng}</option>
+                      <option value="chi_sim">{t.langZh}</option>
+                      <option value="jpn">{t.langJa}</option>
                     </ToolSelect>
                   </ToolField>
 
-                  {(style === 'mosaic' || style === 'blur') && (
+                  <ToolButton
+                    variant="primary"
+                    onClick={runAutoScan}
+                    disabled={busy}
+                    className="w-full"
+                  >
+                    {busy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ScanSearch className="h-4 w-4" />
+                    )}
+                    <span>{busy && status ? status : t.scanBtn}</span>
+                  </ToolButton>
+
+                  {/* Auto-redact category checkboxes */}
+                  <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
+                    <span className="pt-label block">{t.rulesLabel}</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {ruleOptions.map(([key, label]) => (
+                        <ToolToggle
+                          key={key}
+                          checked={rules[key]}
+                          onChange={(v) => setRules((prev) => ({ ...prev, [key]: v }))}
+                          label={label}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <ToolField label={t.customWordsLabel}>
+                    <ToolInput
+                      size="sm"
+                      value={customWords}
+                      onChange={(e) => setCustomWords(e.target.value)}
+                      placeholder={t.customWordsPlaceholder}
+                    />
+                  </ToolField>
+
+                  {/* Redaction Style */}
+                  <div className="space-y-3 border-t border-[var(--pt-border)] pt-3">
+                    <ToolField label={t.styleLabel}>
+                      <ToolSelect
+                        size="sm"
+                        value={style}
+                        onChange={(e) => setStyle(e.target.value as RedactStyle)}
+                      >
+                        <option value="hide-text">{t.styleHideText}</option>
+                        <option value="mosaic">{t.styleMosaic}</option>
+                        <option value="blur">{t.styleBlur}</option>
+                        <option value="solid">{t.styleSolid}</option>
+                        <option value="marker">{t.styleMarker}</option>
+                      </ToolSelect>
+                    </ToolField>
+
+                    {(style === 'mosaic' || style === 'blur') && (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="pt-label">{t.intensityLabel}</span>
+                          <span className="pt-mono font-semibold">{intensity}px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={6}
+                          max={36}
+                          step={1}
+                          value={intensity}
+                          onChange={(e) => setIntensity(Number(e.target.value))}
+                          className="w-full cursor-pointer accent-[var(--pt-accent)]"
+                        />
+                      </div>
+                    )}
+
+                    {(style === 'solid' || style === 'marker') && (
+                      <ToolField label={t.solidColorLabel}>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={solidColor}
+                            onChange={(e) => setSolidColor(e.target.value)}
+                            className="h-8 w-10 cursor-pointer border border-[var(--pt-border)]"
+                          />
+                          <ToolInput
+                            size="sm"
+                            value={solidColor}
+                            onChange={(e) => setSolidColor(e.target.value)}
+                            className="pt-mono flex-1"
+                          />
+                        </div>
+                      </ToolField>
+                    )}
+
                     <div className="space-y-1">
                       <div className="flex justify-between text-xs">
-                        <span className="pt-label">{t.intensityLabel}</span>
-                        <span className="pt-mono font-semibold">{intensity}px</span>
+                        <span className="pt-label">{t.paddingLabel}</span>
+                        <span className="pt-mono font-semibold">{padding}px</span>
                       </div>
                       <input
                         type="range"
-                        min={6}
-                        max={36}
+                        min={0}
+                        max={16}
                         step={1}
-                        value={intensity}
-                        onChange={(e) => setIntensity(Number(e.target.value))}
+                        value={padding}
+                        onChange={(e) => setPadding(Number(e.target.value))}
                         className="w-full cursor-pointer accent-[var(--pt-accent)]"
                       />
                     </div>
-                  )}
+                  </div>
 
-                  {(style === 'solid' || style === 'marker') && (
-                    <ToolField label={t.solidColorLabel}>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={solidColor}
-                          onChange={(e) => setSolidColor(e.target.value)}
-                          className="h-8 w-10 cursor-pointer border border-[var(--pt-border)]"
-                        />
-                        <ToolInput
-                          value={solidColor}
-                          onChange={(e) => setSolidColor(e.target.value)}
-                          className="pt-mono flex-1"
-                        />
-                      </div>
-                    </ToolField>
-                  )}
-
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="pt-label">{t.paddingLabel}</span>
-                      <span className="pt-mono font-semibold">{padding}px</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={16}
-                      step={1}
-                      value={padding}
-                      onChange={(e) => setPadding(Number(e.target.value))}
-                      className="w-full cursor-pointer accent-[var(--pt-accent)]"
+                  {/* Optional tiled watermark */}
+                  <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
+                    <ToolToggle
+                      checked={addWatermark}
+                      onChange={setAddWatermark}
+                      label={t.watermarkToggle}
                     />
+                    {addWatermark && (
+                      <ToolInput
+                        size="sm"
+                        value={watermarkText}
+                        onChange={(e) => setWatermarkText(e.target.value)}
+                        placeholder={t.watermarkPlaceholder}
+                      />
+                    )}
+                  </div>
+
+                  {/* Export */}
+                  <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
+                    <ToolField label={t.formatLabel}>
+                      <ImageFormatPicker
+                        value={format}
+                        onChange={setFormat}
+                        formats={['image/png', 'image/jpeg', 'image/webp']}
+                        webpSupported={webpSupported}
+                        ariaLabel={t.formatLabel}
+                      />
+                    </ToolField>
+                    <ToolButton
+                      variant="primary"
+                      onClick={handleExport}
+                      className="w-full"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>
+                        {t.downloadBtn} ({getImageFormatLabel(format)})
+                      </span>
+                    </ToolButton>
                   </div>
                 </div>
+              </ToolPanel>
+            </div>
 
-                {/* Optional tiled watermark */}
-                <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
-                  <ToolToggle
-                    checked={addWatermark}
-                    onChange={setAddWatermark}
-                    label={t.watermarkToggle}
-                  />
-                  {addWatermark && (
-                    <ToolInput
-                      value={watermarkText}
-                      onChange={(e) => setWatermarkText(e.target.value)}
-                      placeholder={t.watermarkPlaceholder}
-                    />
-                  )}
-                </div>
-
-                {/* Export */}
-                <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
-                  <ToolField label={t.formatLabel}>
-                    <ImageFormatPicker
-                      value={format}
-                      onChange={setFormat}
-                      formats={['image/png', 'image/jpeg', 'image/webp']}
-                      webpSupported={webpSupported}
-                      ariaLabel={t.formatLabel}
-                    />
-                  </ToolField>
-                  <ToolButton
-                    variant="primary"
-                    onClick={handleExport}
-                    disabled={!image}
-                    className="w-full"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>
-                      {t.downloadBtn} ({getImageFormatLabel(format)})
-                    </span>
-                  </ToolButton>
-                </div>
-              </div>
-            </ToolPanel>
-        </div>
-
-        {/* Right Preview & Entity List */}
-        <div className={`space-y-4 ${image ? '' : 'order-1 lg:order-2'}`}>
-          <ToolPanel
-            eyebrow={t.previewEyebrow}
-            title={t.previewTitle}
-            actions={
-              image ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ToolButton
-                    size="sm"
-                    variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
-                    onClick={() => setInteractionMode('toggle')}
-                  >
-                    <MousePointerClick className="h-3.5 w-3.5" />
-                    {t.modeToggle}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
-                    onClick={() => setInteractionMode('draw')}
-                  >
-                    <PenTool className="h-3.5 w-3.5" />
-                    {t.modeDraw}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant="ghost"
-                    onPointerDown={() => setComparing(true)}
-                    onPointerUp={() => setComparing(false)}
-                    onPointerLeave={() => setComparing(false)}
-                    onPointerCancel={() => setComparing(false)}
-                    onBlur={() => setComparing(false)}
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    {t.holdCompare}
-                  </ToolButton>
-                </div>
-              ) : (
-                <ToolButton variant="secondary" size="sm" onClick={handleLoadDemo}>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {t.demoBtn}
-                </ToolButton>
-              )
-            }
-          >
-            {image ? (
-              <>
+            {/* Right Preview & Entity List */}
+            <div className="space-y-4">
+              <ToolPanel
+                eyebrow={t.previewEyebrow}
+                title={t.previewTitle}
+                actions={
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ToolButton
+                      size="sm"
+                      variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
+                      onClick={() => setInteractionMode('toggle')}
+                    >
+                      <MousePointerClick className="h-3.5 w-3.5" />
+                      {t.modeToggle}
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
+                      onClick={() => setInteractionMode('draw')}
+                    >
+                      <PenTool className="h-3.5 w-3.5" />
+                      {t.modeDraw}
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant="ghost"
+                      onPointerDown={() => setComparing(true)}
+                      onPointerUp={() => setComparing(false)}
+                      onPointerLeave={() => setComparing(false)}
+                      onPointerCancel={() => setComparing(false)}
+                      onBlur={() => setComparing(false)}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      {t.holdCompare}
+                    </ToolButton>
+                  </div>
+                }
+              >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <ToolButton
@@ -1436,7 +1735,7 @@ export function AutoRedactImageTool() {
                     onPointerUp={handleCanvasPointerUp}
                     onPointerCancel={handleCanvasPointerUp}
                     className={cn(
-                      'mx-auto max-h-[560px] w-auto max-w-full touch-none select-none',
+                      'mx-auto max-h-[60svh] w-auto max-w-full touch-none select-none',
                       interactionMode === 'draw' ? 'cursor-crosshair' : 'cursor-pointer',
                     )}
                   />
@@ -1445,70 +1744,62 @@ export function AutoRedactImageTool() {
                 <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">
                   {interactionMode === 'toggle' ? t.canvasHintToggle : t.canvasHintDraw}
                 </p>
-              </>
-            ) : (
-              <ImageDropzone
-                onFiles={loadFiles}
-                title={t.dropTitle}
-                subtitle={t.dropSub}
-              />
-            )}
-          </ToolPanel>
+              </ToolPanel>
 
-          {image && (
-            <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
-              {boxes.length === 0 ? (
-                <p className="text-xs text-[var(--pt-ink-muted)]">{t.noDetectionsYet}</p>
-              ) : (
-                <div className="grid max-h-[280px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {boxes.map((box) => (
-                    <button
-                      key={box.id}
-                      type="button"
-                      onClick={() =>
-                        setBoxes((prev) =>
-                          prev.map((item) =>
-                            item.id === box.id ? { ...item, redacted: !item.redacted } : item,
-                          ),
-                        )
-                      }
-                      className={cn(
-                        'flex cursor-pointer items-center justify-between gap-2 border px-2.5 py-2 text-left text-xs transition-colors',
-                        box.redacted
-                          ? 'border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 text-[var(--pt-ink)]'
-                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        {box.redacted ? (
-                          <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-danger)]" />
-                        ) : (
-                          <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
-                        )}
-                        <span className="pt-mono truncate">{box.text}</span>
-                      </div>
-                      <ToolBadge
-                        tone={
-                          box.category === 'text'
-                            ? 'neutral'
-                            : box.redacted
-                              ? 'danger'
-                              : 'accent2'
+              <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
+                {boxes.length === 0 ? (
+                  <p className="text-xs text-[var(--pt-ink-muted)]">{t.noDetectionsYet}</p>
+                ) : (
+                  <div className="grid max-h-[280px] gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {boxes.map((box) => (
+                      <button
+                        key={box.id}
+                        type="button"
+                        onClick={() =>
+                          setBoxes((prev) =>
+                            prev.map((item) =>
+                              item.id === box.id ? { ...item, redacted: !item.redacted } : item,
+                            ),
+                          )
                         }
-                        className="shrink-0"
+                        className={cn(
+                          'flex cursor-pointer items-center justify-between gap-2 border px-2.5 py-2 text-left text-xs transition-colors',
+                          box.redacted
+                            ? 'border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
+                        )}
                       >
-                        {box.source === 'qr' && <QrCode className="h-2.5 w-2.5" />}
-                        {box.redacted && box.source !== 'qr' && <EyeOff className="h-2.5 w-2.5" />}
-                        {t.categoryLabels[box.category]}
-                      </ToolBadge>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </ToolPanel>
-          )}
-        </div>
-      </div>
+                        <div className="flex min-w-0 items-center gap-2">
+                          {box.redacted ? (
+                            <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-danger)]" />
+                          ) : (
+                            <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                          )}
+                          <span className="pt-mono truncate">{box.text}</span>
+                        </div>
+                        <ToolBadge
+                          tone={
+                            box.category === 'text'
+                              ? 'neutral'
+                              : box.redacted
+                                ? 'danger'
+                                : 'accent2'
+                          }
+                          className="shrink-0"
+                        >
+                          {box.source === 'qr' && <QrCode className="h-2.5 w-2.5" />}
+                          {box.redacted && box.source !== 'qr' && <EyeOff className="h-2.5 w-2.5" />}
+                          {t.categoryLabels[box.category]}
+                        </ToolBadge>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

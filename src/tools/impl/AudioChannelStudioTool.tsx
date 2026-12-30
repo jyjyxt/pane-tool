@@ -12,17 +12,16 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
   cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 type ProcessMode = 'stereo-ms' | 'vocal-remove' | 'vocal-isolate' | 'mono-downmix'
 type MonoMethod = 'average' | 'left' | 'right'
@@ -44,24 +43,18 @@ interface MeterSnapshot {
 }
 
 interface CopyBundle {
-  eyebrowSource: string
-  titleSource: string
-  dropTitle: string
-  dropSub: string
-  chooseFile: string
+  deckEyebrow: string
   loadDemo: string
+  replaceAudio: string
   decodeErr: string
   monoSourceHint: string
-  statDuration: string
-  statSampleRate: string
-  statChannels: string
-  statCorrelation: string
   chStereo: string
   chMono: string
   eyebrowMode: string
   titleMode: string
   resetControls: string
   modeLabels: Record<ProcessMode, string>
+  modeShort: Record<ProcessMode, string>
   modeHints: Record<ProcessMode, string>
   widthLabel: string
   leftGainLabel: string
@@ -76,8 +69,6 @@ interface CopyBundle {
   vocalBandpassLabel: string
   monoMethodLabel: string
   monoMethods: Record<MonoMethod, string>
-  eyebrowPreview: string
-  titlePreview: string
   play: string
   pause: string
   stop: string
@@ -105,28 +96,27 @@ interface CopyBundle {
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    eyebrowSource: 'Audio Input',
-    titleSource: 'Load Stereo Audio or Built-In Demo',
-    dropTitle: 'Drop MP3, WAV, OGG, M4A, FLAC, or WebM here',
-    dropSub: 'Web Audio PCM processing',
-    chooseFile: 'Select Audio File',
-    loadDemo: 'Load Built-In Stereo Demo',
+    deckEyebrow: 'Stereo Matrix & DSP',
+    loadDemo: 'Load Stereo Demo',
+    replaceAudio: 'Replace Audio',
     decodeErr: 'Could not decode this audio file. Try MP3, WAV, OGG, M4A, FLAC, or WebM.',
     monoSourceHint: 'Mono input detected — duplicated to L/R for M/S and channel tools.',
-    statDuration: 'Duration',
-    statSampleRate: 'Sample Rate',
-    statChannels: 'Original Channels',
-    statCorrelation: 'Phase Correlation',
     chStereo: 'Stereo',
     chMono: 'Mono',
     eyebrowMode: 'DSP Processor',
     titleMode: 'Channel Matrix & Vocal Isolator',
     resetControls: 'Reset',
     modeLabels: {
-      'stereo-ms': 'Stereo Width & Balance (M/S)',
-      'vocal-remove': 'Vocal Remover (Karaoke)',
-      'vocal-isolate': 'Vocal Isolator (Center)',
+      'stereo-ms': 'Stereo Width (M/S)',
+      'vocal-remove': 'Vocal Remover',
+      'vocal-isolate': 'Vocal Isolator',
       'mono-downmix': 'Mono Downmix',
+    },
+    modeShort: {
+      'stereo-ms': 'M/S',
+      'vocal-remove': 'KARAOKE',
+      'vocal-isolate': 'VOCAL',
+      'mono-downmix': 'MONO',
     },
     modeHints: {
       'stereo-ms': 'Mid/Side stereo width, L/R gain trim, balance, channel swap, and phase invert.',
@@ -147,16 +137,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     vocalBandpassLabel: 'Vocal Bandpass (120 Hz – 6.5 kHz)',
     monoMethodLabel: 'Downmix Source',
     monoMethods: {
-      average: 'Average (L + R) / 2',
-      left: 'Left Channel Only (L)',
-      right: 'Right Channel Only (R)',
+      average: '(L + R) / 2',
+      left: 'Left (L)',
+      right: 'Right (R)',
     },
-    eyebrowPreview: 'Waveform & Metering',
-    titlePreview: 'Dual-Channel Preview & A/B Monitor',
     play: 'Play',
     pause: 'Pause',
     stop: 'Stop',
-    abBypass: 'A/B Bypass (Original)',
+    abBypass: 'A/B Bypass',
     badgeOriginal: 'Original',
     badgeProcessed: 'Processed',
     seekHint: 'Click waveform to seek',
@@ -173,33 +161,32 @@ const COPY: Record<LocaleId, CopyBundle> = {
     titleExport: 'Download Processed & Split Channels',
     exportProcessedStereo: 'Export Processed Stereo .wav',
     exportProcessedMono: 'Export Processed Mono .wav',
-    exportLeftOnly: 'Export Left Channel Only .wav',
-    exportRightOnly: 'Export Right Channel Only .wav',
+    exportLeftOnly: 'Export Left Channel .wav',
+    exportRightOnly: 'Export Right Channel .wav',
     exportNote: 'Encoded as uncompressed 16-bit PCM WAV at the original sample rate.',
   },
   'zh-CN': {
-    eyebrowSource: '音频输入',
-    titleSource: '加载立体声音频或内置试音曲',
-    dropTitle: '将 MP3 / WAV / OGG / M4A / FLAC / WebM 拖放到此处',
-    dropSub: 'Web Audio PCM 实时运算',
-    chooseFile: '选择音频文件',
-    loadDemo: '加载内置立体声试音',
+    deckEyebrow: '立体声矩阵与 DSP',
+    loadDemo: '加载立体声试音',
+    replaceAudio: '更换音频',
     decodeErr: '无法解码该音频文件，请尝试标准 MP3、WAV、OGG、M4A、FLAC 或 WebM。',
     monoSourceHint: '检测到单声道输入，已镜像至 L/R 以便体验声道工具。',
-    statDuration: '音频时长',
-    statSampleRate: '采样率',
-    statChannels: '原始声道',
-    statCorrelation: '相位相关性',
     chStereo: '立体声',
     chMono: '单声道',
     eyebrowMode: 'DSP 处理器',
     titleMode: '声道矩阵与人声消除 / 提取',
     resetControls: '重置参数',
     modeLabels: {
-      'stereo-ms': '声场宽度与平衡 (M/S)',
-      'vocal-remove': '消除人声 (卡拉OK伴奏)',
-      'vocal-isolate': '提取人声 (中置人声分离)',
+      'stereo-ms': '声场宽度 (M/S)',
+      'vocal-remove': '消除人声 (伴奏)',
+      'vocal-isolate': '提取人声 (中置)',
       'mono-downmix': '单声道混缩',
+    },
+    modeShort: {
+      'stereo-ms': 'M/S',
+      'vocal-remove': '伴奏',
+      'vocal-isolate': '人声',
+      'mono-downmix': '单声道',
     },
     modeHints: {
       'stereo-ms': 'Mid/Side 立体声宽度调节、左右声道增益微调、声像平衡、互换声道及相位反转。',
@@ -220,16 +207,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     vocalBandpassLabel: '人声带通滤波 (120 Hz – 6.5 kHz)',
     monoMethodLabel: '单声道混缩方式',
     monoMethods: {
-      average: '均值混缩 (L + R) / 2',
+      average: '(L + R) / 2',
       left: '仅左声道 (L)',
       right: '仅右声道 (R)',
     },
-    eyebrowPreview: '双声道波形与电平表',
-    titlePreview: '实时试听与 A/B 对比监听',
     play: '播放',
     pause: '暂停',
     stop: '停止',
-    abBypass: 'A/B 旁通（原声）',
+    abBypass: 'A/B 旁通',
     badgeOriginal: '原声',
     badgeProcessed: '处理后',
     seekHint: '点击波形跳转进度',
@@ -251,28 +236,27 @@ const COPY: Record<LocaleId, CopyBundle> = {
     exportNote: '按原始采样率编码为无压缩 16-bit PCM WAV 文件。',
   },
   ja: {
-    eyebrowSource: '音声入力',
-    titleSource: 'ステレオ音声の読み込み・内蔵デモ',
-    dropTitle: 'MP3 / WAV / OGG / M4A / FLAC / WebM をドロップ',
-    dropSub: 'Web Audio PCM 処理',
-    chooseFile: '音声ファイルを選択',
-    loadDemo: '内蔵ステレオデモを読み込む',
+    deckEyebrow: 'ステレオマトリクス＆DSP',
+    loadDemo: 'ステレオデモ読込',
+    replaceAudio: '音声を差し替え',
     decodeErr: '音声ファイルをデコードできませんでした。MP3 / WAV / OGG / M4A / FLAC / WebM をお試しください。',
     monoSourceHint: 'モノラル音源を検出しました。L/R に複製して処理します。',
-    statDuration: '再生時間',
-    statSampleRate: 'サンプルレート',
-    statChannels: '元のチャンネル',
-    statCorrelation: '位相相関',
     chStereo: 'ステレオ',
     chMono: 'モノラル',
     eyebrowMode: 'DSP プロセッサ',
     titleMode: 'チャンネルマトリクス＆ボーカル分離',
     resetControls: 'リセット',
     modeLabels: {
-      'stereo-ms': 'ステレオ幅＆バランス (M/S)',
-      'vocal-remove': 'ボーカル除去 (カラオケ)',
-      'vocal-isolate': 'ボーカル抽出 (センター)',
-      'mono-downmix': 'モノラルダウンミックス',
+      'stereo-ms': 'ステレオ幅 (M/S)',
+      'vocal-remove': 'ボーカル除去',
+      'vocal-isolate': 'ボーカル抽出',
+      'mono-downmix': 'モノラル変換',
+    },
+    modeShort: {
+      'stereo-ms': 'M/S',
+      'vocal-remove': 'KARAOKE',
+      'vocal-isolate': 'VOCAL',
+      'mono-downmix': 'MONO',
     },
     modeHints: {
       'stereo-ms': 'Mid/Side 幅調整、L/R ゲイン、パンバランス、L/R 入れ替え、位相反転を実行します。',
@@ -293,16 +277,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     vocalBandpassLabel: 'ボーカル帯域通過 (120 Hz – 6.5 kHz)',
     monoMethodLabel: 'ダウンミックス方式',
     monoMethods: {
-      average: '平均 (L + R) / 2',
-      left: '左チャンネルのみ (L)',
-      right: '右チャンネルのみ (R)',
+      average: '(L + R) / 2',
+      left: '左のみ (L)',
+      right: '右のみ (R)',
     },
-    eyebrowPreview: '波形＆レベルメーター',
-    titlePreview: 'デュアル波形プレビュー＆A/B 切替',
     play: '再生',
     pause: '一時停止',
     stop: '停止',
-    abBypass: 'A/B バイパス（原音）',
+    abBypass: 'A/B バイパス',
     badgeOriginal: '原音',
     badgeProcessed: '処理後',
     seekHint: '波形クリックでシーク',
@@ -319,8 +301,8 @@ const COPY: Record<LocaleId, CopyBundle> = {
     titleExport: '処理済み・L/R 分離 WAV ダウンロード',
     exportProcessedStereo: '処理済みステレオ .wav を書き出し',
     exportProcessedMono: '処理済みモノラル .wav を書き出し',
-    exportLeftOnly: '左チャンネルのみ .wav を書き出し',
-    exportRightOnly: '右チャンネルのみ .wav を書き出し',
+    exportLeftOnly: '左チャンネルのみ .wav',
+    exportRightOnly: '右チャンネルのみ .wav',
     exportNote: '元のサンプルレートで非圧縮 16-bit PCM WAV として出力します。',
   },
 }
@@ -540,7 +522,6 @@ export function AudioChannelStudioTool() {
     fileName: string
   } | null>(null)
   const [error, setError] = useState('')
-  const [dragActive, setDragActive] = useState(false)
 
   // Processing mode & DSP controls
   const [mode, setMode] = useState<ProcessMode>('stereo-ms')
@@ -566,7 +547,6 @@ export function AudioChannelStudioTool() {
   const [playheadSec, setPlayheadSec] = useState(0)
   const [liveMeter, setLiveMeter] = useState<MeterSnapshot | null>(null)
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null)
@@ -1059,91 +1039,437 @@ export function AudioChannelStudioTool() {
   const meterPct = (val: number) => clamp(((linToDb(val) + 60) / 60) * 100, 0, 100)
   const corrMarkerPct = clamp(((displayMeter.correlation + 1) / 2) * 100, 0, 100)
 
+  const stage = useAudioStageInput({
+    onFiles: (files) => {
+      if (files[0]) void handleFile(files[0])
+    },
+    hasAudio: Boolean(source),
+  })
+
+  const displayError = error || stage.fileError
+
+  const modeList: ProcessMode[] = ['stereo-ms', 'vocal-remove', 'vocal-isolate', 'mono-downmix']
+
   return (
-    <div className="space-y-4">
-      <ToolPanel
-        eyebrow={t.eyebrowSource}
-        title={t.titleSource}
-        actions={
-          <ToolButton variant="secondary" size="sm" onClick={loadBuiltInDemo}>
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t.loadDemo}</span>
-          </ToolButton>
-        }
-      >
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.webm"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragActive(true)
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragActive(false)
-            const file = e.dataTransfer.files[0]
-            if (file) void handleFile(file)
-          }}
-          className={cn(
-            'flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors',
-            dragActive
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
-          )}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
-          <div className="text-sm font-semibold text-[var(--pt-ink)]">{t.dropTitle}</div>
-          <div className="text-xs text-[var(--pt-ink-muted)]">{t.dropSub}</div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.webm"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) void handleFile(file)
-              e.target.value = ''
-            }}
-          />
-          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-            <ToolButton variant="primary" size="sm" onClick={() => fileInputRef.current?.click()}>
-              {t.chooseFile}
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Headphones className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Centered Stereo Matrix Landing Deck */}
+      {!source && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live L/R Channel Schematic & Drop Target */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Headphones className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {t.deckEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {t.modeShort[mode]}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#12141c] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {/* Simulated Dual-Channel L/R Waveform Bars */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 pt-mono text-[10px] font-bold text-[var(--pt-accent)]">
+                      {t.leftChannel}
+                    </span>
+                    <div className="flex h-8 flex-1 items-center gap-[3px]">
+                      {[28, 62, 44, 84, 52, 92, 66, 38, 76, 88, 54, 70, 42, 82, 58, 48, 72, 34].map(
+                        (h, idx) => {
+                          const scale =
+                            mode === 'mono-downmix' && monoMethod === 'right'
+                              ? 0.25
+                              : mode === 'stereo-ms'
+                                ? clamp(widthPct / 120, 0.35, 1.1)
+                                : 1
+                          return (
+                            <span
+                              key={idx}
+                              className="flex-1 rounded-full bg-[var(--pt-accent)]/85 transition-all"
+                              style={{ height: `${Math.min(100, Math.round(h * scale))}%` }}
+                            />
+                          )
+                        },
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 pt-mono text-[10px] font-bold text-sky-400">
+                      {t.rightChannel}
+                    </span>
+                    <div className="flex h-8 flex-1 items-center gap-[3px]">
+                      {[34, 56, 72, 48, 86, 60, 44, 78, 92, 52, 68, 84, 50, 40, 74, 62, 36, 58].map(
+                        (h, idx) => {
+                          const scale =
+                            mode === 'mono-downmix' && monoMethod === 'left'
+                              ? 0.25
+                              : mode === 'vocal-remove'
+                                ? 0.9
+                                : mode === 'vocal-isolate'
+                                  ? 0.65
+                                  : clamp(widthPct / 120, 0.35, 1.1)
+                          return (
+                            <span
+                              key={idx}
+                              className="flex-1 rounded-full bg-sky-400/80 transition-all"
+                              style={{ height: `${Math.min(100, Math.round(h * scale))}%` }}
+                            />
+                          )
+                        },
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex h-9 items-center justify-center rounded border border-dashed border-[var(--pt-accent)]/70 bg-white/5 px-3">
+                  <span className="pt-mono text-[11px] font-semibold text-white/85">
+                    {stage.stageCopy.dropHint}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>MP3 · WAV · FLAC · M4A · OGG</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadAudio} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Sliders className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {t.modeShort[mode]} · WAV
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load DSP Mode & Primary Parameter */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={t.eyebrowMode}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {modeList.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMode(m)}
+                      className={`cursor-pointer border px-2.5 py-2 text-left text-xs font-semibold transition-all ${
+                        mode === m
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {t.modeLabels[m]}
+                    </button>
+                  ))}
+                </div>
+              </ToolField>
+
+              <p className="text-xs text-[var(--pt-ink-muted)]">{t.modeHints[mode]}</p>
+
+              {mode === 'stereo-ms' && (
+                <ToolField label={t.widthLabel} hint={`${widthPct}%`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={200}
+                    step={1}
+                    value={widthPct}
+                    onChange={(e) => setWidthPct(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              )}
+
+              {mode === 'vocal-remove' && (
+                <ToolField
+                  label={`${t.bassXoverLabel}: ${bassCrossoverHz} Hz`}
+                  hint={t.bassXoverHint}
+                >
+                  <input
+                    type="range"
+                    min={60}
+                    max={250}
+                    step={5}
+                    value={bassCrossoverHz}
+                    onChange={(e) => setBassCrossoverHz(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              )}
+
+              {mode === 'vocal-isolate' && (
+                <ToolField label={t.sideSuppressLabel} hint={`${sideSuppressPct}%`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={sideSuppressPct}
+                    onChange={(e) => setSideSuppressPct(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              )}
+
+              {mode === 'mono-downmix' && (
+                <ToolField label={t.monoMethodLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['average', 'left', 'right'] as const).map((method) => (
+                      <button
+                        key={method}
+                        type="button"
+                        onClick={() => setMonoMethod(method)}
+                        className={`cursor-pointer border px-2 py-1.5 text-center text-xs font-semibold transition-all ${
+                          monoMethod === method
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {t.monoMethods[method]}
+                      </button>
+                    ))}
+                  </div>
+                </ToolField>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Compact Drop Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropHint}
+              </div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{t.modeHints[mode]}</p>
+            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              {modeList.map((m) => (
+                <ToolButton
+                  key={m}
+                  variant={mode === m ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setMode(m)}
+                >
+                  {t.modeLabels[m]}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          {/* Primary Action Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton variant="primary" size="md" onClick={stage.openFilePicker}>
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadAudio}</span>
             </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={loadBuiltInDemo}>
-              <Headphones className="h-3.5 w-3.5" />
+            <ToolButton variant="secondary" size="md" onClick={loadBuiltInDemo}>
+              <Sparkles className="h-4 w-4" />
               <span>{t.loadDemo}</span>
             </ToolButton>
           </div>
-          {source && source.originalChannels === 1 && (
-            <p className="mt-1 text-xs text-[var(--pt-ink-muted)]">{t.monoSourceHint}</p>
-          )}
-          {error && <p className="mt-1 text-xs text-[var(--pt-danger)]">{error}</p>}
-        </div>
-      </ToolPanel>
 
+          {displayError && <p className="text-xs text-[var(--pt-danger)]">{displayError}</p>}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Dual-Channel Waveform, DSP Matrix & WAV Export */}
       {source && processed && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatTile
-              label={t.statDuration}
-              value={`${source.duration.toFixed(2)}s`}
-              sub={source.fileName}
-            />
-            <StatTile
-              label={t.statSampleRate}
-              value={`${(source.sampleRate / 1000).toFixed(1)} kHz`}
-              sub="16-bit PCM WAV"
-            />
-            <StatTile
-              label={t.statChannels}
-              value={`${source.originalChannels} ch`}
-              sub={source.originalChannels > 1 ? t.chStereo : t.chMono}
-            />
-            <StatTile
-              label={t.statCorrelation}
-              value={`${overallMeter.correlation >= 0 ? '+' : ''}${overallMeter.correlation.toFixed(2)}`}
-              sub={phaseStatus.label}
-            />
-          </div>
+          <ToolPanel>
+            {/* Single-Row Top Studio Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton variant="primary" size="sm" onClick={handlePlayPause}>
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{isPlaying ? t.pause : t.play}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => stopPlayback(true)}
+                  disabled={!isPlaying && playheadSec === 0}
+                >
+                  <Square className="h-3.5 w-3.5" />
+                  <span>{t.stop}</span>
+                </ToolButton>
+                <ToolBadge tone={abBypass ? 'neutral' : 'accent'}>
+                  {abBypass ? t.badgeOriginal : t.badgeProcessed}
+                </ToolBadge>
+                <ToolToggle checked={abBypass} onChange={setAbBypass} label={t.abBypass} />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="hidden items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums xl:inline-flex">
+                  <span className="max-w-[180px] truncate text-[var(--pt-ink)]">
+                    {source.fileName}
+                  </span>
+                  <span>·</span>
+                  <span>{source.duration.toFixed(2)}s</span>
+                  <span>·</span>
+                  <span>{(source.sampleRate / 1000).toFixed(1)} kHz</span>
+                  <span>·</span>
+                  <span>{source.originalChannels > 1 ? t.chStereo : t.chMono}</span>
+                </span>
+                <ToolButton variant="secondary" size="sm" onClick={stage.openFilePicker}>
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{t.replaceAudio}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={loadBuiltInDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{t.loadDemo}</span>
+                </ToolButton>
+              </div>
+            </div>
+
+            {source.originalChannels === 1 && (
+              <p className="mt-2.5 text-xs text-[var(--pt-ink-muted)]">{t.monoSourceHint}</p>
+            )}
+            {displayError && <p className="mt-2.5 text-xs text-[var(--pt-danger)]">{displayError}</p>}
+
+            <div className="mt-3 space-y-3.5">
+              <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
+                <span>{t.seekHint}</span>
+                <span className="font-semibold text-[var(--pt-ink)] tabular-nums">
+                  {formatTime(playheadSec)} / {formatTime(source.duration)}
+                </span>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2">
+                <canvas
+                  ref={canvasRef}
+                  onClick={handleCanvasSeek}
+                  className="h-44 w-full cursor-pointer select-none"
+                />
+              </div>
+
+              {/* Live L/R Peak & RMS Level Meters + Stereo Phase Correlation */}
+              <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3.5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pt-ink)]">
+                    <Volume2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                    <span>{t.metersTitle}</span>
+                  </div>
+                  <ToolBadge tone={phaseStatus.tone}>
+                    {phaseStatus.label} ({displayMeter.correlation >= 0 ? '+' : ''}
+                    {displayMeter.correlation.toFixed(2)})
+                  </ToolBadge>
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(
+                    [
+                      {
+                        label: t.leftChannel,
+                        peak: displayMeter.leftPeak,
+                        rms: displayMeter.leftRms,
+                        barColor: 'bg-[var(--pt-accent)]',
+                      },
+                      {
+                        label: t.rightChannel,
+                        peak: displayMeter.rightPeak,
+                        rms: displayMeter.rightRms,
+                        barColor: 'bg-[var(--pt-accent-2)]',
+                      },
+                    ] as const
+                  ).map((ch) => (
+                    <div key={ch.label} className="space-y-1">
+                      <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
+                        <span className="font-bold text-[var(--pt-ink)]">{ch.label}</span>
+                        <span>
+                          {t.rmsLabel} {linToDb(ch.rms).toFixed(1)} dB · {t.peakLabel}{' '}
+                          {linToDb(ch.peak).toFixed(1)} dB
+                        </span>
+                      </div>
+                      <div className="relative h-3 overflow-hidden rounded-full bg-[var(--pt-surface)]">
+                        <div
+                          className={cn('h-full transition-[width] duration-75', ch.barColor)}
+                          style={{ width: `${meterPct(ch.rms)}%` }}
+                        />
+                        <div
+                          className="absolute top-0 bottom-0 w-1 bg-[var(--pt-ink)] transition-[left] duration-75"
+                          style={{ left: `calc(${meterPct(ch.peak)}% - 2px)` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-3.5 space-y-1">
+                  <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    <span>-1.0</span>
+                    <span className="font-semibold text-[var(--pt-ink)]">{t.phaseLabel}</span>
+                    <span>+1.0</span>
+                  </div>
+                  <div className="relative h-2.5 rounded-full bg-[var(--pt-surface)]">
+                    <div className="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--pt-border)]" />
+                    <div
+                      className={cn(
+                        'absolute top-0 bottom-0 w-2.5 -translate-x-1/2 rounded-full transition-[left] duration-75',
+                        displayMeter.correlation < 0
+                          ? 'bg-[var(--pt-danger)]'
+                          : displayMeter.correlation < 0.45
+                            ? 'bg-[var(--pt-accent-2)]'
+                            : 'bg-[var(--pt-success)]',
+                      )}
+                      style={{ left: `${corrMarkerPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ToolPanel>
 
           <ToolPanel
             eyebrow={t.eyebrowMode}
@@ -1157,19 +1483,17 @@ export function AudioChannelStudioTool() {
           >
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
-                {(['stereo-ms', 'vocal-remove', 'vocal-isolate', 'mono-downmix'] as ProcessMode[]).map(
-                  (m) => (
-                    <ToolButton
-                      key={m}
-                      variant={mode === m ? 'primary' : 'secondary'}
-                      size="sm"
-                      onClick={() => setMode(m)}
-                    >
-                      <Sliders className="h-3.5 w-3.5" />
-                      <span>{t.modeLabels[m]}</span>
-                    </ToolButton>
-                  ),
-                )}
+                {modeList.map((m) => (
+                  <ToolButton
+                    key={m}
+                    variant={mode === m ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setMode(m)}
+                  >
+                    <Sliders className="h-3.5 w-3.5" />
+                    <span>{t.modeLabels[m]}</span>
+                  </ToolButton>
+                ))}
               </div>
 
               <p className="text-xs text-[var(--pt-ink-muted)]">{t.modeHints[mode]}</p>
@@ -1300,141 +1624,23 @@ export function AudioChannelStudioTool() {
               )}
 
               {mode === 'mono-downmix' && (
-                <div className="max-w-sm">
+                <div className="max-w-md">
                   <ToolField label={t.monoMethodLabel}>
-                    <ToolSelect
-                      value={monoMethod}
-                      onChange={(e) => setMonoMethod(e.target.value as MonoMethod)}
-                    >
-                      <option value="average">{t.monoMethods.average}</option>
-                      <option value="left">{t.monoMethods.left}</option>
-                      <option value="right">{t.monoMethods.right}</option>
-                    </ToolSelect>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(['average', 'left', 'right'] as const).map((method) => (
+                        <ToolButton
+                          key={method}
+                          variant={monoMethod === method ? 'primary' : 'secondary'}
+                          size="sm"
+                          onClick={() => setMonoMethod(method)}
+                        >
+                          {t.monoMethods[method]}
+                        </ToolButton>
+                      ))}
+                    </div>
                   </ToolField>
                 </div>
               )}
-            </div>
-          </ToolPanel>
-
-          <ToolPanel
-            eyebrow={t.eyebrowPreview}
-            title={t.titlePreview}
-            actions={
-              <div className="flex flex-wrap items-center gap-2.5">
-                <ToolBadge tone={abBypass ? 'neutral' : 'accent'}>
-                  {abBypass ? t.badgeOriginal : t.badgeProcessed}
-                </ToolBadge>
-                <ToolToggle checked={abBypass} onChange={setAbBypass} label={t.abBypass} />
-              </div>
-            }
-          >
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ToolButton variant="primary" size="sm" onClick={handlePlayPause}>
-                    {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    <span>{isPlaying ? t.pause : t.play}</span>
-                  </ToolButton>
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => stopPlayback(true)}
-                    disabled={!isPlaying && playheadSec === 0}
-                  >
-                    <Square className="h-3.5 w-3.5" />
-                    <span>{t.stop}</span>
-                  </ToolButton>
-                </div>
-                <div className="flex items-center gap-3 pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  <span>{t.seekHint}</span>
-                  <span className="font-semibold text-[var(--pt-ink)]">
-                    {formatTime(playheadSec)} / {formatTime(source.duration)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2">
-                <canvas
-                  ref={canvasRef}
-                  onClick={handleCanvasSeek}
-                  className="h-44 w-full cursor-pointer select-none"
-                />
-              </div>
-
-              {/* Live L/R Peak & RMS Level Meters + Stereo Phase Correlation */}
-              <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3.5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pt-ink)]">
-                    <Volume2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-                    <span>{t.metersTitle}</span>
-                  </div>
-                  <ToolBadge tone={phaseStatus.tone}>
-                    {phaseStatus.label} ({displayMeter.correlation >= 0 ? '+' : ''}
-                    {displayMeter.correlation.toFixed(2)})
-                  </ToolBadge>
-                </div>
-
-                <div className="grid gap-3 md:grid-cols-2">
-                  {(
-                    [
-                      {
-                        label: t.leftChannel,
-                        peak: displayMeter.leftPeak,
-                        rms: displayMeter.leftRms,
-                        barColor: 'bg-[var(--pt-accent)]',
-                      },
-                      {
-                        label: t.rightChannel,
-                        peak: displayMeter.rightPeak,
-                        rms: displayMeter.rightRms,
-                        barColor: 'bg-[var(--pt-accent-2)]',
-                      },
-                    ] as const
-                  ).map((ch) => (
-                    <div key={ch.label} className="space-y-1">
-                      <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-                        <span className="font-bold text-[var(--pt-ink)]">{ch.label}</span>
-                        <span>
-                          {t.rmsLabel} {linToDb(ch.rms).toFixed(1)} dB · {t.peakLabel}{' '}
-                          {linToDb(ch.peak).toFixed(1)} dB
-                        </span>
-                      </div>
-                      <div className="relative h-3 overflow-hidden rounded-full bg-[var(--pt-surface)]">
-                        <div
-                          className={cn('h-full transition-[width] duration-75', ch.barColor)}
-                          style={{ width: `${meterPct(ch.rms)}%` }}
-                        />
-                        <div
-                          className="absolute top-0 bottom-0 w-1 bg-[var(--pt-ink)] transition-[left] duration-75"
-                          style={{ left: `calc(${meterPct(ch.peak)}% - 2px)` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-3.5 space-y-1">
-                  <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-                    <span>-1.0</span>
-                    <span className="font-semibold text-[var(--pt-ink)]">{t.phaseLabel}</span>
-                    <span>+1.0</span>
-                  </div>
-                  <div className="relative h-2.5 rounded-full bg-[var(--pt-surface)]">
-                    <div className="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--pt-border)]" />
-                    <div
-                      className={cn(
-                        'absolute top-0 bottom-0 w-2.5 -translate-x-1/2 rounded-full transition-[left] duration-75',
-                        displayMeter.correlation < 0
-                          ? 'bg-[var(--pt-danger)]'
-                          : displayMeter.correlation < 0.45
-                            ? 'bg-[var(--pt-accent-2)]'
-                            : 'bg-[var(--pt-success)]',
-                      )}
-                      style={{ left: `${corrMarkerPct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
             </div>
           </ToolPanel>
 

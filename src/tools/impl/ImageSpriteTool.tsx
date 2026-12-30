@@ -1,17 +1,18 @@
-import { Download, Grid3X3, Layers, Package, Play, Square, Trash2 } from 'lucide-react'
+import { Download, Grid3X3, Layers, Package, Play, Plus, Sparkles, Square, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent } from 'react'
 import {
   CopyButton,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import {
   canvasToBlob,
   downloadBlob,
@@ -20,6 +21,11 @@ import {
 } from '#/tools/image/imageUtils'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import {
+  clearRecentFileRelayMeta,
+  useRelayedFiles,
+  useToolRelayScope,
+} from '#/tools/omni/payloadRelay'
 
 type SpriteTab = 'pack' | 'slice'
 type PackLayout = 'horizontal' | 'vertical' | 'grid'
@@ -31,12 +37,19 @@ interface SpriteFrame {
 }
 
 interface SpriteCopy {
+  modeLabel: string
   tabPack: string
   tabSlice: string
-  packDropTitle: string
-  packDropSub: string
-  sliceDropTitle: string
-  sliceDropSub: string
+  packDropHint: string
+  sliceDropHint: string
+  uploadSprites: string
+  uploadSheet: string
+  addSprites: string
+  loadSample: string
+  generating: string
+  dropOverlayPack: string
+  dropOverlaySlice: string
+  loadedSpritesStat: (count: number, w: number, h: number) => string
   layoutLabel: string
   layoutH: string
   layoutV: string
@@ -62,16 +75,23 @@ interface SpriteCopy {
 
 const COPY: Record<LocaleId, SpriteCopy> = {
   en: {
-    tabPack: 'Pack Sprites → Sheet + CSS',
-    tabSlice: 'Slice Sprite Sheet + Animate',
-    packDropTitle: 'Drop multiple icons or animation frames to pack into a sprite sheet',
-    packDropSub: 'Generates PNG sprite sheet plus ready-to-paste CSS background-position classes and JSON atlas',
-    sliceDropTitle: 'Drop a sprite sheet image to slice into frames & preview animation',
-    sliceDropSub: 'Define columns × rows, inspect playback at custom FPS, and download all frames as ZIP',
+    modeLabel: 'Sprite Mode',
+    tabPack: 'Pack Sprites',
+    tabSlice: 'Slice & Animate',
+    packDropHint: 'Drop multiple icons/frames or paste (⌘V / Ctrl+V)',
+    sliceDropHint: 'Drop a sprite sheet image or paste (⌘V / Ctrl+V)',
+    uploadSprites: 'Upload Sprites',
+    uploadSheet: 'Upload Sprite Sheet',
+    addSprites: 'Add Sprites',
+    loadSample: 'Load Sample',
+    generating: 'Generating…',
+    dropOverlayPack: 'Drop sprite images to pack',
+    dropOverlaySlice: 'Drop sprite sheet to slice',
+    loadedSpritesStat: (count, w, h) => `${count} sprites · ${w} × ${h} px`,
     layoutLabel: 'Packing Layout',
-    layoutH: 'Horizontal Strip',
-    layoutV: 'Vertical Strip',
-    layoutGrid: 'Compact Grid',
+    layoutH: 'Horizontal',
+    layoutV: 'Vertical',
+    layoutGrid: 'Grid',
     colsLabel: 'Grid Columns',
     paddingLabel: (p) => `Sprite Padding (${p} px)`,
     prefixLabel: 'CSS Class Prefix',
@@ -90,16 +110,23 @@ const COPY: Record<LocaleId, SpriteCopy> = {
     sliceLoadError: 'Failed to decode image file. Please drop a valid image.',
   },
   'zh-CN': {
-    tabPack: '多图打包雪碧图 + CSS',
-    tabSlice: '切分精灵图 + 动画预览',
-    packDropTitle: '拖入多张小图标或序列帧，一键打包成 PNG 精灵图（Sprite Sheet）',
-    packDropSub: '同步生成可直接使用的 CSS 雪碧图样式代码与 JSON 坐标表（Atlas）',
-    sliceDropTitle: '拖入一张精灵图 / 雪碧图，按行列切分并实时播放帧动画',
-    sliceDropSub: '自定义行列数与播放帧率，一键打包导出全部单帧 PNG（ZIP）',
+    modeLabel: '工作模式',
+    tabPack: '多图打包雪碧图',
+    tabSlice: '切分与帧动画',
+    packDropHint: '拖入多张小图标/序列帧，点击选择或粘贴 (⌘V / Ctrl+V)',
+    sliceDropHint: '拖入一张精灵图，点击选择或粘贴 (⌘V / Ctrl+V)',
+    uploadSprites: '上传多张素材',
+    uploadSheet: '上传精灵图',
+    addSprites: '继续添加',
+    loadSample: '加载示例',
+    generating: '生成中…',
+    dropOverlayPack: '松开即可载入多张精灵素材',
+    dropOverlaySlice: '松开即可载入精灵图切分',
+    loadedSpritesStat: (count, w, h) => `已载入 ${count} 张 · ${w} × ${h} px`,
     layoutLabel: '排列布局',
-    layoutH: '横向单排（Horizontal）',
-    layoutV: '纵向单列（Vertical）',
-    layoutGrid: '紧凑网格（Grid）',
+    layoutH: '横向单排',
+    layoutV: '纵向单列',
+    layoutGrid: '紧凑网格',
     colsLabel: '网格列数',
     paddingLabel: (p) => `图标间距（${p} px）`,
     prefixLabel: 'CSS 类名前缀',
@@ -118,16 +145,23 @@ const COPY: Record<LocaleId, SpriteCopy> = {
     sliceLoadError: '无法解析该图片文件，请拖入有效的图片格式。',
   },
   ja: {
-    tabPack: 'スプライト結合＋CSS生成',
-    tabSlice: 'スプライト分割＋アニメ確認',
-    packDropTitle: '複数のアイコンやコマ画像をドロップしてスプライトシートに結合',
-    packDropSub: 'PNG書き出しと同時にCSSクラス・JSONアトラス座標を自動生成',
-    sliceDropTitle: 'スプライトシート画像をドロップして分割・アニメーション確認',
-    sliceDropSub: '列×行を指定してFPS再生を確認し、全フレームをZIP出力',
+    modeLabel: 'スプライトモード',
+    tabPack: 'スプライト結合',
+    tabSlice: '分割・アニメ確認',
+    packDropHint: '複数のアイコン・コマをドロップ、選択、または貼り付け (⌘V / Ctrl+V)',
+    sliceDropHint: 'スプライトシートをドロップ、選択、または貼り付け (⌘V / Ctrl+V)',
+    uploadSprites: '素材をアップロード',
+    uploadSheet: 'シートをアップロード',
+    addSprites: '素材を追加',
+    loadSample: 'サンプル読込',
+    generating: '生成中…',
+    dropOverlayPack: 'ドロップしてスプライト素材を追加',
+    dropOverlaySlice: 'ドロップしてスプライトシートを読込',
+    loadedSpritesStat: (count, w, h) => `${count} 枚読込済 · ${w} × ${h} px`,
     layoutLabel: '配置レイアウト',
     layoutH: '横一列',
     layoutV: '縦一列',
-    layoutGrid: 'グリッド配置',
+    layoutGrid: 'グリッド',
     colsLabel: '列数',
     paddingLabel: (p) => `余白（${p} px）`,
     prefixLabel: 'CSS プレフィックス',
@@ -145,6 +179,74 @@ const COPY: Record<LocaleId, SpriteCopy> = {
     animPreviewTitle: 'アニメーションプレビュー',
     sliceLoadError: '画像を読み込めませんでした。有効な画像ファイルをドロップしてください。',
   },
+}
+
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || IMAGE_EXT_RE.test(file.name)
+}
+
+async function createSampleSpritePack(): Promise<File[]> {
+  const frames: Array<{ name: string; color: string; angle: number }> = [
+    { name: 'gem-north.png', color: '#38bdf8', angle: 0 },
+    { name: 'gem-east.png', color: '#818cf8', angle: Math.PI / 4 },
+    { name: 'gem-south.png', color: '#f472b6', angle: Math.PI / 2 },
+    { name: 'gem-west.png', color: '#34d399', angle: (3 * Math.PI) / 4 },
+  ]
+  const files: File[] = []
+  for (const f of frames) {
+    const c = document.createElement('canvas')
+    c.width = 96
+    c.height = 96
+    const ctx = c.getContext('2d')!
+    ctx.translate(48, 48)
+    ctx.rotate(f.angle)
+    ctx.fillStyle = f.color
+    ctx.beginPath()
+    ctx.roundRect(-26, -26, 52, 52, 10)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'
+    ctx.beginPath()
+    ctx.arc(-8, -8, 8, 0, Math.PI * 2)
+    ctx.fill()
+    const blob = await canvasToBlob(c, 'image/png', 1)
+    files.push(new File([blob], f.name, { type: 'image/png' }))
+  }
+  return files
+}
+
+async function createSampleSpriteSheet(cols: number, rows: number): Promise<File> {
+  const cell = 80
+  const safeC = clampInt(cols, 1, 12, 4)
+  const safeR = clampInt(rows, 1, 12, 2)
+  const total = safeC * safeR
+  const c = document.createElement('canvas')
+  c.width = safeC * cell
+  c.height = safeR * cell
+  const ctx = c.getContext('2d')!
+  const colors = ['#38bdf8', '#60a5fa', '#818cf8', '#a78bfa', '#f472b6', '#fb7185', '#fbbf24', '#34d399']
+  for (let i = 0; i < total; i++) {
+    const col = i % safeC
+    const row = Math.floor(i / safeC)
+    const cx = col * cell + cell / 2
+    const cy = row * cell + cell / 2
+    const t = total > 1 ? i / total : 0
+    ctx.save()
+    ctx.translate(cx, cy + Math.sin(t * Math.PI * 2) * 8)
+    ctx.rotate(t * Math.PI * 2)
+    ctx.fillStyle = colors[i % colors.length]
+    ctx.beginPath()
+    ctx.roundRect(-20, -20, 40, 40, 8)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(0, -10, 4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+  const blob = await canvasToBlob(c, 'image/png', 1)
+  return new File([blob], `sample-sheet-${safeC}x${safeR}.png`, { type: 'image/png' })
 }
 
 function clampInt(value: number, min: number, max: number, fallback: number): number {
@@ -184,12 +286,29 @@ export function ImageSpriteTool() {
   const [frameIdx, setFrameIdx] = useState(0)
   const animCanvasRef = useRef<HTMLCanvasElement>(null)
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const dragDepthRef = useRef(0)
+  const mountedRef = useRef(true)
+  const spritesRef = useRef(sprites)
+  const sheetImgRef = useRef(sheetImg)
+  spritesRef.current = sprites
+  sheetImgRef.current = sheetImg
+
+  const [draggingFile, setDraggingFile] = useState(false)
+  const [loadingSample, setLoadingSample] = useState(false)
+
+  const relayScope = useToolRelayScope()
+  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
+  const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
+
   useEffect(() => {
+    mountedRef.current = true
     return () => {
-      sprites.forEach((s) => revokeLoadedImage(s.image))
-      revokeLoadedImage(sheetImg)
+      mountedRef.current = false
+      spritesRef.current.forEach((s) => revokeLoadedImage(s.image))
+      revokeLoadedImage(sheetImgRef.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handlePackFiles = useCallback(async (files: File[]) => {
@@ -208,6 +327,132 @@ export function ImageSpriteTool() {
     }
     if (added.length > 0) setSprites((prev) => [...prev, ...added])
   }, [])
+
+  const handleSliceFiles = useCallback(
+    async (files: File[]) => {
+      if (!files[0]) return
+      setSliceError(null)
+      try {
+        const loaded = await loadImageFromFile(files[0])
+        setSheetImg((prev) => {
+          revokeLoadedImage(prev)
+          return loaded
+        })
+        setFrameIdx(0)
+      } catch (err) {
+        setSliceError(err instanceof Error ? err.message : copy.sliceLoadError)
+      }
+    },
+    [copy.sliceLoadError],
+  )
+
+  const acceptIncomingFiles = useCallback(
+    (raw: readonly File[]) => {
+      const valid = raw.filter(isImageFile)
+      if (valid.length === 0) return
+      clearRecentFileRelayMeta(relayTargetId)
+      if (tab === 'pack') {
+        void handlePackFiles(valid)
+      } else {
+        void handleSliceFiles([valid[0]])
+      }
+    },
+    [handlePackFiles, handleSliceFiles, relayTargetId, tab],
+  )
+
+  const acceptIncomingRef = useRef(acceptIncomingFiles)
+  acceptIncomingRef.current = acceptIncomingFiles
+
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      const valid = files.filter(isImageFile)
+      if (valid.length === 0) return
+      if (tab === 'pack') {
+        void handlePackFiles(valid)
+      } else {
+        void handleSliceFiles([valid[0]])
+      }
+    },
+    { disabled: !relayEnabled },
+  )
+
+  const isEmpty = tab === 'pack' ? sprites.length === 0 : !sheetImg
+
+  useEffect(() => {
+    if (!isEmpty) return
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items
+      if (!items) return
+      const pasted: File[] = []
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile()
+          if (file) pasted.push(file)
+        }
+      }
+      if (pasted.length > 0) {
+        e.preventDefault()
+        acceptIncomingRef.current(pasted)
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [isEmpty])
+
+  const handleLoadSample = async () => {
+    if (loadingSample) return
+    setLoadingSample(true)
+    try {
+      clearRecentFileRelayMeta(relayTargetId)
+      if (tab === 'pack') {
+        const files = await createSampleSpritePack()
+        if (!mountedRef.current) return
+        await handlePackFiles(files)
+      } else {
+        const file = await createSampleSpriteSheet(sliceCols, sliceRows)
+        if (!mountedRef.current) return
+        await handleSliceFiles([file])
+      }
+    } finally {
+      if (mountedRef.current) setLoadingSample(false)
+    }
+  }
+
+  const rootDragProps = {
+    onDragEnter: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current += 1
+      setDraggingFile(true)
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setDraggingFile(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = 0
+      setDraggingFile(false)
+      if (e.dataTransfer.files.length > 0) {
+        acceptIncomingFiles(Array.from(e.dataTransfer.files))
+      }
+    },
+  }
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      acceptIncomingFiles(Array.from(e.target.files))
+    }
+    e.target.value = ''
+  }
 
   const packLayoutResult = useMemo(() => {
     if (sprites.length === 0) {
@@ -377,56 +622,413 @@ export function ImageSpriteTool() {
     downloadBlob(zip, `${sanitizeSlug(sheetImg.name)}-sprites-${entries.length}.zip`)
   }
 
+  const previewPackCols =
+    layout === 'horizontal' ? 4 : layout === 'vertical' ? 1 : Math.min(4, clampInt(gridCols, 1, 16, 4))
+  const previewSliceCols = Math.min(6, safeSliceCols)
+  const previewSliceRows = Math.min(4, safeSliceRows)
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <ToolButton
-          variant={tab === 'pack' ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => setTab('pack')}
-        >
-          <Layers className="h-3.5 w-3.5" />
-          <span>{copy.tabPack}</span>
-        </ToolButton>
-        <ToolButton
-          variant={tab === 'slice' ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => setTab('slice')}
-        >
-          <Grid3X3 className="h-3.5 w-3.5" />
-          <span>{copy.tabSlice}</span>
-        </ToolButton>
-      </div>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...rootDragProps}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple={tab === 'pack'}
+        className="hidden"
+        onChange={handleFileInputChange}
+      />
 
-      {tab === 'pack' ? (
-        <div className="space-y-4">
-          <ImageDropzone
-            multiple
-            sampleVariant="emblem"
-            onFiles={handlePackFiles}
-            title={copy.packDropTitle}
-            subtitle={copy.packDropSub}
-          />
+      {draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            {tab === 'pack' ? <Layers className="h-8 w-8" /> : <Grid3X3 className="h-8 w-8" />}
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {tab === 'pack' ? copy.dropOverlayPack : copy.dropOverlaySlice}
+          </div>
+        </div>
+      )}
 
-          {sprites.length > 0 && (
-            <>
+      {/* STATE 1: EMPTY — Sprite Pack / Slice Landing Deck */}
+      {isEmpty && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Sprite Layout / Sheet Preview */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {tab === 'pack' ? (
+                    <Layers className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  ) : (
+                    <Grid3X3 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  )}
+                  {tab === 'pack' ? copy.tabPack : copy.tabSlice}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {tab === 'pack'
+                    ? `${layout} · ${padding}px`
+                    : `${safeSliceCols}×${safeSliceRows} · ${fps} FPS`}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#141720] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {tab === 'pack' ? (
+                  <div
+                    className="grid max-h-full max-w-full rounded border border-white/20 bg-white/5 p-2"
+                    style={{
+                      gridTemplateColumns: `repeat(${previewPackCols}, minmax(0, 1fr))`,
+                      gap: `${Math.max(3, Math.min(10, Math.round(padding / 2) + 3))}px`,
+                    }}
+                  >
+                    {['#38bdf8', '#818cf8', '#f472b6', '#34d399', '#fbbf24', '#fb7185']
+                      .slice(0, layout === 'vertical' ? 3 : layout === 'horizontal' ? 4 : 6)
+                      .map((color, idx) => (
+                        <div
+                          key={idx}
+                          className="flex h-10 w-10 items-center justify-center rounded border border-white/25"
+                          style={{ backgroundColor: `${color}33` }}
+                        >
+                          <div
+                            className="h-5 w-5 rounded-sm"
+                            style={{ backgroundColor: color }}
+                          />
+                        </div>
+                      ))}
+                  </div>
+                ) : (
+                  <div
+                    className="grid h-full w-full max-w-[260px] overflow-hidden rounded border border-white/25 bg-gradient-to-br from-sky-500/25 via-indigo-500/25 to-emerald-400/25"
+                    style={{
+                      gridTemplateColumns: `repeat(${previewSliceCols}, minmax(0, 1fr))`,
+                      gridTemplateRows: `repeat(${previewSliceRows}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {Array.from({ length: previewSliceCols * previewSliceRows }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-center border border-dashed border-white/60"
+                      >
+                        <span className="rounded bg-black/55 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
+                          #{idx + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">
+                  {tab === 'pack' ? copy.packDropHint : copy.sliceDropHint}
+                </span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {tab === 'pack' ? copy.uploadSprites : copy.uploadSheet} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                {tab === 'pack' ? <Layers className="h-4 w-4" /> : <Grid3X3 className="h-4 w-4" />}
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {tab === 'pack' ? 'PNG + CSS + JSON' : `${totalSliceFrames} FRAMES · ZIP`}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Mode & Pre-Load Parameters Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.modeLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={tab === 'pack' ? 'primary' : 'secondary'}
+                    onClick={() => setTab('pack')}
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    <span>{copy.tabPack}</span>
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={tab === 'slice' ? 'primary' : 'secondary'}
+                    onClick={() => setTab('slice')}
+                  >
+                    <Grid3X3 className="h-3.5 w-3.5" />
+                    <span>{copy.tabSlice}</span>
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              {tab === 'pack' ? (
+                <>
+                  <ToolField label={copy.layoutLabel}>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          ['grid', copy.layoutGrid],
+                          ['horizontal', copy.layoutH],
+                          ['vertical', copy.layoutV],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <ToolButton
+                          key={id}
+                          size="sm"
+                          variant={layout === id ? 'primary' : 'secondary'}
+                          onClick={() => setLayout(id)}
+                        >
+                          {label}
+                        </ToolButton>
+                      ))}
+                    </div>
+                  </ToolField>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {layout === 'grid' && (
+                      <ToolField label={copy.colsLabel}>
+                        <ToolInput
+                          size="sm"
+                          type="number"
+                          min={1}
+                          max={16}
+                          step={1}
+                          value={gridCols}
+                          onChange={(e) => setGridCols(clampInt(Number(e.target.value) || 4, 1, 16, 4))}
+                        />
+                      </ToolField>
+                    )}
+                    <ToolField label={copy.prefixLabel}>
+                      <ToolInput
+                        size="sm"
+                        value={prefix}
+                        onChange={(e) => setPrefix(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
+                      />
+                    </ToolField>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <ToolField label={copy.sliceCols}>
+                      <ToolInput
+                        size="sm"
+                        type="number"
+                        min={1}
+                        max={24}
+                        step={1}
+                        value={sliceCols}
+                        onChange={(e) => setSliceCols(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
+                      />
+                    </ToolField>
+                    <ToolField label={copy.sliceRows}>
+                      <ToolInput
+                        size="sm"
+                        type="number"
+                        min={1}
+                        max={24}
+                        step={1}
+                        value={sliceRows}
+                        onChange={(e) => setSliceRows(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
+                      />
+                    </ToolField>
+                  </div>
+
+                  <ToolField label={copy.fpsLabel(fps)}>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[4, 8, 12, 24].map((v) => (
+                        <ToolButton
+                          key={v}
+                          size="sm"
+                          variant={fps === v ? 'primary' : 'secondary'}
+                          onClick={() => setFps(v)}
+                        >
+                          {v} FPS
+                        </ToolButton>
+                      ))}
+                    </div>
+                  </ToolField>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="grid grid-cols-2 gap-1.5">
+              <ToolButton
+                size="sm"
+                variant={tab === 'pack' ? 'primary' : 'secondary'}
+                onClick={() => setTab('pack')}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>{copy.tabPack}</span>
+              </ToolButton>
+              <ToolButton
+                size="sm"
+                variant={tab === 'slice' ? 'primary' : 'secondary'}
+                onClick={() => setTab('slice')}
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+                <span>{copy.tabSlice}</span>
+              </ToolButton>
+            </div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              {tab === 'pack' ? (
+                <Layers className="h-7 w-7 text-[var(--pt-accent)]" />
+              ) : (
+                <Grid3X3 className="h-7 w-7 text-[var(--pt-accent)]" />
+              )}
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {tab === 'pack' ? copy.packDropHint : copy.sliceDropHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{tab === 'pack' ? copy.uploadSprites : copy.uploadSheet}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={loadingSample}
+              onClick={() => void handleLoadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{loadingSample ? copy.generating : copy.loadSample}</span>
+            </ToolButton>
+          </div>
+
+          {sliceError && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {sliceError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Sprite Pack / Slice Workspace */}
+      {!isEmpty && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              <ToolButton
+                variant={tab === 'pack' ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setTab('pack')}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>{copy.tabPack}</span>
+              </ToolButton>
+              <ToolButton
+                variant={tab === 'slice' ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setTab('slice')}
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+                <span>{copy.tabSlice}</span>
+              </ToolButton>
+            </div>
+          </div>
+
+          {tab === 'pack' ? (
+            <div className="space-y-4">
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Layers className="h-4 w-4 text-[var(--pt-accent)]" />
+                  <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                    {copy.loadedSpritesStat(
+                      sprites.length,
+                      packLayoutResult.width,
+                      packLayoutResult.height,
+                    )}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToolButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{copy.addSprites}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      sprites.forEach((s) => revokeLoadedImage(s.image))
+                      setSprites([])
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>{copy.clearAll}</span>
+                  </ToolButton>
+                </div>
+              </div>
+
               <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
                 <ToolPanel title={copy.tabPack}>
                   <div className="space-y-3.5">
                     <ToolField label={copy.layoutLabel}>
-                      <ToolSelect
-                        value={layout}
-                        onChange={(e) => setLayout(e.target.value as PackLayout)}
-                      >
-                        <option value="grid">{copy.layoutGrid}</option>
-                        <option value="horizontal">{copy.layoutH}</option>
-                        <option value="vertical">{copy.layoutV}</option>
-                      </ToolSelect>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            ['grid', copy.layoutGrid],
+                            ['horizontal', copy.layoutH],
+                            ['vertical', copy.layoutV],
+                          ] as const
+                        ).map(([id, label]) => (
+                          <ToolButton
+                            key={id}
+                            size="sm"
+                            variant={layout === id ? 'primary' : 'secondary'}
+                            onClick={() => setLayout(id)}
+                          >
+                            {label}
+                          </ToolButton>
+                        ))}
+                      </div>
                     </ToolField>
 
                     {layout === 'grid' && (
                       <ToolField label={copy.colsLabel}>
                         <ToolInput
+                          size="sm"
                           type="number"
                           min={1}
                           max={16}
@@ -450,6 +1052,7 @@ export function ImageSpriteTool() {
 
                     <ToolField label={copy.prefixLabel}>
                       <ToolInput
+                        size="sm"
                         value={prefix}
                         onChange={(e) => setPrefix(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
                       />
@@ -488,7 +1091,7 @@ export function ImageSpriteTool() {
                   <CheckerboardStage className="min-h-[260px]">
                     <canvas
                       ref={packCanvasRef}
-                      className="max-h-[420px] max-w-full shadow-sm"
+                      className="max-h-[54svh] max-w-full shadow-sm"
                       style={{ imageRendering: 'pixelated' }}
                     />
                   </CheckerboardStage>
@@ -503,115 +1106,103 @@ export function ImageSpriteTool() {
                   <ToolTextarea readOnly rows={8} value={generatedJson} className="pt-mono text-xs" />
                 </ToolPanel>
               </div>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <ImageDropzone
-            onFiles={async (files) => {
-              if (!files[0]) return
-              setSliceError(null)
-              try {
-                const loaded = await loadImageFromFile(files[0])
-                setSheetImg((prev) => {
-                  revokeLoadedImage(prev)
-                  return loaded
-                })
-                setFrameIdx(0)
-              } catch (err) {
-                setSliceError(err instanceof Error ? err.message : copy.sliceLoadError)
-              }
-            }}
-            compact={Boolean(sheetImg)}
-            currentImage={sheetImg}
-            title={copy.sliceDropTitle}
-            subtitle={copy.sliceDropSub}
-            onClear={() => {
-              setSliceError(null)
-              revokeLoadedImage(sheetImg)
-              setSheetImg(null)
-            }}
-          />
-
-          {sliceError && (
-            <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
-              {sliceError}
             </div>
-          )}
+          ) : (
+            <div className="space-y-4">
+              <ImageDropzone
+                consumeRelay={false}
+                onFiles={handleSliceFiles}
+                compact
+                currentImage={sheetImg}
+                onClear={() => {
+                  setSliceError(null)
+                  revokeLoadedImage(sheetImg)
+                  setSheetImg(null)
+                }}
+              />
 
-          {sheetImg && (
-            <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-              <ToolPanel title={copy.tabSlice}>
-                <div className="space-y-3.5">
-                  <div className="grid grid-cols-2 gap-2">
-                    <ToolField label={copy.sliceCols}>
-                      <ToolInput
-                        type="number"
-                        min={1}
-                        max={24}
-                        step={1}
-                        value={sliceCols}
-                        onChange={(e) => setSliceCols(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
-                      />
-                    </ToolField>
-                    <ToolField label={copy.sliceRows}>
-                      <ToolInput
-                        type="number"
-                        min={1}
-                        max={24}
-                        step={1}
-                        value={sliceRows}
-                        onChange={(e) => setSliceRows(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
-                      />
-                    </ToolField>
-                  </div>
-
-                  <ToolField label={copy.fpsLabel(fps)}>
-                    <input
-                      type="range"
-                      min={1}
-                      max={30}
-                      value={fps}
-                      onChange={(e) => setFps(Number(e.target.value))}
-                      className="w-full accent-[var(--pt-accent)]"
-                    />
-                  </ToolField>
-
-                  <ToolButton
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => setPlaying((p) => !p)}
-                  >
-                    {playing ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    <span>{playing ? copy.stopAnim : copy.playAnim}</span>
-                  </ToolButton>
-
-                  <ToolButton
-                    variant="primary"
-                    className="w-full"
-                    onClick={handleExportSliceZip}
-                  >
-                    <Package className="h-4 w-4" />
-                    <span>{copy.exportZip(totalSliceFrames)}</span>
-                  </ToolButton>
+              {sliceError && (
+                <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+                  {sliceError}
                 </div>
-              </ToolPanel>
+              )}
 
-              <ToolPanel
-                title={`${copy.animPreviewTitle} (#${(frameIdx % totalSliceFrames) + 1} / ${totalSliceFrames})`}
-              >
-                <CheckerboardStage className="min-h-[260px]">
-                  <canvas
-                    ref={animCanvasRef}
-                    className="h-44 w-44 object-contain"
-                    style={{ imageRendering: 'pixelated' }}
-                  />
-                </CheckerboardStage>
-              </ToolPanel>
+              {sheetImg && (
+                <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+                  <ToolPanel title={copy.tabSlice}>
+                    <div className="space-y-3.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <ToolField label={copy.sliceCols}>
+                          <ToolInput
+                            size="sm"
+                            type="number"
+                            min={1}
+                            max={24}
+                            step={1}
+                            value={sliceCols}
+                            onChange={(e) => setSliceCols(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
+                          />
+                        </ToolField>
+                        <ToolField label={copy.sliceRows}>
+                          <ToolInput
+                            size="sm"
+                            type="number"
+                            min={1}
+                            max={24}
+                            step={1}
+                            value={sliceRows}
+                            onChange={(e) => setSliceRows(clampInt(Number(e.target.value) || 1, 1, 24, 1))}
+                          />
+                        </ToolField>
+                      </div>
+
+                      <ToolField label={copy.fpsLabel(fps)}>
+                        <input
+                          type="range"
+                          min={1}
+                          max={30}
+                          value={fps}
+                          onChange={(e) => setFps(Number(e.target.value))}
+                          className="w-full accent-[var(--pt-accent)]"
+                        />
+                      </ToolField>
+
+                      <ToolButton
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => setPlaying((p) => !p)}
+                      >
+                        {playing ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        <span>{playing ? copy.stopAnim : copy.playAnim}</span>
+                      </ToolButton>
+
+                      <ToolButton
+                        variant="primary"
+                        className="w-full"
+                        onClick={handleExportSliceZip}
+                      >
+                        <Package className="h-4 w-4" />
+                        <span>{copy.exportZip(totalSliceFrames)}</span>
+                      </ToolButton>
+                    </div>
+                  </ToolPanel>
+
+                  <ToolPanel
+                    title={`${copy.animPreviewTitle} (#${(frameIdx % totalSliceFrames) + 1} / ${totalSliceFrames})`}
+                  >
+                    <CheckerboardStage className="min-h-[260px]">
+                      <canvas
+                        ref={animCanvasRef}
+                        className="h-44 w-44 object-contain"
+                        style={{ imageRendering: 'pixelated' }}
+                      />
+                    </CheckerboardStage>
+                  </ToolPanel>
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </>
       )}
     </div>
   )

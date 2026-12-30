@@ -1,4 +1,4 @@
-import { Download, Redo2, RotateCcw, Undo2 } from 'lucide-react'
+import { Download, PenTool, Redo2, RotateCcw, Sparkles, Undo2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
@@ -21,6 +21,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type AnnotateTool = 'arrow' | 'rect' | 'ellipse' | 'step' | 'pen' | 'highlight' | 'text'
 type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp'
@@ -140,7 +141,7 @@ const COPY: Record<LocaleId, AnnotatorCopy> = {
     download: '导出标注图片',
     stageEyebrow: '交互画板',
     stageTitle: '拖拽绘制标注或点击添加序号与文字',
-    stageHint: '适合写文档、提 Bug、做教程截图标注；100% 本地渲染。',
+    stageHint: '拖拽绘制箭头、矩形、画笔，或点击画布放置步骤序号与文字标注。',
     countLabel: (n) => `${n} 项标注`,
   },
   ja: {
@@ -435,47 +436,139 @@ export function ImageAnnotatorTool() {
     downloadBlob(blob, `${base}-annotated.${FORMAT_META[format].ext}`)
   }
 
-  return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={image}
-          onClear={() => {
-            revokeLoadedImage(image)
-            setImage(null)
-            drawingRef.current = false
-            draftRef.current = null
-            setDraft(null)
-            setHistory({ items: [], redoStack: [] })
-          }}
-        />
-      )}
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
 
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+  const toolItems: ReadonlyArray<readonly [AnnotateTool, string]> = [
+    ['arrow', copy.toolArrow],
+    ['rect', copy.toolRect],
+    ['ellipse', copy.toolEllipse],
+    ['step', copy.toolStep],
+    ['pen', copy.toolPen],
+    ['highlight', copy.toolHighlight],
+    ['text', copy.toolText],
+  ]
+
+  const activeToolLabel = toolItems.find(([id]) => id === tool)?.[1] ?? copy.toolArrow
+
+  return (
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <PenTool className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-            <div className="space-y-3.5">
+      {/* STATE 1: EMPTY — Centered Markup Landing Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Markup Preview & Drop Target */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <PenTool className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.controlsEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {activeToolLabel}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#151821] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {/* Stylized UI card with live colored callout box + step badge */}
+                <div className="relative flex items-center justify-between gap-3">
+                  <div className="space-y-2">
+                    <div className="h-3 w-28 rounded bg-white/20" />
+                    <div className="h-2.5 w-40 rounded bg-white/12" />
+                  </div>
+                  <div
+                    className="relative rounded px-3 py-1.5 pt-mono text-[11px] font-bold text-white/90"
+                    style={{
+                      border: `2px solid ${color}`,
+                      backgroundColor: 'rgba(255,255,255,0.06)',
+                    }}
+                  >
+                    ACTION
+                    <span
+                      className="absolute -top-2.5 -right-2.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white text-[10px] font-extrabold"
+                      style={{
+                        backgroundColor: color,
+                        color: color === '#ffffff' ? '#111827' : '#ffffff',
+                      }}
+                    >
+                      1
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative flex h-9 items-center justify-center rounded border border-dashed border-[var(--pt-accent)]/70 bg-white/5 px-3">
+                  <span className="pt-mono text-[11px] font-semibold text-white/85">
+                    {stage.stageCopy.dropOrPasteHint}
+                  </span>
+                </div>
+
+                <div className="truncate pt-mono text-[10px] text-white/55">
+                  {copy.stageHint}
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>PNG · JPEG · WEBP</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <PenTool className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {tool} · {getImageFormatLabel(format)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Markup Controls */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
               <ToolField label={copy.toolLabel}>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {(
-                    [
-                      ['arrow', copy.toolArrow],
-                      ['rect', copy.toolRect],
-                      ['ellipse', copy.toolEllipse],
-                      ['step', copy.toolStep],
-                      ['pen', copy.toolPen],
-                      ['highlight', copy.toolHighlight],
-                      ['text', copy.toolText],
-                    ] as const
-                  ).map(([id, label]) => (
+                  {toolItems.map(([id, label]) => (
                     <ToolButton
                       key={id}
                       variant={tool === id ? 'primary' : 'secondary'}
@@ -487,16 +580,6 @@ export function ImageAnnotatorTool() {
                   ))}
                 </div>
               </ToolField>
-
-              {tool === 'text' && (
-                <ToolField label={copy.textInputLabel}>
-                  <ToolInput
-                    value={labelText}
-                    onChange={(e) => setLabelText(e.target.value)}
-                    placeholder={copy.textPlaceholder}
-                  />
-                </ToolField>
-              )}
 
               <ToolField label={copy.colorLabel}>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -519,30 +602,6 @@ export function ImageAnnotatorTool() {
                 </div>
               </ToolField>
 
-              {tool !== 'step' && tool !== 'text' ? (
-                <ToolField label={copy.strokeLabel(strokeWidth)}>
-                  <input
-                    type="range"
-                    min={2}
-                    max={24}
-                    value={strokeWidth}
-                    onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-              ) : (
-                <ToolField label={copy.fontSizeLabel(fontSize)}>
-                  <input
-                    type="range"
-                    min={16}
-                    max={96}
-                    value={fontSize}
-                    onChange={(e) => setFontSize(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-              )}
-
               <ToolField label={copy.formatLabel}>
                 <ImageFormatPicker
                   value={format}
@@ -550,103 +609,243 @@ export function ImageAnnotatorTool() {
                   ariaLabel={copy.formatLabel}
                 />
               </ToolField>
+            </div>
+          </div>
 
-              <div className="grid grid-cols-3 gap-1.5">
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  disabled={items.length === 0}
-                  onClick={() => {
-                    setHistory((prev) => {
-                      if (prev.items.length === 0) return prev
-                      const last = prev.items[prev.items.length - 1]
-                      return {
-                        items: prev.items.slice(0, -1),
-                        redoStack: [...prev.redoStack, last],
-                      }
-                    })
-                  }}
-                >
-                  <Undo2 className="h-3.5 w-3.5" />
-                  <span>{copy.undo}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  disabled={redoStack.length === 0}
-                  onClick={() => {
-                    setHistory((prev) => {
-                      if (prev.redoStack.length === 0) return prev
-                      const restored = prev.redoStack[prev.redoStack.length - 1]
-                      return {
-                        items: [...prev.items, restored],
-                        redoStack: prev.redoStack.slice(0, -1),
-                      }
-                    })
-                  }}
-                >
-                  <Redo2 className="h-3.5 w-3.5" />
-                  <span>{copy.redo}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  disabled={items.length === 0}
-                  onClick={() => {
-                    setHistory({ items: [], redoStack: [] })
-                  }}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
+          {/* Mobile Compact Drop Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <PenTool className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
+            </button>
+          </div>
+
+          {/* Primary Action Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton variant="primary" size="md" onClick={stage.openFilePicker}>
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              size="md"
+              onClick={() => void stage.loadSample()}
+              disabled={stage.loadingSample}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample ? stage.stageCopy.generating : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Full Markup Canvas & Inspector */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={() => {
+              revokeLoadedImage(image)
+              setImage(null)
+              drawingRef.current = false
+              draftRef.current = null
+              setDraft(null)
+              setHistory({ items: [], redoStack: [] })
+            }}
+          />
+
+          {error && (
+            <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+            <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+              <div className="space-y-3.5">
+                <ToolField label={copy.toolLabel}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {toolItems.map(([id, label]) => (
+                      <ToolButton
+                        key={id}
+                        variant={tool === id ? 'primary' : 'secondary'}
+                        size="sm"
+                        onClick={() => setTool(id)}
+                      >
+                        {label}
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+
+                {tool === 'text' && (
+                  <ToolField label={copy.textInputLabel}>
+                    <ToolInput
+                      size="sm"
+                      value={labelText}
+                      onChange={(e) => setLabelText(e.target.value)}
+                      placeholder={copy.textPlaceholder}
+                    />
+                  </ToolField>
+                )}
+
+                <ToolField label={copy.colorLabel}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {SWATCHES.map((sw) => (
+                      <button
+                        key={sw}
+                        type="button"
+                        onClick={() => setColor(sw)}
+                        className={`h-6 w-6 cursor-pointer border ${color === sw ? 'ring-2 ring-[var(--pt-accent)] ring-offset-1' : 'border-[var(--pt-border)]'}`}
+                        style={{ backgroundColor: sw, borderRadius: 'var(--pt-radius-input)' }}
+                        aria-label={sw}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={color}
+                      onChange={(e) => setColor(e.target.value)}
+                      className="h-6 w-8 cursor-pointer border border-[var(--pt-border)] bg-transparent"
+                    />
+                  </div>
+                </ToolField>
+
+                {tool !== 'step' && tool !== 'text' ? (
+                  <ToolField label={copy.strokeLabel(strokeWidth)}>
+                    <input
+                      type="range"
+                      min={2}
+                      max={24}
+                      value={strokeWidth}
+                      onChange={(e) => setStrokeWidth(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                ) : (
+                  <ToolField label={copy.fontSizeLabel(fontSize)}>
+                    <input
+                      type="range"
+                      min={16}
+                      max={96}
+                      value={fontSize}
+                      onChange={(e) => setFontSize(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                )}
+
+                <ToolField label={copy.formatLabel}>
+                  <ImageFormatPicker
+                    value={format}
+                    onChange={setFormat}
+                    ariaLabel={copy.formatLabel}
+                  />
+                </ToolField>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <ToolButton
+                    variant="secondary"
+                    size="sm"
+                    disabled={items.length === 0}
+                    onClick={() => {
+                      setHistory((prev) => {
+                        if (prev.items.length === 0) return prev
+                        const last = prev.items[prev.items.length - 1]
+                        return {
+                          items: prev.items.slice(0, -1),
+                          redoStack: [...prev.redoStack, last],
+                        }
+                      })
+                    }}
+                  >
+                    <Undo2 className="h-3.5 w-3.5" />
+                    <span>{copy.undo}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant="secondary"
+                    size="sm"
+                    disabled={redoStack.length === 0}
+                    onClick={() => {
+                      setHistory((prev) => {
+                        if (prev.redoStack.length === 0) return prev
+                        const restored = prev.redoStack[prev.redoStack.length - 1]
+                        return {
+                          items: [...prev.items, restored],
+                          redoStack: prev.redoStack.slice(0, -1),
+                        }
+                      })
+                    }}
+                  >
+                    <Redo2 className="h-3.5 w-3.5" />
+                    <span>{copy.redo}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    disabled={items.length === 0}
+                    title={copy.clearAll}
+                    onClick={() => {
+                      setHistory({ items: [], redoStack: [] })
+                    }}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </ToolButton>
+                </div>
+
+                <ToolButton variant="primary" className="w-full" onClick={handleDownload}>
+                  <Download className="h-4 w-4" />
+                  <span>
+                    {copy.download} {getImageFormatLabel(format)}
+                  </span>
                 </ToolButton>
               </div>
+            </ToolPanel>
 
-              <ToolButton
-                variant="primary"
-                className="w-full"
-                onClick={handleDownload}
-                disabled={!image}
-              >
-                <Download className="h-4 w-4" />
-                <span>
-                  {copy.download} {getImageFormatLabel(format)}
-                </span>
-              </ToolButton>
-            </div>
-          </ToolPanel>
-        </div>
-
-        <div className={image ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel
-            eyebrow={copy.stageEyebrow}
-            title={copy.stageTitle}
-            actions={
-              image && (
+            <ToolPanel
+              eyebrow={copy.stageEyebrow}
+              title={copy.stageTitle}
+              actions={
                 <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                   {copy.countLabel(items.length)}
                 </span>
-              )
-            }
-          >
-            {image ? (
-              <>
-                <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
-                <CheckerboardStage className="min-h-[340px]">
-                  <canvas
-                    ref={canvasRef}
-                    onPointerDown={onPointerDown}
-                    onPointerMove={onPointerMove}
-                    onPointerUp={onPointerUp}
-                    onPointerCancel={onPointerCancel}
-                    className="max-h-[620px] max-w-full cursor-crosshair touch-none shadow-sm"
-                  />
-                </CheckerboardStage>
-              </>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} />
-            )}
-          </ToolPanel>
-        </div>
-      </div>
+              }
+            >
+              <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
+              <CheckerboardStage className="min-h-[340px]">
+                <canvas
+                  ref={canvasRef}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerCancel}
+                  className="max-h-[clamp(300px,calc(100svh-18rem),660px)] max-w-full cursor-crosshair touch-none shadow-sm"
+                />
+              </CheckerboardStage>
+            </ToolPanel>
+          </div>
+        </>
+      )}
     </div>
   )
 }

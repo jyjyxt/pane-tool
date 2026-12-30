@@ -12,6 +12,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
@@ -43,6 +44,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type FaceEffect = 'mosaic' | 'blur' | 'emoji' | 'eye-bar' | 'solid'
 type MaskShape = 'ellipse' | 'rounded' | 'rect'
@@ -561,6 +563,7 @@ export function AutoBlurFacesTool() {
   const [webpSupported, setWebpSupported] = useState<boolean>(true)
 
   const [busy, setBusy] = useState<boolean>(false)
+  const [loadingDemo, setLoadingDemo] = useState<boolean>(false)
   const [engineUsed, setEngineUsed] = useState<'native' | 'heuristic' | null>(null)
   const [infoNotice, setInfoNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -679,8 +682,14 @@ export function AutoBlurFacesTool() {
   )
 
   const handleLoadDemo = async () => {
-    const file = await generateDemoGroupPhotoFile()
-    await loadFiles([file])
+    if (loadingDemo) return
+    setLoadingDemo(true)
+    try {
+      const file = await generateDemoGroupPhotoFile()
+      await loadFiles([file])
+    } finally {
+      setLoadingDemo(false)
+    }
   }
 
   const getExpandedRect = useCallback(
@@ -929,274 +938,580 @@ export function AutoBlurFacesTool() {
     }
   }
 
+  const stage = useImageStageInput({
+    onFiles: loadFiles,
+    hasImage: Boolean(image),
+  })
+
   const censoredCount = faces.filter((f) => f.enabled).length
 
+  const effectOptions: Array<{ id: FaceEffect; label: string }> = [
+    { id: 'mosaic', label: t.effectMosaic },
+    { id: 'blur', label: t.effectBlur },
+    { id: 'emoji', label: t.effectEmoji },
+    { id: 'eye-bar', label: t.effectEyeBar },
+    { id: 'solid', label: t.effectSolid },
+  ]
+
+  const shapeOptions: Array<{ id: MaskShape; label: string }> = [
+    { id: 'ellipse', label: t.shapeEllipse },
+    { id: 'rounded', label: t.shapeRounded },
+    { id: 'rect', label: t.shapeRect },
+  ]
+
+  const maskRadiusClass =
+    shape === 'ellipse' ? 'rounded-full' : shape === 'rounded' ? 'rounded-lg' : 'rounded-none'
+
   return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={loadFiles}
-          title={t.dropTitle}
-          subtitle={t.dropSub}
-          compact
-          currentImage={image}
-          onClear={() => {
-            detectionGenerationRef.current += 1
-            revokeLoadedImage(image)
-            setImage(null)
-            setFaces([])
-            setEngineUsed(null)
-            setInfoNotice(null)
-            setBusy(false)
-            setComparing(false)
-          }}
-        />
-      )}
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
 
-      {error && (
-        <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
-          {error}
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <ScanFace className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      {image && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatTile label={t.statDetected} value={faces.length} />
-          <StatTile label={t.statCensored} value={censoredCount} />
-          <StatTile
-            label={t.statEngine}
-            value={
-              engineUsed === 'native'
-                ? t.engineNative
-                : engineUsed === 'heuristic'
-                  ? t.engineHeuristic
-                  : t.enginePending
-            }
-          />
-        </div>
-      )}
+      {/* STATE 1: EMPTY — Face Privacy Landing Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Face Censor Group Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <ScanFace className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {t.controlsEyebrow}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  <ShieldCheck className="h-3 w-3 text-emerald-500" />
+                  EXIF OFF
+                </span>
+              </div>
 
-      <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
-        {/* Left Controls */}
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel
-            eyebrow={t.controlsEyebrow}
-            title={t.controlsTitle}
-            actions={
-              <ToolBadge tone="success">
-                <ShieldCheck className="h-3 w-3" />
-                EXIF OFF
-              </ToolBadge>
-            }
-          >
-            <div className="space-y-4">
-              <ToolButton
-                variant="primary"
-                onClick={() => image && runFaceDetection(image)}
-                disabled={!image || busy}
-                className="w-full"
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)]"
+                style={{
+                  borderRadius: 'var(--pt-radius-input)',
+                  background:
+                    'linear-gradient(180deg, #0ea5e9 0%, #38bdf8 56%, #15803d 56%, #166534 100%)',
+                }}
               >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ScanFace className="h-4 w-4" />
-                  )}
-                  <span>{busy ? t.detecting : t.detectBtn}</span>
-                </ToolButton>
+                <div className="flex items-end justify-center gap-6 pb-4">
+                  {[
+                    { skin: '#e7b692', shirt: '#3b82f6', emoji: EMOJI_PRESETS[0], size: 'h-12 w-10' },
+                    { skin: '#c68b63', shirt: '#7c3aed', emoji: EMOJI_PRESETS[1], size: 'h-14 w-12' },
+                    { skin: '#f1c7a8', shirt: '#0f766e', emoji: EMOJI_PRESETS[2], size: 'h-12 w-10' },
+                  ].map((p, idx) => (
+                    <div key={idx} className="relative flex flex-col items-center">
+                      <div
+                        className={cn(
+                          'relative flex items-center justify-center rounded-full border-2 border-emerald-400/90 shadow-sm',
+                          p.size,
+                        )}
+                        style={{ backgroundColor: p.skin }}
+                      >
+                        <span className="absolute -top-3.5 left-0 rounded-xs bg-emerald-500 px-1 pt-mono text-[8px] font-bold text-white">
+                          #{idx + 1}
+                        </span>
+                        {effect === 'mosaic' && (
+                          <span
+                            className={cn('absolute inset-0.5', maskRadiusClass)}
+                            style={{
+                              backgroundImage:
+                                'repeating-conic-gradient(#d4a373 0% 25%, #a98467 0% 50%)',
+                              backgroundSize: '8px 8px',
+                            }}
+                          />
+                        )}
+                        {effect === 'blur' && (
+                          <span
+                            className={cn(
+                              'absolute inset-0.5 bg-white/45 backdrop-blur-sm',
+                              maskRadiusClass,
+                            )}
+                          />
+                        )}
+                        {effect === 'solid' && (
+                          <span
+                            className={cn('absolute inset-0.5', maskRadiusClass)}
+                            style={{ backgroundColor: solidColor }}
+                          />
+                        )}
+                        {effect === 'eye-bar' && (
+                          <span
+                            className="absolute inset-x-0.5 top-[34%] h-2.5 rounded-xs"
+                            style={{ backgroundColor: solidColor }}
+                          />
+                        )}
+                        {effect === 'emoji' && (
+                          <span className="text-2xl leading-none">
+                            {cycleEmoji ? p.emoji : activeEmoji}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className="-mt-1 h-7 w-14 rounded-t-full"
+                        style={{ backgroundColor: p.shirt }}
+                      />
+                    </div>
+                  ))}
+                </div>
 
-                {infoNotice && (
-                  <p className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2 text-xs text-[var(--pt-ink-soft)]">
-                    {infoNotice}
-                  </p>
-                )}
+                <span className="absolute bottom-2.5 rounded-full bg-black/60 px-3 py-0.5 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                  {stage.stageCopy.dropOrPasteHint}
+                </span>
+              </div>
 
-                <ToolField label={t.effectLabel}>
-                  <ToolSelect
-                    value={effect}
-                    onChange={(e) => setEffect(e.target.value as FaceEffect)}
-                  >
-                    <option value="mosaic">{t.effectMosaic}</option>
-                    <option value="blur">{t.effectBlur}</option>
-                    <option value="emoji">{t.effectEmoji}</option>
-                    <option value="eye-bar">{t.effectEyeBar}</option>
-                    <option value="solid">{t.effectSolid}</option>
-                  </ToolSelect>
-                </ToolField>
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{t.dropSub}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
 
-                {(effect === 'mosaic' || effect === 'blur' || effect === 'solid') && (
-                  <ToolField label={t.shapeLabel}>
-                    <ToolSelect
-                      value={shape}
-                      onChange={(e) => setShape(e.target.value as MaskShape)}
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <ScanFace className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {effect === 'emoji' ? `EMOJI ${activeEmoji}` : effect.toUpperCase()} ·{' '}
+                {getImageFormatLabel(format)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Effect, Shape / Emoji & Export Format Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={t.effectLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {effectOptions.map((opt) => (
+                    <ToolButton
+                      key={opt.id}
+                      size="sm"
+                      variant={effect === opt.id ? 'primary' : 'secondary'}
+                      onClick={() => setEffect(opt.id)}
                     >
-                      <option value="ellipse">{t.shapeEllipse}</option>
-                      <option value="rounded">{t.shapeRounded}</option>
-                      <option value="rect">{t.shapeRect}</option>
+                      {opt.label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              {(effect === 'mosaic' || effect === 'blur' || effect === 'solid') && (
+                <ToolField label={t.shapeLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {shapeOptions.map((opt) => (
+                      <ToolButton
+                        key={opt.id}
+                        size="sm"
+                        variant={shape === opt.id ? 'primary' : 'secondary'}
+                        onClick={() => setShape(opt.id)}
+                      >
+                        {opt.label}
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+              )}
+
+              {effect === 'emoji' && (
+                <ToolField label={t.emojiLabel}>
+                  <div className="grid grid-cols-8 gap-1">
+                    {EMOJI_PRESETS.slice(0, 8).map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => {
+                          setActiveEmoji(em)
+                          setCycleEmoji(false)
+                        }}
+                        className={cn(
+                          'flex h-7 cursor-pointer items-center justify-center border text-sm transition-transform hover:scale-110',
+                          !cycleEmoji && activeEmoji === em
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/15'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
+                        )}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                </ToolField>
+              )}
+
+              {effect === 'eye-bar' && (
+                <ToolField label={t.solidColorLabel}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={solidColor}
+                      onChange={(e) => setSolidColor(e.target.value)}
+                      className="h-8 w-10 cursor-pointer border border-[var(--pt-border)]"
+                    />
+                    <ToolInput
+                      size="sm"
+                      value={solidColor}
+                      onChange={(e) => setSolidColor(e.target.value)}
+                      className="pt-mono flex-1"
+                    />
+                  </div>
+                </ToolField>
+              )}
+
+              <ToolField label={t.formatLabel}>
+                <ImageFormatPicker
+                  value={format}
+                  onChange={setFormat}
+                  formats={['image/jpeg', 'image/png', 'image/webp']}
+                  webpSupported={webpSupported}
+                  ariaLabel={t.formatLabel}
+                />
+              </ToolField>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <ScanFace className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="flex flex-wrap gap-1.5">
+              {effectOptions.map((opt) => (
+                <ToolButton
+                  key={opt.id}
+                  size="sm"
+                  variant={effect === opt.id ? 'primary' : 'secondary'}
+                  onClick={() => setEffect(opt.id)}
+                >
+                  {opt.label}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={loadingDemo}
+              onClick={() => void handleLoadDemo()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{loadingDemo ? stage.stageCopy.generating : t.demoBtn}</span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Face Privacy Workspace */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={loadFiles}
+            title={t.dropTitle}
+            subtitle={t.dropSub}
+            compact
+            currentImage={image}
+            onClear={() => {
+              detectionGenerationRef.current += 1
+              revokeLoadedImage(image)
+              setImage(null)
+              setFaces([])
+              setEngineUsed(null)
+              setInfoNotice(null)
+              setBusy(false)
+              setComparing(false)
+            }}
+          />
+
+          {error && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <StatTile label={t.statDetected} value={faces.length} />
+            <StatTile label={t.statCensored} value={censoredCount} />
+            <StatTile
+              label={t.statEngine}
+              value={
+                engineUsed === 'native'
+                  ? t.engineNative
+                  : engineUsed === 'heuristic'
+                    ? t.engineHeuristic
+                    : t.enginePending
+              }
+            />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[330px_1fr]">
+            {/* Left Controls */}
+            <div>
+              <ToolPanel
+                eyebrow={t.controlsEyebrow}
+                title={t.controlsTitle}
+                actions={
+                  <ToolBadge tone="success">
+                    <ShieldCheck className="h-3 w-3" />
+                    EXIF OFF
+                  </ToolBadge>
+                }
+              >
+                <div className="space-y-4">
+                  <ToolButton
+                    variant="primary"
+                    onClick={() => runFaceDetection(image)}
+                    disabled={busy}
+                    className="w-full"
+                  >
+                    {busy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ScanFace className="h-4 w-4" />
+                    )}
+                    <span>{busy ? t.detecting : t.detectBtn}</span>
+                  </ToolButton>
+
+                  {infoNotice && (
+                    <p className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2 text-xs text-[var(--pt-ink-soft)]">
+                      {infoNotice}
+                    </p>
+                  )}
+
+                  <ToolField label={t.effectLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={effect}
+                      onChange={(e) => setEffect(e.target.value as FaceEffect)}
+                    >
+                      <option value="mosaic">{t.effectMosaic}</option>
+                      <option value="blur">{t.effectBlur}</option>
+                      <option value="emoji">{t.effectEmoji}</option>
+                      <option value="eye-bar">{t.effectEyeBar}</option>
+                      <option value="solid">{t.effectSolid}</option>
                     </ToolSelect>
                   </ToolField>
-                )}
 
-                {(effect === 'mosaic' || effect === 'blur') && (
+                  {(effect === 'mosaic' || effect === 'blur' || effect === 'solid') && (
+                    <ToolField label={t.shapeLabel}>
+                      <ToolSelect
+                        size="sm"
+                        value={shape}
+                        onChange={(e) => setShape(e.target.value as MaskShape)}
+                      >
+                        <option value="ellipse">{t.shapeEllipse}</option>
+                        <option value="rounded">{t.shapeRounded}</option>
+                        <option value="rect">{t.shapeRect}</option>
+                      </ToolSelect>
+                    </ToolField>
+                  )}
+
+                  {(effect === 'mosaic' || effect === 'blur') && (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="pt-label">{t.intensityLabel}</span>
+                        <span className="pt-mono font-semibold">{intensity}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={6}
+                        max={40}
+                        step={1}
+                        value={intensity}
+                        onChange={(e) => setIntensity(Number(e.target.value))}
+                        className="w-full cursor-pointer accent-[var(--pt-accent)]"
+                      />
+                    </div>
+                  )}
+
+                  {(effect === 'solid' || effect === 'eye-bar') && (
+                    <ToolField label={t.solidColorLabel}>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={solidColor}
+                          onChange={(e) => setSolidColor(e.target.value)}
+                          className="h-8 w-10 cursor-pointer border border-[var(--pt-border)]"
+                        />
+                        <ToolInput
+                          size="sm"
+                          value={solidColor}
+                          onChange={(e) => setSolidColor(e.target.value)}
+                          className="pt-mono flex-1"
+                        />
+                      </div>
+                    </ToolField>
+                  )}
+
+                  {effect === 'emoji' && (
+                    <div className="space-y-2.5 border-t border-[var(--pt-border)] pt-3">
+                      <ToolToggle
+                        checked={cycleEmoji}
+                        onChange={setCycleEmoji}
+                        label={t.cycleEmojiToggle}
+                      />
+                      <div className="space-y-1.5">
+                        <span className="pt-label block">{t.emojiLabel}</span>
+                        <div className="grid grid-cols-8 gap-1">
+                          {EMOJI_PRESETS.map((em) => (
+                            <button
+                              key={em}
+                              type="button"
+                              onClick={() => {
+                                setActiveEmoji(em)
+                                setCycleEmoji(false)
+                              }}
+                              className={cn(
+                                'flex h-8 cursor-pointer items-center justify-center border text-base transition-transform hover:scale-110',
+                                !cycleEmoji && activeEmoji === em
+                                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/15'
+                                  : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
+                              )}
+                            >
+                              {em}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="pt-label">{t.intensityLabel}</span>
-                      <span className="pt-mono font-semibold">{intensity}px</span>
+                      <span className="pt-label">{t.expandLabel}</span>
+                      <span className="pt-mono font-semibold">
+                        {expandPct >= 0 ? `+${expandPct}%` : `${expandPct}%`}
+                      </span>
                     </div>
                     <input
                       type="range"
-                      min={6}
-                      max={40}
+                      min={-15}
+                      max={45}
                       step={1}
-                      value={intensity}
-                      onChange={(e) => setIntensity(Number(e.target.value))}
+                      value={expandPct}
+                      onChange={(e) => setExpandPct(Number(e.target.value))}
                       className="w-full cursor-pointer accent-[var(--pt-accent)]"
                     />
                   </div>
-                )}
 
-                {(effect === 'solid' || effect === 'eye-bar') && (
-                  <ToolField label={t.solidColorLabel}>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={solidColor}
-                        onChange={(e) => setSolidColor(e.target.value)}
-                        className="h-8 w-10 cursor-pointer border border-[var(--pt-border)]"
+                  {/* Export */}
+                  <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
+                    <ToolField label={t.formatLabel}>
+                      <ImageFormatPicker
+                        value={format}
+                        onChange={setFormat}
+                        formats={['image/jpeg', 'image/png', 'image/webp']}
+                        webpSupported={webpSupported}
+                        ariaLabel={t.formatLabel}
                       />
-                      <ToolInput
-                        value={solidColor}
-                        onChange={(e) => setSolidColor(e.target.value)}
-                        className="pt-mono flex-1"
-                      />
-                    </div>
-                  </ToolField>
-                )}
-
-                {effect === 'emoji' && (
-                  <div className="space-y-2.5 border-t border-[var(--pt-border)] pt-3">
-                    <ToolToggle
-                      checked={cycleEmoji}
-                      onChange={setCycleEmoji}
-                      label={t.cycleEmojiToggle}
-                    />
-                    <div className="space-y-1.5">
-                      <span className="pt-label block">{t.emojiLabel}</span>
-                      <div className="grid grid-cols-8 gap-1">
-                        {EMOJI_PRESETS.map((em) => (
-                          <button
-                            key={em}
-                            type="button"
-                            onClick={() => {
-                              setActiveEmoji(em)
-                              setCycleEmoji(false)
-                            }}
-                            className={cn(
-                              'flex h-8 cursor-pointer items-center justify-center border text-base transition-transform hover:scale-110',
-                              !cycleEmoji && activeEmoji === em
-                                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/15'
-                                : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
-                            )}
-                          >
-                            {em}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    </ToolField>
+                    <ToolButton
+                      variant="primary"
+                      onClick={handleExport}
+                      className="w-full"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>
+                        {t.downloadBtn} ({getImageFormatLabel(format)})
+                      </span>
+                    </ToolButton>
                   </div>
-                )}
+                </div>
+              </ToolPanel>
+            </div>
 
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="pt-label">{t.expandLabel}</span>
-                    <span className="pt-mono font-semibold">
-                      {expandPct >= 0 ? `+${expandPct}%` : `${expandPct}%`}
-                    </span>
+            {/* Right Interactive Canvas & Per-Face List */}
+            <div className="space-y-4">
+              <ToolPanel
+                eyebrow={t.previewEyebrow}
+                title={t.previewTitle}
+                actions={
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ToolButton
+                      size="sm"
+                      variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
+                      onClick={() => setInteractionMode('toggle')}
+                    >
+                      <MousePointerClick className="h-3.5 w-3.5" />
+                      {t.modeToggle}
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
+                      onClick={() => setInteractionMode('draw')}
+                    >
+                      <PenTool className="h-3.5 w-3.5" />
+                      {t.modeDraw}
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant="ghost"
+                      onPointerDown={() => setComparing(true)}
+                      onPointerUp={() => setComparing(false)}
+                      onPointerLeave={() => setComparing(false)}
+                      onPointerCancel={() => setComparing(false)}
+                      onBlur={() => setComparing(false)}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      {t.holdCompare}
+                    </ToolButton>
                   </div>
-                  <input
-                    type="range"
-                    min={-15}
-                    max={45}
-                    step={1}
-                    value={expandPct}
-                    onChange={(e) => setExpandPct(Number(e.target.value))}
-                    className="w-full cursor-pointer accent-[var(--pt-accent)]"
-                  />
-                </div>
-
-                {/* Export */}
-                <div className="space-y-2 border-t border-[var(--pt-border)] pt-3">
-                  <ToolField label={t.formatLabel}>
-                    <ImageFormatPicker
-                      value={format}
-                      onChange={setFormat}
-                      formats={['image/jpeg', 'image/png', 'image/webp']}
-                      webpSupported={webpSupported}
-                      ariaLabel={t.formatLabel}
-                    />
-                  </ToolField>
-                  <ToolButton
-                    variant="primary"
-                    onClick={handleExport}
-                    disabled={!image}
-                    className="w-full"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>
-                      {t.downloadBtn} ({getImageFormatLabel(format)})
-                    </span>
-                  </ToolButton>
-                </div>
-              </div>
-            </ToolPanel>
-        </div>
-
-        {/* Right Interactive Canvas & Per-Face List */}
-        <div className={`space-y-4 ${image ? '' : 'order-1 lg:order-2'}`}>
-          <ToolPanel
-            eyebrow={t.previewEyebrow}
-            title={t.previewTitle}
-            actions={
-              image ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ToolButton
-                    size="sm"
-                    variant={interactionMode === 'toggle' ? 'primary' : 'secondary'}
-                    onClick={() => setInteractionMode('toggle')}
-                  >
-                    <MousePointerClick className="h-3.5 w-3.5" />
-                    {t.modeToggle}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant={interactionMode === 'draw' ? 'primary' : 'secondary'}
-                    onClick={() => setInteractionMode('draw')}
-                  >
-                    <PenTool className="h-3.5 w-3.5" />
-                    {t.modeDraw}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant="ghost"
-                    onPointerDown={() => setComparing(true)}
-                    onPointerUp={() => setComparing(false)}
-                    onPointerLeave={() => setComparing(false)}
-                    onPointerCancel={() => setComparing(false)}
-                    onBlur={() => setComparing(false)}
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    {t.holdCompare}
-                  </ToolButton>
-                </div>
-              ) : (
-                <ToolButton variant="secondary" size="sm" onClick={handleLoadDemo}>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {t.demoBtn}
-                </ToolButton>
-              )
-            }
-          >
-            {image ? (
-              <>
+                }
+              >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <ToolButton
@@ -1239,7 +1554,7 @@ export function AutoBlurFacesTool() {
                     onPointerUp={handlePointerUp}
                     onPointerCancel={handlePointerUp}
                     className={cn(
-                      'mx-auto max-h-[540px] w-auto max-w-full touch-none select-none',
+                      'mx-auto max-h-[60svh] w-auto max-w-full touch-none select-none',
                       interactionMode === 'draw' ? 'cursor-crosshair' : 'cursor-pointer',
                     )}
                   />
@@ -1248,100 +1563,92 @@ export function AutoBlurFacesTool() {
                 <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">
                   {interactionMode === 'toggle' ? t.canvasHintToggle : t.canvasHintDraw}
                 </p>
-              </>
-            ) : (
-              <ImageDropzone
-                onFiles={loadFiles}
-                title={t.dropTitle}
-                subtitle={t.dropSub}
-              />
-            )}
-          </ToolPanel>
+              </ToolPanel>
 
-          {image && (
-            <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
-              {faces.length === 0 ? (
-                <p className="text-xs text-[var(--pt-ink-muted)]">{t.noFacesYet}</p>
-              ) : (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {faces.map((face, idx) => (
-                    <div
-                      key={face.id}
-                      className={cn(
-                        'flex items-center justify-between gap-2 border px-2.5 py-2 text-xs',
-                        face.enabled
-                          ? 'border-[var(--pt-success)] bg-[var(--pt-success)]/10'
-                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFaces((prev) =>
-                            prev.map((f) =>
-                              f.id === face.id ? { ...f, enabled: !f.enabled } : f,
-                            ),
-                          )
-                        }
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+              <ToolPanel eyebrow={t.listEyebrow} title={t.listTitle}>
+                {faces.length === 0 ? (
+                  <p className="text-xs text-[var(--pt-ink-muted)]">{t.noFacesYet}</p>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {faces.map((face, idx) => (
+                      <div
+                        key={face.id}
+                        className={cn(
+                          'flex items-center justify-between gap-2 border px-2.5 py-2 text-xs',
+                          face.enabled
+                            ? 'border-[var(--pt-success)] bg-[var(--pt-success)]/10'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
+                        )}
                       >
-                        {face.enabled ? (
-                          <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-success)]" />
-                        ) : (
-                          <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
-                        )}
-                        <span className="font-semibold text-[var(--pt-ink)]">
-                          {t.faceLabel(idx + 1)}
-                        </span>
-                        <ToolBadge tone={face.source === 'auto' ? 'accent2' : 'neutral'}>
-                          {face.source === 'auto' ? t.autoLabel : t.manualLabel}
-                        </ToolBadge>
-                      </button>
-
-                      <div className="flex items-center gap-1.5">
-                        {effect === 'emoji' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const wasUniform = !cycleEmoji
-                              if (wasUniform) {
-                                setCycleEmoji(true)
-                              }
-                              setFaces((prev) =>
-                                prev.map((f) => {
-                                  const baseEmoji = wasUniform ? activeEmoji : f.emoji
-                                  if (f.id !== face.id) {
-                                    return wasUniform ? { ...f, emoji: activeEmoji } : f
-                                  }
-                                  const curIdx = EMOJI_PRESETS.indexOf(baseEmoji)
-                                  const nextIdx = (curIdx + 1) % EMOJI_PRESETS.length
-                                  return { ...f, emoji: EMOJI_PRESETS[nextIdx] }
-                                }),
-                              )
-                            }}
-                            className="inline-flex h-7 w-8 cursor-pointer items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-sm"
-                            title={t.emojiLabel}
-                          >
-                            {cycleEmoji ? face.emoji : <Smile className="h-3.5 w-3.5" />}
-                          </button>
-                        )}
                         <button
                           type="button"
-                          onClick={() => setFaces((prev) => prev.filter((f) => f.id !== face.id))}
-                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center border border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
-                          aria-label="Remove"
+                          onClick={() =>
+                            setFaces((prev) =>
+                              prev.map((f) =>
+                                f.id === face.id ? { ...f, enabled: !f.enabled } : f,
+                              ),
+                            )
+                          }
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          {face.enabled ? (
+                            <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[var(--pt-success)]" />
+                          ) : (
+                            <Square className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                          )}
+                          <span className="font-semibold text-[var(--pt-ink)]">
+                            {t.faceLabel(idx + 1)}
+                          </span>
+                          <ToolBadge tone={face.source === 'auto' ? 'accent2' : 'neutral'}>
+                            {face.source === 'auto' ? t.autoLabel : t.manualLabel}
+                          </ToolBadge>
                         </button>
+
+                        <div className="flex items-center gap-1.5">
+                          {effect === 'emoji' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const wasUniform = !cycleEmoji
+                                if (wasUniform) {
+                                  setCycleEmoji(true)
+                                }
+                                setFaces((prev) =>
+                                  prev.map((f) => {
+                                    const baseEmoji = wasUniform ? activeEmoji : f.emoji
+                                    if (f.id !== face.id) {
+                                      return wasUniform ? { ...f, emoji: activeEmoji } : f
+                                    }
+                                    const curIdx = EMOJI_PRESETS.indexOf(baseEmoji)
+                                    const nextIdx = (curIdx + 1) % EMOJI_PRESETS.length
+                                    return { ...f, emoji: EMOJI_PRESETS[nextIdx] }
+                                  }),
+                                )
+                              }}
+                              className="inline-flex h-7 w-8 cursor-pointer items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-sm"
+                              title={t.emojiLabel}
+                            >
+                              {cycleEmoji ? face.emoji : <Smile className="h-3.5 w-3.5" />}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setFaces((prev) => prev.filter((f) => f.id !== face.id))}
+                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center border border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                            aria-label="Remove"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ToolPanel>
-          )}
-        </div>
-      </div>
+                    ))}
+                  </div>
+                )}
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

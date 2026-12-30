@@ -4,6 +4,7 @@ import {
   Scissors,
   Sparkles,
   Square,
+  Trash2,
   Upload,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -18,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 interface AudioSegment {
   startSec: number
@@ -25,18 +27,31 @@ interface AudioSegment {
   kept: boolean
 }
 
+const SILENCE_PRESETS = [
+  { id: 'gentle', thresholdDb: -42, minSilenceSec: 0.65, paddingSec: 0.12 },
+  { id: 'balanced', thresholdDb: -34, minSilenceSec: 0.45, paddingSec: 0.08 },
+  { id: 'tight', thresholdDb: -26, minSilenceSec: 0.25, paddingSec: 0.04 },
+] as const
+
+const DECK_SILENCE_BARS = [
+  0.08, 0.06, 0.52, 0.84, 0.72, 0.64, 0.38, 0.07, 0.05, 0.06, 0.05, 0.68, 0.94, 0.78, 0.56, 0.06,
+  0.05, 0.08, 0.05, 0.6, 0.88, 0.74, 0.42, 0.06,
+]
+
 const COPY: Record<
   LocaleId,
   {
-    eyebrowSource: string
-    titleSource: string
+    deckEyebrow: string
+    presetLabel: string
+    presetGentle: string
+    presetBalanced: string
+    presetTight: string
+    changeFile: string
+    clearFile: string
     eyebrowControls: string
     titleControls: string
     eyebrowSegments: string
     titleSegments: string
-    dropTitle: string
-    dropSub: string
-    chooseFile: string
     loadDemo: string
     decodeErr: string
     thresholdLabel: string
@@ -63,15 +78,17 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrowSource: 'Audio Input',
-    titleSource: 'Drop Podcast, Voiceover, or Recording',
+    deckEyebrow: 'AUTO SILENCE REMOVER',
+    presetLabel: 'Gate Sensitivity',
+    presetGentle: 'Gentle (-42 dB)',
+    presetBalanced: 'Balanced (-34 dB)',
+    presetTight: 'Tight (-26 dB)',
+    changeFile: 'Change Audio',
+    clearFile: 'Clear',
     eyebrowControls: 'Silence Detection & Waveform',
     titleControls: 'Threshold, Padding & Auto-Cut Preview',
     eyebrowSegments: 'Detected Speech & Silence Regions',
     titleSegments: 'Segment Cue List & Audacity Labels',
-    dropTitle: 'Drop MP3, WAV, OGG, M4A, or WebM here',
-    dropSub: 'Web Audio silence detection & lossless WAV export',
-    chooseFile: 'Select Audio File',
     loadDemo: 'Generate Demo Audio',
     decodeErr: 'Unable to decode this audio file. Try WAV, MP3, OGG, or M4A.',
     thresholdLabel: 'Silence Threshold (dBFS)',
@@ -97,15 +114,17 @@ const COPY: Record<
     typeSilence: 'Cut',
   },
   'zh-CN': {
-    eyebrowSource: '音频输入',
-    titleSource: '拖入播客、口播或会议录音文件',
+    deckEyebrow: '自动去静音剪辑',
+    presetLabel: '门限灵敏度',
+    presetGentle: '轻柔 (-42 dB)',
+    presetBalanced: '均衡 (-34 dB)',
+    presetTight: '紧凑 (-26 dB)',
+    changeFile: '更换音频',
+    clearFile: '清空',
     eyebrowControls: '静音检测与波形预览',
     titleControls: '分贝阈值、留白缓冲与自动剪除',
     eyebrowSegments: '检测到的语音与静音片段',
     titleSegments: '分段时间戳与 Audacity 标签导出',
-    dropTitle: '将 MP3 / WAV / OGG / M4A / WebM 拖放到此处',
-    dropSub: 'Web Audio 能量分析与无损 WAV 拼接导出',
-    chooseFile: '选择音频文件',
     loadDemo: '生成测试语音样本',
     decodeErr: '无法解码该音频文件，请尝试标准 WAV、MP3、OGG 或 M4A。',
     thresholdLabel: '静音阈值 (dBFS)',
@@ -131,15 +150,17 @@ const COPY: Record<
     typeSilence: '剪除',
   },
   ja: {
-    eyebrowSource: '音声入力',
-    titleSource: 'ポッドキャスト・ナレーション・録音をドロップ',
+    deckEyebrow: '自動無音カット',
+    presetLabel: 'ゲート感度',
+    presetGentle: 'ゆるめ (-42 dB)',
+    presetBalanced: '標準 (-34 dB)',
+    presetTight: 'タイト (-26 dB)',
+    changeFile: '音声を変更',
+    clearFile: 'クリア',
     eyebrowControls: '無音検出＆波形プレビュー',
     titleControls: 'しきい値・余白パディング・自動カット',
     eyebrowSegments: '検出された音声・無音区間',
     titleSegments: 'セグメント一覧＆Audacity ラベル出力',
-    dropTitle: 'MP3 / WAV / OGG / M4A / WebM をここにドロップ',
-    dropSub: 'Web Audio 無音検出＆16-bit WAV 書き出し',
-    chooseFile: '音声ファイルを選択',
     loadDemo: 'デモ音声を生成',
     decodeErr: '音声をデコードできませんでした。WAV / MP3 / OGG / M4A をお試しください。',
     thresholdLabel: '無音しきい値 (dBFS)',
@@ -248,7 +269,6 @@ export function AudioSilenceRemoverTool() {
   const [paddingSec, setPaddingSec] = useState(0.08)
   const [playingMode, setPlayingMode] = useState<'none' | 'orig' | 'trimmed'>('none')
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const playCtxRef = useRef<AudioContext | null>(null)
   const srcNodeRef = useRef<AudioBufferSourceNode | null>(null)
 
@@ -462,8 +482,10 @@ export function AudioSilenceRemoverTool() {
     const base = fileName.replace(/\.[^.]+$/, '') || 'audio'
     a.href = url
     a.download = `${base}-trimmed.wav`
+    document.body.appendChild(a)
     a.click()
-    URL.revokeObjectURL(url)
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1800)
   }
 
   const audacityLabels = useMemo(() => {
@@ -476,54 +498,268 @@ export function AudioSilenceRemoverTool() {
       .join('\n')
   }, [analysis])
 
-  return (
-    <div className="space-y-4">
-      <ToolPanel
-        eyebrow={t.eyebrowSource}
-        title={t.titleSource}
-        actions={
-          <ToolButton variant="ghost" size="sm" onClick={loadDemo}>
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t.loadDemo}</span>
-          </ToolButton>
-        }
-      >
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault()
-            const f = e.dataTransfer.files[0]
-            if (f) void handleFile(f)
-          }}
-          className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center"
-        >
-          <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
-          <div className="text-sm font-semibold text-[var(--pt-ink)]">{t.dropTitle}</div>
-          <div className="text-xs text-[var(--pt-ink-muted)]">{t.dropSub}</div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/*,video/webm,video/mp4"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void handleFile(f)
-            }}
-          />
-          <ToolButton
-            variant="primary"
-            size="sm"
-            className="mt-1"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {t.chooseFile}
-          </ToolButton>
-          {error && <p className="mt-1 text-xs text-[var(--pt-danger)]">{error}</p>}
-        </div>
-      </ToolPanel>
+  const stage = useAudioStageInput({
+    onFiles: (files) => {
+      if (files[0]) void handleFile(files[0])
+    },
+    hasAudio: Boolean(buffer),
+  })
 
+  const clearAudio = () => {
+    stopPlayback()
+    setBuffer(null)
+    setFileName('')
+    setError('')
+  }
+
+  const thresholdRatio = Math.max(0.05, Math.min(0.95, (thresholdDb + 60) / 50))
+  const activeError = error || stage.fileError
+
+  return (
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="audio/*,video/webm,video/mp4"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Scissors className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — 3-Column Silence Gate Deck */}
+      {!buffer && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Silence Gate Monitor */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Scissors className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {t.deckEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase tabular-nums">
+                  {thresholdDb} dBFS
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>GAP ≥ {minSilenceSec.toFixed(2)}s</span>
+                  <span>PAD {paddingSec.toFixed(2)}s</span>
+                </div>
+
+                <div className="relative flex h-20 w-full items-center justify-between gap-1 px-1">
+                  {/* Threshold gate line */}
+                  <span
+                    className="pointer-events-none absolute inset-x-0 border-t border-dashed border-amber-400/75"
+                    style={{ bottom: `${Math.round(thresholdRatio * 75 + 10)}%` }}
+                  />
+                  {DECK_SILENCE_BARS.map((amp, i) => {
+                    const isKept = amp > thresholdRatio * 0.45
+                    return (
+                      <span
+                        key={i}
+                        className="w-1.5 rounded-full transition-colors"
+                        style={{
+                          height: `${Math.round(amp * 100)}%`,
+                          backgroundColor: isKept ? '#22c55e' : 'rgba(239,68,68,0.55)',
+                        }}
+                      />
+                    )
+                  })}
+                </div>
+
+                <div className="text-center pt-mono text-[10px] text-white/60">
+                  {stage.stageCopy.dropHint}
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>RMS GATE · AUDACITY LABELS · WAV</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadAudio} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Scissors className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase tabular-nums">
+                {thresholdDb} dB
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Silence Gate Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={t.presetLabel}>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SILENCE_PRESETS.map((p) => {
+                    const active =
+                      thresholdDb === p.thresholdDb &&
+                      Math.abs(minSilenceSec - p.minSilenceSec) < 0.01
+                    const label =
+                      p.id === 'gentle'
+                        ? t.presetGentle
+                        : p.id === 'balanced'
+                          ? t.presetBalanced
+                          : t.presetTight
+                    return (
+                      <ToolButton
+                        key={p.id}
+                        size="sm"
+                        variant={active ? 'primary' : 'secondary'}
+                        onClick={() => {
+                          setThresholdDb(p.thresholdDb)
+                          setMinSilenceSec(p.minSilenceSec)
+                          setPaddingSec(p.paddingSec)
+                        }}
+                      >
+                        {label}
+                      </ToolButton>
+                    )
+                  })}
+                </div>
+              </ToolField>
+
+              <ToolField label={`${t.thresholdLabel}: ${thresholdDb} dB`}>
+                <input
+                  type="range"
+                  min={-60}
+                  max={-10}
+                  step={1}
+                  value={thresholdDb}
+                  onChange={(e) => setThresholdDb(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <div className="grid grid-cols-2 gap-3">
+                <ToolField label={`${t.minSilenceLabel}: ${minSilenceSec.toFixed(2)}s`}>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={2.5}
+                    step={0.05}
+                    value={minSilenceSec}
+                    onChange={(e) => setMinSilenceSec(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+
+                <ToolField label={`${t.paddingLabel}: ${paddingSec.toFixed(2)}s`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={0.4}
+                    step={0.02}
+                    value={paddingSec}
+                    onChange={(e) => setPaddingSec(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Scissors className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadAudio}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={loadDemo}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{t.loadDemo}</span>
+            </ToolButton>
+          </div>
+
+          {activeError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {activeError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Silence Remover */}
       {analysis && (
         <>
+          <ToolPanel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolBadge tone="accent">{fileName}</ToolBadge>
+                <ToolBadge tone="success">-{analysis.savedPct.toFixed(1)}%</ToolBadge>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton variant="secondary" size="sm" onClick={stage.openFilePicker}>
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{t.changeFile}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={loadDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{t.loadDemo}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={clearAudio}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{t.clearFile}</span>
+                </ToolButton>
+              </div>
+            </div>
+            {activeError && <p className="mt-2 text-xs text-[var(--pt-danger)]">{activeError}</p>}
+          </ToolPanel>
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile label={t.statOriginal} value={`${analysis.originalSec.toFixed(2)}s`} sub={fileName} />
             <StatTile label={t.statTrimmed} value={`${analysis.trimmedSec.toFixed(2)}s`} />

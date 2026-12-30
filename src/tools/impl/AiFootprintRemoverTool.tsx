@@ -41,6 +41,7 @@ import type {
 } from '#/tools/image/aiFootprintUtils'
 import { downloadBlob, formatBytes } from '#/tools/image/imageUtils'
 import { createStoreZip } from '#/tools/image/zipUtils'
+import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 import { stripVideoMetadataWithFfmpeg } from '#/tools/video/ffmpegDriver'
 
 interface QueueItem {
@@ -390,12 +391,17 @@ export function AiFootprintRemoverTool() {
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  const dragDepthRef = useRef(0)
   const [preserveIcc, setPreserveIcc] = useState(true)
   const [sanitizeFilename, setSanitizeFilename] = useState(false)
   const [activeTab, setActiveTab] = useState<ReportTab>('findings')
   const [filter, setFilter] = useState<FindingFilter>('all')
   const [busyBatch, setBusyBatch] = useState(false)
   const [zipBusy, setZipBusy] = useState(false)
+
+  const relayScope = useToolRelayScope()
+  const relayTargetId = relayScope ? relayScope.toolId : 'ai-footprint-remover'
+  const relayEnabled = queue.length === 0 && (relayScope ? relayScope.isPrimaryStage : true)
 
   const queueRef = useRef<QueueItem[]>([])
   queueRef.current = queue
@@ -443,6 +449,14 @@ export function AiFootprintRemoverTool() {
     const sampleFile = await generateSampleAiFootprintFile()
     await addFiles([sampleFile])
   }, [addFiles])
+
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      if (files.length > 0) void addFiles(files)
+    },
+    { disabled: !relayEnabled },
+  )
 
   const removeItem = useCallback((id: string) => {
     setQueue((prev) => {
@@ -628,14 +642,36 @@ export function AiFootprintRemoverTool() {
   }, [activeItem])
 
   const handleDrop = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
     e.preventDefault()
+    dragDepthRef.current = 0
     setDragging(false)
     const dropped = Array.from(e.dataTransfer.files)
     if (dropped.length > 0) void addFiles(dropped)
   }
 
   return (
-    <div className="space-y-4">
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="media"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDragging(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDragging(false)
+      }}
+      onDrop={handleDrop}
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -649,50 +685,194 @@ export function AiFootprintRemoverTool() {
         }}
       />
 
-      {/* Dropzone when empty */}
-      {queue.length === 0 ? (
+      {dragging && (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-          className={`pt-panel flex flex-col items-center justify-center gap-4 border-2 border-dashed p-8 text-center transition-colors sm:p-12 ${
-            dragging
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
-              : 'border-[var(--pt-border)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="flex h-14 w-14 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
-            <Fingerprint className="h-7 w-7" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Fingerprint className="h-8 w-8" />
           </div>
-          <div className="max-w-xl space-y-1.5">
-            <div className="pt-display text-lg font-bold text-[var(--pt-ink)]">
-              {copy.dropTitle}
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 1: EMPTY — Binary AI Footprint & Metadata Scrub Deck
+         ═══════════════════════════════════════════════════════════════ */}
+      {queue.length === 0 ? (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Binary Header & Container Scrub Diagram */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Fingerprint className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  BINARY METADATA SCANNER
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  LOSSLESS
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="space-y-1.5">
+                  {[
+                    { name: 'APP11 · C2PA / JUMBF', tag: copy.blockWillStrip, strip: true },
+                    { name: 'tEXt / XMP · AI Prompt', tag: copy.blockWillStrip, strip: true },
+                    { name: 'APP1 · EXIF & GPS', tag: copy.blockWillStrip, strip: true },
+                    {
+                      name: 'APP2 · ICC Color Profile',
+                      tag: preserveIcc ? copy.blockColorKeep : copy.blockColorStrip,
+                      strip: !preserveIcc,
+                    },
+                    { name: 'SOS / mdat · Media Stream', tag: copy.blockWillKeep, strip: false },
+                  ].map((row) => (
+                    <div
+                      key={row.name}
+                      className="flex items-center justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[10px]"
+                    >
+                      <span
+                        className={
+                          row.strip
+                            ? 'text-[var(--pt-ink-muted)] line-through'
+                            : 'font-semibold text-[var(--pt-ink)]'
+                        }
+                      >
+                        {row.name}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                          row.strip
+                            ? 'bg-[var(--pt-danger)]/15 text-[var(--pt-danger)]'
+                            : 'bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
+                        }`}
+                      >
+                        {row.tag}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                  <span>
+                    {sanitizeFilename ? 'img-8f3a9c.png' : 'ChatGPT-Image-clean.png'}
+                  </span>
+                  <span className="font-semibold text-[var(--pt-accent)]">
+                    {copy.dropButton} →
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <ShieldCheck className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                0-REENCODE
+              </span>
             </div>
-            <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
-              {copy.dropSubtitle}
-            </p>
+
+            {/* RIGHT CARD — Pre-Load Scrub Policy Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                    {copy.controlsTitle}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['JPEG', 'PNG', 'WebP', 'HEIC', 'AVIF', 'MP4', 'MOV'].map((tag) => (
+                      <ToolBadge key={tag} tone="neutral">
+                        {tag}
+                      </ToolBadge>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
+                  <ToolToggle
+                    checked={preserveIcc}
+                    onChange={setPreserveIcc}
+                    label={copy.preserveIccLabel}
+                  />
+                  <ToolToggle
+                    checked={sanitizeFilename}
+                    onChange={setSanitizeFilename}
+                    label={copy.sanitizeFilenameLabel}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>C2PA · XMP · EXIF · GPS</span>
+                <span>AUTO VERIFY</span>
+              </div>
+            </div>
           </div>
+
+          {/* Mobile Compact Card */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Fingerprint className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSubtitle}</p>
+            </button>
+
+            <div className="flex flex-col gap-2">
+              <ToolToggle
+                checked={preserveIcc}
+                onChange={setPreserveIcc}
+                label={copy.preserveIccLabel}
+              />
+              <ToolToggle
+                checked={sanitizeFilename}
+                onChange={setSanitizeFilename}
+                label={copy.sanitizeFilenameLabel}
+              />
+            </div>
+          </div>
+
+          {/* Primary CTA Row */}
           <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <ToolButton variant="primary" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" />
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
               <span>{copy.dropButton}</span>
             </ToolButton>
-            <ToolButton variant="secondary" onClick={() => void handleLoadSample()}>
-              <Sparkles className="h-3.5 w-3.5" />
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={() => void handleLoadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
               <span>{copy.loadSample}</span>
             </ToolButton>
-          </div>
-          <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-            {['JPEG', 'PNG', 'WebP', 'HEIC', 'AVIF', 'MP4', 'MOV', 'C2PA / JUMBF', 'XMP / EXIF'].map(
-              (tag) => (
-                <ToolBadge key={tag} tone="neutral">
-                  {tag}
-                </ToolBadge>
-              ),
-            )}
           </div>
         </div>
       ) : (
@@ -721,15 +901,7 @@ export function AiFootprintRemoverTool() {
               </div>
             }
           >
-            <div
-              onDragOver={(e) => {
-                e.preventDefault()
-                setDragging(true)
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={handleDrop}
-              className="flex flex-wrap gap-2"
-            >
+            <div className="flex flex-wrap gap-2">
               {queue.map((item) => {
                 const isSelected = item.id === activeItem?.id
                 const isVerified =

@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react'
+import { Download, Eye, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   StatTile,
@@ -21,6 +21,7 @@ import {
 } from '#/tools/image/pixelLabUtils'
 import type { ColorBlindType } from '#/tools/image/pixelLabUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 interface ColorblindCopy {
   loadError: string
@@ -100,6 +101,22 @@ const SIM_TYPES: readonly ColorBlindType[] = [
   'tritanopia',
   'achromatopsia',
 ]
+
+const SWATCH_PALETTES: Record<ColorBlindType, readonly string[]> = {
+  normal: ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'],
+  protanopia: ['#8f7b3b', '#c6aa34', '#d8be3f', '#2b67c8', '#5c6ab4'],
+  deuteranopia: ['#a97e2f', '#d5ad28', '#c6ae49', '#2b6bc4', '#6d6db1'],
+  tritanopia: ['#ec4555', '#f1646d', '#3db5b5', '#127d8b', '#935c6a'],
+  achromatopsia: ['#5a5a5a', '#a6a6a6', '#9a9a9a', '#636363', '#757575'],
+}
+
+const SHORT_CODES: Record<ColorBlindType, string> = {
+  normal: 'NORMAL',
+  protanopia: 'PROTAN',
+  deuteranopia: 'DEUTAN',
+  tritanopia: 'TRITAN',
+  achromatopsia: 'MONO',
+}
 
 export function ImageColorblindTool() {
   const copy = useLocalizedCopy(COPY)
@@ -226,19 +243,38 @@ export function ImageColorblindTool() {
     downloadBlob(blob, buildDownloadName(image.name, selectedType))
   }
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
+
   return (
-    <div className="space-y-4">
-      <ImageDropzone
-        onFiles={handleFiles}
-        compact={Boolean(image)}
-        currentImage={image}
-        onClear={() => {
-          setImage((prev) => {
-            revokeLoadedImage(prev)
-            return null
-          })
-        }}
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
       />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Eye className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
@@ -246,8 +282,244 @@ export function ImageColorblindTool() {
         </div>
       )}
 
+      {/* STATE 1: EMPTY — Color-Vision Accessibility Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Color-Vision Spectrum Viewfinder */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Eye className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.simTitle}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {viewMode === 'grid' ? '4-UP' : SHORT_CODES[selectedType]}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {viewMode === 'grid' ? (
+                  <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-1.5">
+                    {SIM_TYPES.map((t) => (
+                      <div
+                        key={t}
+                        className="flex flex-col justify-between overflow-hidden rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5"
+                      >
+                        <div className="flex flex-1 gap-0.5 overflow-hidden rounded-xs">
+                          {SWATCH_PALETTES[t].map((hex) => (
+                            <div
+                              key={hex}
+                              className="flex-1"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </div>
+                        <span className="mt-1 pt-mono text-[9px] font-bold text-[var(--pt-ink-muted)]">
+                          {SHORT_CODES[t]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex h-full w-full flex-col justify-between gap-2 rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5">
+                    <div className="flex flex-1 gap-1 overflow-hidden rounded">
+                      {SWATCH_PALETTES[selectedType].map((hex) => (
+                        <div
+                          key={hex}
+                          className="flex-1 transition-colors duration-200"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                      <span>{labelFor(selectedType)}</span>
+                      <span>RGB + LUMA</span>
+                    </div>
+                  </div>
+                )}
+                <span className="pointer-events-none absolute bottom-2.5 rounded-full bg-black/60 px-3 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                  {stage.stageCopy.dropOrPasteHint}
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>4 CVD PROFILES · HISTOGRAM</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Eye className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {viewMode === 'grid' ? '4-UP GRID' : SHORT_CODES[selectedType]}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Vision & View Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.simTitle}
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      ['grid', copy.viewGrid],
+                      ['single', copy.viewSingle],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const active = viewMode === val
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setViewMode(val)}
+                        className={`cursor-pointer border px-2.5 py-1.5 text-center text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.histogramTitle}
+                </span>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {SIM_TYPES.map((t) => {
+                    const active = viewMode === 'single' && selectedType === t
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => {
+                          setSelectedType(t)
+                          setViewMode('single')
+                        }}
+                        className={`flex cursor-pointer items-center justify-between border px-2.5 py-1.5 text-left text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        <span>{labelFor(t)}</span>
+                        <span className="flex gap-0.5">
+                          {SWATCH_PALETTES[t].slice(0, 4).map((hex) => (
+                            <span
+                              key={hex}
+                              className="h-2.5 w-2.5 rounded-xs border border-black/15"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Eye className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <ToolButton
+                size="sm"
+                variant={viewMode === 'grid' ? 'primary' : 'secondary'}
+                onClick={() => setViewMode('grid')}
+              >
+                {copy.viewGrid}
+              </ToolButton>
+              <ToolButton
+                size="sm"
+                variant={viewMode === 'single' ? 'primary' : 'secondary'}
+                onClick={() => setViewMode('single')}
+              >
+                {copy.viewSingle}
+              </ToolButton>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Image Loaded Colorblind Simulator */}
       {image && histogram && (
         <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={() => {
+              setImage((prev) => {
+                revokeLoadedImage(prev)
+                return null
+              })
+            }}
+          />
+
           <div className="grid gap-3 sm:grid-cols-4">
             <StatTile label={copy.statBrightness} value={`${histogram.meanLuma.toFixed(1)} / 255`} />
             <StatTile label={copy.statContrast} value={histogram.contrastStd.toFixed(1)} />
@@ -334,7 +606,7 @@ export function ImageColorblindTool() {
                   <img
                     src={selectedType === 'normal' ? image.url : previews[selectedType] || image.url}
                     alt={labelFor(selectedType)}
-                    className="max-h-[540px] max-w-full"
+                    className="max-h-[54svh] max-w-full"
                   />
                 </CheckerboardStage>
               </div>

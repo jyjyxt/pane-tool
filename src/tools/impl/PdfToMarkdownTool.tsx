@@ -29,7 +29,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
-import { stageTextRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { stageTextRelay, useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 import {
   type HiddenReason,
   type LayoutElement,
@@ -79,8 +79,6 @@ function sanitizeStem(fileName: string): string {
 const COPY: Record<
   LocaleId,
   {
-    uploadEyebrow: string
-    uploadTitle: string
     dropTitle: string
     dropSub: string
     pickBtn: string
@@ -92,7 +90,6 @@ const COPY: Record<
     statTables: string
     statHidden: string
     statSpeed: string
-    optionsEyebrow: string
     optionsTitle: string
     optXyCut: string
     optTables: string
@@ -112,7 +109,6 @@ const COPY: Record<
     legendList: string
     legendPara: string
     legendHidden: string
-    selectedBlockTitle: string
     bboxLabel: string
     outputEyebrow: string
     outputTitle: string
@@ -134,13 +130,10 @@ const COPY: Record<
     securityHiddenBadge: string
     securityMetaSection: string
     securityAnnSection: string
-    securityOffPageNote: string
     reasonLabels: Record<HiddenReason, string>
   }
 > = {
   en: {
-    uploadEyebrow: 'Deterministic Rule Engine',
-    uploadTitle: 'Load PDF to Parse into AI-Ready Markdown & JSON',
     dropTitle: 'Drop a PDF here or click to select',
     dropSub: 'XY-Cut multi-column reading order · Table reconstruction · Bounding-box JSON · Hidden prompt-injection defense',
     pickBtn: 'Select PDF',
@@ -152,7 +145,6 @@ const COPY: Record<
     statTables: 'Tables Detected',
     statHidden: 'Hidden / Injection',
     statSpeed: 'Parse Time',
-    optionsEyebrow: 'Rule Pipeline',
     optionsTitle: 'Deterministic Layout & Security Rules',
     optXyCut: 'XY-Cut Multi-Column Reading Order',
     optTables: 'Reconstruct Markdown Tables',
@@ -172,7 +164,6 @@ const COPY: Record<
     legendList: 'List',
     legendPara: 'Paragraph',
     legendHidden: 'Filtered Hidden',
-    selectedBlockTitle: 'Selected Block',
     bboxLabel: 'PDF BBox [L, B, R, T]',
     outputEyebrow: 'AI-Ready Output',
     outputTitle: 'Markdown, Bounding-Box JSON & Security Audit',
@@ -197,7 +188,6 @@ const COPY: Record<
     securityHiddenBadge: 'HIDDEN TEXT',
     securityMetaSection: 'PDF Metadata Inspection',
     securityAnnSection: 'PDF Annotations',
-    securityOffPageNote: 'Positioned outside visible page MediaBox',
     reasonLabels: {
       tiny_font: 'Micro / Zero Font (<1.8pt)',
       off_page: 'Off-Page Coordinates',
@@ -206,8 +196,6 @@ const COPY: Record<
     },
   },
   'zh-CN': {
-    uploadEyebrow: '确定性规则引擎',
-    uploadTitle: '将 PDF 解析为 AI 友好的 Markdown / JSON（带结构框与安全扫描）',
     dropTitle: '拖入 PDF 文件，或点击选择',
     dropSub: 'XY-Cut 多栏阅读顺序还原 · 表格识别 · Bounding Box 坐标 JSON · 隐藏提示词注入拦截',
     pickBtn: '选择 PDF 文件',
@@ -219,7 +207,6 @@ const COPY: Record<
     statTables: '识别表格',
     statHidden: '拦截隐藏/注入',
     statSpeed: '解析耗时',
-    optionsEyebrow: '确定性规则流水线',
     optionsTitle: '版面分析与安全过滤规则',
     optXyCut: 'XY-Cut 多栏阅读顺序还原',
     optTables: '自动还原 Markdown 表格',
@@ -239,7 +226,6 @@ const COPY: Record<
     legendList: '列表',
     legendPara: '段落',
     legendHidden: '已拦截隐藏文本',
-    selectedBlockTitle: '选中元素详情',
     bboxLabel: 'PDF 坐标 [左, 下, 右, 上]',
     outputEyebrow: 'AI 就绪输出',
     outputTitle: 'Markdown、坐标 JSON 与提示词注入审计',
@@ -262,7 +248,6 @@ const COPY: Record<
     securityHiddenBadge: '隐藏文本',
     securityMetaSection: 'PDF 元数据检查',
     securityAnnSection: 'PDF 隐藏批注',
-    securityOffPageNote: '文本位于可见页面 MediaBox 之外',
     reasonLabels: {
       tiny_font: '极小/零字号 (<1.8pt)',
       off_page: '页面外越界坐标',
@@ -271,8 +256,6 @@ const COPY: Record<
     },
   },
   ja: {
-    uploadEyebrow: '決定論ルールエンジン',
-    uploadTitle: 'PDF を AI 向け Markdown・座標 JSON へ変換（構造可視化＆インジェクション検知）',
     dropTitle: 'PDF をドロップ、またはクリックして選択',
     dropSub: 'XY-Cut 多段組読み順復元・表抽出・Bounding Box JSON・隠しプロンプトインジェクション防御',
     pickBtn: 'PDF を選択',
@@ -284,7 +267,6 @@ const COPY: Record<
     statTables: '検出テーブル',
     statHidden: '検知した隠し文字',
     statSpeed: '解析時間',
-    optionsEyebrow: 'ルールパイプライン',
     optionsTitle: 'レイアウト＆セキュリティ設定',
     optXyCut: 'XY-Cut 多段組の読み順復元',
     optTables: 'Markdown テーブルを再構築',
@@ -304,7 +286,6 @@ const COPY: Record<
     legendList: 'リスト',
     legendPara: '段落',
     legendHidden: '遮断した隠し文字',
-    selectedBlockTitle: '選択ブロック詳細',
     bboxLabel: 'PDF 座標 [L, B, R, T]',
     outputEyebrow: 'AI 向け出力',
     outputTitle: 'Markdown・座標 JSON・セキュリティ監査',
@@ -328,7 +309,6 @@ const COPY: Record<
     securityHiddenBadge: '隠しテキスト',
     securityMetaSection: 'PDF メタデータ検査',
     securityAnnSection: 'PDF 注釈テキスト',
-    securityOffPageNote: '可視ページ MediaBox の外側に配置',
     reasonLabels: {
       tiny_font: '極小/ゼロフォント (<1.8pt)',
       off_page: 'ページ外座標',
@@ -357,6 +337,11 @@ export function PdfToMarkdownTool() {
   const [showOrder, setShowOrder] = useState(true)
   const [showHiddenOverlay, setShowHiddenOverlay] = useState(true)
   const [isDragOver, setIsDragOver] = useState(false)
+  const dragDepthRef = useRef(0)
+
+  const relayScope = useToolRelayScope()
+  const relayTargetId = relayScope ? relayScope.toolId : 'pdf-to-markdown'
+  const relayEnabled = !pdfBytes && (relayScope ? relayScope.isPrimaryStage : true)
 
   const runParse = useCallback(
     async (bytes: Uint8Array, name: string, opts: PdfParseOptions) => {
@@ -397,10 +382,15 @@ export function PdfToMarkdownTool() {
     }
   }, [copy.errLoad])
 
-  useRelayedFiles('pdf-to-markdown', (files) => {
-    const pdfFile = files.find((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf') ?? files[0]
-    if (pdfFile) void loadFile(pdfFile)
-  })
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      const pdfFile =
+        files.find((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf') ?? files[0]
+      if (pdfFile) void loadFile(pdfFile)
+    },
+    { disabled: !relayEnabled },
+  )
 
   const handleLoadDemo = async () => {
     setErrorMsg(null)
@@ -509,54 +499,274 @@ export function PdfToMarkdownTool() {
   }
 
   return (
-    <div className="space-y-5">
-      {/* Upload & Demo Panel */}
-      <ToolPanel eyebrow={copy.uploadEyebrow} title={copy.uploadTitle}>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="pdf"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setIsDragOver(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setIsDragOver(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setIsDragOver(false)
+        const f = Array.from(e.dataTransfer.files ?? []).find(
+          (x) => /\.pdf$/i.test(x.name) || x.type === 'application/pdf',
+        )
+        if (f) void loadFile(f)
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void loadFile(f)
+          e.target.value = ''
+        }}
+      />
+
+      {isDragOver && (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setIsDragOver(true)
-          }}
-          onDragLeave={() => setIsDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setIsDragOver(false)
-            const f = Array.from(e.dataTransfer.files ?? []).find(
-              (x) => /\.pdf$/i.test(x.name) || x.type === 'application/pdf',
-            )
-            if (f) void loadFile(f)
-          }}
-          className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed p-6 text-center transition-colors ${
-            isDragOver
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
           style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
-          <div>
-            <p className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</p>
-            <p className="mt-1 text-xs text-[var(--pt-ink-soft)]">{copy.dropSub}</p>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <FileCode2 className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 1: EMPTY — PDF to Markdown Landing Deck
+         ═══════════════════════════════════════════════════════════════ */}
+      {!pdfBytes && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Annotated BBox & Reading Order Diagram */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  ANNOTATED LAYOUT ENGINE
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {options.enableXyCut ? 'XY-CUT' : 'LINEAR'}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="relative flex h-full w-[76%] flex-col justify-between rounded-[2px] border border-[var(--pt-border-strong)] bg-white p-2.5 shadow-md">
+                  {/* Optional stripped header */}
+                  <div
+                    className={`flex items-center justify-between pt-mono text-[7px] transition-opacity ${
+                      options.stripHeadersFooters
+                        ? 'text-slate-300 line-through opacity-50'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    <span>Q4 REPORT</span>
+                    <span>PAGE 1</span>
+                  </div>
+
+                  {/* Heading Box */}
+                  <div className="relative rounded-sm border border-[#d97706] bg-[#d97706]/10 px-1.5 py-1">
+                    <span className="absolute -top-2 -left-1 rounded-sm bg-[#d97706] px-1 pt-mono text-[7px] font-bold text-white">
+                      1
+                    </span>
+                    <div className="h-1.5 w-2/3 rounded-sm bg-slate-800/80" />
+                  </div>
+
+                  {/* 2-Column Body reacting to XY-Cut & Tables */}
+                  <div className="grid flex-1 grid-cols-2 gap-1.5 py-1">
+                    <div className="flex flex-col gap-1">
+                      <div className="relative flex-1 rounded-sm border border-[#64748b] bg-[#64748b]/10 p-1">
+                        <span className="absolute -top-1.5 -left-1 rounded-sm bg-[#475569] px-1 pt-mono text-[7px] font-bold text-white">
+                          2
+                        </span>
+                        <div className="space-y-1">
+                          <div className="h-1 w-full rounded-sm bg-slate-400" />
+                          <div className="h-1 w-4/5 rounded-sm bg-slate-400" />
+                          <div className="h-1 w-5/6 rounded-sm bg-slate-400" />
+                        </div>
+                      </div>
+                      <div className="relative rounded-sm border border-[#2563eb] bg-[#2563eb]/10 p-1">
+                        <span className="absolute -top-1.5 -left-1 rounded-sm bg-[#2563eb] px-1 pt-mono text-[7px] font-bold text-white">
+                          {options.enableXyCut ? '3' : '4'}
+                        </span>
+                        <div className="space-y-0.5">
+                          <div className="h-1 w-3/4 rounded-sm bg-blue-700/40" />
+                          <div className="h-1 w-2/3 rounded-sm bg-blue-700/40" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <div
+                        className={`relative flex-1 rounded-sm border p-1 transition-colors ${
+                          options.detectTables
+                            ? 'border-[#059669] bg-[#059669]/12'
+                            : 'border-[#64748b] bg-[#64748b]/10'
+                        }`}
+                      >
+                        <span
+                          className="absolute -top-1.5 -left-1 rounded-sm px-1 pt-mono text-[7px] font-bold text-white"
+                          style={{
+                            backgroundColor: options.detectTables ? '#059669' : '#475569',
+                          }}
+                        >
+                          {options.enableXyCut ? '4' : '3'}
+                        </span>
+                        <div className="grid grid-cols-2 gap-0.5 pt-0.5">
+                          <div className="h-1.5 rounded-sm bg-emerald-700/40" />
+                          <div className="h-1.5 rounded-sm bg-emerald-700/40" />
+                          <div className="h-1 rounded-sm bg-slate-400/70" />
+                          <div className="h-1 rounded-sm bg-slate-400/70" />
+                        </div>
+                      </div>
+
+                      {/* Hidden Prompt Injection Intercept Box */}
+                      <div
+                        className={`rounded-sm border border-dashed px-1 py-0.5 pt-mono text-[7px] font-bold transition-opacity ${
+                          options.filterHiddenText
+                            ? 'border-[#dc2626] bg-[#dc2626]/15 text-[#dc2626]'
+                            : 'border-slate-300 text-slate-300 opacity-50'
+                        }`}
+                      >
+                        {options.filterHiddenText ? 'SHIELDED: HIDDEN PROMPT' : 'HIDDEN TEXT PASS'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{copy.dropTitle}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {copy.pickBtn} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <FileCode2 className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                → .MD · JSON
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Deterministic Rule Pipeline Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-2">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.optionsTitle}
+                </span>
+                <div className="flex flex-col gap-2">
+                  <ToolToggle
+                    checked={options.enableXyCut}
+                    onChange={(v) => setOptions((o) => ({ ...o, enableXyCut: v }))}
+                    label={copy.optXyCut}
+                  />
+                  <ToolToggle
+                    checked={options.detectTables}
+                    onChange={(v) => setOptions((o) => ({ ...o, detectTables: v }))}
+                    label={copy.optTables}
+                  />
+                  <ToolToggle
+                    checked={options.stripHeadersFooters}
+                    onChange={(v) => setOptions((o) => ({ ...o, stripHeadersFooters: v }))}
+                    label={copy.optHeaders}
+                  />
+                  <ToolToggle
+                    checked={options.filterHiddenText}
+                    onChange={(v) => setOptions((o) => ({ ...o, filterHiddenText: v }))}
+                    label={copy.optFilterHidden}
+                  />
+                  <ToolToggle
+                    checked={options.keepOcrInvisibleLayer}
+                    onChange={(v) => setOptions((o) => ({ ...o, keepOcrInvisibleLayer: v }))}
+                    label={copy.optKeepOcr}
+                  />
+                  <ToolToggle
+                    checked={options.includePageBreaks}
+                    onChange={(v) => setOptions((o) => ({ ...o, includePageBreaks: v }))}
+                    label={copy.optPageBreaks}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>document.md · bbox.json</span>
+                <span>RULE ENGINE</span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) void loadFile(f)
-                e.target.value = ''
-              }}
-            />
-            <ToolButton variant="primary" size="sm" onClick={() => fileInputRef.current?.click()}>
-              <FileText className="h-3.5 w-3.5" />
+          {/* Mobile Compact Card */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+          </div>
+
+          {/* Primary CTA Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <FileText className="h-4 w-4" />
               <span>{copy.pickBtn}</span>
             </ToolButton>
-            <ToolButton variant="secondary" size="sm" onClick={() => void handleLoadDemo()}>
-              <Sparkles className="h-3.5 w-3.5" />
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={() => void handleLoadDemo()}
+            >
+              <Sparkles className="h-4 w-4" />
               <span>{copy.demoBtn}</span>
             </ToolButton>
           </div>
@@ -568,13 +778,48 @@ export function PdfToMarkdownTool() {
             <p className="text-xs font-semibold text-[var(--pt-danger)]">{errorMsg}</p>
           )}
         </div>
+      )}
 
-        {/* Deterministic Rule Toggles */}
-        <div className="mt-4 border-t border-[var(--pt-border-subtle)] pt-4">
-          <div className="mb-2.5 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
-            {copy.optionsTitle}
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 2: ACTIVE — PDF Loaded Markdown & Layout Inspector
+         ═══════════════════════════════════════════════════════════════ */}
+      {pdfBytes && (
+        <div
+          className="flex flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-[var(--pt-ink)]">{fileName}</div>
+                <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {busyMsg ??
+                    (doc
+                      ? `${doc.processedPages}/${doc.pageCount}p · ${doc.totalElements} blocks`
+                      : 'PDF')}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{copy.pickBtn}</span>
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={() => void handleLoadDemo()}>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.demoBtn}</span>
+              </ToolButton>
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+
+          <div className="grid grid-cols-1 gap-2 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2 lg:grid-cols-3">
             <ToolToggle
               checked={options.enableXyCut}
               onChange={(v) => setOptions((o) => ({ ...o, enableXyCut: v }))}
@@ -606,8 +851,12 @@ export function PdfToMarkdownTool() {
               label={copy.optPageBreaks}
             />
           </div>
+
+          {errorMsg && (
+            <p className="text-xs font-semibold text-[var(--pt-danger)]">{errorMsg}</p>
+          )}
         </div>
-      </ToolPanel>
+      )}
 
       {doc && (
         <>

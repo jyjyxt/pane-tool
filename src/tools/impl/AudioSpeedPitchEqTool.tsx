@@ -1,12 +1,12 @@
 import {
   Download,
-  Music,
   Pause,
   Play,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
   Square,
+  Trash2,
   Upload,
   Volume2,
 } from 'lucide-react'
@@ -21,6 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 const EQ_BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const
 const EQ_LABELS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'] as const
@@ -38,9 +39,9 @@ const EQ_PRESETS: Record<EqPresetKey, number[]> = {
 }
 
 interface CopyBundle {
-  dropTitle: string
-  dropSub: string
-  pickFile: string
+  deckEyebrow: string
+  changeFile: string
+  clearFile: string
   loadDemo: string
   decoding: string
   fxPresetsTitle: string
@@ -77,7 +78,6 @@ interface CopyBundle {
   peakRaw: string
   demoTrackName: string
   errDecode: string
-  errNoAudio: string
   exportedMsg: (name: string, size: string) => string
   spectrumLabel: string
   eqCurveLabel: string
@@ -85,9 +85,9 @@ interface CopyBundle {
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    dropTitle: 'Drop any audio or video file (MP3, WAV, M4A, OGG, FLAC, MP4, WebM)',
-    dropSub: 'Real-time Web Audio 10-band EQ, speed/pitch shift, studio reverb, reverse playback & lossless 16-bit WAV export — 100% offline',
-    pickFile: 'Choose Audio / Video',
+    deckEyebrow: 'SPEED · PITCH · 10-BAND EQ',
+    changeFile: 'Change Audio',
+    clearFile: 'Clear',
     loadDemo: 'Load Synth Demo Track',
     decoding: 'Decoding audio...',
     fxPresetsTitle: 'Quick Studio Presets',
@@ -138,15 +138,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     peakRaw: 'Direct Gain',
     demoTrackName: 'panetool-synth-demo.wav',
     errDecode: 'Could not decode audio from this file. Try MP3, WAV, M4A, OGG, or MP4.',
-    errNoAudio: 'Load an audio file or demo track first.',
-    exportedMsg: (name, size) => `Exported ${name} (${size}) locally.`,
+    exportedMsg: (name, size) => `Exported ${name} (${size}).`,
     spectrumLabel: 'Live Spectrum',
     eqCurveLabel: 'EQ Response Curve',
   },
   'zh-CN': {
-    dropTitle: '拖入任意音频或视频文件（MP3 / WAV / M4A / OGG / FLAC / MP4 / WebM）',
-    dropSub: '基于浏览器 Web Audio 实时 10 段均衡器、变速变调、空间混响、倒放与无损 16-bit WAV 导出，全程 100% 本地离线',
-    pickFile: '选择音频 / 视频',
+    deckEyebrow: '变速变调 · 10 段均衡器',
+    changeFile: '更换音频',
+    clearFile: '清空',
     loadDemo: '加载内置合成示例曲',
     decoding: '正在解码音频...',
     fxPresetsTitle: '一键音效预设',
@@ -167,7 +166,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     loop: '循环',
     resetAll: '全部重置',
     exportWav: '导出无损 WAV',
-    exporting: '正在离线渲染 WAV...',
+    exporting: '正在渲染 WAV...',
     speedPitchTitle: '变速变调、混响与输出控制',
     speedPitchEyebrow: '磁带重采样 · 卷积混响 · 峰值归一化',
     speedLabel: '播放速度 / 音高倍率',
@@ -197,15 +196,14 @@ const COPY: Record<LocaleId, CopyBundle> = {
     peakRaw: '直出增益',
     demoTrackName: 'panetool-synth-demo.wav',
     errDecode: '无法从该文件解码音频，请尝试常见的 MP3、WAV、M4A、OGG 或 MP4 文件。',
-    errNoAudio: '请先上传音频文件或加载内置示例曲。',
-    exportedMsg: (name, size) => `已在本地生成并下载 ${name}（${size}）。`,
+    exportedMsg: (name, size) => `已生成并下载 ${name}（${size}）。`,
     spectrumLabel: '实时频谱',
     eqCurveLabel: 'EQ 频响曲线',
   },
   ja: {
-    dropTitle: '音声・動画ファイルをドロップ（MP3 / WAV / M4A / OGG / FLAC / MP4 / WebM）',
-    dropSub: 'ブラウザ完結のリアルタイム 10 バンド EQ・速度/ピッチ変更・リバーブ・逆再生・16-bit WAV 書き出し',
-    pickFile: '音声 / 動画を選択',
+    deckEyebrow: '速度・ピッチ・10 バンド EQ',
+    changeFile: '音声を変更',
+    clearFile: 'クリア',
     loadDemo: 'シンセデモ音源を読み込む',
     decoding: '音声をデコード中...',
     fxPresetsTitle: 'ワンクリック音質プリセット',
@@ -256,8 +254,7 @@ const COPY: Record<LocaleId, CopyBundle> = {
     peakRaw: 'ダイレクトゲイン',
     demoTrackName: 'panetool-synth-demo.wav',
     errDecode: '音声をデコードできませんでした。MP3 / WAV / M4A / OGG / MP4 をお試しください。',
-    errNoAudio: '先に音声ファイルまたはデモ音源を読み込んでください。',
-    exportedMsg: (name, size) => `${name}（${size}）をローカルで書き出しました。`,
+    exportedMsg: (name, size) => `${name}（${size}）を書き出しました。`,
     spectrumLabel: 'リアルタイムスペクトラム',
     eqCurveLabel: 'EQ 周波数特性',
   },
@@ -483,11 +480,11 @@ export function AudioSpeedPitchEqTool() {
   const [mono, setMono] = useState<boolean>(false)
   const [normalize, setNormalize] = useState<boolean>(true)
   const [loop, setLoop] = useState<boolean>(true)
+  const [activeFxPreset, setActiveFxPreset] = useState<FxPresetKey | null>('original')
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false)
   const [playheadSec, setPlayheadSec] = useState<number>(0)
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null)
@@ -845,10 +842,7 @@ export function AudioSpeedPitchEqTool() {
   }
 
   const handleTogglePlay = async () => {
-    if (!audioBuffer) {
-      setError(copy.errNoAudio)
-      return
-    }
+    if (!audioBuffer) return
     if (isPlaying) {
       if (audioCtxRef.current) {
         const elapsedSource = (audioCtxRef.current.currentTime - startedAtCtxTimeRef.current) * speed
@@ -872,6 +866,7 @@ export function AudioSpeedPitchEqTool() {
   }
 
   const applyFxPreset = (preset: FxPresetKey) => {
+    setActiveFxPreset(preset)
     if (preset === 'original') {
       setSpeed(1)
       setEqGains([...EQ_PRESETS.flat])
@@ -923,10 +918,7 @@ export function AudioSpeedPitchEqTool() {
   }
 
   const handleExportWav = async () => {
-    if (!audioBuffer) {
-      setError(copy.errNoAudio)
-      return
-    }
+    if (!audioBuffer) return
     setExporting(true)
     setError('')
     setStatusMsg('')
@@ -989,328 +981,586 @@ export function AudioSpeedPitchEqTool() {
     }
   }
 
+  const stage = useAudioStageInput({
+    onFiles: (files) => {
+      if (files[0]) void loadFile(files[0])
+    },
+    hasAudio: Boolean(audioBuffer),
+  })
+
+  const clearAudio = () => {
+    stopPlayback(true)
+    setAudioBuffer(null)
+    setFileName('')
+    setError('')
+    setStatusMsg('')
+  }
+
   const semitones = useMemo(() => Math.round(12 * Math.log2(speed) * 10) / 10, [speed])
   const outputDuration = audioBuffer ? audioBuffer.duration / speed : 0
+  const eqPreviewPoints = useMemo(() => {
+    return eqGains
+      .map((g, idx) => {
+        const x = 12 + (idx / (EQ_BANDS.length - 1)) * 276
+        const y = 36 - (g / 14) * 26
+        return `${x.toFixed(1)},${y.toFixed(1)}`
+      })
+      .join(' ')
+  }, [eqGains])
+
+  const activeError = error || stage.fileError
 
   return (
-    <div className="space-y-4">
-      {/* File Drop Zone */}
-      <ToolPanel>
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="audio/*,video/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
         <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault()
-            const f = e.dataTransfer.files?.[0]
-            if (f) void loadFile(f)
-          }}
-          className="flex flex-col items-center justify-center gap-3 rounded-[var(--pt-radius-input)] border border-dashed border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] p-6 text-center"
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <Music className="h-8 w-8 text-[var(--pt-accent)]" />
-          <div>
-            <p className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</p>
-            <p className="mt-1 text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <SlidersHorizontal className="h-8 w-8" />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="audio/*,video/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) void loadFile(f)
-                e.target.value = ''
-              }}
-            />
-            <ToolButton variant="primary" onClick={() => fileInputRef.current?.click()} disabled={decoding}>
-              <Upload className="h-3.5 w-3.5" />
-              {decoding ? copy.decoding : copy.pickFile}
-            </ToolButton>
-            <ToolButton variant="secondary" onClick={handleLoadDemo} disabled={decoding}>
-              <Sparkles className="h-3.5 w-3.5" />
-              {copy.loadDemo}
-            </ToolButton>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
           </div>
-          {fileName && (
-            <ToolBadge tone="accent2" className="mt-1">
-              {fileName}
-            </ToolBadge>
-          )}
-          {error && <p className="text-xs font-semibold text-[var(--pt-danger)]">{error}</p>}
-          {statusMsg && <p className="text-xs font-semibold text-[var(--pt-success)]">{statusMsg}</p>}
         </div>
+      )}
 
-        {/* Metrics */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <StatTile
-            label={copy.statOrigDur}
-            value={audioBuffer ? formatTime(audioBuffer.duration) : '—'}
-          />
-          <StatTile
-            label={copy.statOutDur}
-            value={audioBuffer ? formatTime(outputDuration) : '—'}
-            sub={`${speed.toFixed(2)}× (${semitones >= 0 ? '+' : ''}${semitones.toFixed(1)} st)`}
-          />
-          <StatTile
-            label={copy.statFormat}
-            value={audioBuffer ? `${(audioBuffer.sampleRate / 1000).toFixed(1)} kHz` : '—'}
-            sub={audioBuffer ? `${mono ? 1 : audioBuffer.numberOfChannels} ch` : undefined}
-          />
-          <StatTile
-            label={copy.statPeak}
-            value={normalize ? copy.peakNormalized : copy.peakRaw}
-            sub={`${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB`}
-          />
-        </div>
-      </ToolPanel>
+      {/* STATE 1: EMPTY — 3-Column Speed, Pitch & EQ Deck */}
+      {!audioBuffer && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Speed / Pitch / EQ Monitor */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.deckEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {reverse ? 'REVERSE' : reverbMix > 0 ? `VERB ${Math.round(reverbMix * 100)}%` : 'DRY'}
+                </span>
+              </div>
 
-      {/* One-Click FX Presets */}
-      <ToolPanel title={copy.fxPresetsTitle} eyebrow={copy.fxPresetsEyebrow}>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(copy.fxNames) as FxPresetKey[]).map((key) => (
-            <ToolButton key={key} variant="secondary" size="sm" onClick={() => applyFxPreset(key)}>
-              <Sparkles className="h-3 w-3" />
-              {copy.fxNames[key]}
-            </ToolButton>
-          ))}
-        </div>
-      </ToolPanel>
+              <div
+                className="flex aspect-[16/10] w-full flex-col items-center justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>{semitones >= 0 ? `+${semitones.toFixed(1)}` : semitones.toFixed(1)} st</span>
+                  <span>{mono ? 'MONO' : 'STEREO'} · 10-BAND EQ</span>
+                </div>
 
-      {/* Live Spectrum + EQ Curve + Playback Transport */}
-      <ToolPanel
-        title={copy.transportTitle}
-        eyebrow={copy.transportEyebrow}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ToolButton variant="ghost" size="sm" onClick={() => applyFxPreset('original')}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              {copy.resetAll}
-            </ToolButton>
+                <div className="flex w-full flex-col items-center gap-2">
+                  <span className="pt-mono text-3xl font-black tracking-tight text-white tabular-nums">
+                    {speed.toFixed(2)}×
+                  </span>
+                  <svg viewBox="0 0 300 72" className="h-12 w-full">
+                    <line x1="12" y1="36" x2="288" y2="36" stroke="rgba(255,255,255,0.16)" strokeDasharray="3 4" />
+                    <polyline
+                      fill="none"
+                      stroke="var(--pt-accent)"
+                      strokeWidth="2.5"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      points={eqPreviewPoints}
+                    />
+                  </svg>
+                </div>
+
+                <div className="pt-mono text-[10px] text-white/60">
+                  {stage.stageCopy.dropHint}
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>0.5× – 2.0× · REVERB · 16-BIT WAV</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadAudio} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <SlidersHorizontal className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase tabular-nums">
+                {speed.toFixed(2)}×{reverse ? ' · REV' : ''}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — FX Preset & Speed/Reverb Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.fxPresetsTitle}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(Object.keys(copy.fxNames) as FxPresetKey[]).map((key) => (
+                    <ToolButton
+                      key={key}
+                      size="sm"
+                      variant={activeFxPreset === key ? 'primary' : 'secondary'}
+                      onClick={() => applyFxPreset(key)}
+                    >
+                      {copy.fxNames[key]}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <div className="grid grid-cols-2 gap-3">
+                <ToolField label={copy.speedLabel} hint={`${speed.toFixed(2)}×`}>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={2.0}
+                    step={0.01}
+                    value={speed}
+                    onChange={(e) => {
+                      setActiveFxPreset(null)
+                      setSpeed(Number(e.target.value))
+                    }}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                </ToolField>
+
+                <ToolField label={copy.reverbMixLabel} hint={`${Math.round(reverbMix * 100)}%`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={0.75}
+                    step={0.01}
+                    value={reverbMix}
+                    onChange={(e) => {
+                      setActiveFxPreset(null)
+                      setReverbMix(Number(e.target.value))
+                    }}
+                    className="w-full accent-[var(--pt-accent-2)]"
+                  />
+                </ToolField>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <ToolToggle
+                  checked={reverse}
+                  onChange={(v) => {
+                    setActiveFxPreset(null)
+                    setReverse(v)
+                  }}
+                  label={copy.reverseLabel}
+                />
+                <ToolToggle
+                  checked={mono}
+                  onChange={(v) => {
+                    setActiveFxPreset(null)
+                    setMono(v)
+                  }}
+                  label={copy.monoLabel}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <SlidersHorizontal className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <ToolButton
               variant="primary"
-              size="sm"
-              onClick={() => void handleExportWav()}
-              disabled={!audioBuffer || exporting}
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+              disabled={decoding}
             >
-              <Download className="h-3.5 w-3.5" />
-              {exporting ? copy.exporting : copy.exportWav}
+              <Upload className="h-4 w-4" />
+              <span>{decoding ? copy.decoding : stage.stageCopy.uploadAudio}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={handleLoadDemo}
+              disabled={decoding}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.loadDemo}</span>
             </ToolButton>
           </div>
-        }
-      >
-        <div className="mb-2 flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
-          <span>
-            {copy.spectrumLabel} + {copy.eqCurveLabel}
-          </span>
-          <span className="pt-mono">
-            {formatTime(playheadSec / speed)} / {formatTime(outputDuration)}
-          </span>
+
+          {activeError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {activeError}
+            </div>
+          )}
         </div>
+      )}
 
-        <canvas
-          ref={canvasRef}
-          className="h-40 w-full rounded-[var(--pt-radius-input)] border border-[var(--pt-border)]"
-        />
-
-        {/* Scrub bar */}
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <ToolButton
-            variant="primary"
-            onClick={() => void handleTogglePlay()}
-            disabled={!audioBuffer}
-          >
-            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {isPlaying ? copy.pause : copy.play}
-          </ToolButton>
-          <ToolButton
-            variant="secondary"
-            onClick={() => stopPlayback(true)}
-            disabled={!audioBuffer}
-          >
-            <Square className="h-3.5 w-3.5" />
-            {copy.stop}
-          </ToolButton>
-
-          <input
-            type="range"
-            min={0}
-            max={1000}
-            value={audioBuffer ? Math.round((playheadSec / audioBuffer.duration) * 1000) : 0}
-            onChange={(e) => handleSeek(Number(e.target.value) / 1000)}
-            disabled={!audioBuffer}
-            className="min-w-[160px] flex-1 accent-[var(--pt-accent)]"
-          />
-
-          <ToolToggle checked={loop} onChange={setLoop} label={copy.loop} />
-        </div>
-      </ToolPanel>
-
-      {/* Speed, Pitch, Reverb & Output */}
-      <ToolPanel title={copy.speedPitchTitle} eyebrow={copy.speedPitchEyebrow}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-3">
-            <ToolField
-              label={copy.speedLabel}
-              hint={`${speed.toFixed(2)}×`}
-            >
-              <input
-                type="range"
-                min={0.5}
-                max={2.0}
-                step={0.01}
-                value={speed}
-                onChange={(e) => setSpeed(Number(e.target.value))}
-                className="w-full accent-[var(--pt-accent)]"
-              />
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {[0.75, 0.85, 1.0, 1.15, 1.25, 1.5].map((r) => (
-                  <ToolButton
-                    key={r}
-                    size="sm"
-                    variant={Math.abs(speed - r) < 0.01 ? 'primary' : 'ghost'}
-                    onClick={() => setSpeed(r)}
-                  >
-                    {r.toFixed(2)}×
-                  </ToolButton>
-                ))}
+      {/* STATE 2: ACTIVE — Loaded Audio Speed, Pitch & 10-Band EQ */}
+      {audioBuffer && (
+        <>
+          <ToolPanel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolBadge tone="accent2">{fileName}</ToolBadge>
+                {decoding && <ToolBadge tone="accent">{copy.decoding}</ToolBadge>}
               </div>
-            </ToolField>
-
-            <ToolField
-              label={copy.semitoneLabel}
-              hint={`${semitones >= 0 ? '+' : ''}${semitones.toFixed(1)} st`}
-            >
-              <input
-                type="range"
-                min={-12}
-                max={12}
-                step={0.5}
-                value={Math.max(-12, Math.min(12, semitones))}
-                onChange={(e) => {
-                  const st = Number(e.target.value)
-                  setSpeed(Math.max(0.5, Math.min(2.0, Math.pow(2, st / 12))))
-                }}
-                className="w-full accent-[var(--pt-accent-2)]"
-              />
-              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.speedHint}</p>
-            </ToolField>
-          </div>
-
-          <div className="space-y-3">
-            <ToolField
-              label={copy.gainLabel}
-              hint={`${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB`}
-            >
-              <div className="flex items-center gap-2">
-                <Volume2 className="h-4 w-4 text-[var(--pt-ink-muted)]" />
-                <input
-                  type="range"
-                  min={-12}
-                  max={12}
-                  step={0.5}
-                  value={gainDb}
-                  onChange={(e) => setGainDb(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={stage.openFilePicker}
+                  disabled={decoding}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{copy.changeFile}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLoadDemo}
+                  disabled={decoding}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{copy.loadDemo}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={clearAudio}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{copy.clearFile}</span>
+                </ToolButton>
               </div>
-            </ToolField>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <ToolField
-                label={copy.reverbMixLabel}
-                hint={`${Math.round(reverbMix * 100)}%`}
-              >
-                <input
-                  type="range"
-                  min={0}
-                  max={0.75}
-                  step={0.01}
-                  value={reverbMix}
-                  onChange={(e) => setReverbMix(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent-2)]"
-                />
-              </ToolField>
-
-              <ToolField
-                label={copy.reverbSizeLabel}
-                hint={`${reverbSize.toFixed(1)} s`}
-              >
-                <input
-                  type="range"
-                  min={0.5}
-                  max={4.0}
-                  step={0.1}
-                  value={reverbSize}
-                  onChange={(e) => setReverbSize(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent-2)]"
-                />
-              </ToolField>
             </div>
 
-            <div className="flex flex-wrap gap-4 pt-1">
-              <ToolToggle checked={reverse} onChange={setReverse} label={copy.reverseLabel} />
-              <ToolToggle checked={mono} onChange={setMono} label={copy.monoLabel} />
-              <ToolToggle checked={normalize} onChange={setNormalize} label={copy.normalizeLabel} />
-            </div>
-          </div>
-        </div>
-      </ToolPanel>
+            {activeError && (
+              <p className="mt-2 text-xs font-semibold text-[var(--pt-danger)]">{activeError}</p>
+            )}
+            {statusMsg && (
+              <p className="mt-2 text-xs font-semibold text-[var(--pt-success)]">{statusMsg}</p>
+            )}
 
-      {/* 10-Band Graphic Equalizer */}
-      <ToolPanel
-        title={copy.eqTitle}
-        eyebrow={copy.eqEyebrow}
-        actions={
-          <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(EQ_PRESETS) as EqPresetKey[]).map((key) => (
-              <ToolButton
-                key={key}
-                size="sm"
-                variant="ghost"
-                onClick={() => setEqGains([...EQ_PRESETS[key]])}
-              >
-                <SlidersHorizontal className="h-3 w-3" />
-                {copy.eqPresetNames[key]}
+            {/* Metrics */}
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <StatTile label={copy.statOrigDur} value={formatTime(audioBuffer.duration)} />
+              <StatTile
+                label={copy.statOutDur}
+                value={formatTime(outputDuration)}
+                sub={`${speed.toFixed(2)}× (${semitones >= 0 ? '+' : ''}${semitones.toFixed(1)} st)`}
+              />
+              <StatTile
+                label={copy.statFormat}
+                value={`${(audioBuffer.sampleRate / 1000).toFixed(1)} kHz`}
+                sub={`${mono ? 1 : audioBuffer.numberOfChannels} ch`}
+              />
+              <StatTile
+                label={copy.statPeak}
+                value={normalize ? copy.peakNormalized : copy.peakRaw}
+                sub={`${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB`}
+              />
+            </div>
+          </ToolPanel>
+
+          {/* One-Click FX Presets */}
+          <ToolPanel title={copy.fxPresetsTitle} eyebrow={copy.fxPresetsEyebrow}>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(copy.fxNames) as FxPresetKey[]).map((key) => (
+                <ToolButton
+                  key={key}
+                  variant={activeFxPreset === key ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => applyFxPreset(key)}
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {copy.fxNames[key]}
+                </ToolButton>
+              ))}
+            </div>
+          </ToolPanel>
+
+          {/* Live Spectrum + EQ Curve + Playback Transport */}
+          <ToolPanel
+            title={copy.transportTitle}
+            eyebrow={copy.transportEyebrow}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton variant="ghost" size="sm" onClick={() => applyFxPreset('original')}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {copy.resetAll}
+                </ToolButton>
+                <ToolButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void handleExportWav()}
+                  disabled={exporting}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {exporting ? copy.exporting : copy.exportWav}
+                </ToolButton>
+              </div>
+            }
+          >
+            <div className="mb-2 flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
+              <span>
+                {copy.spectrumLabel} + {copy.eqCurveLabel}
+              </span>
+              <span className="pt-mono">
+                {formatTime(playheadSec / speed)} / {formatTime(outputDuration)}
+              </span>
+            </div>
+
+            <canvas
+              ref={canvasRef}
+              className="h-40 w-full rounded-[var(--pt-radius-input)] border border-[var(--pt-border)]"
+            />
+
+            {/* Scrub bar */}
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <ToolButton variant="primary" onClick={() => void handleTogglePlay()}>
+                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                {isPlaying ? copy.pause : copy.play}
               </ToolButton>
-            ))}
-          </div>
-        }
-      >
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
-          {EQ_BANDS.map((freq, idx) => {
-            const val = eqGains[idx]
-            return (
-              <div
-                key={freq}
-                className="flex flex-col items-center rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-2.5"
-              >
-                <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
-                  {val > 0 ? `+${val}` : val}
-                </span>
-                <div className="my-2 flex h-28 items-center justify-center">
+              <ToolButton variant="secondary" onClick={() => stopPlayback(true)}>
+                <Square className="h-3.5 w-3.5" />
+                {copy.stop}
+              </ToolButton>
+
+              <input
+                type="range"
+                min={0}
+                max={1000}
+                value={Math.round((playheadSec / audioBuffer.duration) * 1000)}
+                onChange={(e) => handleSeek(Number(e.target.value) / 1000)}
+                className="min-w-[160px] flex-1 accent-[var(--pt-accent)]"
+              />
+
+              <ToolToggle checked={loop} onChange={setLoop} label={copy.loop} />
+            </div>
+          </ToolPanel>
+
+          {/* Speed, Pitch, Reverb & Output */}
+          <ToolPanel title={copy.speedPitchTitle} eyebrow={copy.speedPitchEyebrow}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-3">
+                <ToolField label={copy.speedLabel} hint={`${speed.toFixed(2)}×`}>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={2.0}
+                    step={0.01}
+                    value={speed}
+                    onChange={(e) => {
+                      setActiveFxPreset(null)
+                      setSpeed(Number(e.target.value))
+                    }}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {[0.75, 0.85, 1.0, 1.15, 1.25, 1.5].map((r) => (
+                      <ToolButton
+                        key={r}
+                        size="sm"
+                        variant={Math.abs(speed - r) < 0.01 ? 'primary' : 'ghost'}
+                        onClick={() => {
+                          setActiveFxPreset(null)
+                          setSpeed(r)
+                        }}
+                      >
+                        {r.toFixed(2)}×
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
+
+                <ToolField
+                  label={copy.semitoneLabel}
+                  hint={`${semitones >= 0 ? '+' : ''}${semitones.toFixed(1)} st`}
+                >
                   <input
                     type="range"
                     min={-12}
                     max={12}
                     step={0.5}
-                    value={val}
-                    aria-label={`${EQ_LABELS[idx]} Hz`}
+                    value={Math.max(-12, Math.min(12, semitones))}
                     onChange={(e) => {
-                      const next = [...eqGains]
-                      next[idx] = Number(e.target.value)
-                      setEqGains(next)
+                      const st = Number(e.target.value)
+                      setActiveFxPreset(null)
+                      setSpeed(Math.max(0.5, Math.min(2.0, Math.pow(2, st / 12))))
                     }}
-                    className="h-24 w-6 cursor-pointer accent-[var(--pt-accent)] [writing-mode:vertical-lr] [direction:rtl]"
+                    className="w-full accent-[var(--pt-accent-2)]"
+                  />
+                  <p className="text-xs text-[var(--pt-ink-muted)]">{copy.speedHint}</p>
+                </ToolField>
+              </div>
+
+              <div className="space-y-3">
+                <ToolField
+                  label={copy.gainLabel}
+                  hint={`${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Volume2 className="h-4 w-4 text-[var(--pt-ink-muted)]" />
+                    <input
+                      type="range"
+                      min={-12}
+                      max={12}
+                      step={0.5}
+                      value={gainDb}
+                      onChange={(e) => {
+                        setActiveFxPreset(null)
+                        setGainDb(Number(e.target.value))
+                      }}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </div>
+                </ToolField>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <ToolField label={copy.reverbMixLabel} hint={`${Math.round(reverbMix * 100)}%`}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={0.75}
+                      step={0.01}
+                      value={reverbMix}
+                      onChange={(e) => {
+                        setActiveFxPreset(null)
+                        setReverbMix(Number(e.target.value))
+                      }}
+                      className="w-full accent-[var(--pt-accent-2)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.reverbSizeLabel} hint={`${reverbSize.toFixed(1)} s`}>
+                    <input
+                      type="range"
+                      min={0.5}
+                      max={4.0}
+                      step={0.1}
+                      value={reverbSize}
+                      onChange={(e) => {
+                        setActiveFxPreset(null)
+                        setReverbSize(Number(e.target.value))
+                      }}
+                      className="w-full accent-[var(--pt-accent-2)]"
+                    />
+                  </ToolField>
+                </div>
+
+                <div className="flex flex-wrap gap-4 pt-1">
+                  <ToolToggle
+                    checked={reverse}
+                    onChange={(v) => {
+                      setActiveFxPreset(null)
+                      setReverse(v)
+                    }}
+                    label={copy.reverseLabel}
+                  />
+                  <ToolToggle
+                    checked={mono}
+                    onChange={(v) => {
+                      setActiveFxPreset(null)
+                      setMono(v)
+                    }}
+                    label={copy.monoLabel}
+                  />
+                  <ToolToggle
+                    checked={normalize}
+                    onChange={setNormalize}
+                    label={copy.normalizeLabel}
                   />
                 </div>
-                <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                  {EQ_LABELS[idx]}Hz
-                </span>
               </div>
-            )
-          })}
-        </div>
-      </ToolPanel>
+            </div>
+          </ToolPanel>
+
+          {/* 10-Band Graphic Equalizer */}
+          <ToolPanel
+            title={copy.eqTitle}
+            eyebrow={copy.eqEyebrow}
+            actions={
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(EQ_PRESETS) as EqPresetKey[]).map((key) => (
+                  <ToolButton
+                    key={key}
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setActiveFxPreset(null)
+                      setEqGains([...EQ_PRESETS[key]])
+                    }}
+                  >
+                    <SlidersHorizontal className="h-3 w-3" />
+                    {copy.eqPresetNames[key]}
+                  </ToolButton>
+                ))}
+              </div>
+            }
+          >
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+              {EQ_BANDS.map((freq, idx) => {
+                const val = eqGains[idx]
+                return (
+                  <div
+                    key={freq}
+                    className="flex flex-col items-center rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-2.5"
+                  >
+                    <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
+                      {val > 0 ? `+${val}` : val}
+                    </span>
+                    <div className="my-2 flex h-28 items-center justify-center">
+                      <input
+                        type="range"
+                        min={-12}
+                        max={12}
+                        step={0.5}
+                        value={val}
+                        aria-label={`${EQ_LABELS[idx]} Hz`}
+                        onChange={(e) => {
+                          setActiveFxPreset(null)
+                          const next = [...eqGains]
+                          next[idx] = Number(e.target.value)
+                          setEqGains(next)
+                        }}
+                        className="h-24 w-6 cursor-pointer accent-[var(--pt-accent)] [writing-mode:vertical-lr] [direction:rtl]"
+                      />
+                    </div>
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                      {EQ_LABELS[idx]}Hz
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </ToolPanel>
+        </>
+      )}
     </div>
   )
 }

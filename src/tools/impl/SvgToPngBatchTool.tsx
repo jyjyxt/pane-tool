@@ -8,7 +8,8 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent } from 'react'
 import {
   StatTile,
   ToolBadge,
@@ -16,13 +17,18 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolTextarea,
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { createStoreZip } from '#/tools/image/zipUtils'
+import {
+  clearRecentFileRelayMeta,
+  useRelayedFiles,
+  useToolRelayScope,
+} from '#/tools/omni/payloadRelay'
 
 type OutputFormat = 'image/png' | 'image/webp'
 type ScaleMode = 'multipliers' | 'fixed'
@@ -261,9 +267,12 @@ const COPY: Record<
   {
     uploadTitle: string
     dropHint: string
+    dropOverlay: string
     selectFiles: string
     loadSamples: string
     clearAll: string
+    tabUpload: string
+    tabPaste: string
     pasteTitle: string
     pasteName: string
     pastePlaceholder: string
@@ -281,10 +290,8 @@ const COPY: Record<
     transparentBg: string
     bgColorLabel: string
     queueTitle: string
-    emptyQueue: string
     exportZip: string
     exporting: string
-    downloadOne: string
     statSvgs: string
     statTargets: string
     statTotalFiles: string
@@ -294,18 +301,21 @@ const COPY: Record<
 > = {
   en: {
     uploadTitle: 'Import SVG Icons & Vectors',
-    dropHint: 'Drop multiple .svg files here, or click to select from disk',
+    dropHint: 'Drop .svg files, click to browse, or paste <svg> markup',
+    dropOverlay: 'Drop SVG files to add to batch',
     selectFiles: 'Select SVG Files',
     loadSamples: 'Load 3 Sample Icons',
     clearAll: 'Clear Queue',
-    pasteTitle: 'Or Paste Raw SVG Markup',
+    tabUpload: 'Upload .SVG',
+    tabPaste: 'Paste <svg>',
+    pasteTitle: 'Paste Raw SVG Markup',
     pasteName: 'Filename',
     pastePlaceholder: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">...</svg>',
     addPasted: 'Add SVG to Queue',
     configTitle: 'Multi-Scale Export Settings',
     modeLabel: 'Sizing Mode',
-    modeMultipliers: 'Scale Multipliers (@1x / @2x / @3x / @4x)',
-    modeFixed: 'Fixed Pixel Widths (Square / Aspect-Preserved)',
+    modeMultipliers: 'Scale Multipliers',
+    modeFixed: 'Fixed Pixel Widths',
     scalesLabel: 'Select Scale Multipliers',
     sizesLabel: 'Select Target Pixel Widths',
     customSizeLabel: 'Extra Custom Width (px, optional)',
@@ -315,10 +325,8 @@ const COPY: Record<
     transparentBg: 'Transparent Background',
     bgColorLabel: 'Background Color',
     queueTitle: 'SVG Queue & Live Preview',
-    emptyQueue: 'No SVGs loaded yet. Upload .svg files, paste markup, or load the sample icons above.',
     exportZip: 'Export All as ZIP',
     exporting: 'Rendering...',
-    downloadOne: 'Download',
     statSvgs: 'Loaded SVGs',
     statTargets: 'Export Scales',
     statTotalFiles: 'Output Files',
@@ -327,18 +335,21 @@ const COPY: Record<
   },
   'zh-CN': {
     uploadTitle: '导入 SVG 图标与矢量文件',
-    dropHint: '拖拽多个 .svg 文件到此处，或点击从本地选择',
+    dropHint: '拖入多个 .svg 文件、点击选择，或直接粘贴 <svg> 源码',
+    dropOverlay: '松开即可载入 SVG 文件',
     selectFiles: '选择 SVG 文件',
     loadSamples: '加载 3 个示例图标',
     clearAll: '清空队列',
-    pasteTitle: '或直接粘贴 SVG 源码',
+    tabUpload: '上传 .SVG',
+    tabPaste: '粘贴 <svg>',
+    pasteTitle: '粘贴 SVG 源码',
     pasteName: '文件名',
     pastePlaceholder: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">...</svg>',
     addPasted: '添加到导出队列',
     configTitle: '多倍率导出参数设置',
     modeLabel: '尺寸模式',
-    modeMultipliers: '按倍率导出 (@1x / @2x / @3x / @4x)',
-    modeFixed: '按固定像素宽度导出 (自动保持原比例)',
+    modeMultipliers: '按倍率 (@1x–@4x)',
+    modeFixed: '固定像素宽度',
     scalesLabel: '勾选导出倍率',
     sizesLabel: '勾选目标像素宽度 (px)',
     customSizeLabel: '附加自定义宽度 (px，可选)',
@@ -348,10 +359,8 @@ const COPY: Record<
     transparentBg: '透明背景',
     bgColorLabel: '填充背景色',
     queueTitle: 'SVG 队列与实时预览',
-    emptyQueue: '尚未添加 SVG。请拖入 .svg 文件、粘贴代码，或点击上方「加载 3 个示例图标」。',
     exportZip: '一键打包下载 ZIP',
     exporting: '正在渲染导出...',
-    downloadOne: '下载',
     statSvgs: '已载入 SVG',
     statTargets: '导出规格数',
     statTotalFiles: '预计生成文件',
@@ -360,18 +369,21 @@ const COPY: Record<
   },
   ja: {
     uploadTitle: 'SVG アイコン・ベクターの読み込み',
-    dropHint: '複数の .svg ファイルをここにドロップ、またはクリックして選択',
+    dropHint: '複数の .svg ファイルをドロップ、選択、または <svg> コードを貼り付け',
+    dropOverlay: 'ドロップして SVG を追加',
     selectFiles: 'SVG ファイルを選択',
     loadSamples: 'サンプル3種を読み込む',
     clearAll: 'クリア',
-    pasteTitle: 'または SVG コードを直接貼り付け',
+    tabUpload: '.SVG アップロード',
+    tabPaste: '<svg> 貼り付け',
+    pasteTitle: 'SVG コードを直接貼り付け',
     pasteName: 'ファイル名',
     pastePlaceholder: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">...</svg>',
     addPasted: 'キューに追加',
     configTitle: 'マルチ倍率書き出し設定',
     modeLabel: 'サイズ指定モード',
-    modeMultipliers: '倍率プリセット (@1x / @2x / @3x / @4x)',
-    modeFixed: '固定ピクセル幅 (比率維持)',
+    modeMultipliers: '倍率 (@1x–@4x)',
+    modeFixed: '固定ピクセル幅',
     scalesLabel: '出力倍率を選択',
     sizesLabel: '出力幅 (px) を選択',
     customSizeLabel: '追加カスタム幅 (px・任意)',
@@ -381,10 +393,8 @@ const COPY: Record<
     transparentBg: '透過背景',
     bgColorLabel: '背景色',
     queueTitle: 'SVG キュー＆プレビュー',
-    emptyQueue: 'SVG がまだありません。ファイルをドロップするかサンプルを読み込んでください。',
     exportZip: '一括 ZIP ダウンロード',
     exporting: 'レンダリング中...',
-    downloadOne: '保存',
     statSvgs: '読込 SVG',
     statTargets: '出力サイズ数',
     statTotalFiles: '生成ファイル数',
@@ -393,23 +403,22 @@ const COPY: Record<
   },
 }
 
+function isSvgFile(f: File): boolean {
+  return f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg')
+}
+
 export function SvgToPngBatchTool() {
   const copy = useLocalizedCopy(COPY)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const dragDepthRef = useRef(0)
 
-  const [items, setItems] = useState<SvgItem[]>(() =>
-    SAMPLE_SVGS.map((s, idx) => {
-      const dims = parseSvgDimensions(s.svg)
-      return {
-        id: `sample-${idx}`,
-        name: s.name,
-        svgText: s.svg,
-        width: dims.width,
-        height: dims.height,
-        previewUrl: makeSvgPreviewUrl(s.svg),
-      }
-    }),
-  )
+  const relayScope = useToolRelayScope()
+  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
+  const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
+
+  const [items, setItems] = useState<SvgItem[]>([])
+  const [landingInputMode, setLandingInputMode] = useState<'upload' | 'paste'>('upload')
   const [pasteName, setPasteName] = useState('custom-icon.svg')
   const [pasteCode, setPasteCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -425,34 +434,143 @@ export function SvgToPngBatchTool() {
   const [transparentBg, setTransparentBg] = useState(true)
   const [bgColor, setBgColor] = useState('#ffffff')
   const [busy, setBusy] = useState(false)
-  const [dragging, setDragging] = useState(false)
+  const [draggingFile, setDraggingFile] = useState(false)
 
-  const addFiles = useCallback(async (fileList: FileList | File[]) => {
+  const addFiles = useCallback(
+    async (fileList: FileList | File[], clearRelay = true) => {
+      setError(null)
+      setStatus(null)
+      const files = Array.from(fileList).filter(isSvgFile)
+      if (files.length === 0) return
+      if (clearRelay) clearRecentFileRelayMeta(relayTargetId)
+
+      const added: SvgItem[] = []
+      for (const file of files) {
+        const text = await file.text()
+        if (!/<svg[\s>]/i.test(text)) continue
+        const dims = parseSvgDimensions(text)
+        added.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          svgText: text,
+          width: dims.width,
+          height: dims.height,
+          previewUrl: makeSvgPreviewUrl(text),
+        })
+      }
+      if (added.length > 0) {
+        setItems((prev) => [...prev, ...added])
+      }
+    },
+    [relayTargetId],
+  )
+
+  const addFilesRef = useRef(addFiles)
+  addFilesRef.current = addFiles
+
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      const svgs = files.filter(isSvgFile)
+      if (svgs.length > 0) void addFilesRef.current(svgs, false)
+    },
+    { disabled: !relayEnabled },
+  )
+
+  // Allow direct Ctrl/Cmd+V paste of .svg files or raw <svg> markup on empty stage
+  useEffect(() => {
+    if (items.length > 0) return
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      const files = Array.from(e.clipboardData?.files ?? []).filter(isSvgFile)
+      if (files.length > 0) {
+        e.preventDefault()
+        void addFilesRef.current(files, true)
+        return
+      }
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      if (/<svg[\s>]/i.test(text)) {
+        e.preventDefault()
+        clearRecentFileRelayMeta(relayTargetId)
+        const dims = parseSvgDimensions(text)
+        setItems((prev) => [
+          ...prev,
+          {
+            id: `paste-${Date.now()}`,
+            name: 'pasted-icon.svg',
+            svgText: text,
+            width: dims.width,
+            height: dims.height,
+            previewUrl: makeSvgPreviewUrl(text),
+          },
+        ])
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [items.length, relayTargetId])
+
+  const loadSampleSvgs = () => {
+    clearRecentFileRelayMeta(relayTargetId)
     setError(null)
     setStatus(null)
-    const files = Array.from(fileList).filter(
-      (f) => f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg'),
+    setItems(
+      SAMPLE_SVGS.map((s, idx) => {
+        const dims = parseSvgDimensions(s.svg)
+        return {
+          id: `sample-${Date.now()}-${idx}`,
+          name: s.name,
+          svgText: s.svg,
+          width: dims.width,
+          height: dims.height,
+          previewUrl: makeSvgPreviewUrl(s.svg),
+        }
+      }),
     )
-    if (files.length === 0) return
+  }
 
-    const added: SvgItem[] = []
-    for (const file of files) {
-      const text = await file.text()
-      if (!/<svg[\s>]/i.test(text)) continue
-      const dims = parseSvgDimensions(text)
-      added.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        name: file.name,
-        svgText: text,
-        width: dims.width,
-        height: dims.height,
-        previewUrl: makeSvgPreviewUrl(text),
-      })
+  const rootDragProps = {
+    onDragEnter: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current += 1
+      setDraggingFile(true)
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setDraggingFile(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = 0
+      setDraggingFile(false)
+      if (e.dataTransfer.files.length > 0) {
+        void addFiles(e.dataTransfer.files)
+      }
+    },
+  }
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      void addFiles(e.target.files)
     }
-    if (added.length > 0) {
-      setItems((prev) => [...prev, ...added])
-    }
-  }, [])
+    e.target.value = ''
+  }
 
   const handleAddPaste = () => {
     setError(null)
@@ -611,334 +729,650 @@ export function SvgToPngBatchTool() {
     }
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <StatTile label={copy.statSvgs} value={items.length} />
-        <StatTile label={copy.statTargets} value={targetCount} />
-        <StatTile label={copy.statTotalFiles} value={items.length * targetCount} />
-      </div>
+  const previewTargetBadges =
+    mode === 'multipliers'
+      ? selectedMultipliers.map((m) => `@${m}x`)
+      : selectedSizes.slice(0, 4).map((sz) => `${sz}px`)
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ToolPanel
-          title={copy.uploadTitle}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <ToolButton
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  setItems(
-                    SAMPLE_SVGS.map((s, idx) => {
-                      const dims = parseSvgDimensions(s.svg)
-                      return {
-                        id: `sample-${Date.now()}-${idx}`,
-                        name: s.name,
-                        svgText: s.svg,
-                        width: dims.width,
-                        height: dims.height,
-                        previewUrl: makeSvgPreviewUrl(s.svg),
-                      }
-                    }),
-                  )
-                }
-              >
-                <Layers className="h-3.5 w-3.5" />
-                {copy.loadSamples}
-              </ToolButton>
-              {items.length > 0 && (
-                <ToolButton variant="ghost" size="sm" onClick={() => setItems([])}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {copy.clearAll}
-                </ToolButton>
+  return (
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...rootDragProps}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".svg,image/svg+xml"
+        multiple
+        className="hidden"
+        onChange={handleFileInputChange}
+      />
+
+      {draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <ImageDown className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Batch SVG Rasterizer Landing Deck (Upload + Paste-First) */}
+      {items.length === 0 && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — SVG Drop Stage OR Direct Paste Markup */}
+            <div
+              className="flex flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <FileCode2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.uploadTitle}
+                </span>
+                <div className="flex items-center gap-1">
+                  <ToolButton
+                    size="sm"
+                    variant={landingInputMode === 'upload' ? 'primary' : 'secondary'}
+                    onClick={() => setLandingInputMode('upload')}
+                  >
+                    {copy.tabUpload}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={landingInputMode === 'paste' ? 'primary' : 'secondary'}
+                    onClick={() => setLandingInputMode('paste')}
+                  >
+                    {copy.tabPaste}
+                  </ToolButton>
+                </div>
+              </div>
+
+              {landingInputMode === 'upload' ? (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="group flex flex-1 cursor-pointer flex-col text-left"
+                >
+                  <div
+                    className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-3 overflow-hidden border border-[var(--pt-border)] bg-[#141720] p-4 transition-colors group-hover:border-[var(--pt-accent)]"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <div className="flex items-end gap-2.5">
+                      {previewTargetBadges.map((badge, idx) => (
+                        <div
+                          key={badge}
+                          className="flex flex-col items-center gap-1.5"
+                        >
+                          <div
+                            className="flex items-center justify-center rounded-lg border border-white/25 bg-gradient-to-br from-pink-500/80 to-violet-500/80 shadow"
+                            style={{
+                              width: `${34 + idx * 10}px`,
+                              height: `${34 + idx * 10}px`,
+                            }}
+                          >
+                            <span className="pt-mono text-[10px] font-bold text-white">SVG</span>
+                          </div>
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
+                            {badge}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <span className="rounded-full bg-black/55 px-3 py-0.5 pt-mono text-[10px] font-semibold text-white">
+                      {copy.dropHint}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <span>SVG → {ext.toUpperCase()} · ZIP</span>
+                    <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                      {copy.selectFiles} →
+                    </span>
+                  </div>
+                </button>
+              ) : (
+                <div className="flex flex-1 flex-col justify-between gap-2.5">
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <ToolInput
+                      size="sm"
+                      value={pasteName}
+                      onChange={(e) => setPasteName(e.target.value)}
+                      placeholder={copy.pasteName}
+                    />
+                    <ToolButton variant="primary" size="sm" onClick={handleAddPaste}>
+                      <Plus className="h-3.5 w-3.5" />
+                      {copy.addPasted}
+                    </ToolButton>
+                  </div>
+                  <ToolTextarea
+                    rows={5}
+                    value={pasteCode}
+                    onChange={(e) => setPasteCode(e.target.value)}
+                    placeholder={copy.pastePlaceholder}
+                    className="pt-mono text-xs"
+                  />
+                  {error && <span className="text-xs text-[var(--pt-danger)]">{error}</span>}
+                </div>
               )}
             </div>
-          }
-        >
-          <div
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDragging(true)
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setDragging(false)
-              if (e.dataTransfer.files.length > 0) void addFiles(e.dataTransfer.files)
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-dashed p-6 text-center transition-colors"
-            style={{
-              borderColor: dragging ? 'var(--pt-accent)' : 'var(--pt-border-strong)',
-              background: dragging ? 'var(--pt-accent-soft)' : 'var(--pt-surface-alt)',
-            }}
-          >
-            <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
-            <div className="text-xs font-medium text-[var(--pt-ink)]">{copy.dropHint}</div>
-            <ToolButton
-              variant="secondary"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation()
-                fileInputRef.current?.click()
-              }}
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <ImageDown className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {targetCount}× · {ext.toUpperCase()}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Scales, Sizing Mode & Format Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
-              {copy.selectFiles}
-            </ToolButton>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".svg,image/svg+xml"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files) void addFiles(e.target.files)
-                e.target.value = ''
-              }}
-            />
-          </div>
+              <ToolField label={copy.modeLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={mode === 'multipliers' ? 'primary' : 'secondary'}
+                    onClick={() => setMode('multipliers')}
+                  >
+                    {copy.modeMultipliers}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={mode === 'fixed' ? 'primary' : 'secondary'}
+                    onClick={() => setMode('fixed')}
+                  >
+                    {copy.modeFixed}
+                  </ToolButton>
+                </div>
+              </ToolField>
 
-          <div className="mt-4 space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pt-ink)]">
-              <FileCode2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-              {copy.pasteTitle}
-            </div>
-            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-              <ToolInput
-                value={pasteName}
-                onChange={(e) => setPasteName(e.target.value)}
-                placeholder={copy.pasteName}
-              />
-              <ToolButton variant="secondary" size="sm" onClick={handleAddPaste}>
-                <Plus className="h-3.5 w-3.5" />
-                {copy.addPasted}
-              </ToolButton>
-            </div>
-            <ToolTextarea
-              rows={3}
-              value={pasteCode}
-              onChange={(e) => setPasteCode(e.target.value)}
-              placeholder={copy.pastePlaceholder}
-              className="pt-mono text-xs"
-            />
-          </div>
-        </ToolPanel>
-
-        <ToolPanel title={copy.configTitle}>
-          <div className="space-y-3.5">
-            <ToolField label={copy.modeLabel}>
-              <ToolSelect value={mode} onChange={(e) => setMode(e.target.value as ScaleMode)}>
-                <option value="multipliers">{copy.modeMultipliers}</option>
-                <option value="fixed">{copy.modeFixed}</option>
-              </ToolSelect>
-            </ToolField>
-
-            {mode === 'multipliers' ? (
-              <ToolField label={copy.scalesLabel}>
-                <div className="flex flex-wrap gap-2">
-                  {MULTIPLIER_OPTIONS.map((m) => {
-                    const active = selectedMultipliers.includes(m)
-                    return (
+              {mode === 'multipliers' ? (
+                <ToolField label={copy.scalesLabel}>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {MULTIPLIER_OPTIONS.map((m) => (
                       <ToolButton
                         key={m}
-                        variant={active ? 'primary' : 'secondary'}
                         size="sm"
+                        variant={selectedMultipliers.includes(m) ? 'primary' : 'secondary'}
                         onClick={() => toggleMultiplier(m)}
                       >
                         @{m}x
                       </ToolButton>
-                    )
-                  })}
-                </div>
-              </ToolField>
-            ) : (
-              <ToolField label={copy.sizesLabel}>
-                <div className="flex flex-wrap gap-2">
-                  {FIXED_SIZE_OPTIONS.map((sz) => {
-                    const active = selectedSizes.includes(sz)
-                    return (
+                    ))}
+                  </div>
+                </ToolField>
+              ) : (
+                <ToolField label={copy.sizesLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {FIXED_SIZE_OPTIONS.map((sz) => (
                       <ToolButton
                         key={sz}
-                        variant={active ? 'primary' : 'secondary'}
                         size="sm"
+                        variant={selectedSizes.includes(sz) ? 'primary' : 'secondary'}
                         onClick={() => toggleFixedSize(sz)}
                       >
                         {sz}px
                       </ToolButton>
-                    )
-                  })}
-                </div>
-              </ToolField>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ToolField label={copy.customSizeLabel}>
-                <ToolInput
-                  type="number"
-                  min={8}
-                  max={8192}
-                  value={customWidth}
-                  onChange={(e) => setCustomWidth(e.target.value)}
-                  placeholder="e.g. 1024"
-                />
-              </ToolField>
-              <ToolField label={copy.formatLabel}>
-                <ToolSelect
-                  value={format}
-                  onChange={(e) => setFormat(e.target.value as OutputFormat)}
-                >
-                  <option value="image/png">PNG (Lossless)</option>
-                  <option value="image/webp">WebP (Compact)</option>
-                </ToolSelect>
-              </ToolField>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ToolField label={`${copy.paddingLabel}: ${paddingPx}px`}>
-                <input
-                  type="range"
-                  min={0}
-                  max={64}
-                  value={paddingPx}
-                  onChange={(e) => setPaddingPx(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-              {format === 'image/webp' ? (
-                <ToolField label={`${copy.qualityLabel}: ${Math.round(quality * 100)}%`}>
-                  <input
-                    type="range"
-                    min={0.5}
-                    max={1}
-                    step={0.02}
-                    value={quality}
-                    onChange={(e) => setQuality(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
+                    ))}
+                  </div>
                 </ToolField>
-              ) : (
-                <div className="flex items-end pb-1">
-                  <ToolToggle
-                    checked={transparentBg}
-                    onChange={setTransparentBg}
-                    label={copy.transparentBg}
-                  />
-                </div>
               )}
-            </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              {format === 'image/webp' && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={format === 'image/png' ? 'primary' : 'secondary'}
+                    onClick={() => setFormat('image/png')}
+                  >
+                    PNG
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={format === 'image/webp' ? 'primary' : 'secondary'}
+                    onClick={() => setFormat('image/webp')}
+                  >
+                    WebP
+                  </ToolButton>
+                </div>
                 <ToolToggle
                   checked={transparentBg}
                   onChange={setTransparentBg}
                   label={copy.transparentBg}
                 />
-              )}
-              {!transparentBg && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[var(--pt-ink-muted)]">{copy.bgColorLabel}</span>
-                  <input
-                    type="color"
-                    value={bgColor}
-                    onChange={(e) => setBgColor(e.target.value)}
-                    className="h-7 w-10 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
-                  />
-                  <span className="pt-mono text-xs text-[var(--pt-ink-soft)]">{bgColor}</span>
-                </div>
-              )}
+              </div>
             </div>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="grid grid-cols-2 gap-1.5">
               <ToolButton
-                variant="primary"
-                disabled={items.length === 0 || busy}
-                onClick={() => void handleExportAllZip()}
+                size="sm"
+                variant={landingInputMode === 'upload' ? 'primary' : 'secondary'}
+                onClick={() => setLandingInputMode('upload')}
               >
-                <Package className="h-4 w-4" />
-                {busy ? copy.exporting : `${copy.exportZip} (${items.length * targetCount})`}
+                {copy.tabUpload}
               </ToolButton>
-              {status && <ToolBadge tone="accent">{status}</ToolBadge>}
-              {error && <span className="text-xs text-[var(--pt-danger)]">{error}</span>}
+              <ToolButton
+                size="sm"
+                variant={landingInputMode === 'paste' ? 'primary' : 'secondary'}
+                onClick={() => setLandingInputMode('paste')}
+              >
+                {copy.tabPaste}
+              </ToolButton>
+            </div>
+
+            {landingInputMode === 'upload' ? (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
+                <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropHint}</div>
+              </button>
+            ) : (
+              <div className="space-y-2">
+                <div className="grid grid-cols-[1fr_auto] gap-2">
+                  <ToolInput
+                    size="sm"
+                    value={pasteName}
+                    onChange={(e) => setPasteName(e.target.value)}
+                    placeholder={copy.pasteName}
+                  />
+                  <ToolButton variant="primary" size="sm" onClick={handleAddPaste}>
+                    <Plus className="h-3.5 w-3.5" />
+                    {copy.addPasted}
+                  </ToolButton>
+                </div>
+                <ToolTextarea
+                  rows={4}
+                  value={pasteCode}
+                  onChange={(e) => setPasteCode(e.target.value)}
+                  placeholder={copy.pastePlaceholder}
+                  className="pt-mono text-xs"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-4 gap-1.5">
+              {MULTIPLIER_OPTIONS.map((m) => (
+                <ToolButton
+                  key={m}
+                  size="sm"
+                  variant={
+                    mode === 'multipliers' && selectedMultipliers.includes(m)
+                      ? 'primary'
+                      : 'secondary'
+                  }
+                  onClick={() => {
+                    setMode('multipliers')
+                    toggleMultiplier(m)
+                  }}
+                >
+                  @{m}x
+                </ToolButton>
+              ))}
             </div>
           </div>
-        </ToolPanel>
-      </div>
 
-      <ToolPanel title={copy.queueTitle}>
-        {items.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[var(--pt-ink-muted)]">{copy.emptyQueue}</div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => {
-              const targets = getTargetsForItem(item)
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
-                        {item.name}
-                      </div>
-                      <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                        {item.width} × {item.height} px
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
-                      className="rounded p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
-                      aria-label="Remove"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <div
-                    className="flex h-28 items-center justify-center rounded border border-[var(--pt-border-subtle)] p-3"
-                    style={{
-                      backgroundColor: transparentBg ? 'transparent' : bgColor,
-                      backgroundImage: transparentBg
-                        ? 'linear-gradient(45deg, rgba(128,128,128,0.14) 25%, transparent 25%), linear-gradient(-45deg, rgba(128,128,128,0.14) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.14) 75%), linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.14) 75%)'
-                        : undefined,
-                      backgroundSize: '14px 14px',
-                      backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0px',
-                    }}
-                  >
-                    <img
-                      src={item.previewUrl}
-                      alt={item.name}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {targets.map((t) => (
-                      <ToolButton
-                        key={`${item.id}-${t.label}`}
-                        variant="secondary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void handleDownloadSingle(item, t)}
-                        title={`${t.width}×${t.height} ${ext.toUpperCase()}`}
-                      >
-                        {ext === 'png' ? (
-                          <ImageDown className="h-3 w-3" />
-                        ) : (
-                          <Download className="h-3 w-3" />
-                        )}
-                        {t.label}
-                      </ToolButton>
-                    ))}
-                  </div>
-                </div>
-              )
-            })}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{copy.selectFiles}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={loadSampleSvgs}
+            >
+              <Layers className="h-4 w-4" />
+              <span>{copy.loadSamples}</span>
+            </ToolButton>
+            {landingInputMode === 'upload' && (
+              <ToolButton
+                variant="secondary"
+                className="px-4 py-2.5 text-sm"
+                onClick={() => setLandingInputMode('paste')}
+              >
+                <FileCode2 className="h-4 w-4" />
+                <span>{copy.tabPaste}</span>
+              </ToolButton>
+            )}
           </div>
-        )}
-      </ToolPanel>
+
+          {error && landingInputMode === 'upload' && (
+            <div className="text-xs text-[var(--pt-danger)]">{error}</div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — SVG Batch Export Workspace */}
+      {items.length > 0 && (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <StatTile label={copy.statSvgs} value={items.length} />
+            <StatTile label={copy.statTargets} value={targetCount} />
+            <StatTile label={copy.statTotalFiles} value={items.length * targetCount} />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ToolPanel
+              title={copy.uploadTitle}
+              actions={
+                <div className="flex flex-wrap gap-2">
+                  <ToolButton variant="secondary" size="sm" onClick={loadSampleSvgs}>
+                    <Layers className="h-3.5 w-3.5" />
+                    {copy.loadSamples}
+                  </ToolButton>
+                  <ToolButton variant="ghost" size="sm" onClick={() => setItems([])}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {copy.clearAll}
+                  </ToolButton>
+                </div>
+              }
+            >
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-dashed border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] p-5 text-center transition-colors hover:border-[var(--pt-accent)]"
+              >
+                <Upload className="h-5 w-5 text-[var(--pt-accent)]" />
+                <div className="text-xs font-medium text-[var(--pt-ink)]">{copy.dropHint}</div>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    fileInputRef.current?.click()
+                  }}
+                >
+                  {copy.selectFiles}
+                </ToolButton>
+              </div>
+
+              <div className="mt-4 space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-4">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pt-ink)]">
+                  <FileCode2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.pasteTitle}
+                </div>
+                <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                  <ToolInput
+                    size="sm"
+                    value={pasteName}
+                    onChange={(e) => setPasteName(e.target.value)}
+                    placeholder={copy.pasteName}
+                  />
+                  <ToolButton variant="secondary" size="sm" onClick={handleAddPaste}>
+                    <Plus className="h-3.5 w-3.5" />
+                    {copy.addPasted}
+                  </ToolButton>
+                </div>
+                <ToolTextarea
+                  rows={3}
+                  value={pasteCode}
+                  onChange={(e) => setPasteCode(e.target.value)}
+                  placeholder={copy.pastePlaceholder}
+                  className="pt-mono text-xs"
+                />
+              </div>
+            </ToolPanel>
+
+            <ToolPanel title={copy.configTitle}>
+              <div className="space-y-3.5">
+                <ToolField label={copy.modeLabel}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <ToolButton
+                      size="sm"
+                      variant={mode === 'multipliers' ? 'primary' : 'secondary'}
+                      onClick={() => setMode('multipliers')}
+                    >
+                      {copy.modeMultipliers}
+                    </ToolButton>
+                    <ToolButton
+                      size="sm"
+                      variant={mode === 'fixed' ? 'primary' : 'secondary'}
+                      onClick={() => setMode('fixed')}
+                    >
+                      {copy.modeFixed}
+                    </ToolButton>
+                  </div>
+                </ToolField>
+
+                {mode === 'multipliers' ? (
+                  <ToolField label={copy.scalesLabel}>
+                    <div className="flex flex-wrap gap-2">
+                      {MULTIPLIER_OPTIONS.map((m) => {
+                        const active = selectedMultipliers.includes(m)
+                        return (
+                          <ToolButton
+                            key={m}
+                            variant={active ? 'primary' : 'secondary'}
+                            size="sm"
+                            onClick={() => toggleMultiplier(m)}
+                          >
+                            @{m}x
+                          </ToolButton>
+                        )
+                      })}
+                    </div>
+                  </ToolField>
+                ) : (
+                  <ToolField label={copy.sizesLabel}>
+                    <div className="flex flex-wrap gap-2">
+                      {FIXED_SIZE_OPTIONS.map((sz) => {
+                        const active = selectedSizes.includes(sz)
+                        return (
+                          <ToolButton
+                            key={sz}
+                            variant={active ? 'primary' : 'secondary'}
+                            size="sm"
+                            onClick={() => toggleFixedSize(sz)}
+                          >
+                            {sz}px
+                          </ToolButton>
+                        )
+                      })}
+                    </div>
+                  </ToolField>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <ToolField label={copy.customSizeLabel}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={8}
+                      max={8192}
+                      value={customWidth}
+                      onChange={(e) => setCustomWidth(e.target.value)}
+                      placeholder="e.g. 1024"
+                    />
+                  </ToolField>
+                  <ToolField label={copy.formatLabel}>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <ToolButton
+                        size="sm"
+                        variant={format === 'image/png' ? 'primary' : 'secondary'}
+                        onClick={() => setFormat('image/png')}
+                      >
+                        PNG
+                      </ToolButton>
+                      <ToolButton
+                        size="sm"
+                        variant={format === 'image/webp' ? 'primary' : 'secondary'}
+                        onClick={() => setFormat('image/webp')}
+                      >
+                        WebP
+                      </ToolButton>
+                    </div>
+                  </ToolField>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <ToolField label={`${copy.paddingLabel}: ${paddingPx}px`}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={64}
+                      value={paddingPx}
+                      onChange={(e) => setPaddingPx(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  {format === 'image/webp' ? (
+                    <ToolField label={`${copy.qualityLabel}: ${Math.round(quality * 100)}%`}>
+                      <input
+                        type="range"
+                        min={0.5}
+                        max={1}
+                        step={0.02}
+                        value={quality}
+                        onChange={(e) => setQuality(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  ) : (
+                    <div className="flex items-end pb-1">
+                      <ToolToggle
+                        checked={transparentBg}
+                        onChange={setTransparentBg}
+                        label={copy.transparentBg}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4">
+                  {format === 'image/webp' && (
+                    <ToolToggle
+                      checked={transparentBg}
+                      onChange={setTransparentBg}
+                      label={copy.transparentBg}
+                    />
+                  )}
+                  {!transparentBg && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-[var(--pt-ink-muted)]">{copy.bgColorLabel}</span>
+                      <input
+                        type="color"
+                        value={bgColor}
+                        onChange={(e) => setBgColor(e.target.value)}
+                        className="h-7 w-10 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent"
+                      />
+                      <span className="pt-mono text-xs text-[var(--pt-ink-soft)]">{bgColor}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <ToolButton
+                    variant="primary"
+                    disabled={busy}
+                    onClick={() => void handleExportAllZip()}
+                  >
+                    <Package className="h-4 w-4" />
+                    {busy ? copy.exporting : `${copy.exportZip} (${items.length * targetCount})`}
+                  </ToolButton>
+                  {status && <ToolBadge tone="accent">{status}</ToolBadge>}
+                  {error && <span className="text-xs text-[var(--pt-danger)]">{error}</span>}
+                </div>
+              </div>
+            </ToolPanel>
+          </div>
+
+          <ToolPanel title={copy.queueTitle}>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((item) => {
+                const targets = getTargetsForItem(item)
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
+                          {item.name}
+                        </div>
+                        <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                          {item.width} × {item.height} px
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                        className="rounded p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                        aria-label="Remove"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div
+                      className="flex h-28 items-center justify-center rounded border border-[var(--pt-border-subtle)] p-3"
+                      style={{
+                        backgroundColor: transparentBg ? 'transparent' : bgColor,
+                        backgroundImage: transparentBg
+                          ? 'linear-gradient(45deg, rgba(128,128,128,0.14) 25%, transparent 25%), linear-gradient(-45deg, rgba(128,128,128,0.14) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.14) 75%), linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.14) 75%)'
+                          : undefined,
+                        backgroundSize: '14px 14px',
+                        backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0px',
+                      }}
+                    >
+                      <img
+                        src={item.previewUrl}
+                        alt={item.name}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {targets.map((t) => (
+                        <ToolButton
+                          key={`${item.id}-${t.label}`}
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleDownloadSingle(item, t)}
+                          title={`${t.width}×${t.height} ${ext.toUpperCase()}`}
+                        >
+                          {ext === 'png' ? (
+                            <ImageDown className="h-3 w-3" />
+                          ) : (
+                            <Download className="h-3 w-3" />
+                          )}
+                          {t.label}
+                        </ToolButton>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </ToolPanel>
+        </>
+      )}
     </div>
   )
 }

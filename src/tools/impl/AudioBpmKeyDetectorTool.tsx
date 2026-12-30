@@ -5,7 +5,9 @@ import {
   Music,
   Play,
   RotateCcw,
+  Sparkles,
   Square,
+  Trash2,
   Upload,
   Volume2,
 } from 'lucide-react'
@@ -18,10 +20,10 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 interface AudioAnalysisResult {
   fileName: string
@@ -80,16 +82,24 @@ const TUNING_PRESETS: Array<{ label: string; notes: Array<{ name: string; freq: 
   },
 ]
 
+const A4_OPTIONS = [432, 440, 442, 444] as const
+
+const DECK_WAVE_BARS = [
+  0.85, 0.35, 0.5, 0.28, 0.92, 0.38, 0.46, 0.3, 0.88, 0.34, 0.56, 0.26, 0.95, 0.4, 0.52, 0.32,
+  0.86, 0.36, 0.48, 0.28, 0.9, 0.38, 0.54, 0.3,
+]
+
 const COPY: Record<
   LocaleId,
   {
     tabAnalyze: string
     tabTap: string
     tabTuner: string
-    eyebrowFile: string
-    titleFile: string
-    dropTitle: string
-    chooseFile: string
+    deckEyebrow: string
+    changeFile: string
+    clearFile: string
+    loadDemo: string
+    quickToolsLabel: string
     analyzing: string
     decodeError: string
     playAudio: string
@@ -132,10 +142,11 @@ const COPY: Record<
     tabAnalyze: 'Audio File BPM Analyzer',
     tabTap: 'Tap Tempo & Delay Sync',
     tabTuner: 'Live Pitch Tuner',
-    eyebrowFile: 'Web Audio Analysis',
-    titleFile: 'Drop Audio File for BPM & Beat Grid',
-    dropTitle: 'Drop MP3, WAV, OGG, M4A, or WebM audio here',
-    chooseFile: 'Select Audio File',
+    deckEyebrow: 'BPM · BEAT GRID · PITCH TUNER',
+    changeFile: 'Change Audio',
+    clearFile: 'Clear',
+    loadDemo: 'Load 124 BPM Demo Beat',
+    quickToolsLabel: 'Live Tools',
     analyzing: 'Analyzing onset envelope & autocorrelation…',
     decodeError: 'Could not decode this audio file. Try standard WAV, MP3, OGG, or M4A.',
     playAudio: 'Play Preview',
@@ -177,10 +188,11 @@ const COPY: Record<
     tabAnalyze: '音频文件 BPM 测速',
     tabTap: '手动打拍与延迟换算',
     tabTuner: '实时乐器调音器',
-    eyebrowFile: 'Web Audio 音频分析',
-    titleFile: '拖入音频检测 BPM、节拍与响度',
-    dropTitle: '将 MP3 / WAV / OGG / M4A / WebM 拖放到此处',
-    chooseFile: '选择音频文件',
+    deckEyebrow: 'BPM 测速 · 节拍网格 · 调音器',
+    changeFile: '更换音频',
+    clearFile: '清空',
+    loadDemo: '加载 124 BPM 示例鼓点',
+    quickToolsLabel: '实时工具',
     analyzing: '正在计算瞬态包络与自相关 BPM…',
     decodeError: '无法解码该音频文件，请尝试标准 WAV、MP3、OGG 或 M4A 文件。',
     playAudio: '试听音频',
@@ -222,10 +234,11 @@ const COPY: Record<
     tabAnalyze: '音声ファイル BPM 解析',
     tabTap: 'タップテンポ＆ディレイ計算',
     tabTuner: 'ライブ音程チューナー',
-    eyebrowFile: 'Web Audio 解析',
-    titleFile: '音声ファイルから BPM・ビート・音量を検出',
-    dropTitle: 'MP3 / WAV / OGG / M4A / WebM ファイルをドロップ',
-    chooseFile: '音声ファイルを選択',
+    deckEyebrow: 'BPM 解析 · ビートグリッド · チューナー',
+    changeFile: '音声を変更',
+    clearFile: 'クリア',
+    loadDemo: '124 BPM デモビートを読込',
+    quickToolsLabel: 'ライブツール',
     analyzing: 'オンセット包絡線と自己相関から BPM を計算中…',
     decodeError: '音声をデコードできませんでした。WAV / MP3 / OGG / M4A をお試しください。',
     playAudio: 'プレビュー再生',
@@ -263,6 +276,40 @@ const COPY: Record<
     refTonesTitle: '楽器チューニング基準音再生',
     copySummary: 'レポートをコピー',
   },
+}
+
+function synthesizeDemoBeatBuffer(ctx: AudioContext): AudioBuffer {
+  const sr = ctx.sampleRate || 44100
+  const targetBpm = 124
+  const beatSec = 60 / targetBpm
+  const dur = beatSec * 16 // 4 bars
+  const len = Math.floor(sr * dur)
+  const buf = ctx.createBuffer(2, len, sr)
+  const left = buf.getChannelData(0)
+  const right = buf.getChannelData(1)
+  const bassNotes = [110, 110, 130.81, 146.83]
+
+  for (let i = 0; i < len; i++) {
+    const t = i / sr
+    const beatPos = t % beatSec
+    const beatIdx = Math.floor(t / beatSec)
+    const kickEnv = Math.exp(-beatPos * 22)
+    const kickFreq = 48 + 110 * Math.exp(-beatPos * 38)
+    const kick = Math.sin(2 * Math.PI * kickFreq * beatPos) * kickEnv * 0.65
+
+    const offbeatPos = (t + beatSec * 0.5) % beatSec
+    const hatEnv = Math.exp(-offbeatPos * 60)
+    const hat = Math.sin(2 * Math.PI * 6800 * t + Math.sin(2 * Math.PI * 1900 * t)) * hatEnv * 0.14
+
+    const bassFreq = bassNotes[Math.floor(beatIdx / 4) % bassNotes.length]
+    const bassEnv = Math.exp(-beatPos * 5.5) * Math.min(1, beatPos / 0.01)
+    const bass = Math.sin(2 * Math.PI * bassFreq * t) * bassEnv * 0.28
+
+    const sample = Math.max(-0.95, Math.min(0.95, kick + hat + bass))
+    left[i] = sample
+    right[i] = sample
+  }
+  return buf
 }
 
 function analyzeAudioBuffer(fileName: string, buffer: AudioBuffer): AudioAnalysisResult {
@@ -516,7 +563,6 @@ export function AudioBpmKeyDetectorTool() {
   const audioBufferRef = useRef<AudioBuffer | null>(null)
   const playCtxRef = useRef<AudioContext | null>(null)
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Tap tempo state
   const [bpm, setBpm] = useState(120)
@@ -740,9 +786,65 @@ export function AudioBpmKeyDetectorTool() {
     ].join('\n')
   }, [analysis])
 
+  const loadDemoBeat = useCallback(() => {
+    stopPlayback()
+    setFileError('')
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const ctx = new AudioCtx()
+    const demoBuf = synthesizeDemoBeatBuffer(ctx)
+    audioBufferRef.current = demoBuf
+    const res = analyzeAudioBuffer('panetool-124bpm-demo.wav', demoBuf)
+    setAnalysis(res)
+    commitBpm(Math.round(res.primaryBpm))
+    void ctx.close()
+  }, [commitBpm, stopPlayback])
+
+  const clearAnalysis = useCallback(() => {
+    stopPlayback()
+    audioBufferRef.current = null
+    setAnalysis(null)
+    setFileError('')
+  }, [stopPlayback])
+
+  const stage = useAudioStageInput({
+    onFiles: (files) => {
+      if (files[0]) {
+        setTab('analyze')
+        void handleFile(files[0])
+      }
+    },
+    hasAudio: Boolean(analysis),
+  })
+
+  const activeFileError = fileError || stage.fileError
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="audio/*,video/webm,video/mp4"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Activity className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-center gap-2">
         <ToolButton
           variant={tab === 'analyze' ? 'primary' : 'secondary'}
           size="sm"
@@ -769,135 +871,275 @@ export function AudioBpmKeyDetectorTool() {
         </ToolButton>
       </div>
 
-      {tab === 'analyze' && (
-        <div className="space-y-4">
-          <ToolPanel
-            eyebrow={t.eyebrowFile}
-            title={t.titleFile}
-            actions={
-              analysis ? (
-                <div className="flex items-center gap-2">
-                  <CopyButton value={analysisReport} label={t.copySummary} />
-                  <ToolButton variant="secondary" size="sm" onClick={togglePlayback}>
-                    {isPlaying ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    <span>{isPlaying ? t.stopAudio : t.playAudio}</span>
-                  </ToolButton>
-                </div>
-              ) : undefined
-            }
-          >
-            <div
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                const f = e.dataTransfer.files[0]
-                if (f) void handleFile(f)
-              }}
-              className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-8 text-center"
+      {/* TAB 1 STATE 1: EMPTY — 3-Column BPM & Beat Grid Deck */}
+      {tab === 'analyze' && !analysis && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — BPM & Beat Grid Monitor */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
-              <Upload className="h-6 w-6 text-[var(--pt-accent)]" />
-              <div className="text-sm font-semibold text-[var(--pt-ink)]">{t.dropTitle}</div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="audio/*,video/webm,video/mp4"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) void handleFile(f)
-                }}
-              />
-              <ToolButton
-                variant="primary"
-                size="sm"
-                className="mt-2"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={analyzing}
-              >
-                {analyzing ? t.analyzing : t.chooseFile}
-              </ToolButton>
-              {fileError && (
-                <p className="mt-1 text-xs font-medium text-[var(--pt-danger)]">{fileError}</p>
-              )}
-            </div>
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Activity className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {t.deckEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  A4 = {a4Ref} Hz
+                </span>
+              </div>
 
-            {analysis && (
-              <div className="mt-4 space-y-4">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <StatTile
-                    label={t.statBpm}
-                    value={`${analysis.primaryBpm} BPM`}
-                    sub={`${t.halfTime}: ${analysis.halfBpm} · ${t.doubleTime}: ${analysis.doubleBpm}`}
-                  />
-                  <StatTile label={t.statConfidence} value={`${analysis.confidence}%`} />
-                  <StatTile
-                    label={t.statLoudness}
-                    value={`${analysis.peakDb} dB`}
-                    sub={`RMS ${analysis.rmsDb} dBFS`}
-                  />
-                  <StatTile
-                    label={t.statFormat}
-                    value={`${analysis.durationSec.toFixed(1)}s`}
-                    sub={`${(analysis.sampleRate / 1000).toFixed(1)} kHz · ${analysis.channels}ch`}
-                  />
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>65 – 185 BPM RANGE</span>
+                  <span>ONSET AUTOCORR</span>
                 </div>
 
-                {/* Waveform & beat grid SVG */}
-                <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="pt-mono font-semibold text-[var(--pt-ink)]">
-                      {analysis.fileName}
-                    </span>
-                    <ToolButton
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        commitBpm(Math.round(analysis.primaryBpm))
-                        setTab('tap')
+                <div className="relative flex h-20 w-full items-center justify-between gap-1 px-1">
+                  {[0, 1, 2, 3, 4, 5].map((g) => (
+                    <span
+                      key={g}
+                      className="pointer-events-none absolute inset-y-0 w-px bg-[var(--pt-accent)]/40"
+                      style={{ left: `${(g / 5) * 100}%` }}
+                    />
+                  ))}
+                  {DECK_WAVE_BARS.map((amp, i) => (
+                    <span
+                      key={i}
+                      className="w-1.5 rounded-full"
+                      style={{
+                        height: `${Math.round(amp * 100)}%`,
+                        backgroundColor: i % 4 === 0 ? 'var(--pt-accent)' : 'rgba(255,255,255,0.45)',
                       }}
-                    >
-                      {t.useInDelay}
-                    </ToolButton>
-                  </div>
-                  <svg viewBox="0 0 640 120" className="h-28 w-full">
-                    {analysis.beatPositions.map((pos, idx) => (
-                      <line
-                        key={`beat-${idx}`}
-                        x1={pos * 640}
-                        y1={0}
-                        x2={pos * 640}
-                        y2={120}
-                        stroke="var(--pt-accent)"
-                        strokeOpacity={idx % 4 === 0 ? 0.5 : 0.2}
-                        strokeWidth={idx % 4 === 0 ? 1.5 : 1}
-                      />
-                    ))}
-                    {analysis.waveform.map((amp, idx) => {
-                      const h = Math.max(4, amp * 102)
-                      const x = (idx / analysis.waveform.length) * 640
-                      return (
-                        <rect
-                          key={`bar-${idx}`}
-                          x={x}
-                          y={60 - h / 2}
-                          width={2.6}
-                          height={h}
-                          rx={1}
-                          fill="var(--pt-ink)"
-                          fillOpacity={0.78}
-                        />
-                      )
-                    })}
-                  </svg>
+                    />
+                  ))}
+                </div>
+
+                <div className="text-center pt-mono text-[10px] text-white/60">
+                  {stage.stageCopy.dropHint}
                 </div>
               </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>BEAT GRID · RMS / PEAK · DELAY SYNC</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadAudio} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Activity className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase tabular-nums">
+                {safeBpm} BPM
+              </span>
+            </div>
+
+            {/* RIGHT CARD — A4 Calibration & Live Tools Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={t.a4Ref}>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {A4_OPTIONS.map((hz) => (
+                    <ToolButton
+                      key={hz}
+                      size="sm"
+                      variant={a4Ref === hz ? 'primary' : 'secondary'}
+                      onClick={() => setA4Ref(hz)}
+                    >
+                      {hz}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={t.quickToolsLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton size="sm" variant="secondary" onClick={() => setTab('tap')}>
+                    <Activity className="h-3.5 w-3.5" />
+                    <span>{t.tabTap}</span>
+                  </ToolButton>
+                  <ToolButton size="sm" variant="secondary" onClick={() => setTab('tuner')}>
+                    <Mic className="h-3.5 w-3.5" />
+                    <span>{t.tabTuner}</span>
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              <button
+                type="button"
+                onClick={registerTap}
+                className="flex cursor-pointer items-center justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs font-bold text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-accent)]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <span>{t.tapBtn}</span>
+                <span className="pt-mono text-[var(--pt-accent)] tabular-nums">{safeBpm} BPM</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Activity className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+              disabled={analyzing}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{analyzing ? t.analyzing : stage.stageCopy.uploadAudio}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={loadDemoBeat}
+              disabled={analyzing}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{t.loadDemo}</span>
+            </ToolButton>
+          </div>
+
+          {activeFileError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {activeFileError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 1 STATE 2: ACTIVE — BPM Analysis Result */}
+      {tab === 'analyze' && analysis && (
+        <div className="space-y-4">
+          <ToolPanel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolBadge tone="accent">{analysis.fileName}</ToolBadge>
+                <ToolBadge tone="neutral">{analysis.primaryBpm} BPM</ToolBadge>
+                {analyzing && <ToolBadge tone="accent2">{t.analyzing}</ToolBadge>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton variant="primary" size="sm" onClick={togglePlayback}>
+                  {isPlaying ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{isPlaying ? t.stopAudio : t.playAudio}</span>
+                </ToolButton>
+                <CopyButton value={analysisReport} label={t.copySummary} />
+                <ToolButton variant="secondary" size="sm" onClick={stage.openFilePicker}>
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{t.changeFile}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={clearAnalysis}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{t.clearFile}</span>
+                </ToolButton>
+              </div>
+            </div>
+            {activeFileError && (
+              <p className="mt-2 text-xs font-medium text-[var(--pt-danger)]">{activeFileError}</p>
             )}
+          </ToolPanel>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatTile
+              label={t.statBpm}
+              value={`${analysis.primaryBpm} BPM`}
+              sub={`${t.halfTime}: ${analysis.halfBpm} · ${t.doubleTime}: ${analysis.doubleBpm}`}
+            />
+            <StatTile label={t.statConfidence} value={`${analysis.confidence}%`} />
+            <StatTile
+              label={t.statLoudness}
+              value={`${analysis.peakDb} dB`}
+              sub={`RMS ${analysis.rmsDb} dBFS`}
+            />
+            <StatTile
+              label={t.statFormat}
+              value={`${analysis.durationSec.toFixed(1)}s`}
+              sub={`${(analysis.sampleRate / 1000).toFixed(1)} kHz · ${analysis.channels}ch`}
+            />
+          </div>
+
+          <ToolPanel>
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <span className="pt-mono font-semibold text-[var(--pt-ink)]">
+                {analysis.fileName}
+              </span>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  commitBpm(Math.round(analysis.primaryBpm))
+                  setTab('tap')
+                }}
+              >
+                {t.useInDelay}
+              </ToolButton>
+            </div>
+            <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+              <svg viewBox="0 0 640 120" className="h-28 w-full">
+                {analysis.beatPositions.map((pos, idx) => (
+                  <line
+                    key={`beat-${idx}`}
+                    x1={pos * 640}
+                    y1={0}
+                    x2={pos * 640}
+                    y2={120}
+                    stroke="var(--pt-accent)"
+                    strokeOpacity={idx % 4 === 0 ? 0.5 : 0.2}
+                    strokeWidth={idx % 4 === 0 ? 1.5 : 1}
+                  />
+                ))}
+                {analysis.waveform.map((amp, idx) => {
+                  const h = Math.max(4, amp * 102)
+                  const x = (idx / analysis.waveform.length) * 640
+                  return (
+                    <rect
+                      key={`bar-${idx}`}
+                      x={x}
+                      y={60 - h / 2}
+                      width={2.6}
+                      height={h}
+                      rx={1}
+                      fill="var(--pt-ink)"
+                      fillOpacity={0.78}
+                    />
+                  )
+                })}
+              </svg>
+            </div>
           </ToolPanel>
         </div>
       )}
 
       {tab === 'tap' && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <div className="grid gap-4 lg:my-auto lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <ToolPanel eyebrow={t.eyebrowTap} title={t.titleTap}>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
@@ -987,7 +1229,7 @@ export function AudioBpmKeyDetectorTool() {
       )}
 
       {tab === 'tuner' && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 lg:my-auto lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <ToolPanel
             eyebrow={t.eyebrowTuner}
             title={t.titleTuner}
@@ -1004,16 +1246,19 @@ export function AudioBpmKeyDetectorTool() {
           >
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <ToolField label={t.a4Ref} className="w-40">
-                  <ToolSelect
-                    value={a4Ref}
-                    onChange={(e) => setA4Ref(Number(e.target.value))}
-                  >
-                    <option value={432}>432 Hz</option>
-                    <option value={440}>440 Hz (ISO)</option>
-                    <option value={442}>442 Hz</option>
-                    <option value={444}>444 Hz</option>
-                  </ToolSelect>
+                <ToolField label={t.a4Ref}>
+                  <div className="flex flex-wrap gap-1.5">
+                    {A4_OPTIONS.map((hz) => (
+                      <ToolButton
+                        key={hz}
+                        size="sm"
+                        variant={a4Ref === hz ? 'primary' : 'secondary'}
+                        onClick={() => setA4Ref(hz)}
+                      >
+                        {hz} Hz
+                      </ToolButton>
+                    ))}
+                  </div>
                 </ToolField>
 
                 {pitch && (
@@ -1050,7 +1295,7 @@ export function AudioBpmKeyDetectorTool() {
                 </div>
 
                 {/* Cents meter bar */}
-                <div className="relative mt-5 h-3 w-full max-w-md rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)]">
+                <div className="relative mt-5 h-3 w-full max-w-md rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)]">
                   <div className="absolute left-1/2 top-0 h-full w-0.5 -translate-x-1/2 bg-[var(--pt-success)]" />
                   {pitch && (
                     <div

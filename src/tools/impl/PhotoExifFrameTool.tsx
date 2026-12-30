@@ -1,13 +1,11 @@
-import { Camera, Download, ImagePlus, Sparkles } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import { Camera, Download, Sparkles, Trash2, Upload } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -16,6 +14,8 @@ import {
   ImageFormatPicker,
   getImageFormatLabel,
 } from '#/tools/image/ImageFormatPicker'
+import { canvasToBlob, downloadBlob } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 type FrameStyle = 'leica-bar' | 'polaroid' | 'museum-mat' | 'film-35mm' | 'frosted-blur'
 type ExportFormat = 'image/jpeg' | 'image/png'
@@ -205,8 +205,9 @@ function createDemoPhotoCanvas(): HTMLCanvasElement {
 const COPY: Record<
   LocaleId,
   {
-    uploadTitle: string
-    pickPhoto: string
+    eyebrow: string
+    replacePhoto: string
+    clearPhoto: string
     exifDetected: string
     exifNotFound: string
     styleTitle: string
@@ -228,26 +229,28 @@ const COPY: Record<
     exportFormat: string
     downloadBtn: string
     resetDemo: string
+    loadError: string
   }
 > = {
   en: {
-    uploadTitle: '1. Select Photo (Auto-Reads JPEG EXIF)',
-    pickPhoto: 'Upload Photo (JPG / PNG / WebP)',
+    eyebrow: 'EXIF Watermark Frame',
+    replacePhoto: 'Replace Photo',
+    clearPhoto: 'Clear',
     exifDetected: 'EXIF metadata detected',
     exifNotFound: 'No EXIF found — editable manually below',
-    styleTitle: '2. Frame Style & Layout',
+    styleTitle: 'Frame Style & Layout',
     styles: {
-      'leica-bar': 'Camera EXIF Bar (Leica / Hasselblad)',
-      polaroid: 'Classic Polaroid Instant',
-      'museum-mat': 'Archival Gallery Mat',
+      'leica-bar': 'Camera EXIF Bar',
+      polaroid: 'Classic Polaroid',
+      'museum-mat': 'Gallery Mat',
       'film-35mm': '35mm Film Strip',
-      'frosted-blur': 'Frosted Ambient Blur',
+      'frosted-blur': 'Frosted Blur',
     },
     darkTheme: 'Dark Frame Mode',
     showDate: 'Show Shoot Date',
     showShadow: 'Inner Photo Shadow',
     borderScale: 'Border Margin',
-    exifTitle: '3. Camera & Shooting Parameters',
+    exifTitle: 'Camera & Shooting Parameters',
     cameraModel: 'Camera Model',
     lensLabel: 'Lens / Brand Subtitle',
     focal: 'Focal Length',
@@ -260,25 +263,27 @@ const COPY: Record<
     exportFormat: 'Format',
     downloadBtn: 'Download Framed Photo',
     resetDemo: 'Sample Photo',
+    loadError: 'Unable to decode this photo.',
   },
   'zh-CN': {
-    uploadTitle: '1. 导入照片（自动读取相机 EXIF）',
-    pickPhoto: '选择本地照片 (JPG / PNG / WebP)',
+    eyebrow: '相机 EXIF 相框',
+    replacePhoto: '更换照片',
+    clearPhoto: '清空',
     exifDetected: '已自动读取 EXIF 拍摄参数',
     exifNotFound: '未检测到 EXIF（可在下方手动填写）',
-    styleTitle: '2. 相框模板与版式',
+    styleTitle: '相框模板与版式',
     styles: {
-      'leica-bar': '徕卡 / 哈苏底部参数白框',
-      polaroid: '经典拍立得相纸',
-      'museum-mat': '画廊美术馆宽白装裱',
-      'film-35mm': '35mm 复古胶片齿孔框',
-      'frosted-blur': '毛玻璃背景弥散悬浮框',
+      'leica-bar': '徕卡底部参数框',
+      polaroid: '经典拍立得',
+      'museum-mat': '画廊宽白装裱',
+      'film-35mm': '35mm 胶片齿孔',
+      'frosted-blur': '毛玻璃弥散悬浮',
     },
     darkTheme: '深色暗黑相框',
     showDate: '显示拍摄日期',
     showShadow: '照片立体投影',
     borderScale: '边框留白比例',
-    exifTitle: '3. 相机与拍摄参数（可微调）',
+    exifTitle: '相机与拍摄参数（可微调）',
     cameraModel: '相机型号',
     lensLabel: '镜头 / 品牌副标',
     focal: '焦段',
@@ -291,25 +296,27 @@ const COPY: Record<
     exportFormat: '导出格式',
     downloadBtn: '导出高清成图',
     resetDemo: '示例样图',
+    loadError: '无法读取该照片文件。',
   },
   ja: {
-    uploadTitle: '1. 写真を選択（JPEG EXIF 自動読取）',
-    pickPhoto: '写真を選択 (JPG / PNG / WebP)',
+    eyebrow: 'カメラ EXIF フレーム',
+    replacePhoto: '写真を変更',
+    clearPhoto: 'クリア',
     exifDetected: 'EXIF 情報を自動取得しました',
     exifNotFound: 'EXIF なし（下記で手動編集できます）',
-    styleTitle: '2. フレームデザイン',
+    styleTitle: 'フレームデザイン',
     styles: {
-      'leica-bar': 'カメラ EXIF バー（ライカ風）',
-      polaroid: 'クラシック・ポラロイド',
-      'museum-mat': 'ギャラリーマット額装',
-      'film-35mm': '35mm フィルムフレーム',
-      'frosted-blur': 'すりガラス背景ブラー枠',
+      'leica-bar': 'EXIF バー（ライカ風）',
+      polaroid: 'ポラロイド',
+      'museum-mat': 'ギャラリー額装',
+      'film-35mm': '35mm フィルム',
+      'frosted-blur': 'すりガラス背景',
     },
     darkTheme: 'ダークフレーム',
     showDate: '撮影日を表示',
     showShadow: 'ドロップシャドウ',
     borderScale: '余白サイズ',
-    exifTitle: '3. カメラ・撮影パラメータ編集',
+    exifTitle: 'カメラ・撮影パラメータ編集',
     cameraModel: 'カメラ機種名',
     lensLabel: 'レンズ / ブランド表記',
     focal: '焦点距離',
@@ -322,6 +329,7 @@ const COPY: Record<
     exportFormat: '出力形式',
     downloadBtn: '高画質画像を保存',
     resetDemo: 'サンプル写真',
+    loadError: '写真を読み込めませんでした。',
   },
 }
 
@@ -655,11 +663,15 @@ export function PhotoExifFrameTool() {
   const { locale } = useI18n()
   const copy = useLocalizedCopy(COPY)
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const landingCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const demoCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const loadGenRef = useRef(0)
 
   const [sourceImg, setSourceImg] = useState<HTMLImageElement | HTMLCanvasElement | null>(null)
   const [photoName, setPhotoName] = useState<string>('demo-harbor.jpg')
   const [exifStatus, setExifStatus] = useState<'demo' | 'found' | 'missing'>('demo')
   const [exif, setExif] = useState<ExifInfo>(DEFAULT_EXIF)
+  const [error, setError] = useState<string | null>(null)
 
   const [style, setStyle] = useState<FrameStyle>('leica-bar')
   const [dark, setDark] = useState(false)
@@ -668,44 +680,86 @@ export function PhotoExifFrameTool() {
   const [borderPct, setBorderPct] = useState(5)
   const [exportFormat, setExportFormat] = useState<ExportFormat>('image/jpeg')
 
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setPhotoName(file.name)
+  const handleFiles = useCallback(
+    async (files: File[]) => {
+      const file = files[0]
+      if (!file) return
+      const gen = ++loadGenRef.current
+      setError(null)
+      try {
+        const buf = await file.arrayBuffer()
+        if (loadGenRef.current !== gen) return
+        const parsed = parseJpegExif(buf)
+        const foundAny = Boolean(
+          parsed.model || parsed.aperture || parsed.shutter || parsed.iso || parsed.focalLength,
+        )
 
-    const buf = await file.arrayBuffer()
-    const parsed = parseJpegExif(buf)
-    const foundAny = Boolean(parsed.model || parsed.aperture || parsed.shutter || parsed.iso || parsed.focalLength)
-    setExifStatus(foundAny ? 'found' : 'missing')
-    if (foundAny) {
-      setExif((prev) => ({
-        ...prev,
-        make: parsed.make ?? prev.make,
-        model: parsed.model ?? prev.model,
-        lens: parsed.lens ?? (parsed.make || ''),
-        focalLength: parsed.focalLength ?? '',
-        aperture: parsed.aperture ?? '',
-        shutter: parsed.shutter ?? '',
-        iso: parsed.iso ?? '',
-        dateText: parsed.dateText ?? prev.dateText,
-      }))
-    }
+        const url = URL.createObjectURL(file)
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image()
+          el.onload = () => {
+            URL.revokeObjectURL(url)
+            resolve(el)
+          }
+          el.onerror = () => {
+            URL.revokeObjectURL(url)
+            reject(new Error('decode'))
+          }
+          el.src = url
+        })
+        if (loadGenRef.current !== gen) return
 
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      setSourceImg(img)
-      URL.revokeObjectURL(url)
-    }
-    img.src = url
-    e.target.value = ''
-  }
+        setPhotoName(file.name)
+        setExifStatus(foundAny ? 'found' : 'missing')
+        if (foundAny) {
+          setExif((prev) => ({
+            ...prev,
+            make: parsed.make ?? prev.make,
+            model: parsed.model ?? prev.model,
+            lens: parsed.lens ?? (parsed.make || ''),
+            focalLength: parsed.focalLength ?? '',
+            aperture: parsed.aperture ?? '',
+            shutter: parsed.shutter ?? '',
+            iso: parsed.iso ?? '',
+            dateText: parsed.dateText ?? prev.dateText,
+          }))
+        }
+        setSourceImg(img)
+      } catch {
+        if (loadGenRef.current === gen) setError(copy.loadError)
+      }
+    },
+    [copy.loadError],
+  )
 
-  useEffect(() => {
-    const demoCanvas = createDemoPhotoCanvas()
-    setSourceImg((prev) => prev ?? demoCanvas)
+  const handleLoadSamplePhoto = useCallback(() => {
+    setError(null)
+    const demo = createDemoPhotoCanvas()
+    demoCanvasRef.current = demo
+    setSourceImg(demo)
+    setPhotoName('demo-harbor.jpg')
+    setExif(DEFAULT_EXIF)
+    setExifStatus('demo')
   }, [])
 
+  // Render live miniature frame preview on the empty Landing Deck
+  useEffect(() => {
+    if (sourceImg) return
+    const canvas = landingCanvasRef.current
+    if (!canvas) return
+    if (!demoCanvasRef.current) {
+      demoCanvasRef.current = createDemoPhotoCanvas()
+    }
+    renderFramedPhoto(canvas, demoCanvasRef.current, style, exif, {
+      dark,
+      showDate,
+      showShadow,
+      borderPct,
+      maxDim: 520,
+    })
+  }, [sourceImg, style, exif, dark, showDate, showShadow, borderPct])
+
+  // Render active workspace preview
   useEffect(() => {
     const canvas = previewCanvasRef.current
     if (!canvas || !sourceImg) return
@@ -718,7 +772,7 @@ export function PhotoExifFrameTool() {
     })
   }, [sourceImg, style, exif, dark, showDate, showShadow, borderPct])
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     const src = sourceImg ?? createDemoPhotoCanvas()
     const out = document.createElement('canvas')
     renderFramedPhoto(out, src, style, exif, {
@@ -729,155 +783,392 @@ export function PhotoExifFrameTool() {
       maxDim: 3600,
     })
     const ext = exportFormat === 'image/png' ? 'png' : 'jpg'
-    const url = out.toDataURL(exportFormat, 0.95)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${photoName.replace(/\.[^.]+$/, '')}-framed.${ext}`
-    a.click()
+    const blob = await canvasToBlob(out, exportFormat, 0.95)
+    downloadBlob(blob, `${photoName.replace(/\.[^.]+$/, '')}-framed.${ext}`)
   }
 
   const updateExif = (key: keyof ExifInfo, val: string) =>
     setExif((prev) => ({ ...prev, [key]: val }))
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(sourceImg),
+  })
+
+  const frameStyles = Object.keys(copy.styles) as FrameStyle[]
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(330px,0.88fr)_minmax(0,1.12fr)]">
-      {/* Left: Controls */}
-      <div className="flex flex-col gap-5">
-        <ToolPanel
-          title={copy.uploadTitle}
-          actions={
-            <ToolButton
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setSourceImg(createDemoPhotoCanvas())
-                setPhotoName('demo-harbor.jpg')
-                setExif(DEFAULT_EXIF)
-                setExifStatus('demo')
-              }}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{copy.resetDemo}</span>
-            </ToolButton>
-          }
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="space-y-3">
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-5 text-center text-xs hover:border-[var(--pt-accent)]">
-              <ImagePlus className="h-5 w-5 text-[var(--pt-accent)]" />
-              <span className="font-semibold text-[var(--pt-ink)]">{copy.pickPhoto}</span>
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">{photoName}</span>
-              <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-            </label>
-            {exifStatus !== 'demo' && (
-              <ToolBadge tone={exifStatus === 'found' ? 'success' : 'neutral'}>
-                <Camera className="h-3 w-3" />
-                <span>{exifStatus === 'found' ? copy.exifDetected : copy.exifNotFound}</span>
-              </ToolBadge>
-            )}
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Camera className="h-8 w-8" />
           </div>
-        </ToolPanel>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
 
-        <ToolPanel title={copy.styleTitle}>
-          <div className="space-y-3.5">
-            <ToolField label={copy.styleTitle}>
-              <ToolSelect value={style} onChange={(e) => setStyle(e.target.value as FrameStyle)}>
-                {(Object.keys(copy.styles) as FrameStyle[]).map((k) => (
-                  <option key={k} value={k}>
-                    {copy.styles[k]}
-                  </option>
-                ))}
-              </ToolSelect>
-            </ToolField>
+      {/* STATE 1: EMPTY — Camera EXIF Frame Landing Deck */}
+      {!sourceImg && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Canvas Preview of Active EXIF Frame */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Camera className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.eyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {copy.styles[style]}
+                </span>
+              </div>
 
-            {style === 'leica-bar' && (
-              <ToolField label={`${copy.borderScale}: ${borderPct}%`}>
-                <input
-                  type="range"
-                  min={0}
-                  max={12}
-                  value={borderPct}
-                  onChange={(e) => setBorderPct(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <canvas
+                  ref={landingCanvasRef}
+                  className="max-h-full max-w-full border border-[var(--pt-border)] shadow-md"
+                />
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{stage.stageCopy.dropOrPasteHint}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Camera className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                AUTO EXIF · {getImageFormatLabel(exportFormat)}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Frame Style & Options Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.styleTitle}>
+                <div className="flex flex-wrap gap-1.5">
+                  {frameStyles.map((k) => (
+                    <ToolButton
+                      key={k}
+                      size="sm"
+                      variant={style === k ? 'primary' : 'secondary'}
+                      onClick={() => setStyle(k)}
+                    >
+                      {copy.styles[k]}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {style !== 'film-35mm' && (
+                  <ToolToggle checked={dark} onChange={setDark} label={copy.darkTheme} />
+                )}
+                <ToolToggle checked={showDate} onChange={setShowDate} label={copy.showDate} />
+                <ToolToggle checked={showShadow} onChange={setShowShadow} label={copy.showShadow} />
+              </div>
+
+              <ToolField label={copy.exportFormat}>
+                <ImageFormatPicker
+                  value={exportFormat}
+                  onChange={setExportFormat}
+                  formats={['image/jpeg', 'image/png']}
+                  ariaLabel={copy.exportFormat}
                 />
               </ToolField>
-            )}
-
-            <div className="flex flex-wrap gap-x-5 gap-y-2.5 pt-1">
-              {style !== 'film-35mm' && (
-                <ToolToggle checked={dark} onChange={setDark} label={copy.darkTheme} />
-              )}
-              <ToolToggle checked={showDate} onChange={setShowDate} label={copy.showDate} />
-              <ToolToggle checked={showShadow} onChange={setShowShadow} label={copy.showShadow} />
             </div>
           </div>
-        </ToolPanel>
 
-        <ToolPanel title={copy.exifTitle}>
-          <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ToolField label={copy.cameraModel}>
-                <ToolInput value={exif.model} onChange={(e) => updateExif('model', e.target.value)} />
-              </ToolField>
-              <ToolField label={copy.lensLabel}>
-                <ToolInput value={exif.lens} onChange={(e) => updateExif('lens', e.target.value)} />
-              </ToolField>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <ToolField label={copy.focal}>
-                <ToolInput value={exif.focalLength} onChange={(e) => updateExif('focalLength', e.target.value)} className="pt-mono" />
-              </ToolField>
-              <ToolField label={copy.aperture}>
-                <ToolInput value={exif.aperture} onChange={(e) => updateExif('aperture', e.target.value)} className="pt-mono" />
-              </ToolField>
-              <ToolField label={copy.shutter}>
-                <ToolInput value={exif.shutter} onChange={(e) => updateExif('shutter', e.target.value)} className="pt-mono" />
-              </ToolField>
-              <ToolField label={copy.iso}>
-                <ToolInput value={exif.iso} onChange={(e) => updateExif('iso', e.target.value)} className="pt-mono" />
-              </ToolField>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ToolField label={copy.dateLabel}>
-                <ToolInput value={exif.dateText} onChange={(e) => updateExif('dateText', e.target.value)} className="pt-mono" />
-              </ToolField>
-              <ToolField label={copy.captionLabel}>
-                <ToolInput value={exif.caption} onChange={(e) => updateExif('caption', e.target.value)} />
-              </ToolField>
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Camera className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="flex flex-wrap gap-1.5">
+              {frameStyles.map((k) => (
+                <ToolButton
+                  key={k}
+                  size="sm"
+                  variant={style === k ? 'primary' : 'secondary'}
+                  onClick={() => setStyle(k)}
+                >
+                  {copy.styles[k]}
+                </ToolButton>
+              ))}
             </div>
           </div>
-        </ToolPanel>
-      </div>
 
-      {/* Right: Live Preview */}
-      <ToolPanel
-        title={copy.previewTitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ImageFormatPicker
-              value={exportFormat}
-              onChange={setExportFormat}
-              formats={['image/jpeg', 'image/png']}
-              ariaLabel={copy.exportFormat}
-            />
-            <ToolButton variant="primary" size="sm" onClick={handleDownload}>
-              <Download className="h-3.5 w-3.5" />
-              <span>
-                {copy.downloadBtn} {getImageFormatLabel(exportFormat)}
-              </span>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={handleLoadSamplePhoto}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.resetDemo}</span>
             </ToolButton>
           </div>
-        }
-      >
-        <div className="flex items-center justify-center bg-[var(--pt-surface-alt)] p-4">
-          <canvas
-            ref={previewCanvasRef}
-            className="h-auto max-h-[620px] w-auto max-w-full border border-[var(--pt-border)] shadow-lg"
-            data-locale={locale}
-          />
+
+          {error && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {error}
+            </div>
+          )}
         </div>
-      </ToolPanel>
+      )}
+
+      {/* STATE 2: ACTIVE — EXIF Frame Studio */}
+      {sourceImg && (
+        <>
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5"
+            style={{ borderRadius: 'var(--pt-radius-input)' }}
+          >
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <Camera className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+              <span className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                {photoName}
+              </span>
+              {exifStatus !== 'demo' && (
+                <ToolBadge tone={exifStatus === 'found' ? 'success' : 'neutral'}>
+                  <span>{exifStatus === 'found' ? copy.exifDetected : copy.exifNotFound}</span>
+                </ToolBadge>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton variant="secondary" size="sm" onClick={stage.openFilePicker}>
+                <Upload className="h-3.5 w-3.5" />
+                <span>{copy.replacePhoto}</span>
+              </ToolButton>
+              <ToolButton variant="ghost" size="sm" onClick={handleLoadSamplePhoto}>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.resetDemo}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  loadGenRef.current += 1
+                  setSourceImg(null)
+                  setError(null)
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{copy.clearPhoto}</span>
+              </ToolButton>
+            </div>
+          </div>
+
+          {error && (
+            <div className="border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-5 lg:grid-cols-[minmax(330px,0.88fr)_minmax(0,1.12fr)]">
+            {/* Left: Controls */}
+            <div className="flex flex-col gap-5">
+              <ToolPanel title={copy.styleTitle}>
+                <div className="space-y-3.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {frameStyles.map((k) => (
+                      <ToolButton
+                        key={k}
+                        size="sm"
+                        variant={style === k ? 'primary' : 'secondary'}
+                        onClick={() => setStyle(k)}
+                      >
+                        {copy.styles[k]}
+                      </ToolButton>
+                    ))}
+                  </div>
+
+                  {style === 'leica-bar' && (
+                    <ToolField label={`${copy.borderScale}: ${borderPct}%`}>
+                      <input
+                        type="range"
+                        min={0}
+                        max={12}
+                        value={borderPct}
+                        onChange={(e) => setBorderPct(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  )}
+
+                  <div className="flex flex-wrap gap-x-5 gap-y-2.5 pt-1">
+                    {style !== 'film-35mm' && (
+                      <ToolToggle checked={dark} onChange={setDark} label={copy.darkTheme} />
+                    )}
+                    <ToolToggle checked={showDate} onChange={setShowDate} label={copy.showDate} />
+                    <ToolToggle
+                      checked={showShadow}
+                      onChange={setShowShadow}
+                      label={copy.showShadow}
+                    />
+                  </div>
+                </div>
+              </ToolPanel>
+
+              <ToolPanel title={copy.exifTitle}>
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <ToolField label={copy.cameraModel}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.model}
+                        onChange={(e) => updateExif('model', e.target.value)}
+                      />
+                    </ToolField>
+                    <ToolField label={copy.lensLabel}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.lens}
+                        onChange={(e) => updateExif('lens', e.target.value)}
+                      />
+                    </ToolField>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <ToolField label={copy.focal}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.focalLength}
+                        onChange={(e) => updateExif('focalLength', e.target.value)}
+                        className="pt-mono"
+                      />
+                    </ToolField>
+                    <ToolField label={copy.aperture}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.aperture}
+                        onChange={(e) => updateExif('aperture', e.target.value)}
+                        className="pt-mono"
+                      />
+                    </ToolField>
+                    <ToolField label={copy.shutter}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.shutter}
+                        onChange={(e) => updateExif('shutter', e.target.value)}
+                        className="pt-mono"
+                      />
+                    </ToolField>
+                    <ToolField label={copy.iso}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.iso}
+                        onChange={(e) => updateExif('iso', e.target.value)}
+                        className="pt-mono"
+                      />
+                    </ToolField>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <ToolField label={copy.dateLabel}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.dateText}
+                        onChange={(e) => updateExif('dateText', e.target.value)}
+                        className="pt-mono"
+                      />
+                    </ToolField>
+                    <ToolField label={copy.captionLabel}>
+                      <ToolInput
+                        size="sm"
+                        value={exif.caption}
+                        onChange={(e) => updateExif('caption', e.target.value)}
+                      />
+                    </ToolField>
+                  </div>
+                </div>
+              </ToolPanel>
+            </div>
+
+            {/* Right: Live Preview */}
+            <ToolPanel
+              title={copy.previewTitle}
+              actions={
+                <div className="flex flex-wrap items-center gap-2">
+                  <ImageFormatPicker
+                    value={exportFormat}
+                    onChange={setExportFormat}
+                    formats={['image/jpeg', 'image/png']}
+                    ariaLabel={copy.exportFormat}
+                  />
+                  <ToolButton variant="primary" size="sm" onClick={() => void handleDownload()}>
+                    <Download className="h-3.5 w-3.5" />
+                    <span>
+                      {copy.downloadBtn} {getImageFormatLabel(exportFormat)}
+                    </span>
+                  </ToolButton>
+                </div>
+              }
+            >
+              <div className="flex items-center justify-center bg-[var(--pt-surface-alt)] p-4">
+                <canvas
+                  ref={previewCanvasRef}
+                  className="h-auto max-h-[68svh] w-auto max-w-full border border-[var(--pt-border)] shadow-lg"
+                  data-locale={locale}
+                />
+              </div>
+            </ToolPanel>
+          </div>
+        </>
+      )}
     </div>
   )
 }

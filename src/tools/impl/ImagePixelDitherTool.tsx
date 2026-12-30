@@ -10,6 +10,7 @@ import {
   Palette,
   RotateCcw,
   Sparkles,
+  Upload,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -33,6 +34,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 import {
   CURATED_PIXEL_PALETTES,
   DEFAULT_PIXEL_OPTIONS,
@@ -506,86 +508,308 @@ export function ImagePixelDitherTool() {
     setSplitPos(Math.max(2, Math.min(98, pct)))
   }
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+  })
+
   const activeSwatches = result?.paletteHex ??
     (options.paletteId === 'adaptive'
       ? []
       : [...(CURATED_PIXEL_PALETTES.find((p) => p.id === options.paletteId)?.colors ?? [])])
 
+  const previewSwatches = useMemo(() => {
+    const presetSwatch = PIXEL_STYLE_PRESETS.find((p) => p.id === activePresetId)?.swatch
+    if (presetSwatch && presetSwatch.length > 0) return presetSwatch
+    if (activeSwatches.length > 0) return activeSwatches.slice(0, 6)
+    return ['#1e293b', '#38bdf8', '#f59e0b', '#f43f5e']
+  }, [activePresetId, activeSwatches])
+
   const exportW = result ? result.gridW * computeActualExportScale() : 0
   const exportH = result ? result.gridH * computeActualExportScale() : 0
 
   return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          compact
-          currentImage={image}
-          onClear={handleClear}
-        />
-      )}
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
 
-      {error && (
-        <div className="rounded-[var(--pt-radius-input)] border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
-          {error}
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Grid3x3 className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
         </div>
       )}
 
-      {/* One-Click Style Presets Strip */}
-      <ToolPanel
-        title={copy.presetsTitle}
-        headingLevel="h3"
-        actions={
-          <ToolButton
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setActivePresetId('anime-16bit')
-              setCustomPalette(null)
-              setOptions({ ...DEFAULT_PIXEL_OPTIONS })
-            }}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{copy.resetControls}</span>
-          </ToolButton>
-        }
-      >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-          {PIXEL_STYLE_PRESETS.map((preset) => {
-            const isActive = activePresetId === preset.id
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyPreset(preset.id)}
-                className={cn(
-                  'flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2.5 py-2 text-left text-[11px] font-semibold transition',
-                  isActive
-                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
-                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
-                )}
-              >
-                <span className="flex shrink-0 -space-x-1">
-                  {preset.swatch.map((c, idx) => (
-                    <span
-                      key={idx}
-                      style={{ backgroundColor: c }}
-                      className="h-3 w-3 rounded-full border border-black/25"
-                    />
-                  ))}
+      {/* STATE 1: EMPTY — Pixel Art & Dithering Landing Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Pixel Mosaic Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Palette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.controlsEyebrow}
                 </span>
-                <span className="truncate">{copy.presetNames[preset.id] ?? preset.id}</span>
-              </button>
-            )
-          })}
-        </div>
-      </ToolPanel>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {activePresetId
+                    ? (copy.presetNames[activePresetId] ?? activePresetId)
+                    : `${options.targetGridLongEdge}PX`}
+                </span>
+              </div>
 
-      <div className="grid gap-4 lg:grid-cols-[336px_minmax(0,1fr)]">
-        {/* ================================================================
-            LEFT COLUMN: PIXEL ART ENGINE CONTROLS
-        ================================================================ */}
-        <div className={cn('min-w-0 space-y-4', image ? '' : 'order-2 lg:order-1')}>
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#0f131a]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="absolute inset-0 grid grid-cols-8 grid-rows-5">
+                  {Array.from({ length: 40 }).map((_, idx) => {
+                    const col = idx % 8
+                    const row = Math.floor(idx / 8)
+                    const colorIdx = (row * 2 + col + (col > 3 ? 1 : 0)) % previewSwatches.length
+                    return (
+                      <div
+                        key={idx}
+                        style={{ backgroundColor: previewSwatches[colorIdx] }}
+                        className="border border-black/15 transition-colors duration-200"
+                      />
+                    )
+                  })}
+                </div>
+                <span className="relative z-10 rounded-full bg-black/65 px-3 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                  {stage.stageCopy.dropOrPasteHint}
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>
+                  {options.targetGridLongEdge}PX ·{' '}
+                  {options.algorithm === 'none' ? 'FLAT' : options.algorithm.toUpperCase()}
+                </span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Grid3x3 className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {options.targetGridLongEdge}PX · PNG/SVG
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Style Presets & Resolution Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.presetsTitle}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {PIXEL_STYLE_PRESETS.map((preset) => {
+                    const isActive = activePresetId === preset.id
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyPreset(preset.id)}
+                        className={cn(
+                          'flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2 py-1.5 text-left text-[11px] font-semibold transition',
+                          isActive
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                        )}
+                      >
+                        <span className="flex shrink-0 -space-x-1">
+                          {preset.swatch.slice(0, 3).map((c, idx) => (
+                            <span
+                              key={idx}
+                              style={{ backgroundColor: c }}
+                              className="h-2.5 w-2.5 rounded-full border border-black/25"
+                            />
+                          ))}
+                        </span>
+                        <span className="truncate">{copy.presetNames[preset.id] ?? preset.id}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.resLabel(options.targetGridLongEdge)}>
+                <div className="grid grid-cols-5 gap-1">
+                  {QUICK_RES_PRESETS.map((r) => (
+                    <ToolButton
+                      key={r}
+                      size="sm"
+                      variant={options.targetGridLongEdge === r ? 'primary' : 'secondary'}
+                      onClick={() => updateOption('targetGridLongEdge', r)}
+                    >
+                      {r}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Grid3x3 className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
+              </div>
+            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              {PIXEL_STYLE_PRESETS.slice(0, 4).map((preset) => (
+                <ToolButton
+                  key={preset.id}
+                  size="sm"
+                  variant={activePresetId === preset.id ? 'primary' : 'secondary'}
+                  onClick={() => applyPreset(preset.id)}
+                >
+                  {copy.presetNames[preset.id] ?? preset.id}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {error && (
+            <div className="rounded-[var(--pt-radius-input)] border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Pixel Art & Dithering Lab */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            compact
+            currentImage={image}
+            onClear={handleClear}
+          />
+
+          {error && (
+            <div className="rounded-[var(--pt-radius-input)] border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs text-red-600">
+              {error}
+            </div>
+          )}
+
+          {/* One-Click Style Presets Strip */}
+          <ToolPanel
+            title={copy.presetsTitle}
+            headingLevel="h3"
+            actions={
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setActivePresetId('anime-16bit')
+                  setCustomPalette(null)
+                  setOptions({ ...DEFAULT_PIXEL_OPTIONS })
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.resetControls}</span>
+              </ToolButton>
+            }
+          >
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+              {PIXEL_STYLE_PRESETS.map((preset) => {
+                const isActive = activePresetId === preset.id
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset.id)}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2.5 py-2 text-left text-[11px] font-semibold transition',
+                      isActive
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    <span className="flex shrink-0 -space-x-1">
+                      {preset.swatch.map((c, idx) => (
+                        <span
+                          key={idx}
+                          style={{ backgroundColor: c }}
+                          className="h-3 w-3 rounded-full border border-black/25"
+                        />
+                      ))}
+                    </span>
+                    <span className="truncate">{copy.presetNames[preset.id] ?? preset.id}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </ToolPanel>
+
+          <div className="grid gap-4 lg:grid-cols-[336px_minmax(0,1fr)]">
+            {/* ================================================================
+                LEFT COLUMN: PIXEL ART ENGINE CONTROLS
+            ================================================================ */}
+            <div className="min-w-0 space-y-4">
           <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
             <div className="space-y-4">
               {/* 1. Target Pixel Resolution */}
@@ -853,7 +1077,7 @@ export function ImagePixelDitherTool() {
         {/* ================================================================
             RIGHT COLUMN: CRISP PIXEL STAGE, SPLIT COMPARE & PRO EXPORT
         ================================================================ */}
-        <div className={cn('min-w-0 space-y-4', image ? '' : 'order-1 lg:order-2')}>
+        <div className="min-w-0 space-y-4">
           <ToolPanel
             title={result ? copy.previewTitle(result.gridW, result.gridH) : copy.controlsTitle}
             actions={
@@ -865,182 +1089,180 @@ export function ImagePixelDitherTool() {
               )
             }
           >
-            {image ? (
-              <div className="space-y-3">
-                {/* Preview View Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <ToolButton
-                      variant={splitCompare ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setSplitCompare((v) => !v)}
-                    >
-                      <Columns2 className="h-3.5 w-3.5" />
-                      <span>{copy.compareSplit}</span>
-                    </ToolButton>
-                    <ToolButton
-                      variant={holdOriginal ? 'primary' : 'ghost'}
-                      size="sm"
-                      onPointerDown={() => setHoldOriginal(true)}
-                      onPointerUp={() => setHoldOriginal(false)}
-                      onPointerLeave={() => setHoldOriginal(false)}
-                      onPointerCancel={() => setHoldOriginal(false)}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>{copy.compareHold}</span>
-                    </ToolButton>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <ToolButton
-                      variant={showGrid ? 'secondary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setShowGrid((v) => !v)}
-                    >
-                      <Grid3x3 className="h-3.5 w-3.5" />
-                      <span>{copy.gridOverlay}</span>
-                    </ToolButton>
-                    <ToolButton
-                      variant={showScanlines ? 'secondary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setShowScanlines((v) => !v)}
-                    >
-                      <Monitor className="h-3.5 w-3.5" />
-                      <span>{copy.scanlinesOverlay}</span>
-                    </ToolButton>
-                  </div>
-                </div>
-
-                {/* Stage with Interactive Split Curtain Compare */}
-                <CheckerboardStage className="min-h-[360px] p-3">
-                  <div
-                    onPointerDown={(e) => {
-                      if (!splitCompare) return
-                      draggingSplitRef.current = true
-                      e.currentTarget.setPointerCapture(e.pointerId)
-                      updateSplitFromEvent(e)
-                    }}
-                    onPointerMove={(e) => {
-                      if (!splitCompare || !draggingSplitRef.current) return
-                      updateSplitFromEvent(e)
-                    }}
-                    onPointerUp={(e) => {
-                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                        e.currentTarget.releasePointerCapture(e.pointerId)
-                      }
-                      draggingSplitRef.current = false
-                    }}
-                    onPointerCancel={() => {
-                      draggingSplitRef.current = false
-                    }}
-                    className={cn(
-                      'relative inline-block max-h-[640px] max-w-full overflow-hidden rounded-[var(--pt-radius-input)] shadow-md select-none',
-                      splitCompare && 'cursor-ew-resize touch-none',
-                    )}
+            <div className="space-y-3">
+              {/* Preview View Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    variant={splitCompare ? 'primary' : 'ghost'}
+                    size="sm"
+                    onClick={() => setSplitCompare((v) => !v)}
                   >
-                    <canvas
-                      ref={previewCanvasRef}
-                      className="block max-h-[620px] max-w-full"
-                      style={{ imageRendering: 'pixelated' }}
-                    />
-
-                    {/* Hold-to-Compare or Split-Curtain Original Overlay */}
-                    {(holdOriginal || splitCompare) && (
-                      <img
-                        src={image.url}
-                        alt={copy.originalLabel}
-                        draggable={false}
-                        style={
-                          holdOriginal
-                            ? undefined
-                            : { clipPath: `inset(0 ${100 - splitPos}% 0 0)` }
-                        }
-                        className="pointer-events-none absolute inset-0 h-full w-full object-fill"
-                      />
-                    )}
-
-                    {/* Draggable Split Handle Line */}
-                    {splitCompare && !holdOriginal && (
-                      <>
-                        <div
-                          style={{ left: `${splitPos}%` }}
-                          className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(0,0,0,0.8)]"
-                        >
-                          <div className="absolute top-1/2 left-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-black/75 text-white shadow">
-                            <Columns2 className="h-3.5 w-3.5" />
-                          </div>
-                        </div>
-                        <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
-                          {copy.originalLabel}
-                        </span>
-                        <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
-                          {copy.pixelArtLabel}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </CheckerboardStage>
-
-                {/* Export Controls Bar */}
-                <div className="flex flex-wrap items-end justify-between gap-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
-                  <ToolField label={copy.exportScaleLabel}>
-                    <ToolSelect
-                      size="sm"
-                      className="w-auto max-w-full"
-                      value={exportScale}
-                      onChange={(e) => setExportScale(e.target.value as ExportScaleMode)}
-                    >
-                      <option value="1">{copy.scaleNative}</option>
-                      <option value="2">2× Crisp PNG</option>
-                      <option value="4">4× Crisp PNG</option>
-                      <option value="8">8× Print PNG</option>
-                      <option value="match">{copy.scaleMatch}</option>
-                    </ToolSelect>
-                  </ToolField>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ToolButton
-                      variant="primary"
-                      onClick={() => void handleDownloadPng()}
-                      disabled={!result}
-                    >
-                      <Download className="h-4 w-4" />
-                      <span>
-                        {copy.downloadPng} ({exportW}×{exportH})
-                      </span>
-                    </ToolButton>
-                    <ToolButton
-                      variant="secondary"
-                      onClick={handleDownloadSvg}
-                      disabled={!result}
-                    >
-                      <FileCode2 className="h-4 w-4" />
-                      <span>{copy.downloadSvg}</span>
-                    </ToolButton>
-                  </div>
+                    <Columns2 className="h-3.5 w-3.5" />
+                    <span>{copy.compareSplit}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant={holdOriginal ? 'primary' : 'ghost'}
+                    size="sm"
+                    onPointerDown={() => setHoldOriginal(true)}
+                    onPointerUp={() => setHoldOriginal(false)}
+                    onPointerLeave={() => setHoldOriginal(false)}
+                    onPointerCancel={() => setHoldOriginal(false)}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{copy.compareHold}</span>
+                  </ToolButton>
                 </div>
 
-                <ImageRelayBar
-                  currentToolId="image-pixel-dither"
-                  disabled={!result}
-                  getOutputFiles={async () => {
-                    if (!image || !result) return null
-                    const blob = await buildOutputPngBlob()
-                    if (!blob) return null
-                    const filename = replaceExtension(image.name, 'png').replace(
-                      /\.png$/i,
-                      '-pixel.png',
-                    )
-                    return [new File([blob], filename, { type: 'image/png' })]
-                  }}
-                />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    variant={showGrid ? 'secondary' : 'ghost'}
+                    size="sm"
+                    onClick={() => setShowGrid((v) => !v)}
+                  >
+                    <Grid3x3 className="h-3.5 w-3.5" />
+                    <span>{copy.gridOverlay}</span>
+                  </ToolButton>
+                  <ToolButton
+                    variant={showScanlines ? 'secondary' : 'ghost'}
+                    size="sm"
+                    onClick={() => setShowScanlines((v) => !v)}
+                  >
+                    <Monitor className="h-3.5 w-3.5" />
+                    <span>{copy.scanlinesOverlay}</span>
+                  </ToolButton>
+                </div>
               </div>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} />
-            )}
+
+              {/* Stage with Interactive Split Curtain Compare */}
+              <CheckerboardStage className="min-h-[360px] p-3">
+                <div
+                  onPointerDown={(e) => {
+                    if (!splitCompare) return
+                    draggingSplitRef.current = true
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    updateSplitFromEvent(e)
+                  }}
+                  onPointerMove={(e) => {
+                    if (!splitCompare || !draggingSplitRef.current) return
+                    updateSplitFromEvent(e)
+                  }}
+                  onPointerUp={(e) => {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture(e.pointerId)
+                    }
+                    draggingSplitRef.current = false
+                  }}
+                  onPointerCancel={() => {
+                    draggingSplitRef.current = false
+                  }}
+                  className={cn(
+                    'relative inline-block max-h-[64svh] max-w-full overflow-hidden rounded-[var(--pt-radius-input)] shadow-md select-none',
+                    splitCompare && 'cursor-ew-resize touch-none',
+                  )}
+                >
+                  <canvas
+                    ref={previewCanvasRef}
+                    className="block max-h-[62svh] max-w-full"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+
+                  {/* Hold-to-Compare or Split-Curtain Original Overlay */}
+                  {(holdOriginal || splitCompare) && (
+                    <img
+                      src={image.url}
+                      alt={copy.originalLabel}
+                      draggable={false}
+                      style={
+                        holdOriginal
+                          ? undefined
+                          : { clipPath: `inset(0 ${100 - splitPos}% 0 0)` }
+                      }
+                      className="pointer-events-none absolute inset-0 h-full w-full object-fill"
+                    />
+                  )}
+
+                  {/* Draggable Split Handle Line */}
+                  {splitCompare && !holdOriginal && (
+                    <>
+                      <div
+                        style={{ left: `${splitPos}%` }}
+                        className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(0,0,0,0.8)]"
+                      >
+                        <div className="absolute top-1/2 left-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-black/75 text-white shadow">
+                          <Columns2 className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+                      <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        {copy.originalLabel}
+                      </span>
+                      <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        {copy.pixelArtLabel}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </CheckerboardStage>
+
+              {/* Export Controls Bar */}
+              <div className="flex flex-wrap items-end justify-between gap-3 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+                <ToolField label={copy.exportScaleLabel}>
+                  <ToolSelect
+                    size="sm"
+                    className="w-auto max-w-full"
+                    value={exportScale}
+                    onChange={(e) => setExportScale(e.target.value as ExportScaleMode)}
+                  >
+                    <option value="1">{copy.scaleNative}</option>
+                    <option value="2">2× Crisp PNG</option>
+                    <option value="4">4× Crisp PNG</option>
+                    <option value="8">8× Print PNG</option>
+                    <option value="match">{copy.scaleMatch}</option>
+                  </ToolSelect>
+                </ToolField>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToolButton
+                    variant="primary"
+                    onClick={() => void handleDownloadPng()}
+                    disabled={!result}
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>
+                      {copy.downloadPng} ({exportW}×{exportH})
+                    </span>
+                  </ToolButton>
+                  <ToolButton
+                    variant="secondary"
+                    onClick={handleDownloadSvg}
+                    disabled={!result}
+                  >
+                    <FileCode2 className="h-4 w-4" />
+                    <span>{copy.downloadSvg}</span>
+                  </ToolButton>
+                </div>
+              </div>
+
+              <ImageRelayBar
+                currentToolId="image-pixel-dither"
+                disabled={!result}
+                getOutputFiles={async () => {
+                  if (!image || !result) return null
+                  const blob = await buildOutputPngBlob()
+                  if (!blob) return null
+                  const filename = replaceExtension(image.name, 'png').replace(
+                    /\.png$/i,
+                    '-pixel.png',
+                  )
+                  return [new File([blob], filename, { type: 'image/png' })]
+                }}
+              />
+            </div>
           </ToolPanel>
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }

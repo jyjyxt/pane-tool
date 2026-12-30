@@ -1,10 +1,9 @@
-import { Download, Pipette, RotateCcw } from 'lucide-react'
+import { Download, Pipette, RotateCcw, Sparkles, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ToolButton,
   ToolField,
   ToolPanel,
-  ToolSelect,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -21,6 +20,7 @@ import {
   rgbTupleToHex,
 } from '#/tools/image/pixelLabUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
+import { useImageStageInput } from '#/tools/image/useImageStageInput'
 
 interface ChromaCopy {
   loadError: string
@@ -234,21 +234,38 @@ export function ImageChromaTool() {
     downloadBlob(blob, `${baseName}-cutout.png`)
   }
 
+  const stage = useImageStageInput({
+    onFiles: handleFiles,
+    hasImage: Boolean(image),
+    sampleVariant: 'emblem',
+  })
+
   return (
-    <div className="space-y-4">
-      {image && (
-        <ImageDropzone
-          onFiles={handleFiles}
-          sampleVariant="emblem"
-          compact
-          currentImage={image}
-          onClear={() => {
-            revokeLoadedImage(image)
-            setImage(null)
-            sourceDataRef.current = null
-            setSeeds([])
-          }}
-        />
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="image"
+      {...stage.rootDragProps}
+    >
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Pipette className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
       )}
 
       {error && (
@@ -257,145 +274,427 @@ export function ImageChromaTool() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-        <div className={image ? '' : 'order-2 lg:order-1'}>
-          <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
-            <div className="space-y-3.5">
-              <ToolField label={copy.actionLabel}>
-                <ToolSelect
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value as 'transparent' | 'replace')}
-                >
-                  <option value="transparent">{copy.actionTransparent}</option>
-                  <option value="replace">{copy.actionReplace}</option>
-                </ToolSelect>
-              </ToolField>
+      {/* STATE 1: EMPTY — Chroma Key & Magic Wand Deck */}
+      {!image && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Cutout Viewfinder */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Pipette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.controlsEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  TOL {tolerance} · {mode === 'transparent' ? 'ALPHA' : replaceHex.toUpperCase()}
+                </span>
+              </div>
 
-              <ToolField label={copy.matchModeLabel}>
-                <ToolSelect
-                  value={contiguous ? 'contiguous' : 'global'}
-                  onChange={(e) => setContiguous(e.target.value === 'contiguous')}
-                >
-                  <option value="contiguous">{copy.modeContiguous}</option>
-                  <option value="global">{copy.modeGlobal}</option>
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.targetColorLabel}>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={targetHex}
-                    onChange={(e) => setTargetHex(e.target.value)}
-                    className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                  />
-                  <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
-                    {targetHex.toUpperCase()}
-                  </span>
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)]"
+                style={{
+                  borderRadius: 'var(--pt-radius-input)',
+                  backgroundColor: mode === 'replace' ? replaceHex : 'var(--pt-surface-alt)',
+                  backgroundImage:
+                    mode === 'transparent'
+                      ? 'linear-gradient(45deg, rgba(128,128,128,0.16) 25%, transparent 25%), linear-gradient(-45deg, rgba(128,128,128,0.16) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.16) 75%), linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.16) 75%)'
+                      : undefined,
+                  backgroundSize: '14px 14px',
+                  backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0px',
+                }}
+              >
+                {/* Solid matte half showing before/after separation */}
+                <div
+                  className="absolute inset-y-0 left-0 w-1/2 border-r border-dashed border-[var(--pt-accent)]/75 bg-white/95"
+                />
+                {/* Crisp centered emblem subject */}
+                <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-[#0f172a] bg-[#0f172a] text-white shadow-md">
+                  <div className="h-9 w-9 rotate-45 rounded-md bg-[var(--pt-accent)]" />
                 </div>
-              </ToolField>
+                {contiguous && (
+                  <span className="absolute top-3 left-3 flex h-4 w-4 items-center justify-center rounded-full border border-[var(--pt-accent)] bg-white/90 pt-mono text-[10px] font-bold text-[var(--pt-accent)]">
+                    +
+                  </span>
+                )}
+                <span className="pointer-events-none absolute bottom-2.5 z-10 rounded-full bg-black/60 px-3 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                  {stage.stageCopy.dropOrPasteHint}
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>{copy.controlsTitle}</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadImage} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Pipette className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {mode === 'transparent' ? 'CUTOUT → PNG' : 'REPLACE → PNG'}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Keying Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.actionLabel}
+                </span>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {(
+                    [
+                      ['transparent', copy.actionTransparent],
+                      ['replace', copy.actionReplace],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const active = mode === val
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setMode(val)}
+                        className={`cursor-pointer border px-2.5 py-1.5 text-left text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.matchModeLabel}
+                </span>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {(
+                    [
+                      [true, copy.modeContiguous],
+                      [false, copy.modeGlobal],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const active = contiguous === val
+                    return (
+                      <button
+                        key={String(val)}
+                        type="button"
+                        onClick={() => setContiguous(val)}
+                        className={`cursor-pointer border px-2.5 py-1.5 text-left text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.toleranceLabel(tolerance)}
+                </span>
+                <div className="flex gap-1.5">
+                  {[15, 28, 45, 65].map((tol) => {
+                    const active = tolerance === tol
+                    return (
+                      <button
+                        key={tol}
+                        type="button"
+                        onClick={() => setTolerance(tol)}
+                        className={`flex-1 cursor-pointer border py-1 text-center pt-mono text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {tol}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
 
               {mode === 'replace' && (
-                <ToolField label={copy.replaceColorLabel}>
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                    {copy.replaceColorLabel}
+                  </span>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
                       value={replaceHex}
                       onChange={(e) => setReplaceHex(e.target.value)}
-                      className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      className="h-7 w-9 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
                     />
                     <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                       {replaceHex.toUpperCase()}
                     </span>
                   </div>
-                </ToolField>
+                </div>
               )}
+            </div>
+          </div>
 
-              <ToolField label={copy.toleranceLabel(tolerance)}>
-                <input
-                  type="range"
-                  min={1}
-                  max={100}
-                  value={tolerance}
-                  onChange={(e) => setTolerance(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-
-              <ToolField label={copy.featherLabel(feather)}>
-                <input
-                  type="range"
-                  min={0}
-                  max={40}
-                  value={feather}
-                  onChange={(e) => setFeather(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-
-              <div className="flex flex-wrap gap-2">
-                <ToolButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleAutoCorners}
-                  disabled={!image}
-                >
-                  <Pipette className="h-3.5 w-3.5" />
-                  <span>{copy.autoCorners}</span>
-                </ToolButton>
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSeeds([])}
-                  disabled={!image || seeds.length === 0}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{copy.clearSeeds}</span>
-                </ToolButton>
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Pipette className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropOrPasteHint}
               </div>
-
+            </button>
+            <div className="grid grid-cols-2 gap-1.5">
               <ToolButton
-                variant="primary"
-                className="w-full"
-                onClick={handleDownload}
-                disabled={!image}
+                size="sm"
+                variant={mode === 'transparent' ? 'primary' : 'secondary'}
+                onClick={() => setMode('transparent')}
               >
-                <Download className="h-4 w-4" />
-                <span>{copy.download}</span>
+                {copy.actionTransparent}
+              </ToolButton>
+              <ToolButton
+                size="sm"
+                variant={mode === 'replace' ? 'primary' : 'secondary'}
+                onClick={() => setMode('replace')}
+              >
+                {copy.actionReplace}
               </ToolButton>
             </div>
-          </ToolPanel>
-        </div>
+          </div>
 
-        <div className={image ? '' : 'order-1 lg:order-2'}>
-          <ToolPanel
-            eyebrow={copy.stageEyebrow}
-            title={copy.stageTitle}
-            actions={
-              image && (
-                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {copy.seedsLabel(seeds.length)}
-                </span>
-              )
-            }
-          >
-            {image ? (
-              <>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadImage}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Image Loaded Chroma Key Studio */}
+      {image && (
+        <>
+          <ImageDropzone
+            onFiles={handleFiles}
+            sampleVariant="emblem"
+            compact
+            currentImage={image}
+            onClear={() => {
+              revokeLoadedImage(image)
+              setImage(null)
+              sourceDataRef.current = null
+              setSeeds([])
+            }}
+          />
+
+          <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
+            <div>
+              <ToolPanel eyebrow={copy.controlsEyebrow} title={copy.controlsTitle}>
+                <div className="space-y-3.5">
+                  <ToolField label={copy.actionLabel}>
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {(
+                        [
+                          ['transparent', copy.actionTransparent],
+                          ['replace', copy.actionReplace],
+                        ] as const
+                      ).map(([val, label]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setMode(val)}
+                          className={`cursor-pointer border px-2.5 py-1.5 text-left text-xs font-semibold transition-all ${
+                            mode === val
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                          }`}
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={copy.matchModeLabel}>
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {(
+                        [
+                          [true, copy.modeContiguous],
+                          [false, copy.modeGlobal],
+                        ] as const
+                      ).map(([val, label]) => (
+                        <button
+                          key={String(val)}
+                          type="button"
+                          onClick={() => setContiguous(val)}
+                          className={`cursor-pointer border px-2.5 py-1.5 text-left text-xs font-semibold transition-all ${
+                            contiguous === val
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                          }`}
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </ToolField>
+
+                  <ToolField label={copy.targetColorLabel}>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={targetHex}
+                        onChange={(e) => setTargetHex(e.target.value)}
+                        className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                      />
+                      <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
+                        {targetHex.toUpperCase()}
+                      </span>
+                    </div>
+                  </ToolField>
+
+                  {mode === 'replace' && (
+                    <ToolField label={copy.replaceColorLabel}>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={replaceHex}
+                          onChange={(e) => setReplaceHex(e.target.value)}
+                          className="h-9 w-11 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                        />
+                        <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
+                          {replaceHex.toUpperCase()}
+                        </span>
+                      </div>
+                    </ToolField>
+                  )}
+
+                  <ToolField label={copy.toleranceLabel(tolerance)}>
+                    <input
+                      type="range"
+                      min={1}
+                      max={100}
+                      value={tolerance}
+                      onChange={(e) => setTolerance(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.featherLabel(feather)}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={40}
+                      value={feather}
+                      onChange={(e) => setFeather(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <div className="flex flex-wrap gap-2">
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleAutoCorners}
+                    >
+                      <Pipette className="h-3.5 w-3.5" />
+                      <span>{copy.autoCorners}</span>
+                    </ToolButton>
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSeeds([])}
+                      disabled={seeds.length === 0}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{copy.clearSeeds}</span>
+                    </ToolButton>
+                  </div>
+
+                  <ToolButton
+                    variant="primary"
+                    className="w-full"
+                    onClick={handleDownload}
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>{copy.download}</span>
+                  </ToolButton>
+                </div>
+              </ToolPanel>
+            </div>
+
+            <div>
+              <ToolPanel
+                eyebrow={copy.stageEyebrow}
+                title={copy.stageTitle}
+                actions={
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    {copy.seedsLabel(seeds.length)}
+                  </span>
+                }
+              >
                 <p className="mb-3 text-xs text-[var(--pt-ink-muted)]">{copy.stageHint}</p>
                 <CheckerboardStage className="min-h-[340px]">
                   <canvas
                     ref={canvasRef}
                     onClick={handleCanvasClick}
-                    className="max-h-[600px] max-w-full cursor-crosshair shadow-sm"
+                    className="max-h-[60svh] max-w-full cursor-crosshair shadow-sm"
                   />
                 </CheckerboardStage>
-              </>
-            ) : (
-              <ImageDropzone onFiles={handleFiles} sampleVariant="emblem" />
-            )}
-          </ToolPanel>
-        </div>
-      </div>
+              </ToolPanel>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

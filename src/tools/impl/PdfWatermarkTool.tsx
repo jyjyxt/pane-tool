@@ -7,11 +7,10 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 
 type WatermarkKind = 'text' | 'image'
 type WatermarkLayout = 'tile' | 'center' | 'corners'
@@ -209,8 +208,6 @@ const COPY: Record<
     statSize: string
     statMode: string
     doneMsg: (count: number, size: string) => string
-    emptyTitle: string
-    emptyHint: string
     errPdf: string
   }
 > = {
@@ -224,14 +221,14 @@ const COPY: Record<
     previewTitle: 'Live Page 1 Watermark Preview',
     previewEyebrow: 'WYSIWYG REAL-TIME OVERLAY',
     kindLabel: 'Watermark Type',
-    kindText: 'Text Stamp (Supports CJK)',
-    kindImage: 'Image / Logo Stamp',
+    kindText: 'Text Stamp (CJK)',
+    kindImage: 'Image / Logo',
     textLabel: 'Watermark Text',
     logoUpload: 'Upload PNG / WebP Logo',
     layoutLabel: 'Placement Layout',
-    layoutTile: 'Tiled Grid (Anti-Leak)',
-    layoutCenter: 'Single Center Stamp',
-    layoutCorners: '4 Corners Stamp',
+    layoutTile: 'Tiled Grid',
+    layoutCenter: 'Center Stamp',
+    layoutCorners: '4 Corners',
     colorLabel: 'Text Color',
     opacityLabel: 'Opacity',
     angleLabel: 'Rotation Angle',
@@ -246,8 +243,6 @@ const COPY: Record<
     statSize: 'Source Size',
     statMode: 'Layout',
     doneMsg: (c, s) => `Stamped ${c} page(s) successfully (${s}). Download started.`,
-    emptyTitle: 'No PDF loaded yet',
-    emptyHint: 'Select any PDF or click "Load 3-Page Sample PDF" to preview and stamp watermarks.',
     errPdf: 'Could not read PDF file. Please verify it is a valid, unencrypted PDF.',
   },
   'zh-CN': {
@@ -260,14 +255,14 @@ const COPY: Record<
     previewTitle: '首页实时水印效果预览',
     previewEyebrow: '所见即所得实时叠加',
     kindLabel: '水印类型',
-    kindText: '文字水印（支持中英文/符号）',
-    kindImage: '图片 / Logo 印章',
+    kindText: '文字水印',
+    kindImage: '图片 / Logo',
     textLabel: '水印文字内容',
     logoUpload: '上传透明 PNG / WebP 印章',
     layoutLabel: '排布方式',
-    layoutTile: '全页斜向平铺（防盗推荐）',
-    layoutCenter: '页面正中单水印',
-    layoutCorners: '四角分布印记',
+    layoutTile: '全页平铺',
+    layoutCenter: '居中单印',
+    layoutCorners: '四角分布',
     colorLabel: '文字颜色',
     opacityLabel: '透明度',
     angleLabel: '旋转角度',
@@ -282,8 +277,6 @@ const COPY: Record<
     statSize: '源文件体积',
     statMode: '当前排布',
     doneMsg: (c, s) => `已为 ${c} 页添加水印（${s}），开始自动下载。`,
-    emptyTitle: '尚未加载 PDF 文件',
-    emptyHint: '拖入 PDF 或点击「加载 3 页示例合同」即可实时预览并导出水印版 PDF。',
     errPdf: '无法解析 PDF，请确认文件完整且无密码保护。',
   },
   ja: {
@@ -296,12 +289,12 @@ const COPY: Record<
     previewTitle: '1ページ目リアルタイムプレビュー',
     previewEyebrow: 'WYSIWYG オーバーレイ確認',
     kindLabel: '透かし種別',
-    kindText: 'テキスト透かし（日本語対応）',
-    kindImage: '画像 / ロゴスタンプ',
+    kindText: 'テキスト透かし',
+    kindImage: '画像 / ロゴ',
     textLabel: '透かしテキスト',
     logoUpload: '透過 PNG / WebP ロゴを読込',
     layoutLabel: '配置レイアウト',
-    layoutTile: '全面斜めタイリング',
+    layoutTile: '全面タイリング',
     layoutCenter: '中央1点配置',
     layoutCorners: '四隅スタンプ',
     colorLabel: '文字色',
@@ -318,8 +311,6 @@ const COPY: Record<
     statSize: '元サイズ',
     statMode: 'レイアウト',
     doneMsg: (c, s) => `${c} ページへの透かし適用が完了しました（${s}）。`,
-    emptyTitle: 'PDF が読み込まれていません',
-    emptyHint: 'PDF を選択するか、「3頁サンプル PDF を読込」でお試しください。',
     errPdf: 'PDF を読み込めませんでした。有効な PDF かご確認ください。',
   },
 }
@@ -348,9 +339,14 @@ export function PdfWatermarkTool() {
   const [rangeExpr, setRangeExpr] = useState('')
 
   const [dragging, setDragging] = useState(false)
+  const dragDepthRef = useRef(0)
   const [busy, setBusy] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const relayScope = useToolRelayScope()
+  const relayTargetId = relayScope ? relayScope.toolId : 'pdf-watermark'
+  const relayEnabled = !pdfBytes && (relayScope ? relayScope.isPrimaryStage : true)
 
   const targetIndices = useMemo(
     () => parsePageIndices(rangeExpr, pageCount),
@@ -534,277 +530,676 @@ export function PdfWatermarkTool() {
     }
   }
 
-  useRelayedFiles('pdf-watermark', (files) => {
-    const f = files.find(
-      (item) => item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf'),
-    )
-    if (f) {
-      void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
-    }
-  })
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      const f = files.find(
+        (item) => item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf'),
+      )
+      if (f) {
+        void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
+      }
+    },
+    { disabled: !relayEnabled },
+  )
+
+  const previewStampLabel = text.trim() || 'CONFIDENTIAL'
+  const layoutOptions: Array<{ id: WatermarkLayout; label: string }> = [
+    { id: 'tile', label: copy.layoutTile },
+    { id: 'center', label: copy.layoutCenter },
+    { id: 'corners', label: copy.layoutCorners },
+  ]
+  const kindOptions: Array<{ id: WatermarkKind; label: string }> = [
+    { id: 'text', label: copy.kindText },
+    { id: 'image', label: copy.kindImage },
+  ]
 
   return (
-    <div className="space-y-4">
-      <ToolPanel>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="pdf"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDragging(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDragging(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDragging(false)
+        const f = e.dataTransfer.files[0]
+        if (f && (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) {
+          void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
+        }
+      }}
+    >
+      <input
+        ref={pdfInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
+          e.target.value = ''
+        }}
+      />
+      <input
+        ref={logoInputRef}
+        type="file"
+        accept="image/png,image/webp,image/svg+xml,image/jpeg"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) handleLoadLogo(f)
+          e.target.value = ''
+        }}
+      />
+
+      {dragging && (
         <div
-          data-pt-dropzone="pdf"
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragging(false)
-            const f = e.dataTransfer.files[0]
-            if (f && (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) {
-              void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
-            }
-          }}
-          className={`flex flex-col items-center justify-center gap-3 rounded-[var(--pt-radius-card)] border-2 border-dashed px-4 py-6 text-center transition-colors ${
-            dragging
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]">
-            <Stamp className="h-5 w-5" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Stamp className="h-8 w-8" />
           </div>
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-            <p className="max-w-xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <input
-              ref={pdfInputRef}
-              type="file"
-              accept=".pdf,application/pdf"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) void f.arrayBuffer().then((buf) => loadPdf(f.name, new Uint8Array(buf)))
-                e.target.value = ''
-              }}
-            />
-            <ToolButton variant="primary" disabled={busy} onClick={() => pdfInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" />
-              {copy.pickPdf}
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 1: EMPTY — PDF Watermark Landing Deck
+         ═══════════════════════════════════════════════════════════════ */}
+      {!pdfBytes && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Watermark Sheet Preview */}
+            <button
+              type="button"
+              onClick={() => pdfInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  WATERMARK STAMP PREVIEW
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {opacityPct}% · {angleDeg}°
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="relative h-full w-[58%] overflow-hidden rounded-[2px] border border-[var(--pt-border-strong)] bg-white p-3.5 shadow-md">
+                  <div className="space-y-1.5 opacity-30">
+                    <div className="h-2 w-2/3 rounded-sm bg-slate-800" />
+                    <div className="h-1.5 w-full rounded-sm bg-slate-400" />
+                    <div className="h-1.5 w-11/12 rounded-sm bg-slate-400" />
+                    <div className="h-1.5 w-5/6 rounded-sm bg-slate-400" />
+                    <div className="mt-2 h-1.5 w-full rounded-sm bg-slate-400" />
+                    <div className="h-1.5 w-4/5 rounded-sm bg-slate-400" />
+                    <div className="h-1.5 w-full rounded-sm bg-slate-400" />
+                    <div className="h-1.5 w-3/4 rounded-sm bg-slate-400" />
+                  </div>
+
+                  {/* Live Watermark Overlay Layer */}
+                  <div
+                    className="pointer-events-none absolute inset-0 overflow-hidden"
+                    style={{ opacity: Math.max(0.15, opacityPct / 100) }}
+                  >
+                    {layout === 'center' && (
+                      <div className="flex h-full w-full items-center justify-center">
+                        {kind === 'image' && logoImg ? (
+                          <img
+                            src={logoImg.src}
+                            alt=""
+                            className="max-h-12 max-w-[70%] object-contain"
+                            style={{ transform: `rotate(${angleDeg}deg)` }}
+                          />
+                        ) : (
+                          <span
+                            className="max-w-[92%] truncate text-xs font-extrabold tracking-wide"
+                            style={{ color, transform: `rotate(${angleDeg}deg)` }}
+                          >
+                            {previewStampLabel}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {layout === 'corners' && (
+                      <div className="grid h-full w-full grid-cols-2 grid-rows-2 p-2">
+                        {[0, 1, 2, 3].map((idx) => (
+                          <div key={idx} className="flex items-center justify-center">
+                            {kind === 'image' && logoImg ? (
+                              <img
+                                src={logoImg.src}
+                                alt=""
+                                className="max-h-6 max-w-[70%] object-contain"
+                                style={{ transform: `rotate(${angleDeg}deg)` }}
+                              />
+                            ) : (
+                              <span
+                                className="max-w-[85%] truncate text-[9px] font-bold"
+                                style={{ color, transform: `rotate(${angleDeg}deg)` }}
+                              >
+                                {previewStampLabel}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {layout === 'tile' && (
+                      <div className="grid h-full w-full grid-cols-2 grid-rows-3 gap-1 p-1">
+                        {[0, 1, 2, 3, 4, 5].map((idx) => (
+                          <div key={idx} className="flex items-center justify-center">
+                            {kind === 'image' && logoImg ? (
+                              <img
+                                src={logoImg.src}
+                                alt=""
+                                className="max-h-5 max-w-[72%] object-contain"
+                                style={{ transform: `rotate(${angleDeg}deg)` }}
+                              />
+                            ) : (
+                              <span
+                                className="max-w-[92%] truncate text-[9px] font-bold"
+                                style={{ color, transform: `rotate(${angleDeg}deg)` }}
+                              >
+                                {previewStampLabel}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{copy.dropTitle}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {copy.pickPdf} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Stamp className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {layout} · {opacityPct}%
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Watermark Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              {/* Kind + Layout Keycaps */}
+              <div className="space-y-2.5">
+                <div className="space-y-1.5">
+                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                    {copy.kindLabel}
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {kindOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setKind(opt.id)}
+                        className={`cursor-pointer border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                          kind === opt.id
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                    {copy.layoutLabel}
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {layoutOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setLayout(opt.id)}
+                        className={`cursor-pointer border px-2 py-1.5 text-xs font-semibold transition-colors ${
+                          layout === opt.id
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {kind === 'text' ? (
+                  <div className="space-y-2">
+                    <ToolInput
+                      size="sm"
+                      value={text}
+                      placeholder="CONFIDENTIAL"
+                      onChange={(e) => setText(e.target.value)}
+                      className="w-full text-xs"
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {COLOR_PRESETS.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setColor(c)}
+                          className={`h-5 w-5 cursor-pointer rounded-full border-2 ${
+                            color.toLowerCase() === c.toLowerCase()
+                              ? 'scale-110 border-[var(--pt-ink)]'
+                              : 'border-transparent'
+                          }`}
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        value={color}
+                        onChange={(e) => setColor(e.target.value)}
+                        className="h-5 w-6 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ToolButton
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => logoInputRef.current?.click()}
+                    >
+                      <ImageIcon className="h-3.5 w-3.5" />
+                      {copy.logoUpload}
+                    </ToolButton>
+                    {logoName && <ToolBadge tone="neutral">{logoName}</ToolBadge>}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3 pt-0.5">
+                  <ToolField label={copy.opacityLabel} hint={`${opacityPct}%`}>
+                    <input
+                      type="range"
+                      min={5}
+                      max={85}
+                      value={opacityPct}
+                      onChange={(e) => setOpacityPct(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  <ToolField label={copy.angleLabel} hint={`${angleDeg}°`}>
+                    <input
+                      type="range"
+                      min={-60}
+                      max={60}
+                      value={angleDeg}
+                      onChange={(e) => setAngleDeg(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>document-watermarked.pdf</span>
+                <span>UNICODE · CJK</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Card */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => pdfInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Stamp className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+
+            <div className="grid grid-cols-3 gap-1.5">
+              {layoutOptions.map((opt) => (
+                <ToolButton
+                  key={opt.id}
+                  size="sm"
+                  variant={layout === opt.id ? 'primary' : 'secondary'}
+                  onClick={() => setLayout(opt.id)}
+                >
+                  {opt.label}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          {/* Primary CTA Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              disabled={busy}
+              onClick={() => pdfInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{copy.pickPdf}</span>
             </ToolButton>
             <ToolButton
               variant="secondary"
+              className="px-4 py-2.5 text-sm"
               disabled={busy}
               onClick={() =>
                 void createSamplePdf().then((b) => loadPdf('sample-contract.pdf', b))
               }
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              {copy.loadDemo}
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.loadDemo}</span>
             </ToolButton>
           </div>
-        </div>
-      </ToolPanel>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statPages} value={pageCount} />
-        <StatTile label={copy.statTarget} value={targetIndices.length} />
-        <StatTile label={copy.statSize} value={pdfBytes ? formatBytes(pdfBytes.byteLength) : '—'} />
-        <StatTile label={copy.statMode} value={layout.toUpperCase()} />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <ToolPanel
-          className="lg:col-span-5"
-          eyebrow={copy.controlsEyebrow}
-          title={copy.controlsTitle}
-        >
-          <div className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
-              <ToolField label={copy.kindLabel}>
-                <ToolSelect value={kind} onChange={(e) => setKind(e.target.value as WatermarkKind)}>
-                  <option value="text">{copy.kindText}</option>
-                  <option value="image">{copy.kindImage}</option>
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={copy.layoutLabel}>
-                <ToolSelect
-                  value={layout}
-                  onChange={(e) => setLayout(e.target.value as WatermarkLayout)}
-                >
-                  <option value="tile">{copy.layoutTile}</option>
-                  <option value="center">{copy.layoutCenter}</option>
-                  <option value="corners">{copy.layoutCorners}</option>
-                </ToolSelect>
-              </ToolField>
-            </div>
-
-            {kind === 'text' ? (
-              <>
-                <ToolField label={copy.textLabel}>
-                  <ToolInput
-                    value={text}
-                    placeholder="CONFIDENTIAL"
-                    onChange={(e) => setText(e.target.value)}
-                    className="w-full text-xs"
-                  />
-                </ToolField>
-
-                <ToolField label={copy.colorLabel}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {COLOR_PRESETS.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setColor(c)}
-                        className={`h-6 w-6 cursor-pointer rounded-full border-2 ${
-                          color.toLowerCase() === c.toLowerCase()
-                            ? 'border-[var(--pt-ink)] scale-110'
-                            : 'border-transparent'
-                        }`}
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                    <input
-                      type="color"
-                      value={color}
-                      onChange={(e) => setColor(e.target.value)}
-                      className="h-6 w-7 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0"
-                    />
-                  </div>
-                </ToolField>
-              </>
-            ) : (
-              <ToolField label={copy.logoUpload}>
-                <input
-                  ref={logoInputRef}
-                  type="file"
-                  accept="image/png,image/webp,image/svg+xml,image/jpeg"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0]
-                    if (f) handleLoadLogo(f)
-                    e.target.value = ''
-                  }}
-                />
-                <div className="flex items-center gap-2">
-                  <ToolButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => logoInputRef.current?.click()}
-                  >
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    {copy.logoUpload}
-                  </ToolButton>
-                  {logoName && <ToolBadge tone="neutral">{logoName}</ToolBadge>}
-                </div>
-              </ToolField>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <ToolField label={copy.opacityLabel} hint={`${opacityPct}%`}>
-                <input
-                  type="range"
-                  min={5}
-                  max={85}
-                  value={opacityPct}
-                  onChange={(e) => setOpacityPct(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-
-              <ToolField label={copy.angleLabel} hint={`${angleDeg}°`}>
-                <input
-                  type="range"
-                  min={-60}
-                  max={60}
-                  value={angleDeg}
-                  onChange={(e) => setAngleDeg(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <ToolField label={copy.sizeLabel} hint={`${fontSizePct.toFixed(1)}%`}>
-                <input
-                  type="range"
-                  min={2}
-                  max={10}
-                  step={0.2}
-                  value={fontSizePct}
-                  onChange={(e) => setFontSizePct(Number(e.target.value))}
-                  className="w-full accent-[var(--pt-accent)]"
-                />
-              </ToolField>
-
-              {layout === 'tile' && (
-                <ToolField label={copy.gapLabel} hint={`${tileGapPct}%`}>
-                  <input
-                    type="range"
-                    min={18}
-                    max={60}
-                    step={2}
-                    value={tileGapPct}
-                    onChange={(e) => setTileGapPct(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-              )}
-            </div>
-
-            <ToolField label={copy.rangeLabel}>
-              <ToolInput
-                value={rangeExpr}
-                onChange={(e) => setRangeExpr(e.target.value)}
-                placeholder={copy.rangePlaceholder}
-                className="w-full pt-mono text-xs"
-              />
-            </ToolField>
-
-            <ToolButton
-              variant="primary"
-              className="w-full"
-              disabled={busy || !pdfBytes || targetIndices.length === 0}
-              onClick={() => void handleApplyAndDownload()}
-            >
-              <Download className="h-4 w-4" />
-              {busy ? copy.applyingBtn : copy.applyBtn}
-            </ToolButton>
-
-            {statusMsg && (
-              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
-                {statusMsg}
-              </div>
-            )}
-            {errorMsg && (
-              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
-                {errorMsg}
-              </div>
-            )}
-          </div>
-        </ToolPanel>
-
-        <ToolPanel
-          className="lg:col-span-7"
-          eyebrow={copy.previewEyebrow}
-          title={fileName ? `${copy.previewTitle} — ${fileName}` : copy.previewTitle}
-        >
-          {!pageBaseCanvas ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-4 py-16 text-center">
-              <FileText className="h-8 w-8 text-[var(--pt-ink-muted)] opacity-60" />
-              <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.emptyTitle}</div>
-              <p className="max-w-md text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</p>
-            </div>
-          ) : (
-            <div className="flex items-center justify-center rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4">
-              <canvas
-                ref={previewCanvasRef}
-                className="max-h-[540px] w-auto max-w-full rounded bg-white shadow-lg ring-1 ring-black/10"
-              />
+          {errorMsg && (
+            <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {errorMsg}
             </div>
           )}
-        </ToolPanel>
-      </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 2: ACTIVE — PDF Loaded Watermark Studio
+         ═══════════════════════════════════════════════════════════════ */}
+      {pdfBytes && (
+        <>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-[var(--pt-ink)]">{fileName}</div>
+                <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {formatBytes(pdfBytes.byteLength)} · {pageCount}p
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => pdfInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{copy.pickPdf}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  void createSamplePdf().then((b) => loadPdf('sample-contract.pdf', b))
+                }
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.loadDemo}</span>
+              </ToolButton>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label={copy.statPages} value={pageCount} />
+            <StatTile label={copy.statTarget} value={targetIndices.length} />
+            <StatTile label={copy.statSize} value={formatBytes(pdfBytes.byteLength)} />
+            <StatTile label={copy.statMode} value={layout.toUpperCase()} />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-12">
+            <ToolPanel
+              className="lg:col-span-5"
+              eyebrow={copy.controlsEyebrow}
+              title={copy.controlsTitle}
+            >
+              <div className="space-y-3.5">
+                <ToolField label={copy.kindLabel}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {kindOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setKind(opt.id)}
+                        className={`cursor-pointer border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                          kind === opt.id
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </ToolField>
+
+                <ToolField label={copy.layoutLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {layoutOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setLayout(opt.id)}
+                        className={`cursor-pointer border px-2 py-1.5 text-xs font-semibold transition-colors ${
+                          layout === opt.id
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </ToolField>
+
+                {kind === 'text' ? (
+                  <>
+                    <ToolField label={copy.textLabel}>
+                      <ToolInput
+                        value={text}
+                        placeholder="CONFIDENTIAL"
+                        onChange={(e) => setText(e.target.value)}
+                        className="w-full text-xs"
+                      />
+                    </ToolField>
+
+                    <ToolField label={copy.colorLabel}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {COLOR_PRESETS.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setColor(c)}
+                            className={`h-6 w-6 cursor-pointer rounded-full border-2 ${
+                              color.toLowerCase() === c.toLowerCase()
+                                ? 'scale-110 border-[var(--pt-ink)]'
+                                : 'border-transparent'
+                            }`}
+                            style={{ backgroundColor: c }}
+                          />
+                        ))}
+                        <input
+                          type="color"
+                          value={color}
+                          onChange={(e) => setColor(e.target.value)}
+                          className="h-6 w-7 cursor-pointer rounded border border-[var(--pt-border)] bg-transparent p-0"
+                        />
+                      </div>
+                    </ToolField>
+                  </>
+                ) : (
+                  <ToolField label={copy.logoUpload}>
+                    <div className="flex items-center gap-2">
+                      <ToolButton
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => logoInputRef.current?.click()}
+                      >
+                        <ImageIcon className="h-3.5 w-3.5" />
+                        {copy.logoUpload}
+                      </ToolButton>
+                      {logoName && <ToolBadge tone="neutral">{logoName}</ToolBadge>}
+                    </div>
+                  </ToolField>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <ToolField label={copy.opacityLabel} hint={`${opacityPct}%`}>
+                    <input
+                      type="range"
+                      min={5}
+                      max={85}
+                      value={opacityPct}
+                      onChange={(e) => setOpacityPct(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  <ToolField label={copy.angleLabel} hint={`${angleDeg}°`}>
+                    <input
+                      type="range"
+                      min={-60}
+                      max={60}
+                      value={angleDeg}
+                      onChange={(e) => setAngleDeg(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <ToolField label={copy.sizeLabel} hint={`${fontSizePct.toFixed(1)}%`}>
+                    <input
+                      type="range"
+                      min={2}
+                      max={10}
+                      step={0.2}
+                      value={fontSizePct}
+                      onChange={(e) => setFontSizePct(Number(e.target.value))}
+                      className="w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+
+                  {layout === 'tile' && (
+                    <ToolField label={copy.gapLabel} hint={`${tileGapPct}%`}>
+                      <input
+                        type="range"
+                        min={18}
+                        max={60}
+                        step={2}
+                        value={tileGapPct}
+                        onChange={(e) => setTileGapPct(Number(e.target.value))}
+                        className="w-full accent-[var(--pt-accent)]"
+                      />
+                    </ToolField>
+                  )}
+                </div>
+
+                <ToolField label={copy.rangeLabel}>
+                  <ToolInput
+                    value={rangeExpr}
+                    onChange={(e) => setRangeExpr(e.target.value)}
+                    placeholder={copy.rangePlaceholder}
+                    className="w-full pt-mono text-xs"
+                  />
+                </ToolField>
+
+                <ToolButton
+                  variant="primary"
+                  className="w-full"
+                  disabled={busy || !pdfBytes || targetIndices.length === 0}
+                  onClick={() => void handleApplyAndDownload()}
+                >
+                  <Download className="h-4 w-4" />
+                  {busy ? copy.applyingBtn : copy.applyBtn}
+                </ToolButton>
+
+                {statusMsg && (
+                  <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
+                    {statusMsg}
+                  </div>
+                )}
+                {errorMsg && (
+                  <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+                    {errorMsg}
+                  </div>
+                )}
+              </div>
+            </ToolPanel>
+
+            <ToolPanel
+              className="lg:col-span-7"
+              eyebrow={copy.previewEyebrow}
+              title={fileName ? `${copy.previewTitle} — ${fileName}` : copy.previewTitle}
+            >
+              {!pageBaseCanvas ? (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-4 py-16 text-center">
+                  <FileText className="h-8 w-8 text-[var(--pt-ink-muted)] opacity-60" />
+                </div>
+              ) : (
+                <div className="flex items-center justify-center rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4">
+                  <canvas
+                    ref={previewCanvasRef}
+                    className="max-h-[540px] w-auto max-w-full rounded bg-white shadow-lg ring-1 ring-black/10"
+                  />
+                </div>
+              )}
+            </ToolPanel>
+          </div>
+        </>
+      )}
     </div>
   )
 }

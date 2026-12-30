@@ -1,11 +1,11 @@
 import {
   Download,
-  Music,
   Pause,
   Play,
   RotateCcw,
   Scissors,
   Sparkles,
+  Trash2,
   Upload,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -20,6 +20,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 function formatTime(sec: number): string {
   const safe = Math.max(0, sec)
@@ -186,9 +187,10 @@ function createDemoAudioBuffer(ctx: AudioContext): AudioBuffer {
 const COPY: Record<
   LocaleId,
   {
-    dropTitle: string
-    dropSub: string
-    pickAudio: string
+    deckEyebrow: string
+    trimModeLabel: string
+    changeAudio: string
+    clearAudio: string
     loadDemo: string
     waveTitle: string
     waveEyebrow: string
@@ -216,14 +218,13 @@ const COPY: Record<
     doneMsg: (dur: string, size: string) => string
     errDecode: string
     errEmptyOutput: string
-    emptyTitle: string
-    emptyHint: string
   }
 > = {
   en: {
-    dropTitle: 'Drop an audio or video file (MP3, WAV, M4A, OGG, MP4) to visualize & trim',
-    dropSub: 'Drag start/end handles on the interactive waveform, preview with loop, apply fade-in/out & peak normalization, and export lossless 16-bit WAV',
-    pickAudio: 'Choose Audio / Video',
+    deckEyebrow: 'WAVEFORM TRIMMER',
+    trimModeLabel: 'Trim Mode',
+    changeAudio: 'Change Audio',
+    clearAudio: 'Clear',
     loadDemo: 'Generate 8s Demo Synth',
     waveTitle: 'Interactive Waveform & Selection',
     waveEyebrow: 'DRAG START / END HANDLES · CLICK TO SEEK',
@@ -247,17 +248,16 @@ const COPY: Record<
     statSampleRate: 'Sample Rate',
     statChannels: 'Channels',
     modeKeep: 'Keep Selected Clip',
-    modeCut: 'Remove Selected Middle',
+    modeCut: 'Cut Middle Out',
     doneMsg: (dur, size) => `Exported ${dur} lossless WAV (${size}).`,
     errDecode: 'Could not decode audio track from this file. Try MP3, WAV, M4A, OGG, or MP4.',
     errEmptyOutput: 'Nothing left to export. Narrow the selection or disable "Cut Middle Out" so the output length is greater than 0.',
-    emptyTitle: 'No audio loaded yet',
-    emptyHint: 'Upload an audio/video file or click "Generate 8s Demo Synth" to test the waveform trimmer.',
   },
   'zh-CN': {
-    dropTitle: '拖入音频或视频文件（MP3 / WAV / M4A / OGG / MP4），可视化波形剪辑',
-    dropSub: '拖动波形左右手柄精确截取片段，支持淡入淡出、响度归一化、循环试听与中段剪除，无损导出 16-bit WAV',
-    pickAudio: '选择音频 / 视频',
+    deckEyebrow: '波形剪辑台',
+    trimModeLabel: '剪辑模式',
+    changeAudio: '更换音频',
+    clearAudio: '清空',
     loadDemo: '生成 8 秒演示音频',
     waveTitle: '交互式波形与截取选区',
     waveEyebrow: '拖动首尾手柄 · 精准定位毫秒剪辑点',
@@ -285,13 +285,12 @@ const COPY: Record<
     doneMsg: (dur, size) => `已导出 ${dur} 无损 WAV（${size}），开始自动下载。`,
     errDecode: '无法解码该文件的音轨，请尝试 MP3、WAV、M4A、OGG 或带音轨的 MP4。',
     errEmptyOutput: '当前导出时长为 0，无法导出。请缩小选区范围或关闭「反向剪除」模式。',
-    emptyTitle: '尚未加载音频文件',
-    emptyHint: '拖入音频/视频文件，或点击「生成 8 秒演示音频」立即体验波形剪辑。',
   },
   ja: {
-    dropTitle: '音声・動画ファイル（MP3 / WAV / M4A / OGG / MP4）をドロップして波形トリミング',
-    dropSub: '波形ハンドルで開始・終了位置を直感調整。フェードイン／アウト、ノーマライズ、中抜きカットに対応し無圧縮 WAV を出力',
-    pickAudio: '音声 / 動画を選択',
+    deckEyebrow: '波形トリマー',
+    trimModeLabel: 'トリムモード',
+    changeAudio: '音声を変更',
+    clearAudio: 'クリア',
     loadDemo: '8秒デモ音源を生成',
     waveTitle: 'インタラクティブ波形＆選択範囲',
     waveEyebrow: 'ハンドルをドラッグしてトリム区間を指定',
@@ -319,14 +318,16 @@ const COPY: Record<
     doneMsg: (dur, size) => `${dur} の WAV ファイル（${size}）を保存しました。`,
     errDecode: '音声トラックをデコードできませんでした。MP3 / WAV / M4A / OGG / MP4 をお試しください。',
     errEmptyOutput: '出力する音声が残っていません。選択範囲を狭めるか「中抜きモード」をオフにしてください。',
-    emptyTitle: '音声が読み込まれていません',
-    emptyHint: '音声ファイルを選択するか、「8秒デモ音源を生成」でお試しください。',
   },
 }
 
+const DECK_PREVIEW_BARS = [
+  0.22, 0.36, 0.54, 0.42, 0.68, 0.82, 0.58, 0.74, 0.92, 0.64, 0.48, 0.86, 0.95, 0.72, 0.6, 0.88,
+  0.76, 0.52, 0.66, 0.84, 0.7, 0.44, 0.58, 0.38, 0.28, 0.2,
+]
+
 export function AudioWaveformTrimmerTool() {
   const copy = useLocalizedCopy(COPY)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null)
@@ -349,7 +350,6 @@ export function AudioWaveformTrimmerTool() {
 
   const [isPlaying, setIsPlaying] = useState(false)
   const [playheadSec, setPlayheadSec] = useState(0)
-  const [draggingFile, setDraggingFile] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -682,78 +682,290 @@ export function AudioWaveformTrimmerTool() {
     setStatusMsg(copy.doneMsg(formatTime(outputDuration), formatBytes(blob.size)))
   }
 
-  const activeErrorMsg = errorMsg || (audioBuffer && hasEmptyOutput ? copy.errEmptyOutput : null)
+  const stage = useAudioStageInput({
+    onFiles: (files) => {
+      if (files[0]) void handleFilePick(files[0])
+    },
+    hasAudio: Boolean(audioBuffer),
+  })
+
+  const clearAudio = () => {
+    stopPlayback()
+    setAudioBuffer(null)
+    setPeaks([])
+    setFileName('')
+    setStartSec(0)
+    setEndSec(0)
+    setPlayheadSec(0)
+    setStatusMsg(null)
+    setErrorMsg(null)
+  }
+
+  const activeErrorMsg =
+    errorMsg || stage.fileError || (audioBuffer && hasEmptyOutput ? copy.errEmptyOutput : null)
 
   return (
-    <div className="space-y-4">
-      <ToolPanel>
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="audio/*,video/*"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+
+      {stage.draggingFile && (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDraggingFile(true)
-          }}
-          onDragLeave={() => setDraggingFile(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDraggingFile(false)
-            const file = e.dataTransfer.files?.[0]
-            if (file) void handleFilePick(file)
-          }}
-          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-7 text-center transition-colors ${
-            draggingFile
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <Music className="mb-2 h-8 w-8 text-[var(--pt-accent)]" />
-          <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-          <div className="mt-1 max-w-2xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</div>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="audio/*,video/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) void handleFilePick(file)
-                e.currentTarget.value = ''
-              }}
-            />
-            <ToolButton variant="primary" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" />
-              <span>{copy.pickAudio}</span>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Scissors className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — 3-Column Waveform Trimmer Deck */}
+      {!audioBuffer && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Waveform Monitor */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Scissors className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.deckEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {invertKeep ? 'CUT MIDDLE' : 'KEEP CLIP'}
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>
+                    FADE {fadeInSec.toFixed(1)}s / {fadeOutSec.toFixed(1)}s
+                  </span>
+                  <span>
+                    {gainDb > 0 ? `+${gainDb}` : gainDb} dB{normalize ? ' · NORM' : ''}
+                  </span>
+                </div>
+
+                <div className="relative flex h-20 w-full items-center justify-between gap-1 px-2">
+                  <div
+                    className={`pointer-events-none absolute inset-y-0 left-[18%] right-[18%] border-x-2 ${
+                      invertKeep
+                        ? 'border-red-500 bg-red-500/15'
+                        : 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/15'
+                    }`}
+                  />
+                  {DECK_PREVIEW_BARS.map((amp, i) => {
+                    const inSel = i >= 5 && i <= 20
+                    const active = invertKeep ? !inSel : inSel
+                    return (
+                      <span
+                        key={i}
+                        className="w-1.5 rounded-full transition-colors"
+                        style={{
+                          height: `${Math.round(amp * 100)}%`,
+                          backgroundColor: active ? 'var(--pt-accent)' : 'rgba(255,255,255,0.24)',
+                        }}
+                      />
+                    )
+                  })}
+                </div>
+
+                <div className="text-center pt-mono text-[10px] text-white/60">
+                  {stage.stageCopy.dropHint}
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>16-BIT PCM WAV · FADE & GAIN</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadAudio} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Scissors className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {invertKeep ? 'CUT' : 'KEEP'} · {gainDb >= 0 ? `+${gainDb}` : gainDb}dB
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Trim & Loudness Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.trimModeLabel}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ToolButton
+                    size="sm"
+                    variant={!invertKeep ? 'primary' : 'secondary'}
+                    onClick={() => setInvertKeep(false)}
+                  >
+                    {copy.modeKeep}
+                  </ToolButton>
+                  <ToolButton
+                    size="sm"
+                    variant={invertKeep ? 'primary' : 'secondary'}
+                    onClick={() => setInvertKeep(true)}
+                  >
+                    {copy.modeCut}
+                  </ToolButton>
+                </div>
+              </ToolField>
+
+              <div className="grid grid-cols-2 gap-2">
+                <ToolField label={copy.fadeInLabel}>
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    step={0.1}
+                    min={0}
+                    max={10}
+                    value={fadeInSec}
+                    onChange={(e) => setFadeInSec(Math.max(0, Number(e.target.value) || 0))}
+                  />
+                </ToolField>
+                <ToolField label={copy.fadeOutLabel}>
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    step={0.1}
+                    min={0}
+                    max={10}
+                    value={fadeOutSec}
+                    onChange={(e) => setFadeOutSec(Math.max(0, Number(e.target.value) || 0))}
+                  />
+                </ToolField>
+              </div>
+
+              <ToolField label={`${copy.gainLabel}: ${gainDb > 0 ? `+${gainDb}` : gainDb} dB`}>
+                <input
+                  type="range"
+                  min={-18}
+                  max={12}
+                  step={0.5}
+                  value={gainDb}
+                  onChange={(e) => setGainDb(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <ToolToggle
+                  checked={normalize}
+                  onChange={setNormalize}
+                  label={copy.normalizeLabel}
+                />
+                <ToolToggle checked={loop} onChange={setLoop} label={copy.loopLabel} />
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Scissors className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">
+                {stage.stageCopy.dropHint}
+              </div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadAudio}</span>
             </ToolButton>
-            <ToolButton variant="secondary" onClick={loadDemo}>
-              <Sparkles className="h-3.5 w-3.5" />
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={loadDemo}
+            >
+              <Sparkles className="h-4 w-4" />
               <span>{copy.loadDemo}</span>
             </ToolButton>
           </div>
-          {fileName && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <ToolBadge tone="accent">{fileName}</ToolBadge>
-              <ToolBadge tone={invertKeep ? 'danger' : 'success'}>
-                {invertKeep ? copy.modeCut : copy.modeKeep}
-              </ToolBadge>
+
+          {activeErrorMsg && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {activeErrorMsg}
             </div>
           )}
         </div>
-      </ToolPanel>
-
-      {activeErrorMsg && (
-        <div className="rounded-lg border border-[var(--pt-danger)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-danger)]">
-          {activeErrorMsg}
-        </div>
       )}
 
-      {statusMsg && (
-        <div className="rounded-lg border border-[var(--pt-success)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-success)]">
-          {statusMsg}
-        </div>
-      )}
-
-      {audioBuffer ? (
+      {/* STATE 2: ACTIVE — Loaded Waveform Trimmer */}
+      {audioBuffer && (
         <>
+          <ToolPanel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolBadge tone="accent">{fileName}</ToolBadge>
+                <ToolBadge tone={invertKeep ? 'danger' : 'success'}>
+                  {invertKeep ? copy.modeCut : copy.modeKeep}
+                </ToolBadge>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton variant="secondary" size="sm" onClick={stage.openFilePicker}>
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{copy.changeAudio}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={loadDemo}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{copy.loadDemo}</span>
+                </ToolButton>
+                <ToolButton variant="ghost" size="sm" onClick={clearAudio}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{copy.clearAudio}</span>
+                </ToolButton>
+              </div>
+            </div>
+          </ToolPanel>
+
+          {activeErrorMsg && (
+            <div className="rounded-lg border border-[var(--pt-danger)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-danger)]">
+              {activeErrorMsg}
+            </div>
+          )}
+
+          {statusMsg && (
+            <div className="rounded-lg border border-[var(--pt-success)] bg-[var(--pt-surface)] px-4 py-3 text-xs font-medium text-[var(--pt-success)]">
+              {statusMsg}
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label={copy.statDuration} value={formatTime(duration)} />
             <StatTile label={copy.statSelection} value={formatTime(outputDuration)} />
@@ -892,13 +1104,6 @@ export function AudioWaveformTrimmerTool() {
             </div>
           </ToolPanel>
         </>
-      ) : (
-        <ToolPanel>
-          <div className="py-6 text-center">
-            <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.emptyTitle}</div>
-            <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</div>
-          </div>
-        </ToolPanel>
       )}
     </div>
   )

@@ -6,7 +6,7 @@ import {
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
+  ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -56,7 +56,6 @@ interface OgCopy {
   emojiLabel: string
   formatLabel: string
   downloadOg: string
-  // Placeholder tab
   phWidth: string
   phHeight: string
   phBg: string
@@ -66,88 +65,94 @@ interface OgCopy {
   downloadPng: string
   downloadSvg: string
   copyDataUri: string
-  previewTitle: (w: number, h: number) => string
-  unsupportedSuffix: string
   exportError: string
 }
 
 const COPY: Record<LocaleId, OgCopy> = {
   en: {
-    tabOg: 'Social OG Card Generator',
-    tabPlaceholder: 'Placeholder Image Generator',
+    tabOg: 'Social OG Card',
+    tabPlaceholder: 'Placeholder Image',
     sizePreset: 'Card Dimensions',
     themeLabel: 'Visual Theme',
-    badgeLabel: 'Top Eyebrow / Tag',
+    badgeLabel: 'Eyebrow / Tag',
     titleLabel: 'Headline Title',
     subtitleLabel: 'Subtitle / Summary',
-    footerLabel: 'Footer / Domain / Author',
-    emojiLabel: 'Emblem / Emoji',
+    footerLabel: 'Footer / Domain',
+    emojiLabel: 'Emoji',
     formatLabel: 'Export Format',
-    downloadOg: 'Download Social Card',
+    downloadOg: 'Download Card',
     phWidth: 'Width (px)',
     phHeight: 'Height (px)',
-    phBg: 'Background Color',
+    phBg: 'Background',
     phText: 'Text Color',
-    phCustomLabel: 'Custom Label (leave blank for W×H)',
-    phShowGrid: 'Draw diagonal & dimension guides',
-    downloadPng: 'Download PNG',
-    downloadSvg: 'Download SVG',
-    copyDataUri: 'Copy SVG Data URI',
-    previewTitle: (w, h) => `Live Preview (${w} × ${h} px)`,
-    unsupportedSuffix: ' (Unsupported)',
+    phCustomLabel: 'Custom Label (blank = W×H)',
+    phShowGrid: 'Diagonal & dimension guides',
+    downloadPng: 'PNG',
+    downloadSvg: 'SVG',
+    copyDataUri: 'Copy SVG URI',
     exportError: 'Export failed in this browser. Try PNG or JPEG format.',
   },
   'zh-CN': {
-    tabOg: '社媒 OG 封面卡片生成',
-    tabPlaceholder: '开发占位图生成器',
-    sizePreset: '卡片尺寸预设',
-    themeLabel: '视觉配色风格',
-    badgeLabel: '顶部标签 / 分类徽章',
+    tabOg: '社媒 OG 封面卡',
+    tabPlaceholder: '开发占位图',
+    sizePreset: '卡片尺寸',
+    themeLabel: '配色风格',
+    badgeLabel: '顶部标签',
     titleLabel: '主标题',
     subtitleLabel: '副标题 / 简介',
     footerLabel: '底部署名 / 域名',
-    emojiLabel: '徽标 / Emoji',
+    emojiLabel: '徽标',
     formatLabel: '导出格式',
-    downloadOg: '导出高清封面图',
+    downloadOg: '导出封面图',
     phWidth: '宽度（px）',
     phHeight: '高度（px）',
     phBg: '背景颜色',
     phText: '文字颜色',
-    phCustomLabel: '自定义文案（留空自动显示宽高）',
+    phCustomLabel: '自定义文案（留空显示宽高）',
     phShowGrid: '显示网格与对角参考线',
-    downloadPng: '下载 PNG',
-    downloadSvg: '下载 SVG',
-    copyDataUri: '复制 SVG Data URI',
-    previewTitle: (w, h) => `实时预览（${w} × ${h} px）`,
-    unsupportedSuffix: '（当前浏览器不支持）',
+    downloadPng: 'PNG',
+    downloadSvg: 'SVG',
+    copyDataUri: '复制 SVG URI',
     exportError: '当前浏览器不支持导出该格式，请改用 PNG 或 JPEG 格式。',
   },
   ja: {
-    tabOg: 'OGP・SNSカード生成',
-    tabPlaceholder: 'ダミー・プレースホルダー画像',
+    tabOg: 'OGP・SNSカード',
+    tabPlaceholder: 'プレースホルダー',
     sizePreset: 'カードサイズ',
     themeLabel: 'テーマカラー',
-    badgeLabel: '上部タグ / カテゴリ',
+    badgeLabel: '上部タグ',
     titleLabel: 'メインタイトル',
     subtitleLabel: 'サブタイトル / 概要',
     footerLabel: 'フッター / ドメイン',
-    emojiLabel: 'アイコン / 絵文字',
+    emojiLabel: '絵文字',
     formatLabel: '出力形式',
-    downloadOg: 'OGP画像を保存',
+    downloadOg: 'カードを保存',
     phWidth: '幅 (px)',
     phHeight: '高さ (px)',
     phBg: '背景色',
     phText: '文字色',
     phCustomLabel: '表示テキスト（空欄で幅×高さ）',
     phShowGrid: 'グリッドと対角ガイドを描画',
-    downloadPng: 'PNGを保存',
-    downloadSvg: 'SVGを保存',
-    copyDataUri: 'Data URI をコピー',
-    previewTitle: (w, h) => `プレビュー（${w} × ${h} px）`,
-    unsupportedSuffix: '（非対応）',
+    downloadPng: 'PNG',
+    downloadSvg: 'SVG',
+    copyDataUri: 'SVG URI コピー',
     exportError: 'このブラウザでは書き出しに失敗しました。PNG または JPEG をお試しください。',
   },
 }
+
+const OG_SIZE_PRESETS = [
+  { id: '1200x630', label: '1200×630', note: 'OG' },
+  { id: '1200x675', label: '1200×675', note: 'X 16:9' },
+  { id: '1280x720', label: '1280×720', note: 'YT' },
+  { id: '1080x1080', label: '1080×1080', note: '1:1' },
+] as const
+
+const PH_QUICK_SIZES: Array<[number, number]> = [
+  [800, 450],
+  [1200, 630],
+  [1080, 1080],
+  [400, 400],
+]
 
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = []
@@ -173,19 +178,19 @@ export function ImageOgPlaceholderTool() {
   // OG Card state
   const [ogSize, setOgSize] = useState<'1200x630' | '1200x675' | '1080x1080' | '1280x720'>('1200x630')
   const [themeId, setThemeId] = useState<OgThemeId>('ukiyoe')
-  const [badge, setBadge] = useState('')
-  const [title, setTitle] = useState('')
-  const [subtitle, setSubtitle] = useState('')
-  const [footer, setFooter] = useState('')
-  const [emoji, setEmoji] = useState('')
+  const [badge, setBadge] = useState('ANNOUNCEMENT')
+  const [title, setTitle] = useState('Your Headline Here')
+  const [subtitle, setSubtitle] = useState('Short description or tagline for your launch or article.')
+  const [footer, setFooter] = useState('panetool.com')
+  const [emoji, setEmoji] = useState('✨')
   const [format, setFormat] = useState<ExportFmt>('image/png')
   const [webpSupported, setWebpSupported] = useState(true)
   const [exportError, setExportError] = useState<string | null>(null)
   const ogCanvasRef = useRef<HTMLCanvasElement>(null)
 
-  // Placeholder state
-  const [phW, setPhW] = useState(800)
-  const [phH, setPhH] = useState(450)
+  // Placeholder state (string drafts for friendly editing)
+  const [phWInput, setPhWInput] = useState('800')
+  const [phHInput, setPhHInput] = useState('450')
   const [phBg, setPhBg] = useState('#e2e8f0')
   const [phText, setPhText] = useState('#475569')
   const [phLabel, setPhLabel] = useState('')
@@ -193,8 +198,16 @@ export function ImageOgPlaceholderTool() {
   const phCanvasRef = useRef<HTMLCanvasElement>(null)
 
   const [ogW, ogH] = ogSize.split('x').map(Number)
-  const clampedPhW = Number.isFinite(phW) ? Math.round(Math.max(16, Math.min(4096, phW))) : 800
-  const clampedPhH = Number.isFinite(phH) ? Math.round(Math.max(16, Math.min(4096, phH))) : 450
+  const parsedPhW = Number(phWInput)
+  const parsedPhH = Number(phHInput)
+  const clampedPhW =
+    phWInput.trim() !== '' && Number.isFinite(parsedPhW)
+      ? Math.round(Math.max(16, Math.min(4096, parsedPhW)))
+      : 800
+  const clampedPhH =
+    phHInput.trim() !== '' && Number.isFinite(parsedPhH)
+      ? Math.round(Math.max(16, Math.min(4096, parsedPhH)))
+      : 450
 
   useEffect(() => {
     let active = true
@@ -348,267 +361,316 @@ export function ImageOgPlaceholderTool() {
     ctx.fillText(label, w / 2, h / 2)
   }, [tab, clampedPhW, clampedPhH, phBg, phText, phLabel, phGrid])
 
+  const handleDownloadOg = async () => {
+    if (!ogCanvasRef.current) return
+    setExportError(null)
+    try {
+      const blob = await canvasToBlob(ogCanvasRef.current, format, 0.94)
+      downloadBlob(blob, `og-card-${ogSize}.${FORMAT_META[format].ext}`)
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : copy.exportError)
+    }
+  }
+
+  const handleDownloadPhPng = async () => {
+    if (!phCanvasRef.current) return
+    setExportError(null)
+    try {
+      const blob = await canvasToBlob(phCanvasRef.current, 'image/png', 1)
+      downloadBlob(blob, `placeholder-${clampedPhW}x${clampedPhH}.png`)
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : copy.exportError)
+    }
+  }
+
+  const activeW = tab === 'og' ? ogW : clampedPhW
+  const activeH = tab === 'og' ? ogH : clampedPhH
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <ToolButton
-          variant={tab === 'og' ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => {
-            setExportError(null)
-            setTab('og')
-          }}
-        >
-          <LayoutTemplate className="h-3.5 w-3.5" />
-          <span>{copy.tabOg}</span>
-        </ToolButton>
-        <ToolButton
-          variant={tab === 'placeholder' ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => {
-            setExportError(null)
-            setTab('placeholder')
-          }}
-        >
-          <ImageIcon className="h-3.5 w-3.5" />
-          <span>{copy.tabPlaceholder}</span>
-        </ToolButton>
-      </div>
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              variant={tab === 'og' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setExportError(null)
+                setTab('og')
+              }}
+            >
+              <LayoutTemplate className="h-3.5 w-3.5" />
+              <span>{copy.tabOg}</span>
+            </ToolButton>
+            <ToolButton
+              variant={tab === 'placeholder' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setExportError(null)
+                setTab('placeholder')
+              }}
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              <span>{copy.tabPlaceholder}</span>
+            </ToolButton>
 
-      {tab === 'og' ? (
-        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-          <ToolPanel title={copy.tabOg}>
-            <div className="space-y-3">
-              <ToolField label={copy.sizePreset}>
-                <ToolSelect
-                  value={ogSize}
-                  onChange={(e) =>
-                    setOgSize(e.target.value as '1200x630' | '1200x675' | '1080x1080' | '1280x720')
-                  }
-                >
-                  <option value="1200x630">1200 × 630 (Open Graph / Blog)</option>
-                  <option value="1200x675">1200 × 675 (X / Twitter 16:9)</option>
-                  <option value="1280x720">1280 × 720 (YouTube Thumbnail)</option>
-                  <option value="1080x1080">1080 × 1080 (Square Social)</option>
-                </ToolSelect>
-              </ToolField>
+            <span className="hidden pl-1.5 pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums sm:inline">
+              {activeW} × {activeH} px
+            </span>
+          </div>
 
-              <ToolField label={copy.themeLabel}>
-                <ToolSelect
-                  value={themeId}
-                  onChange={(e) => setThemeId(e.target.value as OgThemeId)}
-                >
-                  {OG_THEMES.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
-                    </option>
-                  ))}
-                </ToolSelect>
-              </ToolField>
-
-              <div className="grid grid-cols-[1fr_76px] gap-2">
-                <ToolField label={copy.badgeLabel}>
-                  <ToolInput
-                    value={badge}
-                    placeholder="ANNOUNCEMENT"
-                    onChange={(e) => setBadge(e.target.value)}
-                  />
-                </ToolField>
-                <ToolField label={copy.emojiLabel}>
-                  <ToolInput
-                    value={emoji}
-                    placeholder="✨"
-                    onChange={(e) => setEmoji(e.target.value)}
-                  />
-                </ToolField>
-              </div>
-
-              <ToolField label={copy.titleLabel}>
-                <ToolInput
-                  value={title}
-                  placeholder="Your Headline Here"
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </ToolField>
-
-              <ToolField label={copy.subtitleLabel}>
-                <ToolInput
-                  value={subtitle}
-                  placeholder="Short description or tagline..."
-                  onChange={(e) => setSubtitle(e.target.value)}
-                />
-              </ToolField>
-
-              <ToolField label={copy.footerLabel}>
-                <ToolInput
-                  value={footer}
-                  placeholder="example.com"
-                  onChange={(e) => setFooter(e.target.value)}
-                />
-              </ToolField>
-
-              <ToolField label={copy.formatLabel}>
-                <ImageFormatPicker
-                  value={format}
-                  webpSupported={webpSupported}
-                  ariaLabel={copy.formatLabel}
-                  onChange={(fmt) => {
-                    setExportError(null)
-                    setFormat(fmt as ExportFmt)
-                  }}
-                />
-              </ToolField>
-
-              {exportError && (
-                <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
-                  {exportError}
-                </div>
-              )}
-
-              <ToolButton
-                variant="primary"
-                className="w-full"
-                onClick={async () => {
-                  if (!ogCanvasRef.current) return
-                  setExportError(null)
-                  try {
-                    const blob = await canvasToBlob(ogCanvasRef.current, format, 0.94)
-                    downloadBlob(blob, `og-card-${ogSize}.${FORMAT_META[format].ext}`)
-                  } catch (err) {
-                    setExportError(err instanceof Error ? err.message : copy.exportError)
-                  }
-                }}
-              >
-                <Download className="h-4 w-4" />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {tab === 'og' ? (
+              <ToolButton variant="primary" size="sm" onClick={() => void handleDownloadOg()}>
+                <Download className="h-3.5 w-3.5" />
                 <span>{copy.downloadOg}</span>
               </ToolButton>
-            </div>
-          </ToolPanel>
-
-          <ToolPanel title={copy.previewTitle(ogW, ogH)}>
-            <CheckerboardStage className="min-h-[320px]">
-              <canvas ref={ogCanvasRef} className="max-h-[540px] max-w-full shadow-md" />
-            </CheckerboardStage>
-          </ToolPanel>
-        </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[310px_1fr]">
-          <ToolPanel title={copy.tabPlaceholder}>
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-2">
-                <ToolField label={copy.phWidth}>
-                  <ToolInput
-                    type="number"
-                    min={16}
-                    max={4096}
-                    step={1}
-                    value={phW}
-                    onChange={(e) => setPhW(Number(e.target.value) || 800)}
-                    onBlur={() => setPhW(clampedPhW)}
-                  />
-                </ToolField>
-                <ToolField label={copy.phHeight}>
-                  <ToolInput
-                    type="number"
-                    min={16}
-                    max={4096}
-                    step={1}
-                    value={phH}
-                    onChange={(e) => setPhH(Number(e.target.value) || 450)}
-                    onBlur={() => setPhH(clampedPhH)}
-                  />
-                </ToolField>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <ToolField label={copy.phBg}>
-                  <input
-                    type="color"
-                    value={phBg}
-                    onChange={(e) => setPhBg(e.target.value)}
-                    className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                  />
-                </ToolField>
-                <ToolField label={copy.phText}>
-                  <input
-                    type="color"
-                    value={phText}
-                    onChange={(e) => setPhText(e.target.value)}
-                    className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                  />
-                </ToolField>
-              </div>
-
-              <ToolField label={copy.phCustomLabel}>
-                <ToolInput
-                  value={phLabel}
-                  onChange={(e) => setPhLabel(e.target.value)}
-                  placeholder={`${clampedPhW} × ${clampedPhH}`}
-                />
-              </ToolField>
-
-              <label className="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={phGrid}
-                  onChange={(e) => setPhGrid(e.target.checked)}
-                  className="accent-[var(--pt-accent)]"
-                />
-                <span>{copy.phShowGrid}</span>
-              </label>
-
-              {exportError && (
-                <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
-                  {exportError}
-                </div>
-              )}
-
-              <div className="space-y-2 pt-1">
-                <ToolButton
-                  variant="primary"
-                  className="w-full"
-                  onClick={async () => {
-                    if (!phCanvasRef.current) return
-                    setExportError(null)
-                    try {
-                      const blob = await canvasToBlob(phCanvasRef.current, 'image/png', 1)
-                      downloadBlob(blob, `placeholder-${clampedPhW}x${clampedPhH}.png`)
-                    } catch (err) {
-                      setExportError(err instanceof Error ? err.message : copy.exportError)
-                    }
-                  }}
-                >
-                  <Download className="h-4 w-4" />
+            ) : (
+              <>
+                <ToolButton variant="primary" size="sm" onClick={() => void handleDownloadPhPng()}>
+                  <Download className="h-3.5 w-3.5" />
                   <span>{copy.downloadPng}</span>
                 </ToolButton>
-                <div className="flex gap-2">
-                  <ToolButton
-                    variant="secondary"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() =>
-                      downloadBlob(
-                        new Blob([placeholderSvg], { type: 'image/svg+xml' }),
-                        `placeholder-${clampedPhW}x${clampedPhH}.svg`,
-                      )
-                    }
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>{copy.downloadSvg}</span>
-                  </ToolButton>
-                  <CopyButton value={placeholderDataUri} label={copy.copyDataUri} />
-                </div>
-              </div>
-            </div>
-          </ToolPanel>
-
-          <ToolPanel title={copy.previewTitle(clampedPhW, clampedPhH)}>
-            <CheckerboardStage className="min-h-[300px]">
-              <canvas ref={phCanvasRef} className="max-h-[500px] max-w-full shadow-sm" />
-            </CheckerboardStage>
-          </ToolPanel>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    downloadBlob(
+                      new Blob([placeholderSvg], { type: 'image/svg+xml' }),
+                      `placeholder-${clampedPhW}x${clampedPhH}.svg`,
+                    )
+                  }
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{copy.downloadSvg}</span>
+                </ToolButton>
+                <CopyButton value={placeholderDataUri} label={copy.copyDataUri} />
+              </>
+            )}
+          </div>
         </div>
-      )}
+
+        {/* Centered Live Studio Split */}
+        <div className="grid flex-1 gap-4 pt-3 lg:my-auto lg:grid-cols-[340px_minmax(0,1fr)] lg:items-center">
+          {/* Inspector Column */}
+          <div className="space-y-3">
+            {tab === 'og' ? (
+              <>
+                <ToolField label={copy.sizePreset}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {OG_SIZE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setOgSize(preset.id)}
+                        className={`flex cursor-pointer items-center justify-between border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                          ogSize === preset.id
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        <span className="pt-mono text-[11px]">{preset.label}</span>
+                        <span className="text-[10px] opacity-80">{preset.note}</span>
+                      </button>
+                    ))}
+                  </div>
+                </ToolField>
+
+                <ToolField label={copy.themeLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {OG_THEMES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setThemeId(t.id)}
+                        className={`flex cursor-pointer items-center gap-1.5 border px-2 py-1.5 text-left text-[11px] font-semibold transition-all ${
+                          themeId === t.id
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        <span
+                          className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                          style={{
+                            background: `linear-gradient(135deg, ${t.bg1}, ${t.accent})`,
+                          }}
+                        />
+                        <span className="truncate">{t.label.split(' ')[0]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </ToolField>
+
+                <div className="grid grid-cols-[1fr_72px] gap-2">
+                  <ToolField label={copy.badgeLabel}>
+                    <ToolInput
+                      size="sm"
+                      value={badge}
+                      placeholder="ANNOUNCEMENT"
+                      onChange={(e) => setBadge(e.target.value)}
+                    />
+                  </ToolField>
+                  <ToolField label={copy.emojiLabel}>
+                    <ToolInput
+                      size="sm"
+                      value={emoji}
+                      placeholder="✨"
+                      onChange={(e) => setEmoji(e.target.value)}
+                    />
+                  </ToolField>
+                </div>
+
+                <ToolField label={copy.titleLabel}>
+                  <ToolInput
+                    size="sm"
+                    value={title}
+                    placeholder="Your Headline Here"
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                </ToolField>
+
+                <ToolField label={copy.subtitleLabel}>
+                  <ToolInput
+                    size="sm"
+                    value={subtitle}
+                    placeholder="Short description or tagline..."
+                    onChange={(e) => setSubtitle(e.target.value)}
+                  />
+                </ToolField>
+
+                <ToolField label={copy.footerLabel}>
+                  <ToolInput
+                    size="sm"
+                    value={footer}
+                    placeholder="panetool.com"
+                    onChange={(e) => setFooter(e.target.value)}
+                  />
+                </ToolField>
+
+                <ToolField label={copy.formatLabel}>
+                  <ImageFormatPicker
+                    value={format}
+                    webpSupported={webpSupported}
+                    ariaLabel={copy.formatLabel}
+                    onChange={(fmt) => {
+                      setExportError(null)
+                      setFormat(fmt as ExportFmt)
+                    }}
+                  />
+                </ToolField>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <ToolField label={copy.phWidth}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={16}
+                      max={4096}
+                      step={1}
+                      value={phWInput}
+                      onChange={(e) => setPhWInput(e.target.value)}
+                      onBlur={() => setPhWInput(String(clampedPhW))}
+                    />
+                  </ToolField>
+                  <ToolField label={copy.phHeight}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={16}
+                      max={4096}
+                      step={1}
+                      value={phHInput}
+                      onChange={(e) => setPhHInput(e.target.value)}
+                      onBlur={() => setPhHInput(String(clampedPhH))}
+                    />
+                  </ToolField>
+                </div>
+
+                <div className="grid grid-cols-4 gap-1.5">
+                  {PH_QUICK_SIZES.map(([w, h]) => (
+                    <button
+                      key={`${w}x${h}`}
+                      type="button"
+                      onClick={() => {
+                        setPhWInput(String(w))
+                        setPhHInput(String(h))
+                      }}
+                      className={`cursor-pointer border px-1.5 py-1.5 text-center pt-mono text-[11px] font-semibold transition-all ${
+                        clampedPhW === w && clampedPhH === h
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {w}×{h}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <ToolField label={copy.phBg}>
+                    <input
+                      type="color"
+                      value={phBg}
+                      onChange={(e) => setPhBg(e.target.value)}
+                      className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                    />
+                  </ToolField>
+                  <ToolField label={copy.phText}>
+                    <input
+                      type="color"
+                      value={phText}
+                      onChange={(e) => setPhText(e.target.value)}
+                      className="h-9 w-full cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+                    />
+                  </ToolField>
+                </div>
+
+                <ToolField label={copy.phCustomLabel}>
+                  <ToolInput
+                    size="sm"
+                    value={phLabel}
+                    onChange={(e) => setPhLabel(e.target.value)}
+                    placeholder={`${clampedPhW} × ${clampedPhH}`}
+                  />
+                </ToolField>
+
+                <ToolToggle
+                  checked={phGrid}
+                  onChange={setPhGrid}
+                  label={copy.phShowGrid}
+                />
+              </>
+            )}
+
+            {exportError && (
+              <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+                {exportError}
+              </div>
+            )}
+          </div>
+
+          {/* Live Canvas Preview Stage */}
+          <CheckerboardStage className="min-h-[260px] lg:min-h-[clamp(280px,calc(100svh-18.5rem),540px)]">
+            {tab === 'og' ? (
+              <canvas
+                ref={ogCanvasRef}
+                className="max-h-[clamp(240px,calc(100svh-19rem),520px)] max-w-full shadow-md"
+              />
+            ) : (
+              <canvas
+                ref={phCanvasRef}
+                className="max-h-[clamp(240px,calc(100svh-19rem),520px)] max-w-full shadow-sm"
+              />
+            )}
+          </CheckerboardStage>
+        </div>
+      </ToolPanel>
     </div>
   )
 }

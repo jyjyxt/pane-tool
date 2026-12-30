@@ -6,25 +6,26 @@ import {
   Pause,
   Play,
   Radio,
+  SlidersHorizontal,
   Square,
   Upload,
   Video,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
-  ToolSelect,
   ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 type VizStyle = 'bars' | 'mirror' | 'radial' | 'wave'
 type AspectKey = '16:9' | '9:16' | '1:1' | '4:5'
@@ -98,24 +99,17 @@ const PALETTES: Record<PaletteKey, PaletteSpec> = {
 const COPY: Record<
   LocaleId,
   {
-    eyebrowStage: string
-    titleStage: string
-    eyebrowSource: string
-    titleSource: string
-    eyebrowStyle: string
-    titleStyle: string
+    settingsBtn: string
     uploadAudio: string
     loadDemo: string
     uploadCover: string
     clearCover: string
-    dropHint: string
     play: string
     pause: string
     recordWebm: string
     stopRecord: string
     exportPng: string
     downloadVideo: string
-    styleLabel: string
     styleBars: string
     styleMirror: string
     styleRadial: string
@@ -135,10 +129,7 @@ const COPY: Record<
     showTimerLabel: string
     showProgressLabel: string
     mutePreviewLabel: string
-    statDuration: string
-    statPosition: string
-    statPeak: string
-    statStatus: string
+    peakLabel: string
     statusIdle: string
     statusReady: string
     statusPlaying: string
@@ -153,35 +144,28 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrowStage: 'Live Canvas Visualizer',
-    titleStage: 'Audio Spectrum & Audiogram Studio',
-    eyebrowSource: 'Audio & Cover Art',
-    titleSource: 'Load Audio Track or Synth Demo',
-    eyebrowStyle: 'Visual Settings',
-    titleStyle: 'Layout, Palette & Motion Controls',
-    uploadAudio: 'Upload Audio File',
-    loadDemo: 'Generate Demo Beat',
-    uploadCover: 'Cover Image',
+    settingsBtn: 'Style',
+    uploadAudio: 'Audio',
+    loadDemo: 'Demo Beat',
+    uploadCover: 'Cover',
     clearCover: 'Clear Cover',
-    dropHint: 'Supports MP3, WAV, OGG, M4A, FLAC',
     play: 'Play',
     pause: 'Pause',
-    recordWebm: 'Record WebM Video',
-    stopRecord: 'Stop & Save WebM',
-    exportPng: 'Snapshot PNG',
-    downloadVideo: 'Download WebM',
-    styleLabel: 'Visualizer Mode',
-    styleBars: 'FFT Frequency Bars',
-    styleMirror: 'Mirrored Spectrum',
-    styleRadial: 'Circular Radial Pulse',
-    styleWave: 'Retro Oscilloscope',
-    aspectLabel: 'Canvas Aspect Ratio',
+    recordWebm: 'Record WebM',
+    stopRecord: 'Stop & Save',
+    exportPng: 'PNG',
+    downloadVideo: 'Download Video',
+    styleBars: 'Bars',
+    styleMirror: 'Mirror',
+    styleRadial: 'Radial',
+    styleWave: 'Wave',
+    aspectLabel: 'Aspect Ratio',
     paletteLabel: 'Color Theme',
-    paletteRose: 'Neon Rose & Violet',
-    paletteCyber: 'Cyber Cyan & Mint',
-    paletteAmber: 'Studio Amber & Coral',
-    paletteEmerald: 'Emerald & Sky',
-    paletteMono: 'E-Ink Monochrome',
+    paletteRose: 'Rose',
+    paletteCyber: 'Cyber',
+    paletteAmber: 'Amber',
+    paletteEmerald: 'Emerald',
+    paletteMono: 'Mono',
     titleInputLabel: 'Track / Episode Title',
     subtitleInputLabel: 'Artist / Podcast Subtitle',
     barCountLabel: 'Spectrum Bars',
@@ -189,53 +173,43 @@ const COPY: Record<
     smoothingLabel: 'FFT Smoothing',
     showTimerLabel: 'Show Timecode',
     showProgressLabel: 'Show Progress Bar',
-    mutePreviewLabel: 'Mute Speaker Preview',
-    statDuration: 'Duration',
-    statPosition: 'Playhead',
-    statPeak: 'Live Peak',
-    statStatus: 'Engine State',
+    mutePreviewLabel: 'Mute',
+    peakLabel: 'Peak',
     statusIdle: 'No Track',
     statusReady: 'Ready',
     statusPlaying: 'Playing',
     statusRecording: 'Recording',
-    recordedReady: 'Recorded WebM ready to download',
+    recordedReady: 'Recorded video ready to download',
     demoTrackName: 'Midnight Synth Loop (118 BPM)',
     demoSubtitle: 'Web Audio Demo Track',
     defaultTitle: 'Podcast Episode #42',
     defaultSubtitle: 'PaneTool Audiogram',
-    noAudioYet: 'Load an audio file or generate the built-in synth beat to preview and record.',
+    noAudioYet: 'Drop an audio file (MP3, WAV, OGG, M4A, FLAC) or generate the Demo Beat to play and record.',
     recordUnsupported: 'MediaRecorder WebM export is not supported in this browser.',
   },
   'zh-CN': {
-    eyebrowStage: '实时频谱画布',
-    titleStage: '音频频谱可视化与波形视频工坊',
-    eyebrowSource: '音频与封面图',
-    titleSource: '导入音轨或试听内置合成节拍',
-    eyebrowStyle: '视觉样式配置',
-    titleStyle: '画幅比例、配色与律动参数',
-    uploadAudio: '上传音频文件',
-    loadDemo: '生成示例节拍',
-    uploadCover: '上传封面图',
+    settingsBtn: '样式',
+    uploadAudio: '音频',
+    loadDemo: '示例节拍',
+    uploadCover: '封面',
     clearCover: '清除封面',
-    dropHint: '支持 MP3 / WAV / OGG / M4A / FLAC',
     play: '播放',
     pause: '暂停',
-    recordWebm: '录制 WebM 视频',
-    stopRecord: '停止并生成视频',
-    exportPng: '导出当前 PNG 封面',
-    downloadVideo: '下载 WebM 视频',
-    styleLabel: '频谱样式',
-    styleBars: 'FFT 跃动柱状频谱',
-    styleMirror: '对称镜像频谱',
-    styleRadial: '圆形放射脉冲环',
-    styleWave: '复古荧光示波器',
-    aspectLabel: '视频画幅比例',
+    recordWebm: '录制视频',
+    stopRecord: '停止录制',
+    exportPng: '导出 PNG',
+    downloadVideo: '下载视频',
+    styleBars: '柱状',
+    styleMirror: '镜像',
+    styleRadial: '脉冲环',
+    styleWave: '示波器',
+    aspectLabel: '画幅比例',
     paletteLabel: '配色方案',
-    paletteRose: '霓虹玫红 × 幻紫',
-    paletteCyber: '赛博青 × 薄荷绿',
-    paletteAmber: '录音室琥珀 × 珊瑚',
-    paletteEmerald: '翡翠绿 × 晴空蓝',
-    paletteMono: '纸墨极简黑白',
+    paletteRose: '霓虹玫红',
+    paletteCyber: '赛博青',
+    paletteAmber: '琥珀暖光',
+    paletteEmerald: '翡翠青',
+    paletteMono: '纸墨黑白',
     titleInputLabel: '曲目 / 播客主标题',
     subtitleInputLabel: '作者 / 节目副标题',
     barCountLabel: '频谱柱数量',
@@ -243,75 +217,62 @@ const COPY: Record<
     smoothingLabel: '平滑阻尼',
     showTimerLabel: '显示时间码',
     showProgressLabel: '显示底部进度条',
-    mutePreviewLabel: '静音预览播放',
-    statDuration: '音频总时长',
-    statPosition: '当前播放',
-    statPeak: '实时峰值',
-    statStatus: '运行状态',
+    mutePreviewLabel: '静音',
+    peakLabel: '峰值',
     statusIdle: '待导入',
     statusReady: '已就绪',
     statusPlaying: '播放中',
     statusRecording: '录制中',
-    recordedReady: 'WebM 视频已生成，点击即可下载',
+    recordedReady: '视频已生成，点击即可下载',
     demoTrackName: '午夜合成器节拍 (118 BPM)',
     demoSubtitle: 'Web Audio 合成示例音轨',
     defaultTitle: '播客特辑 #42',
     defaultSubtitle: 'PaneTool 音频频谱卡片',
-    noAudioYet: '点击上方“上传音频文件”或“生成示例节拍”，即可预览动态频谱并录制视频。',
+    noAudioYet: '拖入音频文件（MP3 / WAV / OGG / M4A / FLAC）或点击“示例节拍”，即可实时预览并录制视频。',
     recordUnsupported: '当前浏览器不支持 MediaRecorder WebM 视频录制。',
   },
   ja: {
-    eyebrowStage: 'リアルタイム波形キャンバス',
-    titleStage: 'オーディオスペクトラム＆動画スタジオ',
-    eyebrowSource: '音声＆ジャケット画像',
-    titleSource: '音声読込またはデモビート生成',
-    eyebrowStyle: 'ビジュアル設定',
-    titleStyle: '比率・カラーテーマ・動きの調整',
-    uploadAudio: '音声ファイルを選択',
-    loadDemo: 'デモビートを生成',
-    uploadCover: 'カバー画像',
-    clearCover: '画像を解除',
-    dropHint: 'MP3 / WAV / OGG / M4A / FLAC 対応',
+    settingsBtn: 'スタイル',
+    uploadAudio: '音声',
+    loadDemo: 'デモビート',
+    uploadCover: 'カバー',
+    clearCover: '画像解除',
     play: '再生',
     pause: '一時停止',
-    recordWebm: 'WebM 動画を録画',
-    stopRecord: '録画停止＆保存',
-    exportPng: 'PNG 静止画を保存',
-    downloadVideo: 'WebM をダウンロード',
-    styleLabel: 'ビジュアライザー形式',
-    styleBars: 'FFT 周波数バー',
-    styleMirror: 'ミラー波形スペクトラム',
-    styleRadial: '円形ラジアルパルス',
-    styleWave: 'レトロオシロスコープ',
+    recordWebm: '動画を録画',
+    stopRecord: '録画停止',
+    exportPng: 'PNG',
+    downloadVideo: '動画を保存',
+    styleBars: 'バー',
+    styleMirror: 'ミラー',
+    styleRadial: 'ラジアル',
+    styleWave: '波形',
     aspectLabel: 'アスペクト比',
     paletteLabel: 'カラーテーマ',
-    paletteRose: 'ネオンローズ＆バイオレット',
-    paletteCyber: 'サイバーシアン＆ミント',
-    paletteAmber: 'スタジオアンバー',
-    paletteEmerald: 'エメラルド＆スカイ',
-    paletteMono: 'モノクローム',
+    paletteRose: 'ローズ',
+    paletteCyber: 'サイバー',
+    paletteAmber: 'アンバー',
+    paletteEmerald: 'エメラルド',
+    paletteMono: 'モノクロ',
     titleInputLabel: 'タイトル / エピソード名',
-    subtitleInputLabel: 'アーティスト / 番組サブタイトル',
+    subtitleInputLabel: 'アーティスト / サブタイトル',
     barCountLabel: 'スペクトラム本数',
     sensitivityLabel: '感度ブースト',
     smoothingLabel: 'スムージング',
     showTimerLabel: 'タイムコード表示',
     showProgressLabel: '進捗バー表示',
-    mutePreviewLabel: 'プレビュー音声ミュート',
-    statDuration: '再生時間',
-    statPosition: '現在位置',
-    statPeak: 'リアルタイムピーク',
-    statStatus: '状態',
+    mutePreviewLabel: 'ミュート',
+    peakLabel: 'ピーク',
     statusIdle: '未読込',
     statusReady: '準備完了',
     statusPlaying: '再生中',
     statusRecording: '録画中',
-    recordedReady: 'WebM 動画の作成が完了しました',
+    recordedReady: '動画の作成が完了しました',
     demoTrackName: 'ミッドナイト・シンセループ (118 BPM)',
     demoSubtitle: 'Web Audio 合成デモ',
     defaultTitle: 'ポッドキャスト #42',
     defaultSubtitle: 'PaneTool オーディオグラム',
-    noAudioYet: '音声ファイルを読み込むかデモビートを生成すると、波形プレビューと録画が可能です。',
+    noAudioYet: '音声ファイル（MP3 / WAV / OGG / M4A / FLAC）をドロップするかデモビートを生成して録画できます。',
     recordUnsupported: 'このブラウザは MediaRecorder の WebM 書き出しに対応していません。',
   },
 }
@@ -431,6 +392,7 @@ export function AudioSpectrumVisualizerTool() {
   const [showProgress, setShowProgress] = useState(true)
   const [mutedPreview, setMutedPreview] = useState(false)
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const audioElRef = useRef<HTMLAudioElement | null>(null)
@@ -444,7 +406,6 @@ export function AudioSpectrumVisualizerTool() {
   const canvasStreamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const rafRef = useRef<number | null>(null)
-  const audioInputRef = useRef<HTMLInputElement | null>(null)
   const coverInputRef = useRef<HTMLInputElement | null>(null)
   const audioUrlRef = useRef<string | null>(null)
   audioUrlRef.current = audioUrl
@@ -1036,8 +997,56 @@ export function AudioSpectrumVisualizerTool() {
         ? c.statusReady
         : c.statusIdle
 
+  const stage = useAudioStageInput({
+    onFiles: (files) => {
+      if (files[0]) handleAudioFile(files[0])
+    },
+    hasAudio: Boolean(audioUrl),
+  })
+
+  const displayError = errorMsg || stage.fileError
+
+  const paletteOptions: Array<[PaletteKey, string]> = [
+    ['rose', c.paletteRose],
+    ['cyber', c.paletteCyber],
+    ['amber', c.paletteAmber],
+    ['emerald', c.paletteEmerald],
+    ['mono', c.paletteMono],
+  ]
+
   return (
-    <div className="space-y-4">
+    <div className="relative flex flex-1 flex-col gap-3" {...stage.rootDragProps}>
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)]/92 backdrop-blur-[2px]"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex flex-col items-center gap-2 text-center">
+            <Radio className="h-9 w-9 text-[var(--pt-accent)]" />
+            <span className="text-sm font-bold text-[var(--pt-ink)]">
+              {stage.stageCopy.dropOverlay}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.webm"
+        className="hidden"
+        onChange={stage.onInputChange}
+      />
+      <input
+        ref={coverInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          handleCoverFile(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
       <audio
         ref={audioElRef}
         src={audioUrl ?? undefined}
@@ -1050,307 +1059,330 @@ export function AudioSpectrumVisualizerTool() {
         className="hidden"
       />
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Left: Canvas Preview & Transport */}
-        <div className="space-y-4 lg:col-span-7">
-          <ToolPanel
-            eyebrow={c.eyebrowStage}
-            title={c.titleStage}
-            actions={
-              <div className="flex flex-wrap items-center gap-2">
-                {isRecording && <ToolBadge tone="danger">REC</ToolBadge>}
-                <ToolButton variant="ghost" size="sm" onClick={handleSnapshotPng}>
-                  <Camera className="h-3.5 w-3.5" />
-                  <span>{c.exportPng}</span>
-                </ToolButton>
-              </div>
-            }
-          >
-            <div className="flex justify-center overflow-hidden rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3">
+      {/* Unified Live Audiogram Studio */}
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ['bars', c.styleBars],
+                ['mirror', c.styleMirror],
+                ['radial', c.styleRadial],
+                ['wave', c.styleWave],
+              ] as const
+            ).map(([id, label]) => (
+              <ToolButton
+                key={id}
+                size="sm"
+                variant={vizStyle === id ? 'primary' : 'secondary'}
+                onClick={() => setVizStyle(id)}
+              >
+                {label}
+              </ToolButton>
+            ))}
+
+            {isRecording && <ToolBadge tone="danger">REC</ToolBadge>}
+
+            <span className="hidden items-center gap-1.5 pl-1 pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums xl:inline-flex">
+              <span>{statusText}</span>
+              <span>·</span>
+              <span>
+                {c.peakLabel} {peakPct}%
+              </span>
+              {fileName && (
+                <>
+                  <span>·</span>
+                  <span className="max-w-[160px] truncate text-[var(--pt-ink)]">{fileName}</span>
+                </>
+              )}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolButton
+              size="sm"
+              variant={audioUrl ? 'secondary' : 'primary'}
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>{c.uploadAudio}</span>
+            </ToolButton>
+            <ToolButton size="sm" variant="secondary" onClick={handleLoadDemo}>
+              <Disc3 className="h-3.5 w-3.5" />
+              <span>{c.loadDemo}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={coverUrl ? 'secondary' : 'ghost'}
+              onClick={() => coverInputRef.current?.click()}
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              <span>{c.uploadCover}</span>
+            </ToolButton>
+            {coverUrl && (
+              <ToolButton
+                size="sm"
+                variant="ghost"
+                title={c.clearCover}
+                aria-label={c.clearCover}
+                onClick={() => {
+                  coverImgRef.current = null
+                  setCoverUrl((prev) => {
+                    if (prev) URL.revokeObjectURL(prev)
+                    return null
+                  })
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+              </ToolButton>
+            )}
+            <ToolButton
+              size="sm"
+              variant={settingsOpen ? 'primary' : 'secondary'}
+              onClick={() => setSettingsOpen((v) => !v)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{c.settingsBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Style, Text & Motion Drawer */}
+        {settingsOpen && (
+          <div className="mt-3 space-y-3 border-b border-[var(--pt-border-subtle)] pb-4">
+            <div className="grid gap-3 md:grid-cols-2">
+              <ToolField label={c.aspectLabel}>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(Object.keys(ASPECTS) as AspectKey[]).map((key) => (
+                    <ToolButton
+                      key={key}
+                      size="sm"
+                      variant={aspect === key ? 'primary' : 'secondary'}
+                      onClick={() => setAspect(key)}
+                    >
+                      {key}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={c.paletteLabel}>
+                <div className="flex flex-wrap gap-1.5">
+                  {paletteOptions.map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setPalette(key)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                        palette === key
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{
+                          background: `linear-gradient(135deg, ${PALETTES[key].primary}, ${PALETTES[key].secondary})`,
+                        }}
+                      />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </ToolField>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ToolField label={c.titleInputLabel}>
+                <ToolInput
+                  size="sm"
+                  value={trackTitle}
+                  onChange={(e) => setTrackTitle(e.target.value)}
+                />
+              </ToolField>
+              <ToolField label={c.subtitleInputLabel}>
+                <ToolInput
+                  size="sm"
+                  value={trackSubtitle}
+                  onChange={(e) => setTrackSubtitle(e.target.value)}
+                />
+              </ToolField>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <ToolField label={c.barCountLabel} hint={String(barCount)}>
+                <input
+                  type="range"
+                  min={16}
+                  max={96}
+                  step={4}
+                  value={barCount}
+                  onChange={(e) => setBarCount(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <ToolField label={c.sensitivityLabel} hint={`${sensitivity.toFixed(2)}×`}>
+                <input
+                  type="range"
+                  min={0.6}
+                  max={2.4}
+                  step={0.05}
+                  value={sensitivity}
+                  onChange={(e) => setSensitivity(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+
+              <ToolField label={c.smoothingLabel} hint={smoothing.toFixed(2)}>
+                <input
+                  type="range"
+                  min={0.2}
+                  max={0.95}
+                  step={0.05}
+                  value={smoothing}
+                  onChange={(e) => setSmoothing(Number(e.target.value))}
+                  className="w-full accent-[var(--pt-accent)]"
+                />
+              </ToolField>
+            </div>
+
+            <div className="flex flex-wrap gap-5 pt-0.5">
+              <ToolToggle checked={showTimer} onChange={setShowTimer} label={c.showTimerLabel} />
+              <ToolToggle
+                checked={showProgress}
+                onChange={setShowProgress}
+                label={c.showProgressLabel}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Centered Live Canvas Stage & Transport */}
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 pt-3 lg:my-auto">
+          <div className="flex w-full max-w-[920px] flex-col gap-2.5">
+            <div
+              className="flex items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2.5"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
               <canvas
                 ref={canvasRef}
-                className="max-h-[420px] w-auto max-w-full rounded shadow-sm"
+                className="block max-h-[clamp(240px,calc(100svh-24rem),520px)] w-auto max-w-full rounded shadow-sm"
               />
             </div>
 
-            {/* Transport bar */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <ToolButton
-                variant="primary"
-                onClick={togglePlay}
-                disabled={!audioUrl}
-              >
-                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                <span>{isPlaying ? c.pause : c.play}</span>
-              </ToolButton>
-
-              {!isRecording ? (
-                <ToolButton
-                  variant="secondary"
-                  onClick={handleStartRecording}
-                  disabled={!audioUrl}
-                >
-                  <Video className="h-4 w-4" />
-                  <span>{c.recordWebm}</span>
-                </ToolButton>
-              ) : (
-                <ToolButton variant="primary" onClick={handleStopRecording}>
-                  <Square className="h-4 w-4" />
-                  <span>{c.stopRecord}</span>
-                </ToolButton>
+            {/* Integrated Scrubber & Transport Deck */}
+            <div
+              className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              {audioUrl && duration > 0 && (
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration}
+                    step={0.05}
+                    value={currentTime}
+                    onChange={(e) => {
+                      const next = Number(e.target.value)
+                      if (audioElRef.current) audioElRef.current.currentTime = next
+                      setCurrentTime(next)
+                      if (!isPlaying) drawFrame()
+                    }}
+                    className="flex-1 cursor-pointer accent-[var(--pt-accent)]"
+                  />
+                  <span className="shrink-0 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] tabular-nums">
+                    {formatClock(currentTime)} / {formatClock(duration)}
+                  </span>
+                </div>
               )}
 
-              <ToolButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setMutedPreview((m) => !m)}
-                disabled={!audioUrl}
-              >
-                {mutedPreview ? (
-                  <VolumeX className="h-4 w-4" />
-                ) : (
-                  <Volume2 className="h-4 w-4" />
-                )}
-                <span>{c.mutePreviewLabel}</span>
-              </ToolButton>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    onClick={togglePlay}
+                    disabled={!audioUrl}
+                  >
+                    {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                    <span>{isPlaying ? c.pause : c.play}</span>
+                  </ToolButton>
 
-              {recordedUrl && (
-                <a
-                  href={recordedUrl}
-                  download={`${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.${recordedExt}`}
-                  className="pt-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{c.downloadVideo}</span>
-                </a>
-              )}
+                  {!isRecording ? (
+                    <ToolButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleStartRecording}
+                      disabled={!audioUrl}
+                    >
+                      <Video className="h-3.5 w-3.5" />
+                      <span>{c.recordWebm}</span>
+                    </ToolButton>
+                  ) : (
+                    <ToolButton variant="primary" size="sm" onClick={handleStopRecording}>
+                      <Square className="h-3.5 w-3.5" />
+                      <span>{c.stopRecord}</span>
+                    </ToolButton>
+                  )}
+
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setMutedPreview((m) => !m)}
+                    disabled={!audioUrl}
+                  >
+                    {mutedPreview ? (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    )}
+                    <span>{c.mutePreviewLabel}</span>
+                  </ToolButton>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {recordedUrl && (
+                    <a
+                      href={recordedUrl}
+                      download={`${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.${recordedExt}`}
+                      className="pt-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{c.downloadVideo}</span>
+                    </a>
+                  )}
+                  <ToolButton variant="secondary" size="sm" onClick={handleSnapshotPng}>
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>{c.exportPng}</span>
+                  </ToolButton>
+                </div>
+              </div>
             </div>
 
-            {/* Scrubber */}
-            {audioUrl && duration > 0 && (
-              <div className="mt-3 flex items-center gap-3">
-                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {formatClock(currentTime)}
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={duration}
-                  step={0.05}
-                  value={currentTime}
-                  onChange={(e) => {
-                    const next = Number(e.target.value)
-                    if (audioElRef.current) audioElRef.current.currentTime = next
-                    setCurrentTime(next)
-                    if (!isPlaying) drawFrame()
-                  }}
-                  className="h-1.5 flex-1 cursor-pointer accent-[var(--pt-accent)]"
-                />
-                <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {formatClock(duration)}
-                </span>
-              </div>
-            )}
-
-            {!audioUrl && (
-              <p className="mt-3 text-xs text-[var(--pt-ink-muted)]">{c.noAudioYet}</p>
-            )}
-
             {recordedUrl && (
-              <div className="mt-3 flex items-center gap-2 rounded border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-ink)]">
+              <div className="flex items-center gap-2 rounded border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-ink)]">
                 <Radio className="h-4 w-4 text-[var(--pt-success)]" />
                 <span>{c.recordedReady}</span>
               </div>
             )}
 
-            {errorMsg && (
-              <p className="mt-3 text-xs text-[var(--pt-danger)]">{errorMsg}</p>
+            {displayError && (
+              <p className="text-center text-xs text-[var(--pt-danger)]">{displayError}</p>
             )}
-          </ToolPanel>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile label={c.statDuration} value={formatClock(duration)} />
-            <StatTile label={c.statPosition} value={formatClock(currentTime)} />
-            <StatTile label={c.statPeak} value={`${peakPct}%`} />
-            <StatTile label={c.statStatus} value={statusText} />
           </div>
         </div>
+      </ToolPanel>
 
-        {/* Right: Source & Visual Settings */}
-        <div className="space-y-4 lg:col-span-5">
-          <ToolPanel eyebrow={c.eyebrowSource} title={c.titleSource}>
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={audioInputRef}
-                type="file"
-                accept="audio/*"
-                className="hidden"
-                onChange={(e) => handleAudioFile(e.target.files?.[0])}
-              />
-              <ToolButton
-                variant="primary"
-                onClick={() => audioInputRef.current?.click()}
-              >
-                <Upload className="h-4 w-4" />
-                <span>{c.uploadAudio}</span>
-              </ToolButton>
-
-              <ToolButton variant="secondary" onClick={handleLoadDemo}>
-                <Disc3 className="h-4 w-4" />
-                <span>{c.loadDemo}</span>
-              </ToolButton>
-
-              <input
-                ref={coverInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => handleCoverFile(e.target.files?.[0])}
-              />
-              <ToolButton
-                variant="ghost"
-                onClick={() => coverInputRef.current?.click()}
-              >
-                <ImageIcon className="h-4 w-4" />
-                <span>{c.uploadCover}</span>
-              </ToolButton>
-
-              {coverUrl && (
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    coverImgRef.current = null
-                    setCoverUrl((prev) => {
-                      if (prev) URL.revokeObjectURL(prev)
-                      return null
-                    })
-                  }}
-                >
-                  {c.clearCover}
-                </ToolButton>
-              )}
-            </div>
-
-            <p className="mt-2.5 text-xs text-[var(--pt-ink-muted)]">
-              {fileName ? `${fileName} — ` : ''}
-              {c.dropHint}
-            </p>
-          </ToolPanel>
-
-          <ToolPanel eyebrow={c.eyebrowStyle} title={c.titleStyle}>
-            <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <ToolField label={c.styleLabel}>
-                  <ToolSelect
-                    value={vizStyle}
-                    onChange={(e) => setVizStyle(e.target.value as VizStyle)}
-                  >
-                    <option value="bars">{c.styleBars}</option>
-                    <option value="mirror">{c.styleMirror}</option>
-                    <option value="radial">{c.styleRadial}</option>
-                    <option value="wave">{c.styleWave}</option>
-                  </ToolSelect>
-                </ToolField>
-
-                <ToolField label={c.aspectLabel}>
-                  <ToolSelect
-                    value={aspect}
-                    onChange={(e) => setAspect(e.target.value as AspectKey)}
-                  >
-                    {(Object.keys(ASPECTS) as AspectKey[]).map((key) => (
-                      <option key={key} value={key}>
-                        {ASPECTS[key].label}
-                      </option>
-                    ))}
-                  </ToolSelect>
-                </ToolField>
-              </div>
-
-              <ToolField label={c.paletteLabel}>
-                <ToolSelect
-                  value={palette}
-                  onChange={(e) => setPalette(e.target.value as PaletteKey)}
-                >
-                  <option value="rose">{c.paletteRose}</option>
-                  <option value="cyber">{c.paletteCyber}</option>
-                  <option value="amber">{c.paletteAmber}</option>
-                  <option value="emerald">{c.paletteEmerald}</option>
-                  <option value="mono">{c.paletteMono}</option>
-                </ToolSelect>
-              </ToolField>
-
-              <ToolField label={c.titleInputLabel}>
-                <ToolInput
-                  value={trackTitle}
-                  onChange={(e) => setTrackTitle(e.target.value)}
-                />
-              </ToolField>
-
-              <ToolField label={c.subtitleInputLabel}>
-                <ToolInput
-                  value={trackSubtitle}
-                  onChange={(e) => setTrackSubtitle(e.target.value)}
-                />
-              </ToolField>
-
-              <div className="grid gap-3 sm:grid-cols-3">
-                <ToolField label={c.barCountLabel} hint={String(barCount)}>
-                  <input
-                    type="range"
-                    min={16}
-                    max={96}
-                    step={4}
-                    value={barCount}
-                    onChange={(e) => setBarCount(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-
-                <ToolField
-                  label={c.sensitivityLabel}
-                  hint={`${sensitivity.toFixed(2)}×`}
-                >
-                  <input
-                    type="range"
-                    min={0.6}
-                    max={2.4}
-                    step={0.05}
-                    value={sensitivity}
-                    onChange={(e) => setSensitivity(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-
-                <ToolField label={c.smoothingLabel} hint={smoothing.toFixed(2)}>
-                  <input
-                    type="range"
-                    min={0.2}
-                    max={0.95}
-                    step={0.05}
-                    value={smoothing}
-                    onChange={(e) => setSmoothing(Number(e.target.value))}
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-              </div>
-
-              <div className="flex flex-wrap gap-4 pt-1">
-                <ToolToggle
-                  checked={showTimer}
-                  onChange={setShowTimer}
-                  label={c.showTimerLabel}
-                />
-                <ToolToggle
-                  checked={showProgress}
-                  onChange={setShowProgress}
-                  label={c.showProgressLabel}
-                />
-              </div>
-            </div>
-          </ToolPanel>
-        </div>
-      </div>
+      {/* Hint Outside Primary Stage */}
+      {!audioUrl && (
+        <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+          {c.noAudioYet}
+        </p>
+      )}
     </div>
   )
 }

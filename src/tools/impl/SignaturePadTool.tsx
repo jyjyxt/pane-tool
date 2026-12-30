@@ -4,18 +4,19 @@ import {
   Download,
   PenTool,
   Redo2,
+  SlidersHorizontal,
   Trash2,
   Type,
   Undo2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
+  ToolToggle,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -65,9 +66,7 @@ const CANVAS_H = 380
 interface Copy {
   modeDraw: string
   modeType: string
-  eyebrow: string
-  title: string
-  controlsTitle: string
+  settingsBtn: string
   inkColor: string
   strokeWidth: string
   smoothing: string
@@ -90,19 +89,15 @@ interface Copy {
   fontStyle: string
   fontSize: string
   slant: string
-  strokesStat: string
-  pointsStat: string
-  sizeStat: string
+  strokesCount: (n: number) => string
   emptyError: string
 }
 
 const COPY: Record<LocaleId, Copy> = {
   en: {
-    modeDraw: 'Freehand Draw',
-    modeType: 'Typed Signature',
-    eyebrow: 'A-34 · Vector & Raster Ink',
-    title: 'Signature Canvas',
-    controlsTitle: 'Pen & Export Controls',
+    modeDraw: 'Freehand',
+    modeType: 'Typed',
+    settingsBtn: 'Pen & Export',
     inkColor: 'Ink Color',
     strokeWidth: 'Nib Thickness',
     smoothing: 'Velocity Taper',
@@ -110,8 +105,8 @@ const COPY: Record<LocaleId, Copy> = {
     bgTransparent: 'Transparent',
     bgWhite: 'White',
     bgCream: 'Paper Cream',
-    trimToggle: 'Auto-trim empty margins on export',
-    showGuide: 'Show signature baseline',
+    trimToggle: 'Auto-trim empty margins',
+    showGuide: 'Show baseline guide',
     undo: 'Undo',
     redo: 'Redo',
     clear: 'Clear',
@@ -125,26 +120,22 @@ const COPY: Record<LocaleId, Copy> = {
     fontStyle: 'Script Style',
     fontSize: 'Text Size',
     slant: 'Slant Angle',
-    strokesStat: 'Strokes',
-    pointsStat: 'Sample Points',
-    sizeStat: 'Export Size',
+    strokesCount: (n) => `${n} strokes`,
     emptyError: 'Draw or enter a signature first.',
   },
   'zh-CN': {
     modeDraw: '手绘签名',
     modeType: '文字艺术签',
-    eyebrow: 'A-34 · 矢量与透明图章',
-    title: '电子手写签名板',
-    controlsTitle: '笔锋与导出设置',
+    settingsBtn: '笔锋与导出',
     inkColor: '墨水颜色',
     strokeWidth: '笔迹粗细',
     smoothing: '速度笔锋变化',
     bgLabel: '导出背景',
-    bgTransparent: '透明底 (PNG)',
+    bgTransparent: '透明底',
     bgWhite: '纯白底',
     bgCream: '信纸米白',
-    trimToggle: '导出时自动裁切四周留白',
-    showGuide: '显示签名基线参考',
+    trimToggle: '导出时自动裁切留白',
+    showGuide: '显示签名基线',
     undo: '撤销',
     redo: '重做',
     clear: '清空',
@@ -152,32 +143,28 @@ const COPY: Record<LocaleId, Copy> = {
     exportSvg: '下载 SVG',
     copyPng: '复制 PNG',
     copied: '已复制',
-    drawHint: '请在此处使用鼠标、触控板、手指或手写笔签字',
+    drawHint: '在此使用鼠标、触控板、手指或手写笔签字',
     typedLabel: '签名文字',
     typedPlaceholder: '林清远 / Alex Rivera',
     fontStyle: '手写体风格',
     fontSize: '字号大小',
     slant: '倾斜角度',
-    strokesStat: '笔画数',
-    pointsStat: '采样点数',
-    sizeStat: '导出尺寸',
+    strokesCount: (n) => `${n} 笔`,
     emptyError: '请先手写或输入签名内容。',
   },
   ja: {
-    modeDraw: '手書きサイン',
+    modeDraw: '手書き',
     modeType: 'テキスト署名',
-    eyebrow: 'A-34 · 透過PNG＆SVG署名',
-    title: '電子サインキャンバス',
-    controlsTitle: 'ペン・書き出し設定',
+    settingsBtn: 'ペン設定',
     inkColor: 'インク色',
     strokeWidth: 'ペンの太さ',
     smoothing: '筆圧・速度強弱',
     bgLabel: '書き出し背景',
-    bgTransparent: '透過 (PNG)',
+    bgTransparent: '透過',
     bgWhite: '白背景',
     bgCream: '紙クリーム',
-    trimToggle: '書き出し時に余白を自動トリミング',
-    showGuide: '署名ガイド線を表示',
+    trimToggle: '余白を自動トリミング',
+    showGuide: 'ガイド線を表示',
     undo: '元に戻す',
     redo: 'やり直す',
     clear: 'クリア',
@@ -191,9 +178,7 @@ const COPY: Record<LocaleId, Copy> = {
     fontStyle: '書体スタイル',
     fontSize: '文字サイズ',
     slant: '傾き角度',
-    strokesStat: '画数',
-    pointsStat: 'ポイント数',
-    sizeStat: '書き出しサイズ',
+    strokesCount: (n) => `${n} 画`,
     emptyError: '先に署名を描くか入力してください。',
   },
 }
@@ -458,15 +443,11 @@ export function SignaturePadTool() {
   const [typedSlant, setTypedSlant] = useState(8)
   const [copied, setCopied] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const selectedFont = useMemo(
     () => TYPED_FONTS.find((f) => f.id === typedFontId) ?? TYPED_FONTS[0],
     [typedFontId],
-  )
-
-  const totalPoints = useMemo(
-    () => strokes.reduce((sum, s) => sum + s.points.length, 0),
-    [strokes],
   )
 
   const exportBox = useMemo(() => {
@@ -723,36 +704,202 @@ export function SignaturePadTool() {
       : undefined
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]">
-        {/* Interactive Canvas Stage */}
-        <ToolPanel
-          eyebrow={copy.eyebrow}
-          title={copy.title}
-          actions={
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                className="pt-tab inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs"
-                data-active={mode === 'draw'}
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Top Studio Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <ToolButton
+                size="sm"
+                variant={mode === 'draw' ? 'primary' : 'secondary'}
                 onClick={() => setMode('draw')}
               >
                 <PenTool className="h-3.5 w-3.5" />
                 <span>{copy.modeDraw}</span>
-              </button>
-              <button
-                type="button"
-                className="pt-tab inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs"
-                data-active={mode === 'type'}
+              </ToolButton>
+              <ToolButton
+                size="sm"
+                variant={mode === 'type' ? 'primary' : 'secondary'}
                 onClick={() => setMode('type')}
               >
                 <Type className="h-3.5 w-3.5" />
                 <span>{copy.modeType}</span>
-              </button>
+              </ToolButton>
             </div>
-          }
-        >
-          <div className="space-y-4">
+
+            <div className="h-4 w-px bg-[var(--pt-border)]" />
+
+            {/* Quick Ink Color Swatches */}
+            <div className="flex items-center gap-1.5">
+              {INK_PRESETS.map((p) => (
+                <button
+                  key={p.color}
+                  type="button"
+                  title={p.name}
+                  onClick={() => setInkColor(p.color)}
+                  className={`h-6 w-6 cursor-pointer rounded-full border-2 transition-transform ${
+                    inkColor.toLowerCase() === p.color.toLowerCase()
+                      ? 'scale-110 border-[var(--pt-accent)]'
+                      : 'border-[var(--pt-border)]'
+                  }`}
+                  style={{ backgroundColor: p.color }}
+                />
+              ))}
+              <input
+                type="color"
+                value={inkColor}
+                onChange={(e) => setInkColor(e.target.value)}
+                aria-label={copy.inkColor}
+                className="h-6 w-7 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
+              />
+            </div>
+
+            <span className="hidden items-center gap-1.5 pl-1 pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums xl:inline-flex">
+              {mode === 'draw' && <span>{copy.strokesCount(strokes.length)}</span>}
+              {mode === 'draw' && <span>·</span>}
+              <span>
+                {exportBox.width}×{exportBox.height}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {mode === 'draw' && (
+              <>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleUndo}
+                  disabled={strokes.length === 0}
+                  title={copy.undo}
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{copy.undo}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleRedo}
+                  disabled={redoStack.length === 0}
+                  title={copy.redo}
+                >
+                  <Redo2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{copy.redo}</span>
+                </ToolButton>
+              </>
+            )}
+            <ToolButton variant="ghost" size="sm" onClick={handleClear} disabled={!hasContent}>
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{copy.clear}</span>
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              variant={settingsOpen ? 'primary' : 'secondary'}
+              onClick={() => setSettingsOpen((v) => !v)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{copy.settingsBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Pen & Export Options Drawer */}
+        {settingsOpen && (
+          <div className="mt-3 space-y-3 border-b border-[var(--pt-border-subtle)] pb-4">
+            <div className="grid gap-3 md:grid-cols-3">
+              {mode === 'draw' ? (
+                <>
+                  <ToolField label={`${copy.strokeWidth}: ${strokeWidth.toFixed(1)} px`}>
+                    <input
+                      type="range"
+                      min={1.5}
+                      max={14}
+                      step={0.5}
+                      value={strokeWidth}
+                      onChange={(e) => setStrokeWidth(Number(e.target.value))}
+                      className="mt-1.5 w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  <ToolField label={`${copy.smoothing}: ${Math.round(taperStrength * 100)}%`}>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1.2}
+                      step={0.05}
+                      value={taperStrength}
+                      onChange={(e) => setTaperStrength(Number(e.target.value))}
+                      className="mt-1.5 w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                </>
+              ) : (
+                <>
+                  <ToolField label={`${copy.fontSize}: ${typedSize} px`}>
+                    <input
+                      type="range"
+                      min={44}
+                      max={150}
+                      step={2}
+                      value={typedSize}
+                      onChange={(e) => setTypedSize(Number(e.target.value))}
+                      className="mt-1.5 w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                  <ToolField label={`${copy.slant}: ${typedSlant}°`}>
+                    <input
+                      type="range"
+                      min={-16}
+                      max={24}
+                      step={1}
+                      value={typedSlant}
+                      onChange={(e) => setTypedSlant(Number(e.target.value))}
+                      className="mt-1.5 w-full accent-[var(--pt-accent)]"
+                    />
+                  </ToolField>
+                </>
+              )}
+
+              <ToolField label={copy.bgLabel}>
+                <div className="grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      ['transparent', copy.bgTransparent],
+                      ['white', copy.bgWhite],
+                      ['cream', copy.bgCream],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <ToolButton
+                      key={val}
+                      size="sm"
+                      variant={bgPreset === val ? 'primary' : 'secondary'}
+                      onClick={() => setBgPreset(val)}
+                    >
+                      {label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+            </div>
+
+            <div className="flex flex-wrap gap-5 pt-0.5">
+              <ToolToggle
+                checked={trimExport}
+                onChange={setTrimExport}
+                label={copy.trimToggle}
+              />
+              <ToolToggle
+                checked={showGuide}
+                onChange={setShowGuide}
+                label={copy.showGuide}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Centered Interactive Signature Canvas */}
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 pt-3 lg:my-auto">
+          <div className="flex w-full max-w-[min(920px,calc((100svh-22rem)*2.526))] flex-col gap-3">
             <div
               className="relative overflow-hidden border border-[var(--pt-border)]"
               style={{ borderRadius: 'var(--pt-radius-input)', ...checkerboardStyle }}
@@ -777,9 +924,10 @@ export function SignaturePadTool() {
             </div>
 
             {mode === 'type' && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                 <ToolField label={copy.typedLabel}>
                   <ToolInput
+                    size="sm"
                     value={typedText}
                     onChange={(e) => {
                       setTypedText(e.target.value)
@@ -791,203 +939,44 @@ export function SignaturePadTool() {
                 <ToolField label={copy.fontStyle}>
                   <div className="flex flex-wrap gap-1.5">
                     {TYPED_FONTS.map((f) => (
-                      <button
+                      <ToolButton
                         key={f.id}
-                        type="button"
-                        className="pt-tab cursor-pointer px-2.5 py-1.5 text-xs"
-                        data-active={typedFontId === f.id}
+                        size="sm"
+                        variant={typedFontId === f.id ? 'primary' : 'secondary'}
                         onClick={() => setTypedFontId(f.id)}
                       >
                         {f.label}
-                      </button>
+                      </ToolButton>
                     ))}
                   </div>
                 </ToolField>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {mode === 'draw' && (
-                  <>
-                    <ToolButton
-                      variant="secondary"
-                      size="sm"
-                      onClick={handleUndo}
-                      disabled={strokes.length === 0}
-                    >
-                      <Undo2 className="h-3.5 w-3.5" />
-                      <span>{copy.undo}</span>
-                    </ToolButton>
-                    <ToolButton
-                      variant="secondary"
-                      size="sm"
-                      onClick={handleRedo}
-                      disabled={redoStack.length === 0}
-                    >
-                      <Redo2 className="h-3.5 w-3.5" />
-                      <span>{copy.redo}</span>
-                    </ToolButton>
-                  </>
-                )}
-                <ToolButton variant="ghost" size="sm" onClick={handleClear} disabled={!hasContent}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>{copy.clear}</span>
-                </ToolButton>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <ToolButton variant="primary" size="sm" onClick={handleExportPng}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.exportPng}</span>
-                </ToolButton>
-                <ToolButton variant="secondary" size="sm" onClick={handleExportSvg}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.exportSvg}</span>
-                </ToolButton>
-                <ToolButton variant="secondary" size="sm" onClick={() => void handleCopyPng()}>
-                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copied ? copy.copied : copy.copyPng}</span>
-                </ToolButton>
-              </div>
+            {/* Primary Export Action Row */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <ToolButton variant="primary" size="md" onClick={handleExportPng}>
+                <Download className="h-4 w-4" />
+                <span>{copy.exportPng}</span>
+              </ToolButton>
+              <ToolButton variant="secondary" size="md" onClick={handleExportSvg}>
+                <Download className="h-4 w-4" />
+                <span>{copy.exportSvg}</span>
+              </ToolButton>
+              <ToolButton variant="secondary" size="md" onClick={() => void handleCopyPng()}>
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <span>{copied ? copy.copied : copy.copyPng}</span>
+              </ToolButton>
             </div>
 
-            {notice && <ToolBadge tone="danger">{notice}</ToolBadge>}
-          </div>
-        </ToolPanel>
-
-        {/* Controls & Stats */}
-        <div className="space-y-4">
-          <ToolPanel title={copy.controlsTitle}>
-            <div className="space-y-4">
-              <ToolField label={copy.inkColor}>
-                <div className="flex flex-wrap items-center gap-2">
-                  {INK_PRESETS.map((p) => (
-                    <button
-                      key={p.color}
-                      type="button"
-                      title={p.name}
-                      onClick={() => setInkColor(p.color)}
-                      className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
-                        inkColor.toLowerCase() === p.color.toLowerCase()
-                          ? 'scale-110 border-[var(--pt-accent)]'
-                          : 'border-[var(--pt-border)]'
-                      }`}
-                      style={{ backgroundColor: p.color }}
-                    />
-                  ))}
-                  <input
-                    type="color"
-                    value={inkColor}
-                    onChange={(e) => setInkColor(e.target.value)}
-                    aria-label={copy.inkColor}
-                    className="h-7 w-9 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                  />
-                </div>
-              </ToolField>
-
-              {mode === 'draw' ? (
-                <>
-                  <ToolField label={`${copy.strokeWidth}: ${strokeWidth.toFixed(1)} px`}>
-                    <input
-                      type="range"
-                      min={1.5}
-                      max={14}
-                      step={0.5}
-                      value={strokeWidth}
-                      onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                      className="w-full"
-                    />
-                  </ToolField>
-                  <ToolField label={`${copy.smoothing}: ${Math.round(taperStrength * 100)}%`}>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1.2}
-                      step={0.05}
-                      value={taperStrength}
-                      onChange={(e) => setTaperStrength(Number(e.target.value))}
-                      className="w-full"
-                    />
-                  </ToolField>
-                </>
-              ) : (
-                <>
-                  <ToolField label={`${copy.fontSize}: ${typedSize} px`}>
-                    <input
-                      type="range"
-                      min={44}
-                      max={150}
-                      step={2}
-                      value={typedSize}
-                      onChange={(e) => setTypedSize(Number(e.target.value))}
-                      className="w-full"
-                    />
-                  </ToolField>
-                  <ToolField label={`${copy.slant}: ${typedSlant}°`}>
-                    <input
-                      type="range"
-                      min={-16}
-                      max={24}
-                      step={1}
-                      value={typedSlant}
-                      onChange={(e) => setTypedSlant(Number(e.target.value))}
-                      className="w-full"
-                    />
-                  </ToolField>
-                </>
-              )}
-
-              <ToolField label={copy.bgLabel}>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(
-                    [
-                      ['transparent', copy.bgTransparent],
-                      ['white', copy.bgWhite],
-                      ['cream', copy.bgCream],
-                    ] as const
-                  ).map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      className="pt-tab cursor-pointer px-2 py-1.5 text-center text-xs"
-                      data-active={bgPreset === val}
-                      onClick={() => setBgPreset(val)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </ToolField>
-
-              <div className="space-y-2 pt-1 text-xs text-[var(--pt-ink-soft)]">
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={trimExport}
-                    onChange={(e) => setTrimExport(e.target.checked)}
-                  />
-                  <span>{copy.trimToggle}</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={showGuide}
-                    onChange={(e) => setShowGuide(e.target.checked)}
-                  />
-                  <span>{copy.showGuide}</span>
-                </label>
+            {notice && (
+              <div className="flex justify-center">
+                <ToolBadge tone="danger">{notice}</ToolBadge>
               </div>
-            </div>
-          </ToolPanel>
-
-          <div className="grid grid-cols-3 gap-2.5">
-            <StatTile label={copy.strokesStat} value={mode === 'draw' ? strokes.length : typedText.trim().length} />
-            <StatTile label={copy.pointsStat} value={mode === 'draw' ? totalPoints : `${typedSize}px`} />
-            <StatTile label={copy.sizeStat} value={`${exportBox.width}×${exportBox.height}`} />
+            )}
           </div>
         </div>
-      </div>
+      </ToolPanel>
     </div>
   )
 }

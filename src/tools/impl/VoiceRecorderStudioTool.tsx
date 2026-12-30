@@ -1,10 +1,12 @@
 import {
   Bookmark,
+  Circle,
   Download,
   Mic,
   Pause,
   Play,
   Radio,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
@@ -12,7 +14,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CopyButton,
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -99,8 +100,7 @@ function concatFloat32(chunks: Float32Array[]): Float32Array {
 }
 
 interface CopyBundle {
-  studioTitle: string
-  studioEyebrow: string
+  settingsBtn: string
   startBtn: string
   pauseBtn: string
   resumeBtn: string
@@ -109,23 +109,19 @@ interface CopyBundle {
   demoBtn: string
   deviceLabel: string
   defaultDevice: string
-  vizLabel: string
-  vizSpectrum: string
-  vizWaveform: string
+  vizSpectrumShort: string
+  vizWaveformShort: string
   noiseLabel: string
   echoLabel: string
   agcLabel: string
-  statState: string
   stateIdle: string
   stateRec: string
   statePaused: string
-  statDuration: string
-  statLevel: string
-  statTakes: string
+  standbyPrompt: string
   clippingWarn: string
   takesTitle: string
   takesEyebrow: string
-  takesEmpty: string
+  takesCountLabel: (n: number) => string
   downloadWav: string
   copyMarkers: string
   markerPrefix: string
@@ -134,8 +130,7 @@ interface CopyBundle {
 
 const COPY: Record<LocaleId, CopyBundle> = {
   en: {
-    studioTitle: 'Microphone Recorder & Live Visualizer',
-    studioEyebrow: 'PCM WAV CAPTURE · LIVE SPECTRUM & VU METER',
+    settingsBtn: 'Settings',
     startBtn: 'Start Recording',
     pauseBtn: 'Pause',
     resumeBtn: 'Resume',
@@ -144,31 +139,26 @@ const COPY: Record<LocaleId, CopyBundle> = {
     demoBtn: 'Create Synth Demo Take',
     deviceLabel: 'Microphone Input',
     defaultDevice: 'System Default Microphone',
-    vizLabel: 'Visualizer Mode',
-    vizSpectrum: 'FFT Frequency Spectrum',
-    vizWaveform: 'Live Oscilloscope Waveform',
+    vizSpectrumShort: 'Spectrum',
+    vizWaveformShort: 'Waveform',
     noiseLabel: 'Noise Suppression',
     echoLabel: 'Echo Cancellation',
     agcLabel: 'Auto Gain Control',
-    statState: 'Status',
     stateIdle: 'Standby',
-    stateRec: 'Recording ●',
+    stateRec: 'Recording',
     statePaused: 'Paused',
-    statDuration: 'Elapsed',
-    statLevel: 'Input Level',
-    statTakes: 'Saved Takes',
+    standbyPrompt: 'Click "Start Recording" to capture lossless 16-bit PCM WAV with live spectrum & VU metering.',
     clippingWarn: 'CLIPPING (> -1 dBFS)',
     takesTitle: 'Session Takes Library',
     takesEyebrow: 'REPLAY, RENAME, COPY MARKERS & DOWNLOAD LOSSLESS 16-BIT WAV',
-    takesEmpty: 'Click "Start Recording" to capture voice, or "Create Synth Demo Take" to preview the take library.',
+    takesCountLabel: (n) => `${n} take${n === 1 ? '' : 's'}`,
     downloadWav: 'Download WAV',
     copyMarkers: 'Copy Markers',
     markerPrefix: 'Highlight',
     permissionErr: 'Microphone access was denied or unavailable in this browser context.',
   },
   'zh-CN': {
-    studioTitle: '麦克风录音棚与实时频谱仪',
-    studioEyebrow: 'PCM 无损 WAV 录制 · 实时频谱 / 示波器 / 电平表',
+    settingsBtn: '参数',
     startBtn: '开始录音',
     pauseBtn: '暂停',
     resumeBtn: '继续录音',
@@ -177,31 +167,26 @@ const COPY: Record<LocaleId, CopyBundle> = {
     demoBtn: '生成示例试听片段',
     deviceLabel: '麦克风输入设备',
     defaultDevice: '系统默认麦克风',
-    vizLabel: '实时可视化模式',
-    vizSpectrum: 'FFT 实时频谱柱状图',
-    vizWaveform: '实时示波器波形',
+    vizSpectrumShort: '频谱',
+    vizWaveformShort: '波形',
     noiseLabel: '浏览器降噪',
     echoLabel: '回声消除',
     agcLabel: '自动增益 (AGC)',
-    statState: '当前状态',
     stateIdle: '待机中',
-    stateRec: '录音中 ●',
+    stateRec: '录音中',
     statePaused: '已暂停',
-    statDuration: '当前时长',
-    statLevel: '实时输入电平',
-    statTakes: '本场录音数',
+    standbyPrompt: '点击「开始录音」直接采集 16-bit 无损 PCM WAV，支持实时频谱、电平表与时间标记。',
     clippingWarn: '电平过载削波 (> -1 dBFS)',
     takesTitle: '本场录音片段库',
     takesEyebrow: '即时回放、重命名、复制重点时间标记并下载 16-bit 无损 WAV',
-    takesEmpty: '点击「开始录音」直接录制人声，或点击「生成示例试听片段」立即体验片段管理与 WAV 导出。',
+    takesCountLabel: (n) => `${n} 条录音`,
     downloadWav: '下载 WAV',
     copyMarkers: '复制标记',
     markerPrefix: '重点标记',
     permissionErr: '未能获取麦克风权限或当前设备无可用音频输入。',
   },
   ja: {
-    studioTitle: '音声レコーダー＆ライブスペクトラム',
-    studioEyebrow: '無劣化 PCM WAV 録音 · リアルタイム VU メーター',
+    settingsBtn: '設定',
     startBtn: '録音開始',
     pauseBtn: '一時停止',
     resumeBtn: '録音再開',
@@ -210,23 +195,19 @@ const COPY: Record<LocaleId, CopyBundle> = {
     demoBtn: 'デモ録音を生成',
     deviceLabel: 'マイク入力デバイス',
     defaultDevice: 'システム既定のマイク',
-    vizLabel: 'ビジュアライザー',
-    vizSpectrum: 'FFT 周波数スペクトラム',
-    vizWaveform: 'リアルタイム波形オシロスコープ',
+    vizSpectrumShort: 'スペクトラム',
+    vizWaveformShort: '波形',
     noiseLabel: 'ノイズ抑制',
     echoLabel: 'エコーキャンセル',
     agcLabel: '自動ゲイン制御',
-    statState: 'ステータス',
     stateIdle: '待機中',
-    stateRec: '録音中 ●',
+    stateRec: '録音中',
     statePaused: '一時停止中',
-    statDuration: '録音時間',
-    statLevel: '入力レベル',
-    statTakes: '保存済みテイク',
+    standbyPrompt: '「録音開始」で 16-bit 無劣化 PCM WAV を録音し、リアルタイムスペクトラムと VU を表示します。',
     clippingWarn: 'クリッピング警告 (> -1 dBFS)',
     takesTitle: 'セッション録音ライブラリ',
     takesEyebrow: '再生・リネーム・マーカーコピー・16-bit 無劣化 WAV ダウンロード',
-    takesEmpty: '「録音開始」で録音するか、「デモ録音を生成」でライブラリ機能を試せます。',
+    takesCountLabel: (n) => `${n} テイク`,
     downloadWav: 'WAV 保存',
     copyMarkers: 'マーカーコピー',
     markerPrefix: 'ポイント',
@@ -250,6 +231,7 @@ export function VoiceRecorderStudioTool() {
   const [liveMarkers, setLiveMarkers] = useState<MarkerItem[]>([])
   const [takes, setTakes] = useState<RecordedTake[]>([])
   const [errorMsg, setErrorMsg] = useState('')
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
@@ -392,6 +374,11 @@ export function VoiceRecorderStudioTool() {
     }
     setLevelDb(-96)
     setClipping(false)
+    const canvas = canvasRef.current
+    if (canvas) {
+      const ctx = canvas.getContext('2d')
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height)
+    }
   }
 
   const startRecording = async () => {
@@ -578,152 +565,222 @@ export function VoiceRecorderStudioTool() {
   }
 
   const levelPercent = Math.max(0, Math.min(100, ((levelDb + 60) / 60) * 100))
+  const levelText = levelDb <= -90 ? '— dBFS' : `${levelDb.toFixed(1)} dBFS`
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile
-          label={copy.statState}
-          value={
-            recState === 'recording'
-              ? copy.stateRec
-              : recState === 'paused'
-                ? copy.statePaused
-                : copy.stateIdle
-          }
-        />
-        <StatTile label={copy.statDuration} value={formatClock(elapsedSec)} />
-        <StatTile
-          label={copy.statLevel}
-          value={levelDb <= -90 ? '— dBFS' : `${levelDb.toFixed(1)} dBFS`}
-          sub={clipping ? copy.clippingWarn : undefined}
-        />
-        <StatTile label={copy.statTakes} value={takes.length} />
-      </div>
-
-      <ToolPanel
-        title={copy.studioTitle}
-        eyebrow={copy.studioEyebrow}
-        actions={
+    <div className="flex flex-1 flex-col gap-4">
+      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+        {/* Single-Row Studio Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
           <div className="flex flex-wrap items-center gap-2">
+            {recState === 'recording' ? (
+              <ToolBadge tone="danger">
+                <Circle className="h-2.5 w-2.5 animate-pulse fill-current" />
+                {copy.stateRec}
+              </ToolBadge>
+            ) : recState === 'paused' ? (
+              <ToolBadge tone="accent2">{copy.statePaused}</ToolBadge>
+            ) : (
+              <ToolBadge tone="neutral">{copy.stateIdle}</ToolBadge>
+            )}
+
+            <span className="pt-mono text-sm font-bold text-[var(--pt-ink)] tabular-nums">
+              {formatClock(elapsedSec)}
+            </span>
+
+            <span className="hidden pt-mono text-xs text-[var(--pt-ink-muted)] tabular-nums sm:inline">
+              · {levelText} · 16-bit PCM WAV
+              {takes.length > 0 ? ` · ${copy.takesCountLabel(takes.length)}` : ''}
+            </span>
+
+            {clipping && <ToolBadge tone="danger">{copy.clippingWarn}</ToolBadge>}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1">
+              <ToolButton
+                size="sm"
+                variant={vizMode === 'spectrum' ? 'primary' : 'secondary'}
+                onClick={() => setVizMode('spectrum')}
+              >
+                {copy.vizSpectrumShort}
+              </ToolButton>
+              <ToolButton
+                size="sm"
+                variant={vizMode === 'waveform' ? 'primary' : 'secondary'}
+                onClick={() => setVizMode('waveform')}
+              >
+                {copy.vizWaveformShort}
+              </ToolButton>
+            </div>
+
+            <ToolButton
+              variant={settingsOpen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setSettingsOpen((v) => !v)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{copy.settingsBtn}</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Collapsible Settings Tray */}
+        {settingsOpen && (
+          <div className="mt-3 flex flex-col gap-3 border-b border-[var(--pt-border-subtle)] pb-4">
+            <ToolField label={copy.deviceLabel}>
+              <ToolSelect
+                size="sm"
+                className="w-auto max-w-full"
+                value={selectedDeviceId}
+                disabled={recState !== 'idle'}
+                onChange={(e) => setSelectedDeviceId(e.target.value)}
+              >
+                <option value="">{copy.defaultDevice}</option>
+                {devices.map((d, idx) => (
+                  <option key={d.deviceId || idx} value={d.deviceId}>
+                    {d.label || `Microphone #${idx + 1}`}
+                  </option>
+                ))}
+              </ToolSelect>
+            </ToolField>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <ToolToggle
+                checked={noiseSuppression}
+                onChange={setNoiseSuppression}
+                label={copy.noiseLabel}
+              />
+              <ToolToggle
+                checked={echoCancellation}
+                onChange={setEchoCancellation}
+                label={copy.echoLabel}
+              />
+              <ToolToggle
+                checked={autoGainControl}
+                onChange={setAutoGainControl}
+                label={copy.agcLabel}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Centered Live Waveform / VU Studio Stage */}
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 pt-4 lg:my-auto">
+          <div className="w-full max-w-[880px] space-y-2.5">
+            <div
+              className="relative overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <canvas
+                ref={canvasRef}
+                className="block h-[clamp(180px,calc(100svh-30rem),320px)] w-full"
+              />
+
+              {recState === 'idle' && (
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                    <Mic className="h-5 w-5" />
+                  </div>
+                  <p className="max-w-md text-xs leading-relaxed text-[var(--pt-ink-muted)]">
+                    {copy.standbyPrompt}
+                  </p>
+                </div>
+              )}
+
+              {recState === 'recording' && (
+                <div className="absolute top-3 left-3 flex items-center gap-2 rounded bg-red-600 px-2.5 py-1 pt-mono text-xs font-bold text-white tabular-nums">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+                  <span>REC {formatClock(elapsedSec)}</span>
+                </div>
+              )}
+            </div>
+
+            {/* VU Level Meter */}
+            <div className="space-y-1">
+              <div className="h-2.5 w-full overflow-hidden rounded bg-[var(--pt-surface-alt)] ring-1 ring-[var(--pt-border)]">
+                <div
+                  className={`h-full transition-all duration-75 ${
+                    clipping ? 'bg-red-500' : 'bg-[var(--pt-accent)]'
+                  }`}
+                  style={{ width: `${levelPercent}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)] tabular-nums">
+                <span>-60 dB</span>
+                <span>-24 dB</span>
+                <span>-12 dB</span>
+                <span>-6 dB</span>
+                <span>0 dBFS</span>
+              </div>
+            </div>
+          </div>
+
+          {liveMarkers.length > 0 && (
+            <div className="flex max-w-[880px] flex-wrap justify-center gap-1.5">
+              {liveMarkers.map((m, i) => (
+                <ToolBadge key={i} tone="accent2">
+                  <Radio className="h-3 w-3" />
+                  {formatClock(m.timeSec)} · {m.label}
+                </ToolBadge>
+              ))}
+            </div>
+          )}
+
+          {/* Primary Transport Controls */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             {recState === 'idle' ? (
               <>
-                <ToolButton variant="primary" size="sm" onClick={() => void startRecording()}>
-                  <Mic className="h-3.5 w-3.5" />
+                <ToolButton
+                  variant="primary"
+                  className="px-5 py-2.5 text-sm font-bold"
+                  onClick={() => void startRecording()}
+                >
+                  <Mic className="h-4 w-4" />
                   <span>{copy.startBtn}</span>
                 </ToolButton>
-                <ToolButton variant="secondary" size="sm" onClick={createSynthDemoTake}>
-                  <Sparkles className="h-3.5 w-3.5" />
+                <ToolButton
+                  variant="secondary"
+                  className="px-4 py-2.5 text-sm"
+                  onClick={createSynthDemoTake}
+                >
+                  <Sparkles className="h-4 w-4" />
                   <span>{copy.demoBtn}</span>
                 </ToolButton>
               </>
             ) : (
               <>
-                <ToolButton variant="secondary" size="sm" onClick={togglePause}>
+                <ToolButton variant="secondary" onClick={togglePause}>
                   {recState === 'recording' ? (
-                    <Pause className="h-3.5 w-3.5" />
+                    <Pause className="h-4 w-4" />
                   ) : (
-                    <Play className="h-3.5 w-3.5" />
+                    <Play className="h-4 w-4" />
                   )}
                   <span>{recState === 'recording' ? copy.pauseBtn : copy.resumeBtn}</span>
                 </ToolButton>
-                <ToolButton variant="ghost" size="sm" onClick={addLiveMarker}>
-                  <Bookmark className="h-3.5 w-3.5" />
+                <ToolButton variant="ghost" onClick={addLiveMarker}>
+                  <Bookmark className="h-4 w-4" />
                   <span>{copy.markerBtn}</span>
                 </ToolButton>
-                <ToolButton variant="primary" size="sm" onClick={stopAndSave}>
-                  <Square className="h-3.5 w-3.5" />
+                <ToolButton variant="primary" onClick={stopAndSave}>
+                  <Square className="h-4 w-4 fill-current" />
                   <span>{copy.stopBtn}</span>
                 </ToolButton>
               </>
             )}
           </div>
-        }
-      >
-        <div className="mb-3 grid gap-3 sm:grid-cols-2">
-          <ToolField label={copy.deviceLabel}>
-            <ToolSelect
-              value={selectedDeviceId}
-              disabled={recState !== 'idle'}
-              onChange={(e) => setSelectedDeviceId(e.target.value)}
-            >
-              <option value="">{copy.defaultDevice}</option>
-              {devices.map((d, idx) => (
-                <option key={d.deviceId || idx} value={d.deviceId}>
-                  {d.label || `Microphone #${idx + 1}`}
-                </option>
-              ))}
-            </ToolSelect>
-          </ToolField>
 
-          <ToolField label={copy.vizLabel}>
-            <ToolSelect
-              value={vizMode}
-              onChange={(e) => setVizMode(e.target.value as VizMode)}
-            >
-              <option value="spectrum">{copy.vizSpectrum}</option>
-              <option value="waveform">{copy.vizWaveform}</option>
-            </ToolSelect>
-          </ToolField>
+          {errorMsg && (
+            <div className="rounded border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {errorMsg}
+            </div>
+          )}
         </div>
-
-        <div className="mb-4 flex flex-wrap items-center gap-4">
-          <ToolToggle
-            checked={noiseSuppression}
-            onChange={setNoiseSuppression}
-            label={copy.noiseLabel}
-          />
-          <ToolToggle
-            checked={echoCancellation}
-            onChange={setEchoCancellation}
-            label={copy.echoLabel}
-          />
-          <ToolToggle
-            checked={autoGainControl}
-            onChange={setAutoGainControl}
-            label={copy.agcLabel}
-          />
-        </div>
-
-        {errorMsg && (
-          <div className="mb-3 rounded border border-[var(--pt-danger)] bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
-            {errorMsg}
-          </div>
-        )}
-
-        {/* VU Level Meter */}
-        <div className="mb-3">
-          <div className="h-2.5 w-full overflow-hidden rounded bg-[var(--pt-surface-alt)] ring-1 ring-[var(--pt-border)]">
-            <div
-              className={`h-full transition-all duration-75 ${
-                clipping ? 'bg-red-500' : 'bg-[var(--pt-accent)]'
-              }`}
-              style={{ width: `${levelPercent}%` }}
-            />
-          </div>
-        </div>
-
-        <canvas
-          ref={canvasRef}
-          className="h-[170px] w-full rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]"
-        />
-
-        {liveMarkers.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {liveMarkers.map((m, i) => (
-              <ToolBadge key={i} tone="accent2">
-                <Radio className="h-3 w-3" />
-                {formatClock(m.timeSec)} · {m.label}
-              </ToolBadge>
-            ))}
-          </div>
-        )}
       </ToolPanel>
 
-      <ToolPanel title={copy.takesTitle} eyebrow={copy.takesEyebrow}>
-        {takes.length === 0 ? (
-          <p className="py-8 text-center text-xs text-[var(--pt-ink-muted)]">{copy.takesEmpty}</p>
-        ) : (
+      {/* Session Takes Library (hidden until clips exist) */}
+      {takes.length > 0 && (
+        <ToolPanel title={`${copy.takesTitle} (${takes.length})`} eyebrow={copy.takesEyebrow}>
           <div className="space-y-3">
             {takes.map((take) => {
               const markerText = take.markers
@@ -737,6 +794,7 @@ export function VoiceRecorderStudioTool() {
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <ToolInput
+                        size="sm"
                         value={take.name}
                         onChange={(e) => {
                           const v = e.target.value
@@ -744,7 +802,7 @@ export function VoiceRecorderStudioTool() {
                             prev.map((item) => (item.id === take.id ? { ...item, name: v } : item)),
                           )
                         }}
-                        className="w-48 py-1 text-xs font-bold"
+                        className="w-48 text-xs font-bold"
                       />
                       <ToolBadge tone="neutral">{formatClock(take.durationSec)}</ToolBadge>
                       <ToolBadge tone="neutral">{formatBytes(take.wavBlob.size)}</ToolBadge>
@@ -794,8 +852,8 @@ export function VoiceRecorderStudioTool() {
               )
             })}
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }
