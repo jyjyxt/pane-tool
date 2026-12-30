@@ -641,7 +641,7 @@ export function ImageResizerTool({
 
   return (
     <div
-      className="relative space-y-4"
+      className="relative flex flex-1 flex-col gap-4"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -719,7 +719,7 @@ export function ImageResizerTool({
 
       {/* ==================== STATE 1: WIDE LAYERED STUDIO COLLAGE ==================== */}
       {!source ? (
-        <div className="relative overflow-x-clip py-2 sm:py-4">
+        <div className="relative overflow-x-clip py-2 sm:py-4 lg:my-auto">
           {/* Soft Theme-Harmonized Ambient Glow */}
           <div
             aria-hidden="true"
@@ -787,7 +787,7 @@ export function ImageResizerTool({
             {/* CENTER HERO STAGE: Wide 4:3 Live Aspect-Ratio Frame Showcase */}
             <div
               className="relative z-20 mx-auto shrink-0"
-              style={{ width: 'min(100%, 680px, calc(56vh * 4 / 3))' }}
+              style={{ width: 'min(100%, 720px, calc(60svh * 4 / 3))' }}
             >
               <div
                 className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_26px_64px_rgba(0,0,0,0.13)] sm:p-3"
@@ -1053,7 +1053,7 @@ export function ImageResizerTool({
           {/* Centerpiece Resized Canvas */}
           <div className="relative">
             <div
-              className="relative flex min-h-[min(360px,50vh)] items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.09)] sm:min-h-[min(450px,54vh)] sm:p-4"
+              className="relative flex min-h-[min(360px,50svh)] items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.09)] sm:min-h-[min(450px,54svh)] sm:p-4"
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div
@@ -1067,7 +1067,7 @@ export function ImageResizerTool({
                   <img
                     src={previewUrl}
                     alt={copy.resizedPreviewAlt}
-                    className="block max-h-[min(560px,56vh)] max-w-full border border-[var(--pt-border-subtle)] object-contain shadow-sm"
+                    className="block max-h-[min(560px,56svh)] max-w-full border border-[var(--pt-border-subtle)] object-contain shadow-sm"
                     style={{
                       imageRendering: pixelArt ? 'pixelated' : 'auto',
                     }}

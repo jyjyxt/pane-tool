@@ -100,9 +100,6 @@ const MARKER_SWATCHES = ['#18181B', '#FACC15', '#F5326F', '#22C55E', '#38BDF8'] 
 const COPY: Record<
   LocaleId,
   {
-    heroEyebrow: string
-    heroTitle: string
-    heroSub: string
     dropTitle: string
     dropSub: string
     browseBtn: string
@@ -195,10 +192,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    heroEyebrow: 'Chat Privacy Studio',
-    heroTitle: 'Auto-Redact WeChat, LINE & Telegram Screenshots',
-    heroSub:
-      'Instantly detects avatars, group nicknames, top contact headers, and sensitive messages — replace avatars with consistent anonymous role badges or Emoji stickers.',
     dropTitle: 'Drop, browse, or paste (⌘V / Ctrl+V) a chat screenshot',
     dropSub: 'Supports single chats, group chats, light/dark themes, and long scrolling screenshots',
     browseBtn: 'Choose Screenshot',
@@ -300,10 +293,6 @@ const COPY: Record<
     },
   },
   'zh-CN': {
-    heroEyebrow: '聊天截图隐私工作室',
-    heroTitle: '微信 · LINE · Telegram 聊天截图智能打码',
-    heroSub:
-      '毫秒级自动识别头像、群昵称与顶部联系人栏，同一人自动归类为统一匿名角色标徽或 Emoji 贴纸，分享聊天记录既保隐私又看得清对话脉络。',
     dropTitle: '拖入、选择或直接粘贴（⌘V / Ctrl+V）聊天截图',
     dropSub: '支持单聊、群聊、浅色/深色主题及超长滚动聊天记录截图',
     browseBtn: '选择聊天截图',
@@ -403,10 +392,6 @@ const COPY: Record<
     },
   },
   ja: {
-    heroEyebrow: 'チャットプライバシー保護',
-    heroTitle: 'LINE・WeChat・Telegram スクショ自動モザイク',
-    heroSub:
-      'アイコン・グループ名・送信者名を瞬時に自動検出し、同一人物ごとに統一ロールバッジや絵文字スタンプへ差し替えられます。',
     dropTitle: 'チャット画面のスクショをドロップ・選択、または貼り付け（⌘V / Ctrl+V）',
     dropSub: '1対1・グループチャット・ライト/ダークモード・縦長スクショに対応',
     browseBtn: 'スクショを選択',
@@ -1459,7 +1444,7 @@ export function ChatScreenshotRedactTool() {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col gap-4">
       {/* Hidden File Input */}
       <input
         ref={fileInputRef}
@@ -1474,71 +1459,62 @@ export function ChatScreenshotRedactTool() {
       />
 
       {/* ================================================================
-          EMPTY STATE: Hero Drop Stage + 3 Tactile Demo Phone Cards
+          EMPTY STATE: Centered Viewport Drop Stage + 3 Tactile Demo Phone Cards
           ================================================================ */}
       {!image ? (
-        <div className="space-y-5">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 py-1 lg:my-auto">
           <div
             onDragEnter={handleDropDragEnter}
             onDragOver={handleDropDragOver}
             onDragLeave={handleDropDragLeave}
             onDrop={handleDropFileOrDemo}
             className={cn(
-              'pt-panel relative overflow-hidden rounded-2xl p-6 transition-all sm:p-8',
+              'pt-panel relative overflow-hidden rounded-2xl p-4 transition-all sm:p-5',
               isDropActive && 'pt-chat-drop-active border-[var(--pt-accent)]',
             )}
           >
-            <div className="mx-auto max-w-2xl text-center">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-1 text-xs font-semibold text-[var(--pt-ink-soft)]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-                <span>{t.heroEyebrow}</span>
+            {/* Drop Invitation Box */}
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  fileInputRef.current?.click()
+                }
+              }}
+              className={cn(
+                'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-7 text-center transition-all sm:py-8',
+                isDropActive
+                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                  : 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)]/60 hover:border-[var(--pt-accent)] hover:bg-[var(--pt-surface-elevated)]',
+              )}
+            >
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]">
+                <Upload className="h-5 w-5" />
               </div>
-              <h2 className="text-xl font-bold tracking-tight text-[var(--pt-ink)] sm:text-2xl">
-                {t.heroTitle}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--pt-ink-muted)]">
-                {t.heroSub}
-              </p>
-
-              {/* Drop Invitation Box */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
+              <div className="text-sm font-semibold text-[var(--pt-ink)] sm:text-base">
+                {t.dropTitle}
+              </div>
+              <div className="mt-1 max-w-xl text-xs text-[var(--pt-ink-muted)]">
+                {t.dropSub}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <ToolButton
+                  variant="primary"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation()
                     fileInputRef.current?.click()
-                  }
-                }}
-                className={cn(
-                  'mt-6 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-8 transition-all',
-                  isDropActive
-                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-                    : 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)]/60 hover:border-[var(--pt-accent)] hover:bg-[var(--pt-surface-elevated)]',
-                )}
-              >
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]">
-                  <Upload className="h-6 w-6" />
-                </div>
-                <div className="text-sm font-semibold text-[var(--pt-ink)] sm:text-base">
-                  {t.dropTitle}
-                </div>
-                <div className="mt-1 text-xs text-[var(--pt-ink-muted)]">{t.dropSub}</div>
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <ToolButton
-                    variant="primary"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      fileInputRef.current?.click()
-                    }}
-                  >
-                    <Upload className="h-4 w-4" />
-                    {t.browseBtn}
-                  </ToolButton>
-                </div>
-                <div className="mt-3 text-[11px] text-[var(--pt-ink-muted)]">{t.pasteHint}</div>
+                  }}
+                >
+                  <Upload className="h-4 w-4" />
+                  {t.browseBtn}
+                </ToolButton>
+              </div>
+              <div className="mt-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+                {t.pasteHint}
               </div>
             </div>
           </div>

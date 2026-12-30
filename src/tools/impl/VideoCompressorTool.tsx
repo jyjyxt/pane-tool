@@ -1,23 +1,29 @@
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
+  Film,
   Info,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
+  Upload,
+  VolumeX,
   Zap,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
   ToolInput,
   ToolPanel,
   ToolSelect,
+  cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 import { VideoDropzone } from '#/tools/video/VideoDropzone'
 import {
   VideoEngineSelector,
@@ -36,9 +42,67 @@ import {
 } from '#/tools/video/videoPipeline'
 import {
   computeTargetVideoBitrate,
+  createSampleVideoFile,
   formatBitrate,
   formatBytes,
 } from '#/tools/video/videoUtils'
+
+const VIDEO_EXT_RE = /\.(mp4|m4v|webm|mov|mkv|avi|flv|wmv|ogv|3gp|ts|mts|m2ts)$/i
+
+function isVideoFile(file: File): boolean {
+  return file.type.startsWith('video/') || VIDEO_EXT_RE.test(file.name)
+}
+
+interface DemoClip {
+  id: string
+  ext: string
+  filename: string
+  meta: string
+  sizeMb: number
+  timecode: string
+  durationTc: string
+  playheadPct: number
+}
+
+const DEMO_CLIPS: readonly DemoClip[] = [
+  {
+    id: 'screen',
+    ext: 'MP4',
+    filename: 'screen-demo-1080p.mp4',
+    meta: '1920×1080 · 60 FPS',
+    sizeMb: 48.2,
+    timecode: '00:00:18:12',
+    durationTc: '00:00:42',
+    playheadPct: 44,
+  },
+  {
+    id: 'iphone',
+    ext: 'MOV',
+    filename: 'IMG_4092-clip.mov',
+    meta: '1080×1920 · HEVC',
+    sizeMb: 34.6,
+    timecode: '00:00:11:04',
+    durationTc: '00:00:26',
+    playheadPct: 58,
+  },
+  {
+    id: 'gameplay',
+    ext: 'MKV',
+    filename: 'highlight-clip.mkv',
+    meta: '2560×1440 · 60 FPS',
+    sizeMb: 86.0,
+    timecode: '00:00:29:20',
+    durationTc: '00:00:55',
+    playheadPct: 53,
+  },
+]
+
+const DECK_RES_OPTIONS = [
+  { value: 0, label: 'Orig' },
+  { value: 1080, label: '1080p' },
+  { value: 720, label: '720p' },
+  { value: 480, label: '480p' },
+] as const
 
 type PlatformPresetId =
   | 'discord-8'
@@ -153,13 +217,26 @@ const PLATFORM_PRESETS: readonly PlatformTargetPreset[] = [
 ]
 
 interface CompressorCopy {
-  quickPresetEyebrow: string
-  quickPresetBadge: string
+  deckStandbyLabel: string
+  deckSourceLabel: string
+  deckTargetLabel: string
+  deckDropPrompt: string
+  deckResShort: string
+  deckMuteShort: string
+  deckCustomTargetLabel: string
+  deckCustomTargetHint: (mb: number) => string
+  deckFreeCapLabel: string
+  deckAutoCrfBadge: string
+  uploadCta: string
+  trySampleBtn: string
+  loadingSample: string
+  dropWhisper: string
+  dropOverlayTitle: string
+  invalidFileError: string
   quickPresetHint: (capMb: number, safeMb: number) => string
   quickPresetIdleHint: string
   customQualityBtn: string
-  eyebrow: string
-  title: string
+  customQualitySub: string
   compressBtn: string
   formatLabel: string
   formatMp4: string
@@ -209,15 +286,30 @@ interface CompressorCopy {
 
 const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
   en: {
-    quickPresetEyebrow: '1-Click Platform Size Limits',
-    quickPresetBadge: '8mb.video Alternative',
+    deckStandbyLabel: 'STANDBY · TARGET-SIZE BITRATE ENGINE',
+    deckSourceLabel: 'Source Clip',
+    deckTargetLabel: 'Target Size Cap',
+    deckDropPrompt: 'Load Video',
+    deckResShort: 'Cap',
+    deckMuteShort: 'Mute',
+    deckCustomTargetLabel: 'Custom Target',
+    deckCustomTargetHint: (mb) =>
+      `Targets ${mb} MB — auto-calculates video bitrate from clip duration.`,
+    deckFreeCapLabel: 'CRF MODE',
+    deckAutoCrfBadge: 'Auto Quality',
+    uploadCta: 'Choose Video',
+    trySampleBtn: 'Load Sample Video',
+    loadingSample: 'Synthesizing…',
+    dropWhisper: 'Drop MP4, MOV, MKV, WebM, AVI or FLV anywhere on stage',
+    dropOverlayTitle: 'Drop video to compress',
+    invalidFileError:
+      'Unsupported file type. Please drop a video file (MP4, WebM, MOV, MKV, AVI, FLV).',
     quickPresetHint: (cap, safe) =>
-      `Targeting ${safe} MB to stay safely under the ${cap} MB hard upload cap after container overhead.`,
+      `Targets ${safe} MB to stay safely under the ${cap} MB hard upload cap.`,
     quickPresetIdleHint:
-      'Pick a platform preset below or drop a video to auto-calculate bitrate from duration.',
-    customQualityBtn: 'Free Quality Mode',
-    eyebrow: 'Compression',
-    title: 'Video Size & Bitrate Compressor',
+      'Pick a platform cap or drop a clip to compress by quality tier.',
+    customQualityBtn: 'Free Quality',
+    customQualitySub: 'Manual CRF tier',
     compressBtn: 'Compress Video',
     formatLabel: 'Output Format',
     formatMp4: 'MP4 (H.264 — Universal)',
@@ -238,9 +330,9 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     fps24: '24 FPS',
     fps15: '15 FPS (Screen / Slides)',
     muteAudio: 'Strip audio to save extra space',
-    sourceSize: 'Original Size',
-    sourceBitrate: 'Estimated Source Bitrate',
-    targetBitrate: 'Target Video Bitrate',
+    sourceSize: 'Original',
+    sourceBitrate: 'Source Bitrate',
+    targetBitrate: 'Target Bitrate',
     cappedBelowSource: 'Capped below source to prevent bloat',
     presetHigh: 'Light (High Quality)',
     presetBalanced: 'Balanced (Recommended)',
@@ -277,15 +369,30 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
       'Already at strongest compression settings — keep the original file or mute audio to save more space.',
   },
   'zh-CN': {
-    quickPresetEyebrow: '一键平台体积预设',
-    quickPresetBadge: '8mb.video 平替',
+    deckStandbyLabel: '待命 · 目标体积反算码率引擎',
+    deckSourceLabel: '输入视频',
+    deckTargetLabel: '平台体积上限',
+    deckDropPrompt: '载入视频',
+    deckResShort: '上限',
+    deckMuteShort: '静音',
+    deckCustomTargetLabel: '自定义目标',
+    deckCustomTargetHint: (mb) =>
+      `按目标 ${mb} MB 自动反算码率，载入视频后即可开压。`,
+    deckFreeCapLabel: '自由档位',
+    deckAutoCrfBadge: '按画质压缩',
+    uploadCta: '选择视频',
+    trySampleBtn: '加载示例视频',
+    loadingSample: '生成示例中…',
+    dropWhisper: '支持拖入 MP4、MOV、MKV、WebM、AVI、FLV 到舞台任意位置',
+    dropOverlayTitle: '松开鼠标即可载入视频',
+    invalidFileError:
+      '不支持的文件类型，请拖入或选择视频文件（MP4、WebM、MOV、MKV、AVI、FLV）。',
     quickPresetHint: (cap, safe) =>
-      `已预留封装开销，按 ${safe} MB 自动反算码率，确保成品稳压在 ${cap} MB 限制以内。`,
+      `预留封装开销，按 ${safe} MB 自动反算码率，稳压在 ${cap} MB 内。`,
     quickPresetIdleHint:
-      '先选一个平台体积上限，再拖入录屏或短片，系统将按视频时长自动反算最佳码率。',
-    customQualityBtn: '自由画质档位',
-    eyebrow: '体积压缩',
-    title: '视频压缩与码率控制',
+      '选好平台上限或拖入视频，系统按时长自动反算最佳码率。',
+    customQualityBtn: '自由画质',
+    customQualitySub: '按档位控制',
     compressBtn: '开始压缩',
     formatLabel: '输出格式',
     formatMp4: 'MP4（H.264 — 通用兼容）',
@@ -306,9 +413,9 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     fps24: '24 FPS（标准）',
     fps15: '15 FPS（录屏省流）',
     muteAudio: '去除音轨以进一步减小体积',
-    sourceSize: '原始体积',
-    sourceBitrate: '估算原始码率',
-    targetBitrate: '目标视频码率',
+    sourceSize: '原体积',
+    sourceBitrate: '原码率',
+    targetBitrate: '目标码率',
     cappedBelowSource: '已限制低于原码率，防止反向膨胀',
     presetHigh: '轻度压缩（高画质）',
     presetBalanced: '均衡压缩（推荐）',
@@ -345,15 +452,30 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
       '已达到最强压缩参数，建议直接保留原视频或去除音轨。',
   },
   ja: {
-    quickPresetEyebrow: 'ワンクリック上限プリセット',
-    quickPresetBadge: '8mb.video 代替',
+    deckStandbyLabel: '待機中 · 目標容量ビットレート自動計算',
+    deckSourceLabel: '入力クリップ',
+    deckTargetLabel: '目標容量上限',
+    deckDropPrompt: '動画を選択',
+    deckResShort: '上限',
+    deckMuteShort: '消音',
+    deckCustomTargetLabel: '任意サイズ',
+    deckCustomTargetHint: (mb) =>
+      `目標 ${mb} MB に合わせて再生時間からビットレートを自動計算します。`,
+    deckFreeCapLabel: '画質モード',
+    deckAutoCrfBadge: '画質指定',
+    uploadCta: '動画を選択',
+    trySampleBtn: 'サンプル動画を読み込む',
+    loadingSample: 'サンプル生成中…',
+    dropWhisper: 'MP4・MOV・MKV・WebM・AVI・FLV をここにドロップ',
+    dropOverlayTitle: 'ドロップして動画を圧縮',
+    invalidFileError:
+      '非対応のファイル形式です。動画ファイル（MP4・WebM・MOV・MKV・AVI・FLV）を選択してください。',
     quickPresetHint: (cap, safe) =>
-      `コンテナ容量を考慮し ${safe} MB 目標でビットレートを自動逆算し、${cap} MB 未満へ収めます。`,
+      `容量余裕を見て ${safe} MB 目標で逆算し、${cap} MB 未満へ収めます。`,
     quickPresetIdleHint:
-      'プラットフォーム上限を選んで動画をドロップすると、再生時間から最適ビットレートを自動計算します。',
-    customQualityBtn: '画質プリセットのみ',
-    eyebrow: '動画圧縮',
-    title: '動画サイズ・ビットレート圧縮',
+      '上限プリセットを選ぶか動画をドロップして圧縮を開始します。',
+    customQualityBtn: '画質指定',
+    customQualitySub: 'CRF プリセット',
     compressBtn: '圧縮を開始',
     formatLabel: '出力形式',
     formatMp4: 'MP4（H.264 — 汎用）',
@@ -375,8 +497,8 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     fps15: '15 FPS（画面録画向け）',
     muteAudio: '音声を削除してさらに軽量化',
     sourceSize: '元サイズ',
-    sourceBitrate: '推定元ビットレート',
-    targetBitrate: '目標動画ビットレート',
+    sourceBitrate: '元ビットレート',
+    targetBitrate: '目標ビットレート',
     cappedBelowSource: '膨張防止のため元ビットレート未満に制限',
     presetHigh: '軽度（高画質）',
     presetBalanced: 'バランス（推奨）',
@@ -492,7 +614,71 @@ export function VideoCompressorTool() {
     height: number
   } | null>(null)
   const [probeDone, setProbeDone] = useState(false)
+  const [demoClipIdx, setDemoClipIdx] = useState(0)
+  const [draggingFile, setDraggingFile] = useState(false)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [loadingSample, setLoadingSample] = useState(false)
+
   const probeRunIdRef = useRef(0)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const dragDepthRef = useRef(0)
+  const mountedRef = useRef(true)
+
+  const relayScope = useToolRelayScope()
+  const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const acceptIncomingFiles = useCallback(
+    (files: readonly File[]) => {
+      const match = files.find(isVideoFile)
+      if (!match) {
+        setFileError(copy.invalidFileError)
+        return
+      }
+      setFileError(null)
+      handleFile(match)
+    },
+    [copy.invalidFileError, handleFile],
+  )
+
+  const acceptIncomingRef = useRef(acceptIncomingFiles)
+  acceptIncomingRef.current = acceptIncomingFiles
+
+  useRelayedFiles(
+    relayScope?.toolId,
+    (files) => {
+      const match = files.find(isVideoFile)
+      if (match) {
+        acceptIncomingRef.current([match])
+      }
+    },
+    { disabled: !relayEnabled || Boolean(video) },
+  )
+
+  const handleLoadSample = async () => {
+    if (loadingSample) return
+    setLoadingSample(true)
+    setFileError(null)
+    try {
+      const sample = await createSampleVideoFile()
+      if (!mountedRef.current) return
+      handleFile(sample)
+    } catch (err) {
+      if (mountedRef.current) {
+        setFileError(err instanceof Error ? err.message : String(err))
+      }
+    } finally {
+      if (mountedRef.current) {
+        setLoadingSample(false)
+      }
+    }
+  }
 
   const isSafari = useMemo(() => detectSafari(), [])
 
@@ -656,7 +842,9 @@ export function VideoCompressorTool() {
     const nextQuality = override?.quality ?? preset
     const suffix = activePlatformPreset
       ? `-${activePlatformPreset.capMb}mb`
-      : '-compressed'
+      : parsedTargetMb
+        ? `-${parsedTargetMb}mb`
+        : '-compressed'
 
     // Portrait-aware scaling: cap short edge without upscaling
     let scaleWidth: number | undefined
@@ -912,20 +1100,652 @@ export function VideoCompressorTool() {
     }
   }
 
-  return (
-    <div className="space-y-5">
-      {/* First-Screen 1-Click Discord / Slack / Gmail Target Size Presets */}
-      <ToolPanel>
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="pt-label">{copy.quickPresetEyebrow}</span>
-            <ToolBadge tone="accent">
-              <Zap className="h-3 w-3" />
-              {copy.quickPresetBadge}
-            </ToolBadge>
-          </div>
+  const activeDemo = DEMO_CLIPS[demoClipIdx] ?? DEMO_CLIPS[0]
+  const demoCapMb = activePlatformPreset?.capMb ?? parsedTargetMb
+  const demoReductionPct =
+    demoCapMb && activeDemo.sizeMb > demoCapMb
+      ? Math.round(((activeDemo.sizeMb - demoCapMb) / activeDemo.sizeMb) * 100)
+      : null
+  const demoOutputName = `${activeDemo.filename.replace(/\.[^.]+$/, '')}${
+    activePlatformPreset
+      ? `-${activePlatformPreset.capMb}mb`
+      : parsedTargetMb
+        ? `-${parsedTargetMb}mb`
+        : '-compressed'
+  }.${format}`
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+  const isCustomTargetActive =
+    activePresetId === null && parsedTargetMb !== null
+
+  return (
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDraggingFile(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) {
+          setDraggingFile(false)
+        }
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDraggingFile(false)
+        if (e.dataTransfer.files.length > 0) {
+          acceptIncomingFiles(Array.from(e.dataTransfer.files))
+        }
+      }}
+    >
+      {/* Hidden Video File Input (always reset after select) */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="video/*,.mkv,.mov,.avi,.flv,.webm,.mp4,.m4v,.wmv,.ogv,.3gp,.ts"
+        className="hidden"
+        onChange={(e) => {
+          const list = e.target.files
+          if (list && list.length > 0) {
+            acceptIncomingFiles(Array.from(list))
+          }
+          e.target.value = ''
+        }}
+      />
+
+      {/* Full-Stage Drag Overlay */}
+      {draggingFile && (
+        <div
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-bg)]/85 backdrop-blur-sm"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex flex-col items-center gap-2.5 text-center">
+            <div
+              className="flex h-12 w-12 items-center justify-center bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg"
+              style={{ borderRadius: 'var(--pt-radius-pill)' }}
+            >
+              <Upload className="h-5 w-5" />
+            </div>
+            <p className="pt-display text-base font-bold text-[var(--pt-ink)]">
+              {copy.dropOverlayTitle}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {fileError && (
+        <div
+          role="alert"
+          className="mx-auto flex max-w-3xl items-start gap-2 border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] px-3.5 py-2.5 text-xs text-[var(--pt-danger)]"
+          style={{ borderRadius: 'var(--pt-radius-input)' }}
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{fileError}</span>
+        </div>
+      )}
+
+      {/* ==================== STATE 1: TARGET-SIZE COMPRESSION DECK ==================== */}
+      {!video ? (
+        <div className="relative overflow-x-clip py-2 sm:py-4 lg:my-auto">
+          <div className="relative mx-auto max-w-[1160px]">
+            {/* ---- DESKTOP TOP TELEMETRY RAIL ---- */}
+            <div className="mb-4 hidden items-center justify-between gap-4 px-1 lg:flex">
+              <div className="inline-flex items-center gap-2 pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
+                <span>{copy.deckStandbyLabel}</span>
+              </div>
+
+              <VideoEngineSelector
+                value={job.engineMode}
+                onChange={job.setEngineMode}
+                disabled={job.running}
+              />
+            </div>
+
+            {/* ---- DESKTOP HERO: Tactile Dual-Card Compression Deck ---- */}
+            <div className="hidden items-stretch gap-5 lg:grid lg:grid-cols-[minmax(0,1.02fr)_184px_minmax(0,1.04fr)]">
+              {/* Left Card: Interactive Cinema Source Monitor */}
+              <div
+                className="flex -rotate-[0.75deg] flex-col border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[0_24px_48px_rgba(0,0,0,0.12)] transition-transform duration-200 hover:rotate-0"
+                style={{ borderRadius: 'var(--pt-radius-card)' }}
+              >
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span className="pt-label">IN · {copy.deckSourceLabel}</span>
+                  <div
+                    className="inline-flex items-center gap-0.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-0.5"
+                    style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                  >
+                    {DEMO_CLIPS.map((clip, idx) => {
+                      const active = demoClipIdx === idx
+                      return (
+                        <button
+                          key={clip.id}
+                          type="button"
+                          onClick={() => setDemoClipIdx(idx)}
+                          className={cn(
+                            'cursor-pointer px-2.5 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                            active
+                              ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
+                              : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                          )}
+                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                        >
+                          {clip.sizeMb} MB
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Clickable Dark Cinema Viewfinder Monitor */}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="group/screen relative flex min-h-[264px] flex-1 cursor-pointer flex-col justify-between overflow-hidden border border-[var(--pt-border-strong)]/40 bg-[var(--pt-surface-dark)] p-5 text-left text-[var(--pt-surface-dark-ink)] transition-colors hover:border-[var(--pt-accent)]"
+                  style={{ borderRadius: 'calc(var(--pt-radius-card) * 0.72)' }}
+                >
+                  {/* 4 Precision Viewfinder Corner Brackets */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 border-t-2 border-l-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 border-t-2 border-r-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2.5 bottom-2.5 h-3.5 w-3.5 border-r-2 border-b-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+
+                  {/* Top HUD Readout */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)]">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
+                      <span>.{activeDemo.ext}</span>
+                      <span className="text-[var(--pt-surface-dark-muted)]">·</span>
+                      <span className="font-normal text-[var(--pt-surface-dark-muted)]">
+                        {activeDemo.meta}
+                      </span>
+                    </span>
+                    <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-surface-dark-muted)]">
+                      {activeDemo.durationTc}
+                    </span>
+                  </div>
+
+                  {/* Center Size Readout + Drop Prompt */}
+                  <div className="my-4 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="pt-mono text-3xl font-black tracking-tighter tabular-nums text-[var(--pt-surface-dark-ink)] xl:text-4xl">
+                        {activeDemo.sizeMb} MB
+                      </div>
+                      <div className="mt-1 truncate pt-mono text-xs text-[var(--pt-surface-dark-muted)]">
+                        {activeDemo.filename}
+                      </div>
+                    </div>
+
+                    <div
+                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)] transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
+                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{copy.deckDropPrompt}</span>
+                    </div>
+                  </div>
+
+                  {/* Bottom Timeline Ruler */}
+                  <div className="space-y-2">
+                    <div className="relative h-4 w-full overflow-hidden rounded-sm bg-white/6">
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage:
+                            'repeating-linear-gradient(90deg, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 1px, transparent 1px, transparent 9px)',
+                        }}
+                      />
+                      <div
+                        className="h-full bg-[var(--pt-accent)]/30 transition-all duration-300"
+                        style={{ width: `${activeDemo.playheadPct}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 w-[2px] bg-[var(--pt-accent)] transition-all duration-300"
+                        style={{ left: `${activeDemo.playheadPct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between pt-mono text-[10px] tabular-nums text-[var(--pt-surface-dark-muted)]">
+                      <span>TC {activeDemo.timecode}</span>
+                      <span>{activeDemo.ext}</span>
+                    </div>
+                  </div>
+                </button>
+
+                {/* Accepted Formats Strip */}
+                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[10px] tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                  <span>MP4 · MOV · MKV · WEBM · AVI · FLV</span>
+                  <Film className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                </div>
+              </div>
+
+              {/* Center Compression Bus */}
+              <div className="flex flex-col items-center justify-center gap-3 text-center">
+                <div
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider tabular-nums text-[var(--pt-ink-muted)] uppercase"
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  {demoCapMb
+                    ? `${activeDemo.sizeMb} MB → ≤${demoCapMb} MB`
+                    : copy.deckFreeCapLabel}
+                </div>
+
+                <div className="flex w-full items-center">
+                  <div className="h-px flex-1 border-t border-dashed border-[var(--pt-border-strong)]" />
+                  <div
+                    className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-md"
+                    style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                  >
+                    <ArrowRight className="h-5 w-5" />
+                  </div>
+                  <div className="h-px flex-1 border-t border-dashed border-[var(--pt-border-strong)]" />
+                </div>
+
+                <div
+                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-[11px] font-bold tabular-nums text-[var(--pt-ink)]"
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  <Zap className="h-3 w-3 text-[var(--pt-accent)]" />
+                  <span>
+                    {demoReductionPct !== null
+                      ? `−${demoReductionPct}%`
+                      : copy.deckAutoCrfBadge}
+                  </span>
+                </div>
+
+                <p className="min-h-[2.6em] px-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                  {activePlatformPreset
+                    ? copy.quickPresetHint(
+                        activePlatformPreset.capMb,
+                        activePlatformPreset.safeTargetMb,
+                      )
+                    : parsedTargetMb !== null
+                      ? copy.deckCustomTargetHint(parsedTargetMb)
+                      : copy.quickPresetIdleHint}
+                </p>
+              </div>
+
+              {/* Right Card: Tactile Platform Size Cap Cartridge */}
+              <div
+                className="flex rotate-[0.75deg] flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[0_24px_48px_rgba(0,0,0,0.12)] transition-transform duration-200 hover:rotate-0"
+                style={{ borderRadius: 'var(--pt-radius-card)' }}
+              >
+                <div>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="pt-label">OUT · {copy.deckTargetLabel}</span>
+                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-accent)]">
+                      {demoCapMb ? `≤ ${demoCapMb} MB` : copy.deckFreeCapLabel}
+                    </span>
+                  </div>
+
+                  {/* 2×3 Mechanical Platform Cap Keycaps */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {PLATFORM_PRESETS.map((p) => {
+                      const active = activePresetId === p.id
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          aria-pressed={active}
+                          disabled={job.running}
+                          onClick={() => applyPlatformPreset(p)}
+                          className={cn(
+                            'flex cursor-pointer flex-col items-start justify-between border px-3 py-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-45',
+                            active
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
+                              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
+                          )}
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          <div className="flex w-full items-center justify-between gap-1.5">
+                            <span className="pt-mono text-xs font-extrabold tracking-tight">
+                              {p.label[locale]}
+                            </span>
+                            <span
+                              className={cn(
+                                'h-1.5 w-1.5 shrink-0 rounded-full',
+                                active ? 'bg-[var(--pt-accent-ink)]' : 'bg-[var(--pt-border)]',
+                              )}
+                            />
+                          </div>
+                          <span
+                            className={cn(
+                              'mt-0.5 text-[10.5px]',
+                              active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
+                            )}
+                          >
+                            {p.sub[locale]}
+                          </span>
+                        </button>
+                      )
+                    })}
+
+                    <button
+                      type="button"
+                      aria-pressed={activePresetId === null && !targetMb}
+                      disabled={job.running}
+                      onClick={clearTargetPreset}
+                      className={cn(
+                        'flex cursor-pointer flex-col items-start justify-between border px-3 py-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-45',
+                        activePresetId === null && !targetMb
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
+                      )}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <div className="flex w-full items-center justify-between gap-1.5">
+                        <span className="pt-mono text-xs font-extrabold tracking-tight">
+                          {copy.customQualityBtn}
+                        </span>
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 shrink-0 rounded-full',
+                            activePresetId === null && !targetMb
+                              ? 'bg-[var(--pt-accent-ink)]'
+                              : 'bg-[var(--pt-border)]',
+                          )}
+                        />
+                      </div>
+                      <span
+                        className={cn(
+                          'mt-0.5 text-[10.5px]',
+                          activePresetId === null && !targetMb
+                            ? 'opacity-90'
+                            : 'text-[var(--pt-ink-muted)]',
+                        )}
+                      >
+                        {copy.customQualitySub}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Custom Target MB Input Row (available before loading any video) */}
+                  <div
+                    className={cn(
+                      'mt-2.5 flex items-center justify-between gap-2 border px-2.5 py-1.5 transition-colors',
+                      isCustomTargetActive
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                        : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)]',
+                    )}
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <span className="shrink-0 pt-mono text-[11px] font-bold text-[var(--pt-ink-soft)]">
+                      {copy.deckCustomTargetLabel}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <ToolInput
+                        size="sm"
+                        type="text"
+                        inputMode="decimal"
+                        aria-label={copy.targetMbLabel}
+                        placeholder={copy.targetMbPlaceholder}
+                        value={targetMb}
+                        disabled={job.running}
+                        className="w-20 bg-[var(--pt-surface)] text-right pt-mono font-bold tabular-nums"
+                        onChange={(e) => {
+                          setActivePresetId(null)
+                          const val = e.target.value
+                          setTargetMb(val)
+                          setCustomHardCapMb(parseTargetMb(val))
+                        }}
+                        onBlur={handleTargetMbBlur}
+                      />
+                      <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink-muted)]">
+                        MB
+                      </span>
+                      {targetMb && (
+                        <button
+                          type="button"
+                          onClick={clearTargetPreset}
+                          className="cursor-pointer px-1.5 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
+                        >
+                          {copy.clear}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tactile Hardware Micro-Switches (Resolution Cap + Format + Mute) */}
+                <div className="mt-3 space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                        {copy.deckResShort}
+                      </span>
+                      <div
+                        className="inline-flex items-center gap-0.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-0.5"
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        {DECK_RES_OPTIONS.map((opt) => {
+                          const active = maxHeight === opt.value
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setMaxHeight(opt.value)}
+                              className={cn(
+                                'cursor-pointer px-2 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                                active
+                                  ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
+                                  : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                              )}
+                              style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                            >
+                              {opt.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-pressed={mute}
+                      onClick={() => setMute((v) => !v)}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[10px] font-bold transition-colors',
+                        mute
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]',
+                      )}
+                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    >
+                      <VolumeX className="h-3 w-3" />
+                      <span>{copy.deckMuteShort}</span>
+                    </button>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <span className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                      {demoOutputName}
+                    </span>
+                    <span className="shrink-0 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                      {maxHeight > 0 ? `${maxHeight}p` : 'Orig'}
+                      {fps > 0 ? ` · ${fps}fps` : ''}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ---- MOBILE HERO: Single Compact Flow Card ---- */}
+            <div
+              className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.09)] lg:hidden"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div
+                className="flex items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-dark)] px-3.5 py-3 text-[var(--pt-surface-dark-ink)]"
+                style={{ borderRadius: 'calc(var(--pt-radius-card) * 0.72)' }}
+              >
+                <span className="pt-mono text-xs font-bold tabular-nums">
+                  {activeDemo.sizeMb} MB
+                </span>
+                <div className="flex items-center gap-1.5 text-[var(--pt-accent)]">
+                  <Zap className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+                <span
+                  className="bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-xs font-extrabold text-[var(--pt-accent-ink)]"
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  {demoCapMb ? `≤ ${demoCapMb} MB` : copy.customQualityBtn}
+                </span>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                {PLATFORM_PRESETS.map((p) => {
+                  const active = activePresetId === p.id
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => applyPlatformPreset(p)}
+                      className={cn(
+                        'flex cursor-pointer flex-col items-start border px-2.5 py-2 text-left transition-colors',
+                        active
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]',
+                      )}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      <span className="pt-mono text-xs font-bold">{p.label[locale]}</span>
+                      <span
+                        className={cn(
+                          'mt-0.5 text-[10.5px]',
+                          active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
+                        )}
+                      >
+                        {p.sub[locale]}
+                      </span>
+                    </button>
+                  )
+                })}
+                <button
+                  type="button"
+                  aria-pressed={activePresetId === null && !targetMb}
+                  onClick={clearTargetPreset}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-start justify-center border px-2.5 py-2 text-left transition-colors',
+                    activePresetId === null && !targetMb
+                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                      : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)]',
+                  )}
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                >
+                  <span className="pt-mono text-xs font-bold">{copy.customQualityBtn}</span>
+                </button>
+              </div>
+
+              {/* Mobile Custom Target MB Input */}
+              <div
+                className={cn(
+                  'mt-2.5 flex items-center justify-between gap-2 border px-2.5 py-1.5',
+                  isCustomTargetActive
+                    ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                    : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)]',
+                )}
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <span className="shrink-0 pt-mono text-xs font-bold text-[var(--pt-ink-soft)]">
+                  {copy.deckCustomTargetLabel}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <ToolInput
+                    size="sm"
+                    type="text"
+                    inputMode="decimal"
+                    aria-label={copy.targetMbLabel}
+                    placeholder={copy.targetMbPlaceholder}
+                    value={targetMb}
+                    disabled={job.running}
+                    className="w-20 bg-[var(--pt-surface)] text-right pt-mono font-bold tabular-nums"
+                    onChange={(e) => {
+                      setActivePresetId(null)
+                      const val = e.target.value
+                      setTargetMb(val)
+                      setCustomHardCapMb(parseTargetMb(val))
+                    }}
+                    onBlur={handleTargetMbBlur}
+                  />
+                  <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
+                    MB
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* ---- PRIMARY LAUNCH CTA ---- */}
+            <div className="mt-5 flex flex-col items-center gap-2.5 lg:mt-8">
+              <div className="flex w-full flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row">
+                <ToolButton
+                  variant="primary"
+                  className="w-full px-9 py-3.5 text-sm sm:w-auto"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>{copy.uploadCta}</span>
+                </ToolButton>
+
+                <ToolButton
+                  variant="secondary"
+                  className="w-full px-5 py-3.5 sm:w-auto"
+                  disabled={loadingSample}
+                  onClick={() => void handleLoadSample()}
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  <span>{loadingSample ? copy.loadingSample : copy.trySampleBtn}</span>
+                </ToolButton>
+              </div>
+
+              <p className="text-center text-xs text-[var(--pt-ink-muted)]">
+                {copy.dropWhisper}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ==================== STATE 2: WORKING COMPRESSION WORKSPACE ==================== */
+        <div className="space-y-4">
+          <VideoDropzone
+            onFile={handleFile}
+            compact
+            currentVideo={displayVideo}
+            onClear={() => {
+              clear()
+              job.clearResult()
+            }}
+          />
+
+          {/* Compact Platform Target Preset Strip */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {PLATFORM_PRESETS.map((p) => {
               const active = activePresetId === p.id
               return (
@@ -935,87 +1755,33 @@ export function VideoCompressorTool() {
                   aria-pressed={active}
                   disabled={job.running}
                   onClick={() => applyPlatformPreset(p)}
-                  className={`flex cursor-pointer flex-col items-start border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                  className={cn(
+                    'cursor-pointer border px-3 py-1.5 pt-mono text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45',
                     active
                       ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
-                  }`}
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]',
+                  )}
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
-                  <span className="pt-mono text-xs font-bold">
-                    {p.label[locale]}
-                  </span>
-                  <span
-                    className={`mt-0.5 text-[11px] ${
-                      active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]'
-                    }`}
-                  >
-                    {p.sub[locale]}
-                  </span>
+                  {p.label[locale]}
                 </button>
               )
             })}
-
             <button
               type="button"
               aria-pressed={activePresetId === null && !targetMb}
               disabled={job.running}
               onClick={clearTargetPreset}
-              className={`flex cursor-pointer flex-col items-start justify-center border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+              className={cn(
+                'cursor-pointer border px-3 py-1.5 pt-mono text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45',
                 activePresetId === null && !targetMb
                   ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-                  : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]'
-              }`}
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]',
+              )}
+              style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
-              <span className="pt-mono text-xs font-bold">
-                {copy.customQualityBtn}
-              </span>
+              {copy.customQualityBtn}
             </button>
-          </div>
-
-          <p className="text-xs text-[var(--pt-ink-muted)]">
-            {activePlatformPreset
-              ? copy.quickPresetHint(
-                  activePlatformPreset.capMb,
-                  activePlatformPreset.safeTargetMb,
-                )
-              : copy.quickPresetIdleHint}
-          </p>
-        </div>
-      </ToolPanel>
-
-      <VideoDropzone
-        onFile={handleFile}
-        compact={Boolean(displayVideo)}
-        currentVideo={displayVideo}
-        onClear={() => {
-          clear()
-          job.clearResult()
-        }}
-      />
-
-      {video && (
-        <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatTile label={copy.sourceSize} value={formatBytes(video.size)} />
-            <StatTile
-              label={copy.sourceBitrate}
-              value={formatBitrate(sourceBitrate)}
-            />
-            <StatTile
-              label={copy.targetBitrate}
-              value={
-                computedVideoBitrate
-                  ? formatBitrate(computedVideoBitrate)
-                  : copy.autoPreset
-              }
-              sub={
-                bitratePlan?.cappedBySource
-                  ? copy.cappedBelowSource
-                  : undefined
-              }
-            />
           </div>
 
           {isLargeFile && (
@@ -1107,22 +1873,49 @@ export function VideoCompressorTool() {
             </div>
           )}
 
-          <ToolPanel
-            eyebrow={copy.eyebrow}
-            title={copy.title}
-            actions={
-              <ToolButton
-                variant="primary"
-                size="sm"
-                onClick={() => executeCompression()}
-                disabled={job.running}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>{copy.compressBtn}</span>
-              </ToolButton>
-            }
-          >
+          <ToolPanel>
             <div className="space-y-4">
+              {/* Compact Single-Row Telemetry & Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+                <div className="flex flex-wrap items-center gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                  <span>
+                    {copy.sourceSize}:{' '}
+                    <strong className="text-[var(--pt-ink)]">
+                      {formatBytes(video.size)}
+                    </strong>
+                  </span>
+                  <span>·</span>
+                  <span>
+                    {copy.sourceBitrate}:{' '}
+                    <strong className="text-[var(--pt-ink)]">
+                      {formatBitrate(sourceBitrate)}
+                    </strong>
+                  </span>
+                  <span>·</span>
+                  <span>
+                    {copy.targetBitrate}:{' '}
+                    <strong className="text-[var(--pt-accent)]">
+                      {computedVideoBitrate
+                        ? formatBitrate(computedVideoBitrate)
+                        : copy.autoPreset}
+                    </strong>
+                  </span>
+                  {bitratePlan?.cappedBySource && (
+                    <ToolBadge tone="neutral">{copy.cappedBelowSource}</ToolBadge>
+                  )}
+                </div>
+
+                <ToolButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() => executeCompression()}
+                  disabled={job.running}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>{copy.compressBtn}</span>
+                </ToolButton>
+              </div>
+
               <VideoEngineSelector
                 value={job.engineMode}
                 onChange={job.setEngineMode}
@@ -1347,7 +2140,7 @@ export function VideoCompressorTool() {
               <VideoOutputCard result={job.result} originalSize={video.size} />
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   )

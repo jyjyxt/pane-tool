@@ -1068,7 +1068,7 @@ export function ConverterRotaryDial({
       onDragOver={handleStageDragOver}
       onDragLeave={handleStageDragLeave}
       onDrop={(e) => extractIncomingDrop(e)}
-      className="pt-panel @container space-y-4 overflow-hidden p-4 sm:p-5"
+      className="pt-panel @container space-y-3.5 overflow-hidden p-3.5 sm:p-4"
     >
       {renderHiddenFileInput}
 
@@ -1102,7 +1102,7 @@ export function ConverterRotaryDial({
       <div className="grid grid-cols-1 items-stretch gap-4 @[780px]:grid-cols-[minmax(0,1fr)_316px] @[960px]:grid-cols-[minmax(0,1fr)_348px]">
         {/* Left Hero Column: Generous Drop Well + Volvelle Fisheye Rotary Wheel + Showdown Dock */}
         <div
-          className={`flex flex-col items-center justify-center border border-dashed px-3 py-5 transition-colors sm:px-6 sm:py-6 ${
+          className={`flex flex-col items-center justify-center border border-dashed px-3 py-4 transition-colors sm:px-5 sm:py-5 ${
             isDragOverStage
               ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
               : 'border-[var(--pt-border)] bg-[var(--pt-surface)]'

@@ -853,7 +853,7 @@ export function VolvelleFormatWheel(props: VolvelleFormatWheelProps) {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onKeyDown={handleKeyDown}
-      className="pt-volvelle-stage relative mx-auto aspect-square w-full max-w-[336px] cursor-pointer rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--pt-accent)] sm:max-w-[432px] @[780px]:max-w-[456px] @[960px]:max-w-[484px]"
+      className="pt-volvelle-stage relative mx-auto aspect-square w-full max-w-[336px] cursor-pointer rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--pt-accent)] sm:max-w-[432px] @[780px]:max-w-[clamp(340px,calc(100svh-27rem),456px)] @[960px]:max-w-[clamp(360px,calc(100svh-26.5rem),484px)]"
     >
       <svg
         ref={svgRef}

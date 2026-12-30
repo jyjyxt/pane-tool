@@ -1165,7 +1165,7 @@ export function ImageMetadataTool() {
 
   return (
     <div
-      className="relative space-y-4"
+      className="relative flex flex-1 flex-col gap-4"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -1243,7 +1243,7 @@ export function ImageMetadataTool() {
 
       {/* ==================== STATE 1: WIDE LAYERED STUDIO COLLAGE ==================== */}
       {!source ? (
-        <div className="relative overflow-x-clip py-2 sm:py-4">
+        <div className="relative overflow-x-clip py-2 sm:py-4 lg:my-auto">
           {/* Soft Theme-Harmonized Ambient Glow */}
           <div
             aria-hidden="true"
@@ -1317,7 +1317,7 @@ export function ImageMetadataTool() {
             {/* CENTER HERO STAGE: Wide 4:3 Interactive EXIF Scan vs Clean Scrub Split */}
             <div
               className="relative z-20 mx-auto shrink-0"
-              style={{ width: 'min(100%, 680px, calc(56vh * 4 / 3))' }}
+              style={{ width: 'min(100%, 720px, calc(60svh * 4 / 3))' }}
             >
               <div
                 className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_26px_64px_rgba(0,0,0,0.13)] sm:p-3"
@@ -1632,7 +1632,7 @@ export function ImageMetadataTool() {
                     <img
                       src={source.url}
                       alt={copy.previewAlt}
-                      className="block max-h-[min(460px,50vh)] max-w-full object-contain"
+                      className="block max-h-[min(460px,50svh)] max-w-full object-contain"
                     />
 
                     {/* Top-Left Format & Resolution Pill */}

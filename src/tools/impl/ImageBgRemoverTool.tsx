@@ -738,7 +738,7 @@ export function ImageBgRemoverTool() {
 
   return (
     <div
-      className="relative space-y-5"
+      className="relative flex flex-1 flex-col gap-5"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -815,7 +815,7 @@ export function ImageBgRemoverTool() {
 
       {/* ==================== STATE 1: WIDE LAYERED STUDIO COLLAGE ==================== */}
       {!image ? (
-        <div className="relative overflow-x-clip py-2 sm:py-4">
+        <div className="relative overflow-x-clip py-2 sm:py-4 lg:my-auto">
           {/* Soft Theme-Harmonized Organic Glow */}
           <div
             aria-hidden="true"
@@ -886,7 +886,7 @@ export function ImageBgRemoverTool() {
             {/* CENTER HERO STAGE: Wide 4:3 Viewport-Adaptive Photo Frame (zero inner title clutter) */}
             <div
               className="relative z-20 mx-auto shrink-0"
-              style={{ width: 'min(100%, 680px, calc(56vh * 4 / 3))' }}
+              style={{ width: 'min(100%, 720px, calc(60svh * 4 / 3))' }}
             >
               <div
                 className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_26px_64px_rgba(0,0,0,0.13)] sm:p-3"
@@ -1235,7 +1235,7 @@ export function ImageBgRemoverTool() {
           {/* Centerpiece Canvas Frame (viewport-adaptive so image + dock fit in one screen) */}
           <div className="relative">
             <div
-              className="relative flex min-h-[min(360px,50vh)] items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.09)] sm:min-h-[min(460px,54vh)] sm:p-5"
+              className="relative flex min-h-[min(360px,50svh)] items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.09)] sm:min-h-[min(460px,54svh)] sm:p-5"
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               {cutoutUrl ? (
@@ -1274,7 +1274,7 @@ export function ImageBgRemoverTool() {
                       src={cutoutUrl}
                       alt={copy.cutoutAlt}
                       draggable={false}
-                      className="block max-h-[min(600px,60vh)] max-w-full object-contain"
+                      className="block max-h-[min(600px,60svh)] max-w-full object-contain"
                     />
                     <div
                       className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -1320,7 +1320,7 @@ export function ImageBgRemoverTool() {
                   <img
                     src={image.url}
                     alt={image.name || copy.originalAlt}
-                    className="max-h-[min(580px,58vh)] max-w-full object-contain"
+                    className="max-h-[min(580px,58svh)] max-w-full object-contain"
                   />
                 </div>
               )}

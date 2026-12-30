@@ -2118,7 +2118,7 @@ export function ImageConverterTool({
       : 0
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col gap-4">
       {/* Top Tactile Console Mode Bar */}
       <div
         className="flex flex-wrap items-center justify-between gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 py-2"

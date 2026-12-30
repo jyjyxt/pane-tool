@@ -1207,7 +1207,7 @@ export function ImageWatermarkTool() {
 
   return (
     <div
-      className="relative space-y-4"
+      className="relative flex flex-1 flex-col gap-4"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -1298,7 +1298,7 @@ export function ImageWatermarkTool() {
 
       {/* ==================== STATE 1: WIDE LAYERED STUDIO COLLAGE ==================== */}
       {!source ? (
-        <div className="relative overflow-x-clip py-2 sm:py-4">
+        <div className="relative overflow-x-clip py-2 sm:py-4 lg:my-auto">
           {/* Soft Theme-Harmonized Ambient Glow */}
           <div
             aria-hidden="true"
@@ -1364,7 +1364,7 @@ export function ImageWatermarkTool() {
             {/* CENTER HERO STAGE: Wide 4:3 Live Watermark Preview on Ceramics Portfolio Shot */}
             <div
               className="relative z-20 mx-auto shrink-0"
-              style={{ width: 'min(100%, 680px, calc(56vh * 4 / 3))' }}
+              style={{ width: 'min(100%, 720px, calc(60svh * 4 / 3))' }}
             >
               <div
                 className="border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_26px_64px_rgba(0,0,0,0.13)] sm:p-3"
@@ -1711,8 +1711,8 @@ export function ImageWatermarkTool() {
                 className={cn(
                   'relative flex items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-[0_22px_54px_rgba(0,0,0,0.09)] sm:p-4',
                   optionsOpen
-                    ? 'min-h-[220px] sm:min-h-[300px] lg:min-h-[min(460px,56vh)]'
-                    : 'min-h-[min(360px,50vh)] sm:min-h-[min(450px,54vh)]',
+                    ? 'min-h-[220px] sm:min-h-[300px] lg:min-h-[min(460px,56svh)]'
+                    : 'min-h-[min(360px,50svh)] sm:min-h-[min(450px,54svh)]',
                 )}
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
@@ -1736,8 +1736,8 @@ export function ImageWatermarkTool() {
                       className={cn(
                         'block max-w-full select-none object-contain',
                         optionsOpen
-                          ? 'max-h-[34vh] lg:max-h-[min(520px,56vh)]'
-                          : 'max-h-[min(560px,56vh)]',
+                          ? 'max-h-[34svh] lg:max-h-[min(520px,56svh)]'
+                          : 'max-h-[min(560px,56svh)]',
                         !tiled && !comparing
                           ? draggingStamp
                             ? 'cursor-grabbing'
