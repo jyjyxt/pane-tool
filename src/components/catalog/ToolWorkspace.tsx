@@ -42,6 +42,17 @@ import {
   injectTextIntoToolStage,
 } from '#/tools/workbench/domFormBridge'
 
+/**
+ * Opt-in tools whose desktop primary stage (`lg:`) fills the remaining above-the-fold
+ * viewport via pure CSS `min-h` (zero CLS, expands naturally if content is taller,
+ * and leaves mobile `< lg` and split-pane mode at natural height).
+ */
+const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
+  'video-converter',
+])
+
+const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-11.5rem)]'
+
 const WORKSPACE_ENHANCE_COPY: Record<
   LocaleId,
   {
@@ -280,6 +291,8 @@ export function ToolWorkspace({
   }, [tool.id, showWorkbenchToast, enhanceCopy.shortcutCopiedToast, shortcuts.copyOutput])
 
   const defaultRightToolId = visibleRelatedTools[0]?.id ?? 'text-diff'
+  const useDesktopViewportStage =
+    !splitOpen && DESKTOP_VIEWPORT_STAGE_TOOL_IDS.has(tool.id)
 
   return (
     <div className={splitOpen ? 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start' : 'space-y-4'}>
@@ -290,7 +303,7 @@ export function ToolWorkspace({
         {/* Theme-styled Top Rule */}
         <div className="pt-top-rule" />
 
-        <header className="pt-panel px-3 py-2.5 sm:px-5 sm:py-3.5">
+        <header className="pt-panel px-3 py-2.5 sm:px-5 sm:py-3">
           {/* Top Metadata & Compact Action Toolbar (single row on tablet/desktop) */}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <nav aria-label="Breadcrumb" className="min-w-0">
@@ -400,12 +413,12 @@ export function ToolWorkspace({
           </div>
 
           {/* Tool Identity Row */}
-          <div className="mt-2 flex items-center gap-2.5 sm:gap-3">
-            <div className="pt-icon-box flex h-9 w-9 shrink-0 items-center justify-center">
-              <ToolIcon name={tool.iconName} className="h-[18px] w-[18px] stroke-[1.6]" />
+          <div className="mt-2 flex items-center gap-2.5">
+            <div className="pt-icon-box flex h-8 w-8 shrink-0 items-center justify-center">
+              <ToolIcon name={tool.iconName} className="h-4 w-4 stroke-[1.6]" />
             </div>
 
-            <h1 className="pt-display min-w-0 flex-1 text-xl font-bold leading-snug text-[var(--pt-ink)] sm:text-2xl">
+            <h1 className="pt-display min-w-0 flex-1 text-base font-bold leading-snug text-[var(--pt-ink)] sm:text-lg">
               {toolCopy?.name ?? tool.name}
             </h1>
           </div>
@@ -415,13 +428,25 @@ export function ToolWorkspace({
         <RelayedPayloadBar toolId={tool.id} />
 
         {/* Active Tool Engine (code-split per engine, parameterized by spec.engineConfig) */}
-        <div ref={primaryStageRef} data-pt-primary-stage="true" className="min-w-0">
+        <div
+          ref={primaryStageRef}
+          data-pt-primary-stage="true"
+          data-pt-viewport-stage={useDesktopViewportStage ? 'true' : undefined}
+          className={cn(
+            'min-w-0',
+            useDesktopViewportStage &&
+              `lg:flex lg:flex-col ${DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS}`,
+          )}
+        >
           {ToolEngine ? (
             <Suspense
               fallback={
                 <div
                   aria-busy="true"
-                  className="pt-panel flex min-h-[240px] items-center justify-center p-6"
+                  className={cn(
+                    'pt-panel flex min-h-[240px] items-center justify-center p-6',
+                    useDesktopViewportStage && DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS,
+                  )}
                 >
                   <div className="h-2.5 w-40 animate-pulse bg-[var(--pt-border-subtle)]" />
                 </div>

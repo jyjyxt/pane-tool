@@ -7,7 +7,6 @@ import {
   Loader2,
   Play,
   RefreshCw,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -56,6 +55,9 @@ interface DemoSourcePreset {
   filename: string
   meta: string
   sizeText: string
+  timecode: string
+  durationTc: string
+  playheadPct: number
   usesFfmpeg: boolean
 }
 
@@ -64,26 +66,44 @@ const DEMO_SOURCES: readonly DemoSourcePreset[] = [
     id: 'mov',
     ext: 'MOV',
     filename: 'iPhone_clip.mov',
-    meta: '1080p · 60fps · 00:24',
+    meta: '1080p · 60fps',
     sizeText: '84.2 MB',
+    timecode: '00:00:09:14',
+    durationTc: '00:00:24:00',
+    playheadPct: 40,
     usesFfmpeg: false,
   },
   {
     id: 'mkv',
     ext: 'MKV',
     filename: 'screen_rec.mkv',
-    meta: '1440p · 30fps · 01:12',
+    meta: '1440p · 30fps',
     sizeText: '146 MB',
+    timecode: '00:00:41:06',
+    durationTc: '00:01:12:00',
+    playheadPct: 58,
     usesFfmpeg: false,
   },
   {
     id: 'avi',
     ext: 'AVI',
     filename: 'archive_cam.avi',
-    meta: '720p · 30fps · 00:48',
+    meta: '720p · 30fps',
     sizeText: '62.5 MB',
+    timecode: '00:00:19:22',
+    durationTc: '00:00:48:00',
+    playheadPct: 42,
     usesFfmpeg: true,
   },
+] as const
+
+const DECK_QUALITY_KEYS: ReadonlyArray<{
+  value: VideoQualityPreset
+  code: 'MAX' | 'HIGH' | 'LITE'
+}> = [
+  { value: 'very-high', code: 'MAX' },
+  { value: 'high', code: 'HIGH' },
+  { value: 'medium', code: 'LITE' },
 ] as const
 
 interface FormatTagMeta {
@@ -112,7 +132,10 @@ interface ConverterCopy {
   demoFfmpegPill: string
   demoFastSpeed: string
   demoFfmpegSpeed: string
-  localPrivacyPill: string
+  deckStandbyLabel: string
+  deckDropPrompt: string
+  deckQualityShort: string
+  deckMuteShort: string
   formatDescMp4: string
   formatDescWebm: string
   formatDescMov: string
@@ -175,7 +198,7 @@ interface ConverterCopy {
 const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
   en: {
     uploadCta: 'Choose or Drop Video',
-    dropWhisper: 'MP4, MOV, MKV, WebM, AVI, FLV · 100% local in browser · Zero uploads',
+    dropWhisper: 'MP4, MOV, MKV, WebM, AVI, FLV, TS, 3GP',
     dropOverlayTitle: 'Release to load video',
     trySampleBtn: 'Try sample video',
     loadingSample: 'Preparing sample…',
@@ -187,7 +210,10 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     demoFfmpegPill: 'FFmpeg Compat',
     demoFastSpeed: 'Lossless copy · ~1–3s',
     demoFfmpegSpeed: 'Auto FFmpeg.wasm fallback',
-    localPrivacyPill: '100% Local · No Upload',
+    deckStandbyLabel: 'TRANSCODE DECK · READY',
+    deckDropPrompt: 'CLICK OR DROP VIDEO',
+    deckQualityShort: 'QUALITY',
+    deckMuteShort: 'MUTE',
     formatDescMp4: 'Universal playback across phones, browsers, and editors.',
     formatDescWebm: 'Compact open web format powered by VP9 & Opus.',
     formatDescMov: 'Apple QuickTime container for macOS, iOS, and Final Cut.',
@@ -223,7 +249,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
 
     stagePreparing: 'Inspecting media streams…',
     stageLoadingFfmpeg: 'Loading FFmpeg.wasm (~31 MB, cached)…',
-    stageProcessing: 'Converting locally…',
+    stageProcessing: 'Converting video…',
     stageFinalizing: 'Finalizing container…',
     fallbackHint: (reason) => `Auto-switched to FFmpeg compatibility engine: ${reason}`,
     convertingTitle: 'Converting Video…',
@@ -245,7 +271,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
   },
   'zh-CN': {
     uploadCta: '选择或拖入视频',
-    dropWhisper: '支持 MP4、MOV、MKV、WebM、AVI、FLV · 100% 浏览器本地转换 · 零上传',
+    dropWhisper: '支持 MP4、MOV、MKV、WebM、AVI、FLV、TS、3GP',
     dropOverlayTitle: '松手即可载入视频',
     trySampleBtn: '用示例视频试一下',
     loadingSample: '生成示例中…',
@@ -257,7 +283,10 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     demoFfmpegPill: 'FFmpeg 兼容兜底',
     demoFastSpeed: '兼容流秒级换壳 · 零画损',
     demoFfmpegSpeed: '冷门封装自动调用 FFmpeg.wasm',
-    localPrivacyPill: '纯本地处理 · 零上传',
+    deckStandbyLabel: '视频转码台 · 就绪',
+    deckDropPrompt: '点击或拖入视频载入',
+    deckQualityShort: '画质',
+    deckMuteShort: '静音',
     formatDescMp4: '通用性最强，微信、手机、网页与剪辑软件全兼容。',
     formatDescWebm: '网页轻量格式（VP9 / Opus），适合在线播放与嵌入。',
     formatDescMov: '苹果 QuickTime 封装，适合 macOS / iOS / Final Cut。',
@@ -293,10 +322,10 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
 
     stagePreparing: '正在解析媒体流…',
     stageLoadingFfmpeg: '首次加载 FFmpeg.wasm 核心（约 31 MB，自动缓存）…',
-    stageProcessing: '正在本地转换视频…',
+    stageProcessing: '正在转换视频…',
     stageFinalizing: '正在封装输出文件…',
     fallbackHint: (reason) => `已自动切换至 FFmpeg 兼容引擎：${reason}`,
-    convertingTitle: '正在本地转换…',
+    convertingTitle: '正在转换…',
 
     formatLabel: '目标封装格式',
     modeLabel: '转换策略',
@@ -315,7 +344,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
   },
   ja: {
     uploadCta: '動画を選択 / ドロップ',
-    dropWhisper: 'MP4・MOV・MKV・WebM・AVI・FLV 対応 · 100% ブラウザ内処理 · アップロード不要',
+    dropWhisper: 'MP4・MOV・MKV・WebM・AVI・FLV・TS・3GP 対応',
     dropOverlayTitle: 'ドロップして動画を読み込む',
     trySampleBtn: 'サンプル動画で試す',
     loadingSample: 'サンプル生成中…',
@@ -327,7 +356,10 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
     demoFfmpegPill: 'FFmpeg 互換',
     demoFastSpeed: '互換時は無劣化リマックスで高速',
     demoFfmpegSpeed: '非ネイティブ形式は FFmpeg.wasm で自動対応',
-    localPrivacyPill: '100% ローカル処理',
+    deckStandbyLabel: '動画変換デッキ · 待機中',
+    deckDropPrompt: 'クリック / ドロップで読込',
+    deckQualityShort: '画質',
+    deckMuteShort: '無音',
     formatDescMp4: 'スマホ・ブラウザ・編集ソフトで最も汎用的な形式。',
     formatDescWebm: 'VP9 / Opus 採用の軽量 Web 向けオープン形式。',
     formatDescMov: 'macOS・iOS・Final Cut 向けの QuickTime 形式。',
@@ -363,7 +395,7 @@ const CONVERTER_COPY: Record<LocaleId, ConverterCopy> = {
 
     stagePreparing: 'ストリームを解析中…',
     stageLoadingFfmpeg: 'FFmpeg.wasm コア読込中（約31MB・キャッシュ対応）…',
-    stageProcessing: 'ローカルで変換中…',
+    stageProcessing: '動画を変換中…',
     stageFinalizing: '出力ファイルを生成中…',
     fallbackHint: (reason) => `FFmpeg 互換エンジンに自動切替: ${reason}`,
     convertingTitle: '動画を変換中…',
@@ -692,7 +724,7 @@ export function VideoConverterTool() {
 
   return (
     <div
-      className="relative space-y-4"
+      className="relative flex flex-1 flex-col gap-4"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -768,33 +800,35 @@ export function VideoConverterTool() {
         </div>
       )}
 
-      {/* ==================== STATE 1: DUAL-CARD PIPELINE LANDING ==================== */}
+      {/* ==================== STATE 1: SIGNAL TRANSCODER DECK ==================== */}
       {!video ? (
-        <div className="relative overflow-x-clip py-2 sm:py-5">
-          {/* Soft Theme-Harmonized Ambient Glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-1/2 h-[340px] w-[520px] -translate-x-[58%] -translate-y-1/2 rounded-full blur-3xl"
-            style={{ backgroundColor: 'var(--pt-accent-soft)' }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-1/2 h-[280px] w-[420px] -translate-x-[28%] -translate-y-[44%] rounded-full opacity-12 blur-3xl"
-            style={{ backgroundColor: 'var(--pt-accent-2)' }}
-          />
+        <div className="relative overflow-x-clip py-2 sm:py-4 lg:my-auto">
+          <div className="relative mx-auto max-w-[1160px]">
+            {/* ---- DESKTOP TOP TELEMETRY RAIL ---- */}
+            <div className="mb-4 hidden items-center justify-between gap-4 px-1 lg:flex">
+              <div className="inline-flex items-center gap-2 pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
+                <span>{copy.deckStandbyLabel}</span>
+              </div>
 
-          <div className="relative mx-auto max-w-[1040px]">
-            {/* ---- DESKTOP HERO: Symmetrical Dual-Card Pipeline ---- */}
-            <div className="hidden items-center gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_172px_minmax(0,1fr)]">
-              {/* Left Demo Source Card */}
+              <VideoEngineSelector
+                value={job.engineMode}
+                onChange={job.setEngineMode}
+                disabled={job.running}
+              />
+            </div>
+
+            {/* ---- DESKTOP HERO: Tactile Dual-Card Hardware Deck ---- */}
+            <div className="hidden items-stretch gap-5 lg:grid lg:grid-cols-[minmax(0,1.06fr)_184px_minmax(0,1fr)]">
+              {/* Left Card: Interactive Cinema Monitor / Input Bay */}
               <div
-                className="-rotate-[1deg] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[0_22px_54px_rgba(0,0,0,0.11)] transition-transform duration-200 hover:rotate-0"
+                className="flex -rotate-[0.75deg] flex-col border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[0_24px_48px_rgba(0,0,0,0.12)] transition-transform duration-200 hover:rotate-0"
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className="pt-label">{copy.demoSourceLabel}</span>
+                  <span className="pt-label">IN · {copy.demoSourceLabel}</span>
                   <div
-                    className="inline-flex items-center gap-0.5 bg-[var(--pt-surface-alt)] p-0.5"
+                    className="inline-flex items-center gap-0.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-0.5"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {DEMO_SOURCES.map((item, idx) => {
@@ -805,7 +839,7 @@ export function VideoConverterTool() {
                           type="button"
                           onClick={() => setDemoSourceIdx(idx)}
                           className={cn(
-                            'cursor-pointer px-2 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                            'cursor-pointer px-2.5 py-0.5 pt-mono text-[10px] font-bold transition-colors',
                             active
                               ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                               : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -819,131 +853,261 @@ export function VideoConverterTool() {
                   </div>
                 </div>
 
-                {/* Stylized Film Stage */}
-                <div
-                  className="relative flex aspect-[16/9] flex-col justify-between overflow-hidden border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-dark)] p-4 text-[var(--pt-surface-dark-ink)]"
-                  style={{ borderRadius: 'calc(var(--pt-radius-card) * 0.7)' }}
+                {/* Clickable Dark Cinema Viewfinder Monitor */}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="group/screen relative flex min-h-[264px] flex-1 cursor-pointer flex-col justify-between overflow-hidden border border-[var(--pt-border-strong)]/40 bg-[var(--pt-surface-dark)] p-5 text-left text-[var(--pt-surface-dark-ink)] transition-colors hover:border-[var(--pt-accent)]"
+                  style={{ borderRadius: 'calc(var(--pt-radius-card) * 0.72)' }}
                 >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className="bg-white/12 px-2.5 py-0.5 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)] backdrop-blur-sm"
-                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                    >
-                      .{activeDemo.ext}
+                  {/* 4 Precision Viewfinder Corner Brackets */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 border-t-2 border-l-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 border-t-2 border-r-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2.5 bottom-2.5 h-3.5 w-3.5 border-r-2 border-b-2 border-white/25 transition-colors group-hover/screen:border-[var(--pt-accent)]"
+                  />
+
+                  {/* Top HUD Readout */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)]">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
+                      <span>.{activeDemo.ext}</span>
+                      <span className="text-[var(--pt-surface-dark-muted)]">·</span>
+                      <span className="font-normal text-[var(--pt-surface-dark-muted)]">
+                        {activeDemo.meta}
+                      </span>
                     </span>
-                    <span className="pt-mono text-[11px] text-[var(--pt-surface-dark-muted)]">
+                    <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-surface-dark-muted)]">
                       {activeDemo.sizeText}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center border border-white/20 bg-white/10"
-                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                    >
-                      <Film className="h-5 w-5 text-[var(--pt-surface-dark-ink)]" />
-                    </div>
+                  {/* Center Cinema Stamp + Interactive Drop Prompt */}
+                  <div className="my-4 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <div className="truncate pt-mono text-sm font-bold text-[var(--pt-surface-dark-ink)]">
+                      <div className="pt-mono text-3xl font-black tracking-tighter text-[var(--pt-surface-dark-ink)] xl:text-4xl">
+                        .{activeDemo.ext}
+                      </div>
+                      <div className="mt-1 truncate pt-mono text-xs text-[var(--pt-surface-dark-muted)]">
                         {activeDemo.filename}
                       </div>
-                      <div className="pt-mono text-[11px] text-[var(--pt-surface-dark-muted)]">
-                        {activeDemo.meta}
-                      </div>
+                    </div>
+
+                    <div
+                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)] transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
+                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{copy.deckDropPrompt}</span>
                     </div>
                   </div>
 
-                  {/* Subtle Film Timeline Scrubber Visual */}
-                  <div className="space-y-1.5">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                      <div className="h-full w-2/5 rounded-full bg-[var(--pt-accent)]" />
+                  {/* Bottom Precision Timeline Tick Ruler + Timecode */}
+                  <div className="space-y-2">
+                    <div className="relative h-4 w-full overflow-hidden rounded-sm bg-white/6">
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage:
+                            'repeating-linear-gradient(90deg, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 1px, transparent 1px, transparent 9px)',
+                        }}
+                      />
+                      <div
+                        className="h-full bg-[var(--pt-accent)]/30 transition-all duration-300"
+                        style={{ width: `${activeDemo.playheadPct}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 w-[2px] bg-[var(--pt-accent)] transition-all duration-300"
+                        style={{ left: `${activeDemo.playheadPct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between pt-mono text-[10px] tabular-nums text-[var(--pt-surface-dark-muted)]">
+                      <span>TC {activeDemo.timecode}</span>
+                      <span>{activeDemo.durationTc}</span>
                     </div>
                   </div>
+                </button>
+
+                {/* Accepted Formats Strip */}
+                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[10px] tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                  <span>MP4 · MOV · MKV · WEBM · AVI · FLV · TS</span>
+                  <Film className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 </div>
               </div>
 
-              {/* Center Pipeline Connector Bridge */}
-              <div className="flex flex-col items-center justify-center gap-2.5 text-center">
+              {/* Center Precision Signal Bus */}
+              <div className="flex flex-col items-center justify-center gap-3 text-center">
+                <div
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-widest text-[var(--pt-ink-muted)] uppercase"
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  {activeDemo.ext} → {targetMeta.short}
+                </div>
+
                 <div className="flex w-full items-center">
-                  <div className="h-px flex-1 bg-gradient-to-r from-[var(--pt-border)] to-[var(--pt-accent)]" />
+                  <div className="h-px flex-1 border-t border-dashed border-[var(--pt-border-strong)]" />
                   <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-[0_10px_28px_var(--pt-accent-soft)]"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-md"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     <ArrowRight className="h-5 w-5" />
                   </div>
-                  <div className="h-px flex-1 bg-gradient-to-r from-[var(--pt-accent)] to-[var(--pt-border)]" />
+                  <div className="h-px flex-1 border-t border-dashed border-[var(--pt-border-strong)]" />
                 </div>
 
                 <div
-                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-bold text-[var(--pt-ink)] shadow-xs"
+                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-[11px] font-bold text-[var(--pt-ink)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <Zap className="h-3 w-3 text-[var(--pt-accent)]" />
                   <span>{demoNeedsFfmpeg ? copy.demoFfmpegPill : copy.demoFastPill}</span>
                 </div>
 
-                <p className="px-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                <p className="min-h-[2.6em] px-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
                   {demoNeedsFfmpeg ? copy.demoFfmpegSpeed : copy.demoFastSpeed}
                 </p>
               </div>
 
-              {/* Right Interactive Target Card */}
+              {/* Right Card: Tactile Target Format Cartridge */}
               <div
-                className="rotate-[1deg] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[0_22px_54px_rgba(0,0,0,0.11)] transition-transform duration-200 hover:rotate-0"
+                className="flex rotate-[0.75deg] flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[0_24px_48px_rgba(0,0,0,0.12)] transition-transform duration-200 hover:rotate-0"
                 style={{ borderRadius: 'var(--pt-radius-card)' }}
               >
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className="pt-label">{copy.demoTargetLabel}</span>
-                  <span className="pt-mono text-[11px] font-semibold text-[var(--pt-accent)]">
-                    {targetMeta.codec}
-                  </span>
-                </div>
+                <div>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="pt-label">OUT · {copy.demoTargetLabel}</span>
+                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-accent)]">
+                      {targetMeta.codec}
+                    </span>
+                  </div>
 
-                {/* Pre-select Target Format Grid */}
-                <div className="grid grid-cols-2 gap-2">
-                  {CONTAINER_ORDER.map((key) => {
-                    const active = format === key
-                    const meta = FORMAT_SHORT[key]
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setFormat(key)}
-                        className={cn(
-                          'flex cursor-pointer items-center justify-between border px-3 py-2.5 text-left transition-all',
-                          active
-                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
-                            : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
-                        )}
-                        style={{ borderRadius: 'var(--pt-radius-input)' }}
-                      >
-                        <span className="pt-mono text-xs font-extrabold">{meta.short}</span>
-                        <span
+                  {/* Big Mechanical 2×2 Target Format Keycaps */}
+                  <div
+                    role="radiogroup"
+                    aria-label={copy.formatLabel}
+                    className="grid grid-cols-2 gap-2.5"
+                  >
+                    {CONTAINER_ORDER.map((key) => {
+                      const active = format === key
+                      const meta = FORMAT_SHORT[key]
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setFormat(key)}
                           className={cn(
-                            'pt-mono text-[10px]',
-                            active ? 'opacity-85' : 'text-[var(--pt-ink-muted)]',
+                            'relative flex cursor-pointer flex-col items-start justify-between border px-3.5 py-3.5 text-left transition-all',
+                            active
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
+                              : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]',
                           )}
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
                         >
-                          {meta.codec}
-                        </span>
-                      </button>
-                    )
-                  })}
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span className="pt-mono text-base font-black tracking-tight">
+                              {meta.short}
+                            </span>
+                            <span
+                              className={cn(
+                                'h-2 w-2 rounded-full',
+                                active ? 'bg-[var(--pt-accent-ink)]' : 'bg-[var(--pt-border)]',
+                              )}
+                            />
+                          </div>
+                          <span
+                            className={cn(
+                              'mt-1 pt-mono text-[10px]',
+                              active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
+                            )}
+                          >
+                            {meta.codec}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <p className="mt-3 min-h-[2.4em] px-0.5 text-xs leading-relaxed text-[var(--pt-ink-muted)]">
+                    {getFormatDescription(format, copy)}
+                  </p>
                 </div>
 
-                <div
-                  className="mt-3 flex items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
-                >
-                  <span className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
-                    {demoOutputName}
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
-                    <ShieldCheck className="h-3 w-3 text-[var(--pt-accent)]" />
-                    <span>{copy.localPrivacyPill}</span>
-                  </span>
+                {/* Tactile Hardware Micro-Switches (Quality + Mute) & Output Readout */}
+                <div className="mt-3 space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                        {copy.deckQualityShort}
+                      </span>
+                      <div
+                        className="inline-flex items-center gap-0.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-0.5"
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        {DECK_QUALITY_KEYS.map((item) => {
+                          const active = quality === item.value
+                          return (
+                            <button
+                              key={item.value}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setQuality(item.value)}
+                              className={cn(
+                                'cursor-pointer px-2 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                                active
+                                  ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
+                                  : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                              )}
+                              style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                            >
+                              {item.code}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-pressed={mute}
+                      onClick={() => setMute((v) => !v)}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[10px] font-bold transition-colors',
+                        mute
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]',
+                      )}
+                      style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                    >
+                      <VolumeX className="h-3 w-3" />
+                      <span>{copy.deckMuteShort}</span>
+                    </button>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <span className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                      {demoOutputName}
+                    </span>
+                    <span className="shrink-0 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                      {mute ? `${targetMeta.short} · ${copy.deckMuteShort}` : targetMeta.codec}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -992,12 +1156,12 @@ export function VideoConverterTool() {
               </p>
             </div>
 
-            {/* ---- PRIMARY UPLOAD CTA (Centered on Desktop, Full-Width on Mobile) ---- */}
-            <div className="mt-5 flex flex-col items-center gap-2.5 lg:mt-7">
-              <div className="flex w-full flex-col items-center justify-center gap-2 sm:w-auto sm:flex-row">
+            {/* ---- PRIMARY LAUNCH CTA (Centered on Desktop, Full-Width on Mobile) ---- */}
+            <div className="mt-5 flex flex-col items-center gap-2.5 lg:mt-8">
+              <div className="flex w-full flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row">
                 <ToolButton
                   variant="primary"
-                  className="w-full px-8 py-3.5 text-sm shadow-[0_16px_36px_rgba(0,0,0,0.18)] sm:w-auto"
+                  className="w-full px-9 py-3.5 text-sm sm:w-auto"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Upload className="h-4 w-4" />
@@ -1006,7 +1170,7 @@ export function VideoConverterTool() {
 
                 <ToolButton
                   variant="secondary"
-                  className="w-full py-3 sm:w-auto"
+                  className="w-full px-5 py-3.5 sm:w-auto"
                   disabled={loadingSample}
                   onClick={() => void handleLoadSample()}
                 >
