@@ -652,6 +652,34 @@ export function AppShell({
         </main>
         <footer className="mt-6 border-t border-[var(--pt-border-subtle)] px-3 py-4 sm:px-6 lg:px-10">
           <div className="flex flex-col gap-3">
+            {(() => {
+              const featuredLinks = [
+                isModuleVisible('airpane') && { to: '/airpane' as const, label: workflowsNavCopy.airpaneLabel },
+                isModuleVisible('drop') && { to: '/drop' as const, label: workflowsNavCopy.dropLabel },
+                isModuleVisible('workflows') && { to: '/workflows' as const, label: workflowsNavCopy.label },
+                isModuleVisible('airlock') && { to: '/airlock' as const, label: workflowsNavCopy.airlockLabel },
+                isModuleVisible('hookbin') && { to: '/hookbin' as const, label: workflowsNavCopy.hookbinLabel },
+              ].filter((item): item is { to: '/airpane' | '/drop' | '/workflows' | '/airlock' | '/hookbin'; label: string } => Boolean(item))
+
+              if (featuredLinks.length === 0) return null
+
+              return (
+                <nav
+                  aria-label="Featured utilities"
+                  className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-mono text-xs text-[var(--pt-ink-soft)]"
+                >
+                  {featuredLinks.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="transition-colors hover:text-[var(--pt-accent)]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </nav>
+              )
+            })()}
             <nav
               aria-label="Tool categories"
               className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]"

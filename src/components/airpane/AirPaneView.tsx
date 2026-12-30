@@ -3197,61 +3197,48 @@ export function AirPaneView({
         eyebrow={copy.networkMatrixEyebrow}
         title={copy.networkMatrixTitle}
       >
-        {/* Mobile stacked cards: avoids squeezing the explanation column on narrow screens */}
-        <div className="space-y-2.5 md:hidden">
-          {copy.networkMatrixRows.map((row) => (
+        <div role="table" aria-label={copy.networkMatrixTitle}>
+          <div role="rowgroup" className="sr-only md:not-sr-only">
             <div
-              key={row.pair}
-              className="space-y-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-3"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
+              role="row"
+              className="md:grid md:grid-cols-[minmax(0,30%)_10.5rem_minmax(0,1fr)] md:gap-4 md:border-b md:border-[var(--pt-border)] md:py-2 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase"
             >
-              <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
-                <div className="min-w-0 text-xs font-semibold leading-snug text-[var(--pt-ink)]">
+              <div role="columnheader">{copy.networkMatrixColPair}</div>
+              <div role="columnheader">{copy.networkMatrixColRate}</div>
+              <div role="columnheader">{copy.networkMatrixColWhy}</div>
+            </div>
+          </div>
+
+          <div
+            role="rowgroup"
+            className="space-y-2.5 md:space-y-0 md:divide-y md:divide-[var(--pt-border-subtle)]"
+          >
+            {copy.networkMatrixRows.map((row) => (
+              <div
+                key={row.pair}
+                role="row"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-3 text-xs md:grid-cols-[minmax(0,30%)_10.5rem_minmax(0,1fr)] md:gap-x-4 md:gap-y-0 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-2.5"
+              >
+                <div
+                  role="cell"
+                  className="min-w-0 font-semibold leading-snug text-[var(--pt-ink)]"
+                >
                   {row.pair}
                 </div>
-                <ToolBadge tone={row.tone} className="shrink-0 whitespace-nowrap">
-                  {row.rate}
-                </ToolBadge>
+                <div role="cell" className="shrink-0 whitespace-nowrap">
+                  <ToolBadge tone={row.tone} className="whitespace-nowrap">
+                    {row.rate}
+                  </ToolBadge>
+                </div>
+                <div
+                  role="cell"
+                  className="col-span-2 leading-relaxed text-[var(--pt-ink-soft)] md:col-span-1"
+                >
+                  {row.why}
+                </div>
               </div>
-              <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                {row.why}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        {/* Desktop / tablet table */}
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[600px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-[var(--pt-border)] pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] uppercase">
-                <th className="w-[30%] py-2 pr-4 font-semibold">
-                  {copy.networkMatrixColPair}
-                </th>
-                <th className="w-[1%] whitespace-nowrap py-2 pr-4 font-semibold">
-                  {copy.networkMatrixColRate}
-                </th>
-                <th className="py-2 font-semibold">{copy.networkMatrixColWhy}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--pt-border-subtle)]">
-              {copy.networkMatrixRows.map((row) => (
-                <tr key={row.pair} className="align-top">
-                  <td className="py-2.5 pr-4 font-semibold leading-snug text-[var(--pt-ink)]">
-                    {row.pair}
-                  </td>
-                  <td className="whitespace-nowrap py-2.5 pr-4">
-                    <ToolBadge tone={row.tone} className="whitespace-nowrap">
-                      {row.rate}
-                    </ToolBadge>
-                  </td>
-                  <td className="py-2.5 leading-relaxed text-[var(--pt-ink-soft)]">
-                    {row.why}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            ))}
+          </div>
         </div>
         <p className="mt-3 border-t border-[var(--pt-border-subtle)] pt-2.5 text-xs leading-relaxed text-[var(--pt-ink-muted)]">
           {copy.networkMatrixFooter}

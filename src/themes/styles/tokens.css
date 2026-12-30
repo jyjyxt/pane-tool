@@ -719,7 +719,7 @@
     font-family: var(--pt-font-sans);
     -webkit-font-smoothing: antialiased;
     min-height: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 160ms ease, color 160ms ease;
   }
 }
