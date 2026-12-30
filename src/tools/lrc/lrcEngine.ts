@@ -152,12 +152,8 @@ export function parseLrcTimeTag(minStr: string, secStr: string, fracStr?: string
   return clampTimestampMs(mins * 60_000 + secs * 1000 + ms)
 }
 
-export function normalizeLineEndings(content: string): string {
+function normalizeLineEndings(content: string): string {
   return content.replace(/^\uFEFF/, '').replace(/\r\n?|\u2028|\u2029/g, '\n')
-}
-
-export function hasEnhancedLrcWordTags(content: string): boolean {
-  return LRC_WORD_TAG_TEST.test(content)
 }
 
 export function stripLrcTags(line: string): string {

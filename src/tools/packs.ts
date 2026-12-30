@@ -593,10 +593,6 @@ export function isBuiltinWorkspacePackId(
   )
 }
 
-export function isWorkspacePackId(value: unknown): value is BuiltinWorkspacePackId {
-  return isBuiltinWorkspacePackId(value)
-}
-
 export function getWorkspacePack(
   id: WorkspacePackId | null | undefined,
   customPacks?: readonly WorkspacePack[],

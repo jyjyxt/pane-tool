@@ -14,12 +14,6 @@ export const clamp = (v: number, min = 0, max = 1): number =>
 
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 
-export const smoothstep = (edge0: number, edge1: number, x: number): number => {
-  if (edge1 === edge0) return x < edge0 ? 0 : 1
-  const t = clamp((x - edge0) / (edge1 - edge0))
-  return t * t * (3 - 2 * t)
-}
-
 /** Wrap any angle delta into [-PI, PI) for shortest-arc interpolation. */
 export const wrapAngle = (a: number): number => {
   if (!Number.isFinite(a)) return 0

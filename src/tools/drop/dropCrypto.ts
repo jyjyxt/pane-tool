@@ -492,70 +492,8 @@ export async function unwrapKeyWithPickupCode(params: {
 }
 
 // =============================================================================
-// Legacy v1 helpers (preserved for backward compatibility with existing links)
+// Legacy v1 decryptors (preserved for backward compatibility with existing links)
 // =============================================================================
-
-export async function encryptBurnSecret(params: {
-  text: string
-  label?: string
-  passphrase?: string
-}): Promise<{
-  keyFragment: string
-  ciphertext: string
-  iv: string
-  salt: string | null
-  passVerifier: string | null
-  hasPassphrase: boolean
-  sizeBytes: number
-}> {
-  const envelope: DropPayloadEnvelope = {
-    v: 1,
-    text: params.text,
-    label: params.label?.trim() ? params.label.trim().slice(0, 80) : undefined,
-    createdAt: Date.now(),
-  }
-  const plaintextBytes = textEncoder.encode(JSON.stringify(envelope))
-  const rawKey = new Uint8Array(32)
-  crypto.getRandomValues(rawKey)
-  const keyFragment = toBase64Url(rawKey)
-  const ivBytes = new Uint8Array(12)
-  crypto.getRandomValues(ivBytes)
-
-  const pass = params.passphrase?.trim() ?? ''
-  let aesKey: CryptoKey
-  let saltStr: string | null = null
-  let passVerifier: string | null = null
-
-  if (pass) {
-    const saltBytes = new Uint8Array(16)
-    crypto.getRandomValues(saltBytes)
-    saltStr = toBase64Url(saltBytes)
-    const material = `${keyFragment}::${pass}`
-    ;[aesKey, passVerifier] = await Promise.all([
-      deriveAesKeyFromMaterial(material, saltBytes),
-      derivePassphraseVerifier(material, saltBytes),
-    ])
-  } else {
-    aesKey = await importRawAesKey(rawKey)
-  }
-
-  const encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: ivBytes as BufferSource },
-    aesKey,
-    plaintextBytes,
-  )
-  const ciphertext = toBase64Url(new Uint8Array(encrypted))
-
-  return {
-    keyFragment,
-    ciphertext,
-    iv: toBase64Url(ivBytes),
-    salt: saltStr,
-    passVerifier,
-    hasPassphrase: Boolean(pass),
-    sizeBytes: plaintextBytes.byteLength,
-  }
-}
 
 export async function decryptBurnSecret(params: {
   ciphertext: string
@@ -591,57 +529,6 @@ export async function decryptBurnSecret(params: {
     text: parsed.text,
     label: typeof parsed.label === 'string' ? parsed.label : undefined,
     createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : Date.now(),
-  }
-}
-
-export async function encryptPickupSecret(params: {
-  code: string
-  text: string
-  label?: string
-  passphrase?: string
-}): Promise<{
-  lookupId: string
-  ciphertext: string
-  iv: string
-  salt: string
-  passVerifier: string | null
-  hasPassphrase: boolean
-  sizeBytes: number
-}> {
-  const cleanCode = normalizePickupCode(params.code)
-  const lookupId = await derivePickupLookupId(cleanCode)
-  const envelope: DropPayloadEnvelope = {
-    v: 1,
-    text: params.text,
-    label: params.label?.trim() ? params.label.trim().slice(0, 80) : undefined,
-    createdAt: Date.now(),
-  }
-  const plaintextBytes = textEncoder.encode(JSON.stringify(envelope))
-  const ivBytes = new Uint8Array(12)
-  crypto.getRandomValues(ivBytes)
-  const saltBytes = new Uint8Array(16)
-  crypto.getRandomValues(saltBytes)
-  const pass = params.passphrase?.trim() ?? ''
-
-  const material = `panetool:pickup:key:v1:${cleanCode}::${pass}`
-  const [aesKey, passVerifier] = await Promise.all([
-    deriveAesKeyFromMaterial(material, saltBytes),
-    pass ? derivePassphraseVerifier(material, saltBytes) : Promise.resolve(null),
-  ])
-  const encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: ivBytes as BufferSource },
-    aesKey,
-    plaintextBytes,
-  )
-
-  return {
-    lookupId,
-    ciphertext: toBase64Url(new Uint8Array(encrypted)),
-    iv: toBase64Url(ivBytes),
-    salt: toBase64Url(saltBytes),
-    passVerifier,
-    hasPassphrase: Boolean(pass),
-    sizeBytes: plaintextBytes.byteLength,
   }
 }
 

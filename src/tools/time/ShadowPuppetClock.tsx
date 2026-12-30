@@ -22,17 +22,6 @@ export function isShadowPuppetScene(value: string): value is ShadowPuppetScene {
   return value === 'pine' || value === 'lotus' || value === 'rain'
 }
 
-export function isShadowPuppetChimeMode(
-  value: string,
-): value is ShadowPuppetChimeMode {
-  return (
-    value === 'off' ||
-    value === 'rhythm' ||
-    value === 'gong' ||
-    value === 'minute'
-  )
-}
-
 export interface ShadowPuppetClockProps {
   timeZone: string
   scale: 'compact' | 'large' | 'giant'

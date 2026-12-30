@@ -11,8 +11,7 @@ import type {
   ProcessedFitResult,
 } from './fitTypes'
 
-export const FIT_EPOCH_SEC = 631065600 // 1989-12-31T00:00:00Z
-export const FIT_EPOCH_MS = FIT_EPOCH_SEC * 1000
+const FIT_EPOCH_SEC = 631065600 // 1989-12-31T00:00:00Z
 const SEMICIRCLE_TO_DEG = 180 / 2147483648
 const DEG_TO_SEMICIRCLE = 2147483648 / 180
 

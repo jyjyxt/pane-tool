@@ -1,6 +1,5 @@
 import type { LocaleId } from '#/i18n/types'
 import {
-  consumeFileRelay,
   resolveCurrentToolRouteId,
   stageFileRelay,
   type FileRelayPayload,
@@ -14,12 +13,6 @@ export function stageImageRelay(params: {
   targetToolId: string
 }): void {
   stageFileRelay(params)
-}
-
-export function consumeImageRelay(
-  expectedTargetId?: string,
-): ImageRelayPayload | null {
-  return consumeFileRelay(expectedTargetId)
 }
 
 export function resolveCurrentRelayTargetId(): string | undefined {

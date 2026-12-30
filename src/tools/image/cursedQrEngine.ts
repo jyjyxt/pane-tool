@@ -192,14 +192,7 @@ export interface QrMatrixModel {
   reserved: Uint8Array
 }
 
-export function isFinderCell(size: number, r: number, c: number): boolean {
-  const inTL = r <= 7 && c <= 7
-  const inTR = r <= 7 && c >= size - 8
-  const inBL = r >= size - 8 && c <= 7
-  return inTL || inTR || inBL
-}
-
-export function isFinderCoreCell(size: number, r: number, c: number): boolean {
+function isFinderCoreCell(size: number, r: number, c: number): boolean {
   const inTL = r <= 6 && c <= 6
   const inTR = r <= 6 && c >= size - 7
   const inBL = r >= size - 7 && c <= 6

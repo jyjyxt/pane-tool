@@ -86,7 +86,6 @@ export function isConvertibleImageFile(file: File): boolean {
 }
 
 export const ICO_SIZE_CHOICES = [16, 32, 48, 64, 128, 256] as const
-export type IcoSizeChoice = (typeof ICO_SIZE_CHOICES)[number]
 
 export interface ConverterFormatMetaItem {
   label: string

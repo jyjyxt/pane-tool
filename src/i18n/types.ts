@@ -64,31 +64,8 @@ export interface Messages {
   catalog: {
     clientSideUtilities: (count: number) => string
     openSourceBadge: string
-    openSourceButton: string
     heroHeadline: string
-    heroDescription: string
-    browseCatalog: string
-    appearanceSettings: string
     quickJump: (shortcut: string) => string
-    pillars: {
-      localTop: string
-      localSub: string
-      toolsTop: (count: number) => string
-      toolsSub: string
-      latencyTop: string
-      latencySub: string
-      cssTop: string
-      cssSub: string
-    }
-    currentEdition: string
-    workbenchLine1: string
-    workbenchLine2: string
-    handcraftedUtilities: (count: number) => string
-    developerDisciplines: (count: number) => string
-    savedBookmarks: (count: number) => string
-    styleWorld: string
-    styleCardNote: string
-    openStyleSettings: string
     completeIndex: string
     savedCollection: string
     sectionZone: (zone: string) => string
