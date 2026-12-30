@@ -189,8 +189,6 @@ function scheduleClick(
 const COPY: Record<
   LocaleId,
   {
-    eyebrow: string
-    stageTitle: string
     startBtn: string
     stopBtn: string
     tapBtn: string
@@ -219,8 +217,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrow: 'Precision Rhythm',
-    stageTitle: 'Metronome',
     startBtn: 'Start',
     stopBtn: 'Stop',
     tapBtn: 'Tap Tempo',
@@ -258,8 +254,6 @@ const COPY: Record<
     shortcutsHint: 'Space = Start/Stop · T = Tap Tempo · ↑/↓ = ±1 BPM · F = Fullscreen',
   },
   'zh-CN': {
-    eyebrow: '高精度节拍器',
-    stageTitle: '在线节拍器',
     startBtn: '开始打拍',
     stopBtn: '停止',
     tapBtn: '敲击测速',
@@ -297,8 +291,6 @@ const COPY: Record<
     shortcutsHint: '空格 = 启停 · T = 敲击测速 · ↑/↓ = ±1 BPM · F = 全屏',
   },
   ja: {
-    eyebrow: '高精度リズム',
-    stageTitle: 'メトロノーム',
     startBtn: 'スタート',
     stopBtn: 'ストップ',
     tapBtn: 'タップテンポ',
@@ -730,6 +722,7 @@ export function MetronomeTool() {
       lastBeatPerfMs={lastBeatPerfMs}
       totalBeatCount={totalBeatCount}
       isFullscreen={fullscreen.isFullscreen}
+      fitViewport={!fullscreen.isFullscreen}
       muted={muted}
       onBpmChange={(next) => setBpm(clampBpm(next))}
       onCycleBeat={cycleBeat}
@@ -737,15 +730,17 @@ export function MetronomeTool() {
       bpmMinusAria={copy.bpmMinusAria}
       bpmPlusAria={copy.bpmPlusAria}
       beatCycleTitle={copy.beatCycleTitle}
-      dragHint={copy.dragHint}
+      dragHint=""
     />
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
         ref={stageRef}
         className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
           fullscreen.isFullscreen && !hudVisible && 'cursor-none',
@@ -856,14 +851,59 @@ export function MetronomeTool() {
             </div>
           </>
         ) : (
-          <ToolPanel
-            eyebrow={copy.eyebrow}
-            title={copy.stageTitle}
-            actions={
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar (Meters + Subdivisions on Left, Actions on Right) */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  {quickMeters.map((idx) => (
+                    <button
+                      key={TIME_SIGNATURES[idx].label}
+                      type="button"
+                      aria-pressed={sigIndex === idx}
+                      onClick={() => handleChangeSignature(idx)}
+                      className={cn(
+                        'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                        sigIndex === idx
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {TIME_SIGNATURES[idx].label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  {SUBDIVISIONS.map((sub) => (
+                    <button
+                      key={sub.value}
+                      type="button"
+                      aria-pressed={subdivision === sub.value}
+                      title={copy.subdivTitles[sub.value]}
+                      aria-label={copy.subdivTitles[sub.value]}
+                      onClick={() => setSubdivision(sub.value)}
+                      className={cn(
+                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-bold transition-colors',
+                        subdivision === sub.value
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {sub.glyph}
+                    </button>
+                  ))}
+                </div>
+
                 <ToolBadge tone={isPlaying ? 'accent' : 'neutral'}>
-                  {currentSig.label} · {copy.measurePrefix} #{measureCount}
+                  {copy.measurePrefix} #{measureCount}
                 </ToolBadge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="hidden pt-mono text-xs text-[var(--pt-ink-muted)] xl:inline">
+                  {copy.soundOptions[timbre]} · {Math.round(volume * 100)}%
+                </span>
                 {wakeLock.active && (
                   <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
                 )}
@@ -898,8 +938,7 @@ export function MetronomeTool() {
                   <span>{copy.fullscreen}</span>
                 </ToolButton>
               </div>
-            }
-          >
+            </div>
             {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
             {settingsOpen && (
               <div className="mb-5 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
@@ -1027,54 +1066,11 @@ export function MetronomeTool() {
             )}
 
             {/* Single-Focus Hardware Instrument Stage */}
-            <div className="flex flex-col items-center py-2 sm:py-4">
+            <div className="flex flex-col items-center py-1 lg:my-auto">
               {dialNode}
 
-              {/* Single Clean Row: Everyday Meters + Subdivisions */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-                  {quickMeters.map((idx) => (
-                    <button
-                      key={TIME_SIGNATURES[idx].label}
-                      type="button"
-                      aria-pressed={sigIndex === idx}
-                      onClick={() => handleChangeSignature(idx)}
-                      className={cn(
-                        'pt-mono cursor-pointer rounded-[var(--pt-radius-pill)] px-3 py-1 text-xs font-semibold transition-colors',
-                        sigIndex === idx
-                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {TIME_SIGNATURES[idx].label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-                  {SUBDIVISIONS.map((sub) => (
-                    <button
-                      key={sub.value}
-                      type="button"
-                      aria-pressed={subdivision === sub.value}
-                      title={copy.subdivTitles[sub.value]}
-                      aria-label={copy.subdivTitles[sub.value]}
-                      onClick={() => setSubdivision(sub.value)}
-                      className={cn(
-                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-3 py-1 text-xs font-bold transition-colors',
-                        subdivision === sub.value
-                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {sub.glyph}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* Primary Action Row: Start/Stop + Tap Tempo */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
                 <ToolButton
                   variant="primary"
                   onClick={togglePlay}
@@ -1101,18 +1097,15 @@ export function MetronomeTool() {
                 </ToolButton>
               </div>
             </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {copy.soundOptions[timbre]} · {Math.round(volume * 100)}%
-              </span>
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {copy.shortcutsHint}
-              </span>
-            </div>
           </ToolPanel>
         )}
       </div>
+
+      {/* Drag & Keyboard Hints (outside the tool panel for a distraction-free first screen) */}
+      <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        <span>{copy.dragHint}</span>
+        <span>{copy.shortcutsHint}</span>
+      </p>
     </div>
   )
 }

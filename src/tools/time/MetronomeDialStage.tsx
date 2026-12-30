@@ -31,6 +31,7 @@ export interface MetronomeDialStageProps {
   /** Cumulative beat count since playback started, used to alternate pendulum left <-> right. */
   totalBeatCount: number
   isFullscreen: boolean
+  fitViewport?: boolean
   muted: boolean
   onBpmChange: (nextBpm: number) => void
   onCycleBeat: (idx: number) => void
@@ -116,6 +117,7 @@ export function MetronomeDialStage({
   lastBeatPerfMs,
   totalBeatCount,
   isFullscreen,
+  fitViewport = false,
   muted,
   onBpmChange,
   onCycleBeat,
@@ -318,7 +320,9 @@ export function MetronomeDialStage({
 
   const dialSizeClass = isFullscreen
     ? 'h-[min(62vmin,520px)] w-[min(62vmin,520px)]'
-    : 'aspect-square w-full max-w-[330px] sm:max-w-[380px] xl:max-w-[404px]'
+    : fitViewport
+      ? 'aspect-square w-full max-w-[330px] sm:max-w-[380px] lg:max-w-[clamp(270px,calc(100svh-24rem),460px)]'
+      : 'aspect-square w-full max-w-[330px] sm:max-w-[380px] xl:max-w-[404px]'
 
   // Compact beat LED sizing when meter has many beats (e.g., 9/8 or 12/8)
   const isDenseMeter = pattern.length > 6
@@ -655,8 +659,8 @@ export function MetronomeDialStage({
         </div>
       )}
 
-      {/* Subtle drag hint in normal mode */}
-      {!isFullscreen && (
+      {/* Subtle drag hint in normal mode (omitted when tool renders hint outside panel) */}
+      {!isFullscreen && dragHint && (
         <p className="pt-mono mt-2.5 text-center text-[11px] text-[var(--pt-ink-muted)] opacity-85">
           {dragHint}
         </p>
