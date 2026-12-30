@@ -1,4 +1,4 @@
-import { Gauge, VolumeX } from 'lucide-react'
+import { Gauge, Sparkles, Upload, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   StatTile,
@@ -17,6 +17,7 @@ import {
 import { VideoOutputCard } from '#/tools/video/VideoOutputCard'
 import type { VideoContainerFormat } from '#/tools/video/types'
 import { useLoadedVideo } from '#/tools/video/useLoadedVideo'
+import { useVideoStageInput } from '#/tools/video/useVideoStageInput'
 import { runVideoJob, useVideoJob } from '#/tools/video/videoPipeline'
 import { formatDuration } from '#/tools/video/videoUtils'
 
@@ -128,20 +129,223 @@ export function VideoSpeedMuteTool() {
     )
   }
 
+  const stage = useVideoStageInput({
+    onFile: handleFile,
+    hasVideo: Boolean(video),
+  })
+
+  const speedDisplay = `${speed.toFixed(2).replace(/\.00$/, '')}×`
+
   return (
-    <div className="space-y-5">
-      <VideoDropzone
-        onFile={handleFile}
-        compact={Boolean(video)}
-        currentVideo={video}
-        onClear={() => {
-          clear()
-          job.clearResult()
-        }}
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="video/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.mp4,.m4v,.ts,.ogv,.3gp"
+        className="hidden"
+        onChange={stage.onInputChange}
       />
 
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Gauge className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Speed & Mute Deck */}
+      {!video && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Speedometer & Audio Monitor */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Gauge className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.eyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {mute ? 'MUTED' : 'AUDIO ON'}
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col items-center justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>00:30 → {formatDuration(30 / Math.max(0.1, speed))}</span>
+                  <span>{mute ? 'NO AUDIO' : 'PITCH SYNC'}</span>
+                </div>
+
+                <div className="flex flex-col items-center gap-1">
+                  <span className="pt-mono text-4xl font-black tracking-tight text-white tabular-nums">
+                    {speedDisplay}
+                  </span>
+                  <span className="pt-mono text-[10px] text-white/60">
+                    {stage.stageCopy.dropHint}
+                  </span>
+                </div>
+
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full bg-[var(--pt-accent)] transition-all"
+                    style={{ width: `${Math.min(100, (speed / 4) * 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>0.25× – 4× · ONE-CLICK MUTE</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadVideo} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                {mute && !isSpeedChanged ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : (
+                  <Gauge className="h-4 w-4" />
+                )}
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {speedDisplay}{mute ? ' · MUTE' : ''}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Speed & Mute Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.speedLabel(speed)}>
+                <div className="space-y-2">
+                  <input
+                    type="range"
+                    min={0.25}
+                    max={4}
+                    step={0.05}
+                    value={speed}
+                    onChange={(e) => setSpeed(Number(e.target.value))}
+                    className="w-full accent-[var(--pt-accent)]"
+                  />
+                  <div className="flex flex-wrap gap-1">
+                    {SPEED_PRESETS.map((preset) => (
+                      <ToolButton
+                        key={preset}
+                        variant={Math.abs(speed - preset) < 0.01 ? 'primary' : 'ghost'}
+                        size="sm"
+                        onClick={() => setSpeed(preset)}
+                      >
+                        {preset}×
+                      </ToolButton>
+                    ))}
+                  </div>
+                </div>
+              </ToolField>
+
+              <label className="flex cursor-pointer items-center gap-2 pt-mono text-xs text-[var(--pt-ink)]">
+                <input
+                  type="checkbox"
+                  checked={mute}
+                  onChange={(e) => setMute(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--pt-accent)]"
+                />
+                <span>{copy.muteToggle}</span>
+              </label>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['mp4', 'webm', 'mov'] as VideoContainerFormat[]).map((fmt) => (
+                  <ToolButton
+                    key={fmt}
+                    size="sm"
+                    variant={format === fmt ? 'primary' : 'secondary'}
+                    onClick={() => setFormat(fmt)}
+                  >
+                    {fmt.toUpperCase()}
+                  </ToolButton>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Gauge className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{stage.stageCopy.dropHint}</div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadVideo}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {stage.fileError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {stage.fileError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Video Loaded Speed & Mute */}
       {video && (
         <>
+          <VideoDropzone
+            onFile={handleFile}
+            compact
+            currentVideo={video}
+            onClear={() => {
+              clear()
+              job.clearResult()
+            }}
+          />
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <StatTile
               label={copy.originalDur}
@@ -219,6 +423,7 @@ export function VideoSpeedMuteTool() {
 
                 <ToolField label={copy.formatLabel}>
                   <ToolSelect
+                    size="sm"
                     value={format}
                     onChange={(e) => setFormat(e.target.value as VideoContainerFormat)}
                   >
@@ -257,7 +462,7 @@ export function VideoSpeedMuteTool() {
                     src={video.url}
                     controls
                     playsInline
-                    className="max-h-[360px] w-full object-contain"
+                    className="max-h-[44svh] w-full object-contain"
                   />
                 </div>
               )}

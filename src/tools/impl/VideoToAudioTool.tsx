@@ -1,4 +1,4 @@
-import { Music } from 'lucide-react'
+import { Music, Sparkles, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   ToolButton,
@@ -20,6 +20,7 @@ import {
   type AudioOutputFormat,
 } from '#/tools/video/types'
 import { useLoadedVideo } from '#/tools/video/useLoadedVideo'
+import { useVideoStageInput } from '#/tools/video/useVideoStageInput'
 import { runVideoJob, useVideoJob } from '#/tools/video/videoPipeline'
 
 interface AudioExtractCopy {
@@ -112,26 +113,246 @@ export function VideoToAudioTool() {
     )
   }
 
+  const stage = useVideoStageInput({
+    onFile: (file) => {
+      job.cancel()
+      job.clearResult()
+      return handleFile(file)
+    },
+    hasVideo: Boolean(video),
+  })
+
+  const audioFormatKeys = Object.keys(AUDIO_FORMAT_META) as AudioOutputFormat[]
+
   return (
-    <div className="space-y-5">
-      <VideoDropzone
-        onFile={(file) => {
-          job.cancel()
-          job.clearResult()
-          void handleFile(file)
-        }}
-        compact={Boolean(video)}
-        currentVideo={video}
-        onClear={() => {
-          job.cancel()
-          job.clearResult()
-          clear()
-          setUseTrim(false)
-        }}
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="video/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.mp4,.m4v,.ts,.ogv,.3gp"
+        className="hidden"
+        onChange={stage.onInputChange}
       />
 
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Music className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Audio Extractor Deck */}
+      {!video && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Waveform Monitor */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Music className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.eyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {audioFormat === 'wav' ? '16-BIT PCM' : `${bitrateKbps} KBPS`}
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>STEREO TRACK</span>
+                  <span>48 kHz</span>
+                </div>
+
+                {/* Stylized Audio Waveform Bars */}
+                <div className="flex h-20 items-center justify-center gap-1.5 px-2">
+                  {[28, 52, 74, 42, 88, 96, 62, 48, 82, 92, 58, 36, 70, 84, 50, 32, 60, 44].map(
+                    (h, idx) => (
+                      <span
+                        key={idx}
+                        className="w-1.5 rounded-full bg-[var(--pt-accent)]/85 transition-all"
+                        style={{ height: `${h}%`, opacity: 0.45 + (h / 100) * 0.55 }}
+                      />
+                    ),
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-mono text-[10px] text-white/60">
+                  <span>{stage.stageCopy.dropHint}</span>
+                  <span className="text-[var(--pt-accent)]">.{audioFormat.toUpperCase()}</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>MP4 · WEBM · MOV · MKV</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadVideo} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Music className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                VIDEO → {audioFormat.toUpperCase()}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Audio Spec Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-2">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.formatLabel}
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {audioFormatKeys.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setAudioFormat(key)}
+                      className={`cursor-pointer border px-2.5 py-2 text-left text-xs font-bold transition-all ${
+                        audioFormat === key
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {AUDIO_FORMAT_META[key].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {audioFormat !== 'wav' && (
+                <div className="space-y-1.5">
+                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                    {copy.bitrateLabel}
+                  </span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[96, 128, 192, 320].map((kbps) => (
+                      <button
+                        key={kbps}
+                        type="button"
+                        onClick={() => setBitrateKbps(kbps)}
+                        className={`cursor-pointer border py-1.5 pt-mono text-xs font-bold transition-colors ${
+                          bitrateKbps === kbps
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {kbps}k
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <p className="border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                {audioFormat === 'wav' ? copy.losslessNote : copy.mp3Note}
+              </p>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Music className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{stage.stageCopy.dropHint}</div>
+            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              {audioFormatKeys.map((key) => (
+                <ToolButton
+                  key={key}
+                  size="sm"
+                  variant={audioFormat === key ? 'primary' : 'secondary'}
+                  onClick={() => setAudioFormat(key)}
+                >
+                  {key.toUpperCase()}
+                </ToolButton>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadVideo}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {stage.fileError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {stage.fileError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Loaded Video Audio Extractor */}
       {video && (
         <>
+          <VideoDropzone
+            onFile={(file) => {
+              job.cancel()
+              job.clearResult()
+              void handleFile(file)
+            }}
+            compact
+            currentVideo={video}
+            onClear={() => {
+              job.cancel()
+              job.clearResult()
+              clear()
+              setUseTrim(false)
+            }}
+          />
+
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <ToolPanel
               className="lg:col-span-5"
@@ -158,10 +379,11 @@ export function VideoToAudioTool() {
 
                 <ToolField label={copy.formatLabel}>
                   <ToolSelect
+                    size="sm"
                     value={audioFormat}
                     onChange={(e) => setAudioFormat(e.target.value as AudioOutputFormat)}
                   >
-                    {(Object.keys(AUDIO_FORMAT_META) as AudioOutputFormat[]).map((key) => (
+                    {audioFormatKeys.map((key) => (
                       <option key={key} value={key}>
                         {AUDIO_FORMAT_META[key].label}
                       </option>
@@ -172,6 +394,7 @@ export function VideoToAudioTool() {
                 {audioFormat !== 'wav' && (
                   <ToolField label={copy.bitrateLabel}>
                     <ToolSelect
+                      size="sm"
                       value={String(bitrateKbps)}
                       onChange={(e) => setBitrateKbps(Number(e.target.value))}
                     >
@@ -226,7 +449,7 @@ export function VideoToAudioTool() {
                       controls
                       playsInline
                       onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-                      className="max-h-[300px] w-full object-contain"
+                      className="max-h-[42svh] w-full object-contain"
                     />
                   </div>
                 )}

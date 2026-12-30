@@ -1,4 +1,4 @@
-import { Crop } from 'lucide-react'
+import { Crop, Sparkles, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ToolBadge,
@@ -18,6 +18,7 @@ import {
 import { VideoOutputCard } from '#/tools/video/VideoOutputCard'
 import type { VideoContainerFormat, VideoCropRect } from '#/tools/video/types'
 import { useLoadedVideo } from '#/tools/video/useLoadedVideo'
+import { useVideoStageInput } from '#/tools/video/useVideoStageInput'
 import { probeVideoFile, runVideoJob, useVideoJob } from '#/tools/video/videoPipeline'
 import { ensureEven } from '#/tools/video/videoUtils'
 
@@ -89,8 +90,8 @@ const RESIZE_CROP_COPY: Record<LocaleId, ResizeCropCopy> = {
     offsetX: 'Horizontal Crop Position',
     offsetY: 'Vertical Crop Position',
     resolutionLabel: 'Output Resolution',
-    resOriginal: 'Match Cropped Size',
-    resCustom: 'Custom Dimensions',
+    resOriginal: 'Auto',
+    resCustom: 'Custom',
     widthLabel: 'Width (px)',
     heightLabel: 'Height (px)',
     formatLabel: 'Output Format',
@@ -109,8 +110,8 @@ const RESIZE_CROP_COPY: Record<LocaleId, ResizeCropCopy> = {
     offsetX: '水平裁剪位置',
     offsetY: '垂直裁剪位置',
     resolutionLabel: '输出分辨率',
-    resOriginal: '跟随裁剪后尺寸',
-    resCustom: '自定义宽高',
+    resOriginal: '原尺寸',
+    resCustom: '自定义',
     widthLabel: '宽度 (px)',
     heightLabel: '高度 (px)',
     formatLabel: '输出格式',
@@ -129,8 +130,8 @@ const RESIZE_CROP_COPY: Record<LocaleId, ResizeCropCopy> = {
     offsetX: '水平クロップ位置',
     offsetY: '垂直クロップ位置',
     resolutionLabel: '出力解像度',
-    resOriginal: 'クロップ後のサイズ',
-    resCustom: 'カスタムサイズ',
+    resOriginal: '自動',
+    resCustom: 'カスタム',
     widthLabel: '幅 (px)',
     heightLabel: '高さ (px)',
     formatLabel: '出力形式',
@@ -160,7 +161,6 @@ export function VideoResizeCropTool() {
   const { video, handleFile, clear } = useLoadedVideo((loaded) => {
     job.clearResult()
     setProbedDims(null)
-    setAspect('original')
     setPosX(50)
     setPosY(50)
     if (loaded.width > 0 && loaded.height > 0) {
@@ -314,21 +314,300 @@ export function VideoResizeCropTool() {
     )
   }
 
+  const stage = useVideoStageInput({
+    onFile: handleFile,
+    hasVideo: Boolean(video),
+  })
+
+  const previewRatio = aspect === 'original' ? 16 / 9 : ASPECT_RATIOS[aspect]
+
   return (
-    <div className="space-y-5">
-      <VideoDropzone
-        onFile={handleFile}
-        compact={Boolean(video)}
-        currentVideo={video}
-        onClear={() => {
-          setProbedDims(null)
-          clear()
-          job.clearResult()
-        }}
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="video/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.mp4,.m4v,.ts,.ogv,.3gp"
+        className="hidden"
+        onChange={stage.onInputChange}
       />
 
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Crop className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Video Geometry & Crop Deck */}
+      {!video && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Aspect Crop Frame Viewfinder */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Crop className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.previewEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {aspect === 'original' ? 'ORIG' : aspect} ·{' '}
+                  {resPreset === 'original'
+                    ? 'AUTO'
+                    : resPreset === 'custom'
+                      ? `${customWidthText || '?'}×${customHeightText || '?'}`
+                      : `${resPreset}P`}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-white/10 bg-[#12151e] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div
+                  className="relative flex max-h-full max-w-full items-center justify-center border-2 border-[var(--pt-accent)] bg-white/10 transition-all duration-200"
+                  style={{
+                    aspectRatio: `${previewRatio}`,
+                    height: previewRatio >= 1.2 ? '72%' : '88%',
+                  }}
+                >
+                  <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-30">
+                    {Array.from({ length: 9 }).map((_, idx) => (
+                      <div key={idx} className="border border-white/50" />
+                    ))}
+                  </div>
+                  <span className="rounded bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white">
+                    {aspect === 'original' ? 'ORIGINAL' : aspect}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{stage.stageCopy.dropHint}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadVideo} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Crop className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {aspect === 'original' ? 'RESIZE' : aspect} → {format.toUpperCase()}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Aspect & Resolution Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.aspectLabel}
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(['original', '16:9', '9:16', '1:1', '4:3', '4:5', '21:9'] as AspectPreset[]).map(
+                    (p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setAspect(p)}
+                        className={`cursor-pointer border py-1.5 pt-mono text-xs font-bold transition-colors ${
+                          aspect === p
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                        }`}
+                        style={{ borderRadius: 'var(--pt-radius-input)' }}
+                      >
+                        {p === 'original' ? 'ORIG' : p}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.resolutionLabel}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      ['original', copy.resOriginal],
+                      ['2160', '4K'],
+                      ['1080', '1080p'],
+                      ['720', '720p'],
+                      ['480', '480p'],
+                      ['custom', copy.resCustom],
+                    ] as Array<[ResolutionPreset, string]>
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setResPreset(id)}
+                      className={`cursor-pointer truncate border px-2 py-1.5 pt-mono text-xs font-bold transition-colors ${
+                        resPreset === id
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {resPreset === 'custom' && (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min="64"
+                      max="3840"
+                      step="2"
+                      value={customWidthText}
+                      placeholder={copy.widthLabel}
+                      onChange={(e) => setCustomWidthText(e.target.value)}
+                      onBlur={() =>
+                        setCustomWidthText(
+                          String(
+                            clampCustomDim(
+                              customWidthText,
+                              MIN_CUSTOM_DIM,
+                              MAX_CUSTOM_WIDTH,
+                              DEFAULT_CUSTOM_WIDTH,
+                            ),
+                          ),
+                        )
+                      }
+                    />
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min="64"
+                      max="2160"
+                      step="2"
+                      value={customHeightText}
+                      placeholder={copy.heightLabel}
+                      onChange={(e) => setCustomHeightText(e.target.value)}
+                      onBlur={() =>
+                        setCustomHeightText(
+                          String(
+                            clampCustomDim(
+                              customHeightText,
+                              MIN_CUSTOM_DIM,
+                              MAX_CUSTOM_HEIGHT,
+                              DEFAULT_CUSTOM_HEIGHT,
+                            ),
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.formatLabel}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['mp4', 'webm', 'mov'] as VideoContainerFormat[]).map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setFormat(fmt)}
+                      className={`cursor-pointer border py-1.5 pt-mono text-xs font-bold uppercase transition-colors ${
+                        format === fmt
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {fmt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Crop className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{stage.stageCopy.dropHint}</div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadVideo}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {stage.fileError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {stage.fileError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Video Loaded Resize & Crop */}
       {video && (
         <>
+          <VideoDropzone
+            onFile={handleFile}
+            compact
+            currentVideo={video}
+            onClear={() => {
+              setProbedDims(null)
+              clear()
+              job.clearResult()
+            }}
+          />
+
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <ToolPanel
               className="lg:col-span-5"
@@ -355,6 +634,7 @@ export function VideoResizeCropTool() {
 
                 <ToolField label={copy.aspectLabel}>
                   <ToolSelect
+                    size="sm"
                     value={hasSourceDimensions ? aspect : 'original'}
                     disabled={!hasSourceDimensions}
                     onChange={(e) => setAspect(e.target.value as AspectPreset)}
@@ -400,37 +680,50 @@ export function VideoResizeCropTool() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <ToolField label={copy.resolutionLabel}>
-                    <ToolSelect
-                      value={resPreset}
-                      onChange={(e) => setResPreset(e.target.value as ResolutionPreset)}
-                    >
-                      <option value="original">{copy.resOriginal}</option>
-                      <option value="2160">2160p (4K)</option>
-                      <option value="1080">1080p (Full HD)</option>
-                      <option value="720">720p (HD)</option>
-                      <option value="480">480p (SD)</option>
-                      <option value="custom">{copy.resCustom}</option>
-                    </ToolSelect>
-                  </ToolField>
+                <ToolField label={copy.resolutionLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        ['original', copy.resOriginal],
+                        ['2160', '4K'],
+                        ['1080', '1080p'],
+                        ['720', '720p'],
+                        ['480', '480p'],
+                        ['custom', copy.resCustom],
+                      ] as Array<[ResolutionPreset, string]>
+                    ).map(([id, label]) => (
+                      <ToolButton
+                        key={id}
+                        size="sm"
+                        variant={resPreset === id ? 'primary' : 'secondary'}
+                        onClick={() => setResPreset(id)}
+                      >
+                        {label}
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
 
-                  <ToolField label={copy.formatLabel}>
-                    <ToolSelect
-                      value={format}
-                      onChange={(e) => setFormat(e.target.value as VideoContainerFormat)}
-                    >
-                      <option value="mp4">MP4</option>
-                      <option value="webm">WebM</option>
-                      <option value="mov">MOV</option>
-                    </ToolSelect>
-                  </ToolField>
-                </div>
+                <ToolField label={copy.formatLabel}>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['mp4', 'webm', 'mov'] as VideoContainerFormat[]).map((fmt) => (
+                      <ToolButton
+                        key={fmt}
+                        size="sm"
+                        variant={format === fmt ? 'primary' : 'secondary'}
+                        onClick={() => setFormat(fmt)}
+                      >
+                        {fmt.toUpperCase()}
+                      </ToolButton>
+                    ))}
+                  </div>
+                </ToolField>
 
                 {resPreset === 'custom' && (
                   <div className="grid grid-cols-2 gap-3">
                     <ToolField label={copy.widthLabel}>
                       <ToolInput
+                        size="sm"
                         type="number"
                         min="64"
                         max="3840"
@@ -450,6 +743,7 @@ export function VideoResizeCropTool() {
                     </ToolField>
                     <ToolField label={copy.heightLabel}>
                       <ToolInput
+                        size="sm"
                         type="number"
                         min="64"
                         max="2160"
@@ -497,12 +791,12 @@ export function VideoResizeCropTool() {
                   className="flex items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-black/90 p-3"
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
-                  <div className="relative inline-block max-h-[360px] max-w-full">
+                  <div className="relative inline-block max-h-[44svh] max-w-full">
                     <video
                       src={video.url}
                       controls
                       playsInline
-                      className="block max-h-[360px] max-w-full"
+                      className="block max-h-[44svh] max-w-full"
                     />
                     {cropRect && sourceWidth > 0 && sourceHeight > 0 && (
                       <div

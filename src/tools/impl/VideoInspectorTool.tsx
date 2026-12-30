@@ -1,4 +1,4 @@
-import { Download, Grid2X2, Info } from 'lucide-react'
+import { Download, Grid2X2, Info, Sparkles, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   CopyButton,
@@ -22,6 +22,7 @@ import type {
   VideoProbeInfo,
 } from '#/tools/video/types'
 import { useLoadedVideo } from '#/tools/video/useLoadedVideo'
+import { useVideoStageInput } from '#/tools/video/useVideoStageInput'
 import {
   captureVideoCanvases,
   probeVideoFile,
@@ -275,25 +276,238 @@ export function VideoInspectorTool() {
     })
   }
 
+  const stage = useVideoStageInput({
+    onFile: (file) => {
+      sheetJob.cancel()
+      sheetJob.clearResult()
+      return handleFile(file)
+    },
+    hasVideo: Boolean(video),
+  })
+
+  const activeGrid = GRID_OPTIONS.find((g) => g.id === gridId) ?? GRID_OPTIONS[1]
+
   return (
-    <div className="space-y-5">
-      <VideoDropzone
-        onFile={(file) => {
-          sheetJob.cancel()
-          sheetJob.clearResult()
-          void handleFile(file)
-        }}
-        compact={Boolean(video)}
-        currentVideo={video}
-        onClear={() => {
-          sheetJob.cancel()
-          sheetJob.clearResult()
-          clear()
-          setProbe(null)
-        }}
+    <div className="relative flex flex-1 flex-col gap-4" {...stage.rootDragProps}>
+      <input
+        ref={stage.fileInputRef}
+        type="file"
+        accept="video/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.mp4,.m4v,.ts,.ogv,.3gp"
+        className="hidden"
+        onChange={stage.onInputChange}
       />
 
-      {video && probe && (
+      {stage.draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Info className="h-8 w-8" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {stage.stageCopy.dropOverlay}
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — Media Inspector & Contact Sheet Deck */}
+      {!video && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Stream Telemetry & Contact Sheet Preview */}
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Info className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  {copy.streamsEyebrow}
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {activeGrid.cols}×{activeGrid.rows} SHEET
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-3.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {showHeader && (
+                  <div className="flex items-center justify-between border-b border-white/10 pb-1.5 pt-mono text-[9px] text-white/65">
+                    <span>clip.mp4 · H.264 · 1920×1080</span>
+                    <span>60 fps · AAC 48kHz</span>
+                  </div>
+                )}
+
+                <div
+                  className="grid flex-1 gap-1 py-2"
+                  style={{
+                    gridTemplateColumns: `repeat(${activeGrid.cols}, minmax(0, 1fr))`,
+                    gridTemplateRows: `repeat(${activeGrid.rows}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({ length: activeGrid.cols * activeGrid.rows }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="relative rounded-[2px] border border-white/15 bg-white/8"
+                    >
+                      {showTimestamps && (
+                        <span className="absolute right-0.5 bottom-0.5 pt-mono text-[6px] text-white/60">
+                          0:{String(idx * 3).padStart(2, '0')}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between pt-mono text-[10px] text-white/60">
+                  <span>{stage.stageCopy.dropHint}</span>
+                  <span className="text-[var(--pt-accent)]">CODEC · JSON · SHEET</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>MEDIAINFO + CONTACT SHEET</span>
+                <span className="font-semibold text-[var(--pt-accent)]">
+                  {stage.stageCopy.uploadVideo} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Grid2X2 className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                PROBE + {activeGrid.cols}×{activeGrid.rows}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Contact Sheet Spec Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.gridLayout}>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {GRID_OPTIONS.map((g) => (
+                    <ToolButton
+                      key={g.id}
+                      size="sm"
+                      variant={gridId === g.id ? 'primary' : 'secondary'}
+                      onClick={() => setGridId(g.id)}
+                    >
+                      {g.label}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <ToolField label={copy.format}>
+                <ImageFormatPicker
+                  value={sheetFormat}
+                  onChange={setSheetFormat}
+                  formats={['image/jpeg', 'image/png', 'image/webp']}
+                  ariaLabel={copy.format}
+                />
+              </ToolField>
+
+              <div className="space-y-1.5">
+                <label className="flex cursor-pointer items-center gap-2 pt-mono text-xs text-[var(--pt-ink)]">
+                  <input
+                    type="checkbox"
+                    checked={showTimestamps}
+                    onChange={(e) => setShowTimestamps(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--pt-accent)]"
+                  />
+                  <span>{copy.showTimestamps}</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 pt-mono text-xs text-[var(--pt-ink)]">
+                  <input
+                    type="checkbox"
+                    checked={showHeader}
+                    onChange={(e) => setShowHeader(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--pt-accent)]"
+                  />
+                  <span>{copy.showHeader}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={stage.openFilePicker}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Info className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{stage.stageCopy.dropHint}</div>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={stage.openFilePicker}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{stage.stageCopy.uploadVideo}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={stage.loadingSample}
+              onClick={() => void stage.loadSample()}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {stage.loadingSample
+                  ? stage.stageCopy.generating
+                  : stage.stageCopy.loadSample}
+              </span>
+            </ToolButton>
+          </div>
+
+          {stage.fileError && (
+            <div className="text-center text-xs font-medium text-[var(--pt-danger)]">
+              {stage.fileError}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Video Loaded Inspector & Contact Sheet */}
+      {video && (
+        <>
+          <VideoDropzone
+            onFile={(file) => {
+              sheetJob.cancel()
+              sheetJob.clearResult()
+              void handleFile(file)
+            }}
+            compact
+            currentVideo={video}
+            onClear={() => {
+              sheetJob.cancel()
+              sheetJob.clearResult()
+              clear()
+              setProbe(null)
+            }}
+          />
+
+          {probe && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label={copy.container} value={probe.container} />
@@ -499,6 +713,7 @@ export function VideoInspectorTool() {
               <div className="space-y-4">
                 <ToolField label={copy.gridLayout}>
                   <ToolSelect
+                    size="sm"
                     value={gridId}
                     onChange={(e) =>
                       setGridId(e.target.value as (typeof GRID_OPTIONS)[number]['id'])
@@ -515,6 +730,7 @@ export function VideoInspectorTool() {
                 <div className="grid grid-cols-2 gap-3">
                   <ToolField label={copy.tileWidth}>
                     <ToolSelect
+                      size="sm"
                       value={String(tileWidth)}
                       onChange={(e) => setTileWidth(Number(e.target.value))}
                     >
@@ -592,6 +808,8 @@ export function VideoInspectorTool() {
               </div>
             </ToolPanel>
           </div>
+          </>
+          )}
         </>
       )}
     </div>
