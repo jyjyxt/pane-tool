@@ -21,9 +21,13 @@ const guide: LocalizedToolGuide = {
         label: 'Padding Pixel Art',
         value: 'Draws directly inside unused 0xEC/0x11 padding bytes and re-encodes GF(256) Reed-Solomon parity so 0% EC capacity is spent',
       },
+      {
+        label: 'Riddle QR',
+        value: 'Writes a short riddle right inside the QR code in hand-drawn ink while hiding the answer in the scannable payload, complete with built-in riddles and an anti-spoiler toggle',
+      },
     ],
     steps: [
-      'Choose one of the 4 lab modes: Dual-Scan Split, Doodle & Text, ECC Block X-Ray, or Padding Pixel Art.',
+      'Choose one of the 5 lab modes: Dual-Scan Split, Doodle & Text, ECC Block X-Ray, Padding Pixel Art, or Riddle QR.',
       'Interact directly on the QR stage (test the angle simulator, draw with mouse/touch, drag the Logo box, or paint padding pixels).',
       'Watch the live local jsQR scanner verify scannability in real time, then copy PNG or download crisp HD PNG / Vector SVG.',
     ],
@@ -71,9 +75,13 @@ const guide: LocalizedToolGuide = {
         label: 'Padding 无损画图',
         value: '直接在末尾填充字节画 1-bit 像素画并实时 GF(256) 重算纠错码，图案合法编码、0% 容错消耗',
       },
+      {
+        label: '谜语码',
+        value: '把简短谜面直接手写进二维码图案中，扫码瞬间弹出谜底；内置精选谜语库与防剧透隐藏开关',
+      },
     ],
     steps: [
-      '在顶部切换四大实验模式：左右双面码、手绘涂鸦码、纠错块透视或 Padding 无损画图。',
+      '在顶部切换五大实验模式：手绘涂鸦码、左右双面码、纠错块透视、Padding 无损画图或谜语码。',
       '直接在二维码画布上互动：拖动视角模拟器、用鼠标/手指涂鸦、拖拽 Logo 框观察各块剩余容错，或在绿色 Padding 区画像素画。',
       '确认顶部的实时 jsQR 解码校验通过后，一键复制图片或导出超清 PNG / 矢量 SVG。',
     ],
@@ -121,9 +129,13 @@ const guide: LocalizedToolGuide = {
         label: 'Padding 無劣化ドット絵',
         value: '未使用パディング領域にドット絵を描き GF(256) で ECC を再計算 — 誤り訂正消費 0%',
       },
+      {
+        label: 'なぞなぞ QR',
+        value: '問題文を QR コード内に手描きし、スマホでスキャンすると答えが現れるなぞなぞ QR を生成（ネタバレ防止トグル付き）',
+      },
     ],
     steps: [
-      '上部タブから 4 つのモード（左右デュアル・手描き落書き・RS ブロック透視・Padding ドット絵）を選択します。',
+      '上部タブから 5 つのモード（手描き落書き・左右デュアル・RS ブロック透視・Padding ドット絵・なぞなぞ QR）を選択します。',
       'QR キャンバス上で直接操作（角度シミュレーター、手描きペン、ロゴ枠ドラッグ、パディング描画）します。',
       '上部のリアルタイム jsQR 読取検証が OK なのを確認し、PNG コピーまたは PNG / SVG で保存します。',
     ],

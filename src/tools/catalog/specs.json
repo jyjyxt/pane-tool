@@ -8684,11 +8684,12 @@
     "code": "H-33",
     "name": "Cursed QR Code Lab",
     "shortName": "Cursed QR Lab",
-    "description": "Create dual-scan left/right split QR codes that open two links from one code, dot-free monochrome hand-drawn doodle & handwritten text QR art, Reed-Solomon ECC block X-rays for safe logo placement, and zero-ECC padding pixel art locally.",
+    "description": "Create dual-scan left/right split QR codes that open two links from one code, dot-free monochrome hand-drawn doodle & riddle QR art (riddle on the QR, answer on scan), Reed-Solomon ECC block X-rays for safe logo placement, and zero-ECC padding pixel art locally.",
     "category": "generators",
     "keywords": [
       "cursed qr code",
       "cursed qr code generator",
+      "riddle qr code",
       "dual qr code",
       "two links one qr code",
       "split qr code",

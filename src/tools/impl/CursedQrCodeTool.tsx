@@ -12,9 +12,12 @@ import {
   Eraser,
   ExternalLink,
   Eye,
+  EyeOff,
   Film,
   Grid2x2,
+  HelpCircle,
   ImagePlus,
+  KeyRound,
   Layers,
   Minimize2,
   Move,
@@ -23,6 +26,7 @@ import {
   RotateCcw,
   ScanLine,
   ShieldCheck,
+  Shuffle,
   Skull,
   SlidersHorizontal,
   Sparkles,
@@ -83,7 +87,7 @@ import type {
 } from '#/tools/image/doodleQr.worker'
 import { canvasToBlob, downloadBlob } from '#/tools/image/imageUtils'
 
-type LabMode = 'dual' | 'doodle' | 'xray' | 'padding'
+type LabMode = 'dual' | 'doodle' | 'xray' | 'padding' | 'riddle'
 type XrayTool = 'logo' | 'brush'
 type PaddingPaintMode = 'dark' | 'light'
 
@@ -106,6 +110,10 @@ const LAB_STYLE_ALIASES: Record<string, LabMode> = {
   art: 'padding',
   'padding-art': 'padding',
   '4': 'padding',
+  riddle: 'riddle',
+  quiz: 'riddle',
+  puzzle: 'riddle',
+  '5': 'riddle',
 }
 
 function parseLabStyleFromSearch(search: string): LabMode | null {
@@ -146,15 +154,24 @@ interface DualPresetItem {
   right: string
 }
 
+interface RiddlePresetItem {
+  id: string
+  label: string
+  riddle: string
+  answer: string
+}
+
 interface CursedCopy {
   modeDual: string
   modeDoodle: string
   modeXray: string
   modePadding: string
+  modeRiddle: string
   exhibitDual: string
   exhibitDoodle: (seed: number) => string
   exhibitXray: string
   exhibitPadding: string
+  exhibitRiddle: (seed: number) => string
   filmMode: string
   exitFilmMode: string
 
@@ -240,6 +257,22 @@ interface CursedCopy {
   padRecalcPulse: (count: number) => string
   padDrawHint: string
   padLowSpaceWarn: string
+
+  // Riddle mode
+  riddlePresets: readonly RiddlePresetItem[]
+  riddleQuestionPlaceholder: string
+  riddleAnswerPlaceholder: string
+  riddleNextBtn: string
+  riddleShuffleStyleBtn: (seed: number) => string
+  riddleHint: string
+  riddleGenerating: string
+  riddleTooLongError: string
+  riddleCrowdedError: string
+  riddleHideAnswer: string
+  riddleShowAnswer: string
+  riddlePeekBtn: string
+  riddleHidePeekBtn: string
+  riddleSpoilerTag: string
 }
 
 const CURSED_COPY: Record<LocaleId, CursedCopy> = {
@@ -248,10 +281,12 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     modeDoodle: 'Random Doodle',
     modeXray: 'ECC X-Ray',
     modePadding: 'Padding Art',
+    modeRiddle: 'Riddle QR',
     exhibitDoodle: (seed) => `NO.01 · DOODLE #${seed}`,
     exhibitDual: 'NO.02 · DUAL-SCAN SPLIT',
     exhibitXray: 'NO.03 · RS BLOCK X-RAY',
     exhibitPadding: 'NO.04 · ZERO-ECC PADDING',
+    exhibitRiddle: (seed) => `NO.05 · RIDDLE #${seed}`,
     filmMode: 'Film Mode',
     exitFilmMode: 'Exit Film Mode',
 
@@ -357,16 +392,70 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     padRecalcPulse: (count) => `RS recomputed ${count} parity cells`,
     padDrawHint: 'Paint inside green padding cells — watch purple ECC cells recompute live',
     padLowSpaceWarn: 'Increase QR size in Tune to unlock padding canvas',
+
+    riddlePresets: [
+      {
+        id: 'towel',
+        label: 'Gets wetter',
+        riddle: 'Gets wetter\nas it dries?',
+        answer: 'Answer: A towel 🧺',
+      },
+      {
+        id: 'map',
+        label: 'Cities, no people',
+        riddle: 'Cities but\nno people?',
+        answer: 'Answer: A map 🗺️',
+      },
+      {
+        id: 'keyboard',
+        label: 'Keys, no locks',
+        riddle: 'Many keys\nno locks?',
+        answer: 'Answer: A keyboard ⌨️',
+      },
+      {
+        id: 'silence',
+        label: 'Say my name',
+        riddle: 'Say my name\nI break?',
+        answer: 'Answer: Silence 🤫',
+      },
+      {
+        id: 'shadow',
+        label: 'Follows you',
+        riddle: 'Follows you\nin the sun?',
+        answer: 'Answer: Your shadow 👤',
+      },
+      {
+        id: 'tomorrow',
+        label: 'Never arrives',
+        riddle: 'Always coming\nnever here?',
+        answer: 'Answer: Tomorrow 🌅',
+      },
+    ],
+    riddleQuestionPlaceholder: 'Riddle written inside the QR (1–3 short lines)',
+    riddleAnswerPlaceholder: 'Answer revealed when scanned',
+    riddleNextBtn: 'Random Riddle',
+    riddleShuffleStyleBtn: (seed) => `Style #${seed}`,
+    riddleHint: 'Riddle drawn inside the QR — scan with any phone to reveal the answer!',
+    riddleGenerating: 'Drawing riddle QR…',
+    riddleTooLongError: 'Answer is too long for Riddle QR (max ~136 bytes). Shorten the answer.',
+    riddleCrowdedError: 'Riddle text is too long to fit cleanly inside this QR. Try 1–3 short lines.',
+    riddleHideAnswer: 'Hide answer (anti-spoiler)',
+    riddleShowAnswer: 'Show answer',
+    riddlePeekBtn: 'Peek scanned answer',
+    riddleHidePeekBtn: 'Hide answer',
+    riddleSpoilerTag: 'Scan QR to reveal',
   },
   'zh-CN': {
     modeDual: '左右双面码',
     modeDoodle: '随机涂鸦码',
     modeXray: '纠错块透视',
     modePadding: '无损像素画',
+    modeRiddle: '谜语码',
     exhibitDoodle: (seed) => `NO.01 · 随机涂鸦 #${seed}`,
     exhibitDual: 'NO.02 · 左右双面码',
     exhibitXray: 'NO.03 · RS 纠错块透视',
     exhibitPadding: 'NO.04 · 0% 容错画图',
+    exhibitRiddle: (seed) => `NO.05 · 谜语码 #${seed}`,
     filmMode: '纯净录屏',
     exitFilmMode: '退出录屏态',
 
@@ -472,16 +561,82 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     padRecalcPulse: (count) => `纠错区实时重算 ${count} 格`,
     padDrawHint: '在绿色填充区直接点画，注意看紫色脉冲——纠错字节实时重算',
     padLowSpaceWarn: '当前版本已满，点「调参」调大版本即可解锁画布',
+
+    riddlePresets: [
+      {
+        id: 'water',
+        label: '越洗越脏',
+        riddle: '越洗越脏\n是什么?',
+        answer: '谜底：水 💧',
+      },
+      {
+        id: 'map',
+        label: '有海无水',
+        riddle: '有山无石\n有海无水',
+        answer: '谜底：地图 🗺️',
+      },
+      {
+        id: 'keyboard',
+        label: '满身是键',
+        riddle: '满身是键\n打不开门',
+        answer: '谜底：键盘 ⌨️',
+      },
+      {
+        id: 'secret',
+        label: '说破就没',
+        riddle: '说出口\n就消失了',
+        answer: '谜底：秘密 🤫',
+      },
+      {
+        id: 'shadow',
+        label: '踩它不疼',
+        riddle: '越亮越明显\n踩它不疼',
+        answer: '谜底：影子 👤',
+      },
+      {
+        id: 'tomorrow',
+        label: '永远不到',
+        riddle: '总在路上\n永远不到',
+        answer: '谜底：明天 🌅',
+      },
+      {
+        id: 'mirror',
+        label: '笑它也笑',
+        riddle: '你笑它笑\n你哭它哭',
+        answer: '谜底：镜子 🪞',
+      },
+      {
+        id: 'time',
+        label: '越花越少',
+        riddle: '越花越少\n买不到?',
+        answer: '谜底：时间 ⏳',
+      },
+    ],
+    riddleQuestionPlaceholder: '输入谜面（写在二维码里，支持换行）',
+    riddleAnswerPlaceholder: '输入谜底（手机扫码后弹出）',
+    riddleNextBtn: '随机换一题',
+    riddleShuffleStyleBtn: (seed) => `换画风 #${seed}`,
+    riddleHint: '谜面手写在二维码里，拿手机扫一扫瞬间揭晓谜底',
+    riddleGenerating: '正在绘制谜语码…',
+    riddleTooLongError: '谜底超出容量（约 136 字节 / 45 字上限），请精简谜底。',
+    riddleCrowdedError: '谜面字数太多，二维码画布放不下，建议精简到 12 字以内。',
+    riddleHideAnswer: '隐藏谜底（防剧透）',
+    riddleShowAnswer: '显示谜底',
+    riddlePeekBtn: '偷看扫码谜底',
+    riddleHidePeekBtn: '收起谜底',
+    riddleSpoilerTag: '扫码揭晓谜底',
   },
   ja: {
     modeDual: '左右デュアル',
     modeDoodle: 'ランダム落書き',
     modeXray: 'RS 透視',
     modePadding: '無劣化ドット絵',
+    modeRiddle: 'なぞなぞ QR',
     exhibitDoodle: (seed) => `NO.01 · DOODLE #${seed}`,
     exhibitDual: 'NO.02 · 左右デュアル QR',
     exhibitXray: 'NO.03 · RS ブロック透視',
     exhibitPadding: 'NO.04 · 0% ECC ドット絵',
+    exhibitRiddle: (seed) => `NO.05 · なぞなぞ #${seed}`,
     filmMode: '録画モード',
     exitFilmMode: '録画モード終了',
 
@@ -587,6 +742,58 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     padRecalcPulse: (count) => `パリティ ${count} セル再計算`,
     padDrawHint: '緑色の Padding 領域に描くと紫のパリティセルがリアルタイム再計算',
     padLowSpaceWarn: '「詳細」で QR サイズを上げると描画領域が広がります',
+
+    riddlePresets: [
+      {
+        id: 'map',
+        label: '水のない海',
+        riddle: '海はあるのに\n水がない?',
+        answer: '答え：地図 🗺️',
+      },
+      {
+        id: 'tomorrow',
+        label: '来そうで来ない',
+        riddle: 'いつも来るのに\n着かない?',
+        answer: '答え：明日 🌅',
+      },
+      {
+        id: 'keyboard',
+        label: '開かない鍵',
+        riddle: 'キーだらけ\n開かない?',
+        answer: '答え：キーボード ⌨️',
+      },
+      {
+        id: 'secret',
+        label: '言うと消える',
+        riddle: '口にすると\n消えるもの?',
+        answer: '答え：秘密 🤫',
+      },
+      {
+        id: 'shadow',
+        label: '踏んでも平気',
+        riddle: '踏んでも\n痛くない黒?',
+        answer: '答え：影 👤',
+      },
+      {
+        id: 'mirror',
+        label: 'まねっこ',
+        riddle: '笑えば笑い\n泣けば泣く?',
+        answer: '答え：鏡 🪞',
+      },
+    ],
+    riddleQuestionPlaceholder: '問題文を入力（QR内に手描き・改行可）',
+    riddleAnswerPlaceholder: '答えを入力（スキャンで表示）',
+    riddleNextBtn: '別のなぞなぞ',
+    riddleShuffleStyleBtn: (seed) => `柄変更 #${seed}`,
+    riddleHint: 'QRコード内に問題を手描き・スマホでスキャンすると答えが出現',
+    riddleGenerating: 'なぞなぞ QR を描画中…',
+    riddleTooLongError: '答えが長すぎます（上限 約136バイト）。短くしてください。',
+    riddleCrowdedError: '問題文が長すぎて収まりません。短め（1〜3行）にしてください。',
+    riddleHideAnswer: '答えを隠す（ネタバレ防止）',
+    riddleShowAnswer: '答えを表示',
+    riddlePeekBtn: 'スキャン結果を見る',
+    riddleHidePeekBtn: '隠す',
+    riddleSpoilerTag: 'スキャンで正解',
   },
 }
 
@@ -634,16 +841,25 @@ export function CursedQrCodeTool() {
     right: string | null
   }>({ checking: false, left: null, right: null })
 
-  // ---- Mode 2: QArt GF(2) Monochrome Noto Emoji Doodles + Marker Handwriting ----
+  // ---- Mode 2 & 5: QArt GF(2) Monochrome Noto Emoji Doodles + Marker Handwriting / Riddle QR ----
   const [doodlePayload, setDoodlePayload] = useState('')
   const [doodleSeed, setDoodleSeed] = useState<number>(45300)
   const [doodleSeedDraft, setDoodleSeedDraft] = useState<string>('45300')
   const [overlayText, setOverlayText] = useState('')
+  const [riddleQuestion, setRiddleQuestion] = useState('')
+  const [riddleAnswer, setRiddleAnswer] = useState('')
+  const [riddlePresetIdx, setRiddlePresetIdx] = useState(0)
+  const [riddleSeed, setRiddleSeed] = useState<number>(52013)
+  const [riddleSeedDraft, setRiddleSeedDraft] = useState<string>('52013')
+  const [hideRiddleAnswer, setHideRiddleAnswer] = useState(false)
+  const [peekRiddleAnswer, setPeekRiddleAnswer] = useState(false)
+  const [riddleInstantNonce, setRiddleInstantNonce] = useState(0)
   const [doodleArtState, setDoodleArtState] = useState<{
+    forMode: 'doodle' | 'riddle' | null
     art: DoodleQrArt | null
     error: 'too-long' | 'crowded' | null
     computing: boolean
-  }>({ art: null, error: null, computing: false })
+  }>({ forMode: null, art: null, error: null, computing: false })
   const [doodleReplayNonce, setDoodleReplayNonce] = useState(0)
   const [videoExport, setVideoExport] = useState<{
     busy: boolean
@@ -699,11 +915,28 @@ export function CursedQrCodeTool() {
     art: null,
     replay: 0,
   })
+  const isArtMode = mode === 'doodle' || mode === 'riddle'
+  const activeArtSeed = mode === 'riddle' ? riddleSeed : doodleSeed
+  const defaultRiddlePreset =
+    copy.riddlePresets[riddlePresetIdx % copy.riddlePresets.length] ??
+    copy.riddlePresets[0]
+  const effectiveRiddleQuestion =
+    riddleQuestion.trim() || defaultRiddlePreset.riddle
+  const effectiveRiddleAnswer =
+    riddleAnswer.trim() || defaultRiddlePreset.answer
+  const activeArt =
+    isArtMode && doodleArtState.forMode === mode ? doodleArtState.art : null
+  const activeArtError =
+    isArtMode && doodleArtState.forMode === mode ? doodleArtState.error : null
+  const isArtComputing =
+    isArtMode && (doodleArtState.computing || doodleArtState.forMode !== mode)
+
   const hasDoodleArtRef = useRef(false)
-  hasDoodleArtRef.current = Boolean(doodleArtState.art)
-  const prevDoodleKeyRef = useRef<{ mode: LabMode; seed: number }>({
+  hasDoodleArtRef.current = Boolean(activeArt)
+  const prevDoodleKeyRef = useRef<{ mode: LabMode; seed: number; instant: number }>({
     mode: 'dual',
     seed: 45300,
+    instant: 0,
   })
   const logoInputRef = useRef<HTMLInputElement | null>(null)
   const logoUrlRef = useRef<string | null>(null)
@@ -756,25 +989,40 @@ export function CursedQrCodeTool() {
     copy.encodingError,
   ])
 
-  // Async QArt Doodle QR generation in Web Worker (debounced on typing, instant on first load/shuffle/mode switch)
+  // Async QArt Doodle / Riddle QR generation in Web Worker (debounced on typing, instant on first load/shuffle/preset/mode switch)
   useEffect(() => {
     const prevKey = prevDoodleKeyRef.current
     const immediate =
       !hasDoodleArtRef.current ||
-      prevKey.mode !== 'doodle' ||
-      prevKey.seed !== doodleSeed
-    prevDoodleKeyRef.current = { mode, seed: doodleSeed }
-    if (mode !== 'doodle') return
+      prevKey.mode !== mode ||
+      prevKey.seed !== activeArtSeed ||
+      prevKey.instant !== riddleInstantNonce
+    prevDoodleKeyRef.current = {
+      mode,
+      seed: activeArtSeed,
+      instant: riddleInstantNonce,
+    }
+    if (mode !== 'doodle' && mode !== 'riddle') return
 
+    const targetMode: 'doodle' | 'riddle' = mode
     const runId = ++doodleRunIdRef.current
-    const payload = doodlePayload.trim() || 'https://panetool.com'
+    const payload =
+      targetMode === 'riddle'
+        ? effectiveRiddleAnswer
+        : doodlePayload.trim() || 'https://panetool.com'
+    const text = targetMode === 'riddle' ? effectiveRiddleQuestion : overlayText
     const req: DoodleWorkerRequest = {
       runId,
       payload,
-      text: overlayText,
-      seed: doodleSeed,
+      text,
+      seed: activeArtSeed,
     }
-    setDoodleArtState((prev) => ({ ...prev, computing: true }))
+    setDoodleArtState((prev) => ({
+      forMode: targetMode,
+      art: prev.forMode === targetMode ? prev.art : null,
+      error: prev.forMode === targetMode ? prev.error : null,
+      computing: true,
+    }))
 
     const runMainThreadFallback = () => {
       void import('#/tools/image/doodleQrEngine')
@@ -782,7 +1030,10 @@ export function CursedQrCodeTool() {
           if (runId !== doodleRunIdRef.current) return
           const res = mod.generateDoodleQrArt(req)
           setDoodleArtState((prev) => ({
-            art: res.art ?? (res.error === 'crowded' ? prev.art : null),
+            forMode: targetMode,
+            art:
+              res.art ??
+              (res.error === 'crowded' && prev.forMode === targetMode ? prev.art : null),
             error: res.error,
             computing: false,
           }))
@@ -817,7 +1068,10 @@ export function CursedQrCodeTool() {
           const res = ev.data
           if (res.runId !== doodleRunIdRef.current) return
           setDoodleArtState((prev) => ({
-            art: res.art ?? (res.error === 'crowded' ? prev.art : null),
+            forMode: targetMode,
+            art:
+              res.art ??
+              (res.error === 'crowded' && prev.forMode === targetMode ? prev.art : null),
             error: res.error,
             computing: false,
           }))
@@ -857,19 +1111,31 @@ export function CursedQrCodeTool() {
       window.clearTimeout(timer)
       cleanupWorker?.()
     }
-  }, [mode, doodlePayload, overlayText, doodleSeed])
+  }, [
+    mode,
+    doodlePayload,
+    overlayText,
+    effectiveRiddleQuestion,
+    effectiveRiddleAnswer,
+    activeArtSeed,
+    riddleInstantNonce,
+  ])
 
   const doodleError =
-    mode === 'doodle' && doodleArtState.error
-      ? doodleArtState.error === 'crowded'
-        ? copy.doodleCrowdedError
-        : copy.doodleTooLongError
+    isArtMode && activeArtError
+      ? activeArtError === 'crowded'
+        ? mode === 'riddle'
+          ? copy.riddleCrowdedError
+          : copy.doodleCrowdedError
+        : mode === 'riddle'
+          ? copy.riddleTooLongError
+          : copy.doodleTooLongError
       : null
 
   useEffect(() => {
     videoRunIdRef.current++
     setVideoExport({ busy: false, progress: 0, error: null })
-  }, [mode, doodleArtState.art])
+  }, [mode, activeArt])
 
   const xrayLayoutResult = useMemo(() => {
     if (mode !== 'xray') return { layout: null, error: null as string | null }
@@ -1032,8 +1298,8 @@ export function CursedQrCodeTool() {
       return () => window.clearTimeout(timer)
     }
 
-    if (mode === 'doodle') {
-      const art = doodleArtState.art
+    if (mode === 'doodle' || mode === 'riddle') {
+      const art = activeArt
       if (!art) {
         // Clear any stale QR from a previously active mode while the worker computes
         canvas.width = px
@@ -1167,7 +1433,7 @@ export function CursedQrCodeTool() {
     splitAxis,
     splitRatio,
     activeDualBias,
-    doodleArtState.art,
+    activeArt,
     doodleReplayNonce,
     xrayLayoutResult.layout,
     xrayOcclusion,
@@ -1377,8 +1643,8 @@ export function CursedQrCodeTool() {
       return out
     }
 
-    if (mode === 'doodle' && doodleArtState.art) {
-      renderDoodleQrArtToCanvas(out, doodleArtState.art, exportPx, fgColor, bgColor)
+    if (isArtMode && activeArt) {
+      renderDoodleQrArtToCanvas(out, activeArt, exportPx, fgColor, bgColor)
       return out
     }
 
@@ -1414,7 +1680,7 @@ export function CursedQrCodeTool() {
     const blob = await canvasToBlob(out, 'image/png', 1)
     downloadBlob(
       blob,
-      mode === 'doodle' ? `cursed-qr-doodle-${doodleSeed}.png` : `cursed-qr-${mode}.png`,
+      isArtMode ? `cursed-qr-${mode}-${activeArtSeed}.png` : `cursed-qr-${mode}.png`,
     )
   }
 
@@ -1453,11 +1719,11 @@ export function CursedQrCodeTool() {
       )
       return
     }
-    if (mode === 'doodle' && doodleArtState.art) {
-      const svg = buildDoodleQrSvg(doodleArtState.art, fgColor, bgColor, 1600)
+    if (isArtMode && activeArt) {
+      const svg = buildDoodleQrSvg(activeArt, fgColor, bgColor, 1600)
       downloadBlob(
         new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
-        `cursed-qr-doodle-${doodleSeed}.svg`,
+        `cursed-qr-${mode}-${activeArtSeed}.svg`,
       )
       return
     }
@@ -1471,8 +1737,8 @@ export function CursedQrCodeTool() {
   }
 
   const handleDownloadVideo = async () => {
-    const art = doodleArtState.art
-    if (mode !== 'doodle' || !art || videoExport.busy) return
+    const art = activeArt
+    if (!isArtMode || !art || videoExport.busy) return
     const runId = ++videoRunIdRef.current
     setVideoExport({ busy: true, progress: 0, error: null })
     try {
@@ -1499,7 +1765,7 @@ export function CursedQrCodeTool() {
         setVideoExport({ busy: false, progress: 0, error: copy.videoUnsupported })
         return
       }
-      downloadBlob(res.blob, `cursed-qr-doodle-${doodleSeed}.${res.ext}`)
+      downloadBlob(res.blob, `cursed-qr-${mode}-${activeArtSeed}.${res.ext}`)
       setVideoExport({ busy: false, progress: 100, error: null })
     } catch {
       if (runId === videoRunIdRef.current) {
@@ -1542,8 +1808,7 @@ export function CursedQrCodeTool() {
   }, [paddingLayoutResult.layout])
 
   // Stage health state drives viewfinder corner bracket colors & ambient alarm aura!
-  const isSingleBusy =
-    singleVerify.checking || (mode === 'doodle' && doodleArtState.computing)
+  const isSingleBusy = singleVerify.checking || isArtComputing
 
   const isStageDanger =
     Boolean(activeError) ||
@@ -1589,9 +1854,11 @@ export function CursedQrCodeTool() {
       ? copy.exhibitDual
       : mode === 'doodle'
         ? copy.exhibitDoodle(doodleSeed)
-        : mode === 'xray'
-          ? copy.exhibitXray
-          : copy.exhibitPadding
+        : mode === 'riddle'
+          ? copy.exhibitRiddle(riddleSeed)
+          : mode === 'xray'
+            ? copy.exhibitXray
+            : copy.exhibitPadding
 
   const bracketColorClass = isStageDanger
     ? 'border-[var(--pt-danger)]'
@@ -1599,18 +1866,21 @@ export function CursedQrCodeTool() {
       ? 'border-[var(--pt-success)]'
       : 'border-[var(--pt-accent)]'
 
-  const supportsSvgExport = mode === 'dual' || mode === 'doodle' || mode === 'padding'
+  const supportsSvgExport =
+    mode === 'dual' || mode === 'doodle' || mode === 'riddle' || mode === 'padding'
 
   const modeTabs: Array<{
     id: LabMode
     num: string
     label: string
     icon: typeof SplitSquareHorizontal
+    wide?: boolean
   }> = [
     { id: 'doodle', num: '01', label: copy.modeDoodle, icon: Dices },
     { id: 'dual', num: '02', label: copy.modeDual, icon: SplitSquareHorizontal },
     { id: 'xray', num: '03', label: copy.modeXray, icon: ScanLine },
     { id: 'padding', num: '04', label: copy.modePadding, icon: Grid2x2 },
+    { id: 'riddle', num: '05', label: copy.modeRiddle, icon: HelpCircle, wide: true },
   ]
 
   const consoleTop = (
@@ -1633,10 +1903,12 @@ export function CursedQrCodeTool() {
                 setMode(tab.id)
                 setLockedBias(null)
                 setHoverTilt({ x: 0, y: 0, active: false })
+                if (tab.id === 'riddle') setPeekRiddleAnswer(false)
                 syncLabStyleToUrl(tab.id)
               }}
               className={cn(
                 'flex cursor-pointer items-center gap-2 border px-2.5 py-2 text-left text-xs font-bold transition-all',
+                tab.wide && 'col-span-2',
                 active
                   ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
                   : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]',
@@ -1825,7 +2097,7 @@ export function CursedQrCodeTool() {
               <ToolButton
                 variant="secondary"
                 className="shrink-0 px-2.5 py-2.5"
-                disabled={!doodleArtState.art || doodleArtState.computing}
+                disabled={!activeArt || isArtComputing}
                 title={copy.replayDraw}
                 aria-label={copy.replayDraw}
                 onClick={() => setDoodleReplayNonce((n) => n + 1)}
@@ -2017,6 +2289,159 @@ export function CursedQrCodeTool() {
             </div>
           </div>
         )}
+
+        {/* MODE 5: Riddle QR (Riddle handwritten in QR -> Answer revealed on scan) */}
+        {mode === 'riddle' && (
+          <div className="space-y-2.5">
+            <div className="space-y-1.5">
+              <div
+                className="flex items-start gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <HelpCircle className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                <textarea
+                  rows={2}
+                  value={riddleQuestion}
+                  onChange={(e) => setRiddleQuestion(e.target.value)}
+                  placeholder={defaultRiddlePreset.riddle}
+                  aria-label={copy.riddleQuestionPlaceholder}
+                  className="w-full min-w-0 resize-none bg-transparent pt-mono text-xs leading-relaxed text-[var(--pt-ink)] outline-none placeholder:text-[var(--pt-ink-muted)]"
+                />
+                {riddleQuestion && (
+                  <button
+                    type="button"
+                    onClick={() => setRiddleQuestion('')}
+                    aria-label="Clear riddle"
+                    className="mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--pt-ink-muted)] transition-colors hover:bg-[var(--pt-surface)] hover:text-[var(--pt-ink)]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <div
+                className="flex items-center gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <KeyRound className="h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
+                <input
+                  type={hideRiddleAnswer ? 'password' : 'text'}
+                  value={riddleAnswer}
+                  onChange={(e) => setRiddleAnswer(e.target.value)}
+                  placeholder={
+                    hideRiddleAnswer ? '••••••••' : defaultRiddlePreset.answer
+                  }
+                  aria-label={copy.riddleAnswerPlaceholder}
+                  className="w-full min-w-0 bg-transparent py-1.5 pt-mono text-xs text-[var(--pt-ink)] outline-none placeholder:text-[var(--pt-ink-muted)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setHideRiddleAnswer((v) => !v)}
+                  title={hideRiddleAnswer ? copy.riddleShowAnswer : copy.riddleHideAnswer}
+                  aria-label={hideRiddleAnswer ? copy.riddleShowAnswer : copy.riddleHideAnswer}
+                  className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--pt-ink-muted)] transition-colors hover:bg-[var(--pt-surface)] hover:text-[var(--pt-ink)]"
+                >
+                  {hideRiddleAnswer ? (
+                    <EyeOff className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                {riddleAnswer && (
+                  <button
+                    type="button"
+                    onClick={() => setRiddleAnswer('')}
+                    aria-label="Clear answer"
+                    className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--pt-ink-muted)] transition-colors hover:bg-[var(--pt-surface)] hover:text-[var(--pt-ink)]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <ToolButton
+                variant="primary"
+                className="flex-1 py-2.5"
+                onClick={() => {
+                  const total = copy.riddlePresets.length
+                  const curIdx = riddlePresetIdx % total
+                  const nextIdx =
+                    total > 1
+                      ? (curIdx + 1 + Math.floor(Math.random() * (total - 1))) % total
+                      : 0
+                  const picked = copy.riddlePresets[nextIdx]
+                  const nextSeed = randomSeed()
+                  setRiddlePresetIdx(nextIdx)
+                  setRiddleQuestion(picked.riddle)
+                  setRiddleAnswer(picked.answer)
+                  setRiddleSeed(nextSeed)
+                  setRiddleSeedDraft(String(nextSeed))
+                  setPeekRiddleAnswer(false)
+                }}
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span className="pt-mono">{copy.riddleNextBtn}</span>
+              </ToolButton>
+
+              <ToolButton
+                variant="secondary"
+                className="shrink-0 px-2.5 py-2.5"
+                title={copy.riddleShuffleStyleBtn(riddleSeed)}
+                aria-label={copy.riddleShuffleStyleBtn(riddleSeed)}
+                onClick={() => {
+                  const next = randomSeed()
+                  setRiddleSeed(next)
+                  setRiddleSeedDraft(String(next))
+                }}
+              >
+                <Dices className="h-4 w-4" />
+              </ToolButton>
+
+              <ToolButton
+                variant="secondary"
+                className="shrink-0 px-2.5 py-2.5"
+                disabled={!activeArt || isArtComputing}
+                title={copy.replayDraw}
+                aria-label={copy.replayDraw}
+                onClick={() => setDoodleReplayNonce((n) => n + 1)}
+              >
+                <Play className="h-4 w-4" />
+              </ToolButton>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              {copy.riddlePresets.slice(0, 4).map((preset, idx) => {
+                const active =
+                  effectiveRiddleQuestion === preset.riddle &&
+                  effectiveRiddleAnswer === preset.answer
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setRiddlePresetIdx(idx)
+                      setRiddleQuestion(preset.riddle)
+                      setRiddleAnswer(preset.answer)
+                      setPeekRiddleAnswer(false)
+                      setRiddleInstantNonce((n) => n + 1)
+                    }}
+                    className={cn(
+                      'cursor-pointer truncate border px-2.5 py-1.5 pt-mono text-[11px] font-semibold transition-colors',
+                      active
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                        : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
+                    )}
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    {preset.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -2074,7 +2499,7 @@ export function CursedQrCodeTool() {
                 ? 'var(--pt-danger)'
                 : mode === 'padding'
                   ? 'var(--pt-success)'
-                  : mode === 'doodle'
+                  : isArtMode
                     ? 'var(--pt-accent)'
                     : 'var(--pt-success)',
               opacity: isStageDanger ? 0.2 : 0.13,
@@ -2235,11 +2660,13 @@ export function CursedQrCodeTool() {
                   ? copy.dualHoverHint
                   : mode === 'doodle'
                     ? copy.doodleHint
-                    : mode === 'xray'
-                      ? copy.xrayHoverHint
-                      : editablePaddingCells > 0
-                        ? copy.padDrawHint
-                        : copy.padLowSpaceWarn}
+                    : mode === 'riddle'
+                      ? copy.riddleHint
+                      : mode === 'xray'
+                        ? copy.xrayHoverHint
+                        : editablePaddingCells > 0
+                          ? copy.padDrawHint
+                          : copy.padLowSpaceWarn}
               </span>
             )}
           </div>
@@ -2319,20 +2746,17 @@ export function CursedQrCodeTool() {
                     mode === 'xray' &&
                       (xrayTool === 'logo' ? 'cursor-move' : 'cursor-crosshair'),
                     mode === 'padding' && 'cursor-pointer',
-                    mode === 'doodle' && !doodleArtState.art && 'opacity-0',
-                    mode === 'doodle' &&
-                      doodleArtState.art &&
-                      doodleArtState.computing &&
-                      'opacity-65',
+                    isArtMode && !activeArt && 'opacity-0',
+                    isArtMode && activeArt && isArtComputing && 'opacity-65',
                   )}
                   style={{
                     borderRadius: 'var(--pt-radius-input)',
-                    imageRendering: mode === 'doodle' ? 'auto' : 'pixelated',
+                    imageRendering: isArtMode ? 'auto' : 'pixelated',
                   }}
                 />
 
-                {/* Smooth QR Finder Skeleton while initial Doodle QR is generating (zero blank white flash) */}
-                {mode === 'doodle' && !doodleArtState.art && (
+                {/* Smooth QR Finder Skeleton while initial Doodle / Riddle QR is generating (zero blank white flash) */}
+                {isArtMode && !activeArt && (
                   <div
                     aria-live="polite"
                     className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center border border-[var(--pt-border)] bg-white p-7 shadow-[0_20px_50px_rgba(0,0,0,0.12)]"
@@ -2357,24 +2781,30 @@ export function CursedQrCodeTool() {
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           <Sparkles className="h-3.5 w-3.5 animate-pulse text-[var(--pt-accent)]" />
-                          <span>{copy.doodleGenerating}</span>
+                          <span>
+                            {mode === 'riddle'
+                              ? copy.riddleGenerating
+                              : copy.doodleGenerating}
+                          </span>
                         </span>
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* Subtle regenerating pill when updating an already-visible Doodle QR */}
-                {mode === 'doodle' &&
-                  doodleArtState.art &&
-                  doodleArtState.computing && (
+                {/* Subtle regenerating pill when updating an already-visible Doodle / Riddle QR */}
+                {isArtMode && activeArt && isArtComputing && (
                     <div
                       aria-live="polite"
                       className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 bg-black/75 px-2.5 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-sm"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       <Sparkles className="h-3 w-3 animate-pulse" />
-                      <span>{copy.doodleGenerating}</span>
+                      <span>
+                        {mode === 'riddle'
+                          ? copy.riddleGenerating
+                          : copy.doodleGenerating}
+                      </span>
                     </div>
                   )}
 
@@ -2665,6 +3095,45 @@ export function CursedQrCodeTool() {
                     </div>
                   </div>
                 )}
+
+                {/* MODE 5: Spoiler-Shielded Scanned Answer Peek */}
+                {mode === 'riddle' && (
+                  <div
+                    className="flex items-center justify-between gap-2 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-2"
+                    style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      {peekRiddleAnswer ? (
+                        <p className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                          {singleVerify.decoded ?? effectiveRiddleAnswer}
+                        </p>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                          <ScanLine className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                          <span>{copy.riddleSpoilerTag}</span>
+                        </span>
+                      )}
+                    </div>
+                    <ToolButton
+                      variant={peekRiddleAnswer ? 'ghost' : 'secondary'}
+                      size="sm"
+                      className="shrink-0"
+                      onClick={() => setPeekRiddleAnswer((v) => !v)}
+                    >
+                      {peekRiddleAnswer ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" />
+                          <span>{copy.riddleHidePeekBtn}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                          <span>{copy.riddlePeekBtn}</span>
+                        </>
+                      )}
+                    </ToolButton>
+                  </div>
+                )}
               </div>
               )}
 
@@ -2675,7 +3144,7 @@ export function CursedQrCodeTool() {
                   <ToolButton
                     variant="primary"
                     size="sm"
-                    disabled={Boolean(activeError) || (mode === 'doodle' && !doodleArtState.art)}
+                    disabled={Boolean(activeError) || (isArtMode && !activeArt)}
                     onClick={() => void handleDownloadPng()}
                   >
                     <Download className="h-3.5 w-3.5" />
@@ -2686,7 +3155,7 @@ export function CursedQrCodeTool() {
                     <ToolButton
                       variant="secondary"
                       size="sm"
-                      disabled={Boolean(activeError) || (mode === 'doodle' && !doodleArtState.art)}
+                      disabled={Boolean(activeError) || (isArtMode && !activeArt)}
                       onClick={handleDownloadSvg}
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -2694,14 +3163,12 @@ export function CursedQrCodeTool() {
                     </ToolButton>
                   )}
 
-                  {mode === 'doodle' && (
+                  {isArtMode && (
                     <ToolButton
                       variant="secondary"
                       size="sm"
                       disabled={
-                        Boolean(activeError) ||
-                        !doodleArtState.art ||
-                        videoExport.busy
+                        Boolean(activeError) || !activeArt || videoExport.busy
                       }
                       onClick={() => void handleDownloadVideo()}
                     >
@@ -2717,7 +3184,7 @@ export function CursedQrCodeTool() {
                   <ToolButton
                     variant="secondary"
                     size="sm"
-                    disabled={Boolean(activeError) || (mode === 'doodle' && !doodleArtState.art)}
+                    disabled={Boolean(activeError) || (isArtMode && !activeArt)}
                     onClick={() => void handleCopyPng()}
                   >
                     {copied ? (
@@ -2739,7 +3206,7 @@ export function CursedQrCodeTool() {
                   <span>{copy.tuneBtn}</span>
                 </ToolButton>
               </div>
-              {mode === 'doodle' && videoExport.error && (
+              {isArtMode && videoExport.error && (
                 <p className="text-[11px] text-[var(--pt-danger)]">
                   {videoExport.error}
                 </p>
@@ -2752,8 +3219,8 @@ export function CursedQrCodeTool() {
                   className="grid grid-cols-1 gap-3 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3 sm:grid-cols-2"
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
-                {/* EC Level (Dual / X-Ray / Padding; Doodle auto-optimizes EC-L via QArt GF(2)) */}
-                {mode !== 'doodle' && (
+                {/* EC Level (Dual / X-Ray / Padding; Doodle & Riddle auto-optimize EC-L via QArt GF(2)) */}
+                {!isArtMode && (
                   <ToolField label={copy.ecLevelLabel}>
                     <ToolSelect
                       size="sm"
@@ -2799,23 +3266,35 @@ export function CursedQrCodeTool() {
                   </ToolField>
                 )}
 
-                {/* Doodle-specific tuning */}
-                {mode === 'doodle' && (
+                {/* Doodle / Riddle seed tuning */}
+                {isArtMode && (
                   <ToolField label={copy.seedLabel}>
                     <ToolInput
                       size="sm"
                       type="number"
-                      value={doodleSeedDraft}
+                      value={mode === 'riddle' ? riddleSeedDraft : doodleSeedDraft}
                       onChange={(e) => {
                         const raw = e.target.value
-                        setDoodleSeedDraft(raw)
-                        const trimmed = raw.trim()
-                        if (trimmed !== '') {
-                          const n = Number(trimmed)
-                          if (Number.isFinite(n)) setDoodleSeed(Math.trunc(n))
+                        if (mode === 'riddle') {
+                          setRiddleSeedDraft(raw)
+                          const trimmed = raw.trim()
+                          if (trimmed !== '') {
+                            const n = Number(trimmed)
+                            if (Number.isFinite(n)) setRiddleSeed(Math.trunc(n))
+                          }
+                        } else {
+                          setDoodleSeedDraft(raw)
+                          const trimmed = raw.trim()
+                          if (trimmed !== '') {
+                            const n = Number(trimmed)
+                            if (Number.isFinite(n)) setDoodleSeed(Math.trunc(n))
+                          }
                         }
                       }}
-                      onBlur={() => setDoodleSeedDraft(String(doodleSeed))}
+                      onBlur={() => {
+                        if (mode === 'riddle') setRiddleSeedDraft(String(riddleSeed))
+                        else setDoodleSeedDraft(String(doodleSeed))
+                      }}
                     />
                   </ToolField>
                 )}
