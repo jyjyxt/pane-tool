@@ -63,13 +63,22 @@ import {
   buildSurgicalKillOcclusion,
   evaluateEccOcclusion,
   findSafestLogoPosition,
-  renderDoodleQrToCanvas,
   renderDualQrToCanvas,
   renderEccXrayToCanvas,
   renderPaddingArtToCanvas,
   verifyCanvasWithJsQr,
   verifyDualQrWithJsQr,
 } from '#/tools/image/cursedQrEngine'
+import {
+  type DoodleQrArt,
+  buildDoodleQrSvg,
+  generateDoodleQrArt,
+  renderDoodleQrArtToCanvas,
+} from '#/tools/image/doodleQrEngine'
+import type {
+  DoodleWorkerRequest,
+  DoodleWorkerResponse,
+} from '#/tools/image/doodleQr.worker'
 import { canvasToBlob, downloadBlob } from '#/tools/image/imageUtils'
 
 type LabMode = 'dual' | 'doodle' | 'xray' | 'padding'
@@ -167,6 +176,7 @@ interface CursedCopy {
   tuneBtn: string
   regularQrLink: string
   encodingError: string
+  doodleCrowdedError: string
   verifying: string
   scanVerified: string
   scanFailed: string
@@ -264,6 +274,7 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     tuneBtn: 'Tune',
     regularQrLink: 'QR Studio →',
     encodingError: 'Payload too long for this QR version. Shorten text or lower EC level.',
+    doodleCrowdedError: 'Too many words to fit cleanly inside this QR. Try shorter text.',
     verifying: 'Scanning…',
     scanVerified: 'SCAN OK',
     scanFailed: 'UNREADABLE',
@@ -380,6 +391,7 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     tuneBtn: '调参',
     regularQrLink: '常规 QR →',
     encodingError: '内容超出当前版本容量，请缩短文案或调低容错等级。',
+    doodleCrowdedError: '手写文字太多，当前二维码画布放不下，请适当精简文字。',
     verifying: '校验中…',
     scanVerified: '秒扫通过',
     scanFailed: '无法解码',
@@ -496,6 +508,7 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     tuneBtn: '詳細',
     regularQrLink: '通常 QR →',
     encodingError: '文字数が多すぎます。短くするか訂正レベルを下げてください。',
+    doodleCrowdedError: '文字数が多すぎて収まりません。もう少し短くしてみてください。',
     verifying: '検証中…',
     scanVerified: '読取 OK',
     scanFailed: '読取不可',
@@ -635,18 +648,21 @@ export function CursedQrCodeTool() {
     right: string | null
   }>({ checking: false, left: null, right: null })
 
-  // ---- Mode 2: Random Monochrome Ink Doodles + Optional Handwritten Words ----
+  // ---- Mode 2: QArt GF(2) Monochrome Noto Emoji Doodles + Marker Handwriting ----
   const [doodlePayload, setDoodlePayload] = useState('')
-  const [doodleEc, setDoodleEc] = useState<CursedEcLevel>('H')
   const [doodleSeed, setDoodleSeed] = useState<number>(45300)
   const [doodleSeedDraft, setDoodleSeedDraft] = useState<string>('45300')
-  const [protectCenters, setProtectCenters] = useState(true)
   const [drawTool, setDrawTool] = useState<'brush' | 'eraser'>('brush')
   const [brushColor, setBrushColor] = useState('#141518')
   const [brushSize, setBrushSize] = useState(26)
   const [overlayText, setOverlayText] = useState('')
   const [doodleRev, setDoodleRev] = useState(0)
   const [canUndoDoodle, setCanUndoDoodle] = useState(false)
+  const [doodleArtState, setDoodleArtState] = useState<{
+    art: DoodleQrArt | null
+    error: 'too-long' | 'crowded' | null
+    computing: boolean
+  }>({ art: null, error: null, computing: false })
 
   // ---- Mode 3: ECC Block X-Ray ----
   const [xrayPayload, setXrayPayload] = useState('')
@@ -691,6 +707,8 @@ export function CursedQrCodeTool() {
   const lastDrawPtRef = useRef<{ x: number; y: number } | null>(null)
   const xrayBrushValueRef = useRef<boolean>(true)
   const verifyRunIdRef = useRef(0)
+  const doodleWorkerRef = useRef<Worker | null>(null)
+  const doodleRunIdRef = useRef(0)
   const logoInputRef = useRef<HTMLInputElement | null>(null)
   const logoUrlRef = useRef<string | null>(null)
   logoUrlRef.current = logoImgUrl
@@ -718,6 +736,10 @@ export function CursedQrCodeTool() {
     window.addEventListener('popstate', applyFromLocation)
     return () => {
       window.removeEventListener('popstate', applyFromLocation)
+      if (doodleWorkerRef.current) {
+        doodleWorkerRef.current.terminate()
+        doodleWorkerRef.current = null
+      }
       if (logoUrlRef.current) URL.revokeObjectURL(logoUrlRef.current)
       if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current)
     }
@@ -748,22 +770,78 @@ export function CursedQrCodeTool() {
     copy.encodingError,
   ])
 
-  const doodleLayoutResult = useMemo(() => {
-    if (mode !== 'doodle') return { layout: null, error: null as string | null }
-    try {
-      const minVer = overlayText.trim() ? 3 : 2
-      return {
-        layout: buildQrEccLayout(
-          doodlePayload.trim() || 'https://panetool.com',
-          doodleEc,
-          minVer,
-        ),
-        error: null as string | null,
-      }
-    } catch {
-      return { layout: null, error: copy.encodingError }
+  // Async QArt Doodle QR generation in Web Worker (zero UI blocking)
+  useEffect(() => {
+    if (mode !== 'doodle') return
+    const runId = ++doodleRunIdRef.current
+    const payload = doodlePayload.trim() || 'https://panetool.com'
+    const req: DoodleWorkerRequest = {
+      runId,
+      payload,
+      text: overlayText,
+      seed: doodleSeed,
     }
-  }, [mode, doodlePayload, doodleEc, overlayText, copy.encodingError])
+    setDoodleArtState((prev) => ({ ...prev, computing: true }))
+
+    let worker = doodleWorkerRef.current
+    if (!worker && typeof Worker !== 'undefined') {
+      try {
+        worker = new Worker(
+          new URL('../image/doodleQr.worker.ts', import.meta.url),
+          { type: 'module' },
+        )
+        doodleWorkerRef.current = worker
+      } catch {
+        worker = null
+      }
+    }
+
+    if (worker) {
+      const onMessage = (ev: MessageEvent<DoodleWorkerResponse>) => {
+        const res = ev.data
+        if (res.runId !== doodleRunIdRef.current) return
+        setDoodleArtState((prev) => ({
+          art: res.art ?? (res.error === 'crowded' ? prev.art : null),
+          error: res.error,
+          computing: false,
+        }))
+      }
+      const onError = () => {
+        if (runId !== doodleRunIdRef.current) return
+        const res = generateDoodleQrArt(req)
+        setDoodleArtState((prev) => ({
+          art: res.art ?? (res.error === 'crowded' ? prev.art : null),
+          error: res.error,
+          computing: false,
+        }))
+      }
+      worker.addEventListener('message', onMessage)
+      worker.addEventListener('error', onError)
+      worker.postMessage(req)
+      return () => {
+        worker.removeEventListener('message', onMessage)
+        worker.removeEventListener('error', onError)
+      }
+    }
+
+    const timer = window.setTimeout(() => {
+      if (runId !== doodleRunIdRef.current) return
+      const res = generateDoodleQrArt(req)
+      setDoodleArtState((prev) => ({
+        art: res.art ?? (res.error === 'crowded' ? prev.art : null),
+        error: res.error,
+        computing: false,
+      }))
+    }, 16)
+    return () => window.clearTimeout(timer)
+  }, [mode, doodlePayload, overlayText, doodleSeed])
+
+  const doodleError =
+    mode === 'doodle' && doodleArtState.error
+      ? doodleArtState.error === 'crowded'
+        ? copy.doodleCrowdedError
+        : copy.encodingError
+      : null
 
   const xrayLayoutResult = useMemo(() => {
     if (mode !== 'xray') return { layout: null, error: null as string | null }
@@ -880,7 +958,7 @@ export function CursedQrCodeTool() {
 
   const activeError =
     dualResult.error ??
-    doodleLayoutResult.error ??
+    doodleError ??
     xrayLayoutResult.error ??
     paddingLayoutResult.error
 
@@ -927,16 +1005,16 @@ export function CursedQrCodeTool() {
     }
 
     if (mode === 'doodle') {
-      const layout = doodleLayoutResult.layout
-      if (!layout) return
-      renderDoodleQrToCanvas(canvas, layout, px, {
+      const art = doodleArtState.art
+      if (!art) return
+      renderDoodleQrArtToCanvas(
+        canvas,
+        art,
+        px,
         fgColor,
         bgColor,
-        seed: doodleSeed,
-        doodleCanvas: getDoodleCanvas(),
-        overlayText,
-        protectCenters,
-      })
+        getDoodleCanvas(),
+      )
 
       const timer = window.setTimeout(async () => {
         if (myRunId !== verifyRunIdRef.current) return
@@ -1037,10 +1115,7 @@ export function CursedQrCodeTool() {
     splitAxis,
     splitRatio,
     activeDualBias,
-    doodleLayoutResult.layout,
-    doodleSeed,
-    overlayText,
-    protectCenters,
+    doodleArtState.art,
     doodleRev,
     getDoodleCanvas,
     xrayLayoutResult.layout,
@@ -1148,8 +1223,8 @@ export function CursedQrCodeTool() {
       return
     }
 
-    if (mode === 'doodle' && doodleLayoutResult.layout) {
-      const pt = getDoodlePointFromPointer(e, doodleLayoutResult.layout.size)
+    if (mode === 'doodle' && doodleArtState.art) {
+      const pt = getDoodlePointFromPointer(e, doodleArtState.art.size, 2.5)
       if (!pt) return
       e.currentTarget.setPointerCapture(e.pointerId)
       pushDoodleUndo()
@@ -1241,8 +1316,8 @@ export function CursedQrCodeTool() {
 
     if (!drawingRef.current) return
 
-    if (mode === 'doodle' && doodleLayoutResult.layout) {
-      const pt = getDoodlePointFromPointer(e, doodleLayoutResult.layout.size)
+    if (mode === 'doodle' && doodleArtState.art) {
+      const pt = getDoodlePointFromPointer(e, doodleArtState.art.size, 2.5)
       if (!pt) return
       const prev = lastDrawPtRef.current ?? pt
       strokeDoodleSegment(prev, pt)
@@ -1325,15 +1400,15 @@ export function CursedQrCodeTool() {
       return out
     }
 
-    if (mode === 'doodle' && doodleLayoutResult.layout) {
-      renderDoodleQrToCanvas(out, doodleLayoutResult.layout, exportPx, {
+    if (mode === 'doodle' && doodleArtState.art) {
+      renderDoodleQrArtToCanvas(
+        out,
+        doodleArtState.art,
+        exportPx,
         fgColor,
         bgColor,
-        seed: doodleSeed,
-        doodleCanvas: getDoodleCanvas(),
-        overlayText,
-        protectCenters,
-      })
+        getDoodleCanvas(),
+      )
       return out
     }
 
@@ -1408,6 +1483,14 @@ export function CursedQrCodeTool() {
       )
       return
     }
+    if (mode === 'doodle' && doodleArtState.art) {
+      const svg = buildDoodleQrSvg(doodleArtState.art, fgColor, bgColor, 1600)
+      downloadBlob(
+        new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
+        `cursed-qr-doodle-${doodleSeed}.svg`,
+      )
+      return
+    }
     if (mode === 'padding' && paddingArtModel) {
       const svg = buildMatrixSvg(paddingArtModel, fgColor, bgColor)
       downloadBlob(
@@ -1470,16 +1553,19 @@ export function CursedQrCodeTool() {
   }, [paddingLayoutResult.layout])
 
   // Stage health state drives viewfinder corner bracket colors & ambient alarm aura!
+  const isSingleBusy =
+    singleVerify.checking || (mode === 'doodle' && doodleArtState.computing)
+
   const isStageDanger =
     Boolean(activeError) ||
     (mode === 'xray' &&
       Boolean(xrayOcclusion && !xrayOcclusion.report.allBlocksSafe)) ||
-    (mode !== 'dual' && !singleVerify.checking && singleVerify.decoded === null)
+    (mode !== 'dual' && !isSingleBusy && singleVerify.decoded === null)
 
   const isStageHealthy =
     !activeError &&
     ((mode === 'dual' && Boolean(dualVerify.left && dualVerify.right)) ||
-      (mode !== 'dual' && !singleVerify.checking && Boolean(singleVerify.decoded)))
+      (mode !== 'dual' && !isSingleBusy && Boolean(singleVerify.decoded)))
 
   // 3D Tilt transform for Dual-Scan physical card illusion
   const tiltTransform = useMemo(() => {
@@ -1524,7 +1610,7 @@ export function CursedQrCodeTool() {
       ? 'border-[var(--pt-success)]'
       : 'border-[var(--pt-accent)]'
 
-  const supportsSvgExport = mode === 'dual' || mode === 'padding'
+  const supportsSvgExport = mode === 'dual' || mode === 'doodle' || mode === 'padding'
 
   const modeTabs: Array<{
     id: LabMode
@@ -2049,7 +2135,7 @@ export function CursedQrCodeTool() {
                   <span
                     className={cn(
                       'inline-flex items-center gap-1 px-2.5 py-0.5 pt-mono text-[10px] font-extrabold tracking-wide',
-                      singleVerify.checking
+                      isSingleBusy
                         ? 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]'
                         : singleVerify.decoded
                           ? 'bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
@@ -2057,7 +2143,7 @@ export function CursedQrCodeTool() {
                     )}
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
-                    {singleVerify.checking ? (
+                    {isSingleBusy ? (
                       <ScanLine className="h-3 w-3" />
                     ) : singleVerify.decoded ? (
                       <CheckCircle2 className="h-3 w-3" />
@@ -2065,7 +2151,7 @@ export function CursedQrCodeTool() {
                       <XCircle className="h-3 w-3" />
                     )}
                     <span>
-                      {singleVerify.checking
+                      {isSingleBusy
                         ? copy.verifying
                         : singleVerify.decoded
                           ? copy.scanVerified
@@ -2428,22 +2514,6 @@ export function CursedQrCodeTool() {
                           />
                         ))}
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setProtectCenters((v) => !v)}
-                        title={copy.protectCentersHint}
-                        className={cn(
-                          'inline-flex cursor-pointer items-center gap-1 border px-2 py-1 pt-mono text-[10px] font-bold transition-colors',
-                          protectCenters
-                            ? 'border-[var(--pt-success)] bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
-                            : 'border-[var(--pt-danger)] bg-[var(--pt-danger)]/15 text-[var(--pt-danger)]',
-                        )}
-                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                      >
-                        <ShieldCheck className="h-3 w-3" />
-                        <span>{copy.protectCentersShort}</span>
-                      </button>
                     </div>
                   </div>
                 )}
@@ -2671,36 +2741,35 @@ export function CursedQrCodeTool() {
                   className="grid grid-cols-1 gap-3 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3 sm:grid-cols-2"
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
-                {/* EC Level */}
-                <ToolField label={copy.ecLevelLabel}>
-                  <ToolSelect
-                    size="sm"
-                    value={
-                      mode === 'dual'
-                        ? dualEc
-                        : mode === 'doodle'
-                          ? doodleEc
+                {/* EC Level (Dual / X-Ray / Padding; Doodle auto-optimizes EC-L via QArt GF(2)) */}
+                {mode !== 'doodle' && (
+                  <ToolField label={copy.ecLevelLabel}>
+                    <ToolSelect
+                      size="sm"
+                      value={
+                        mode === 'dual'
+                          ? dualEc
                           : mode === 'xray'
                             ? xrayEc
                             : paddingEc
-                    }
-                    onChange={(e) => {
-                      const v = e.target.value as CursedEcLevel
-                      if (mode === 'dual') setDualEc(v)
-                      else if (mode === 'doodle') setDoodleEc(v)
-                      else if (mode === 'xray') setXrayEc(v)
-                      else {
-                        setPaddingEc(v)
-                        setPaddingOverrides(new Map())
                       }
-                    }}
-                  >
-                    <option value="L">L (7%)</option>
-                    <option value="M">M (15%)</option>
-                    <option value="Q">Q (25%)</option>
-                    <option value="H">H (30%)</option>
-                  </ToolSelect>
-                </ToolField>
+                      onChange={(e) => {
+                        const v = e.target.value as CursedEcLevel
+                        if (mode === 'dual') setDualEc(v)
+                        else if (mode === 'xray') setXrayEc(v)
+                        else {
+                          setPaddingEc(v)
+                          setPaddingOverrides(new Map())
+                        }
+                      }}
+                    >
+                      <option value="L">L (7%)</option>
+                      <option value="M">M (15%)</option>
+                      <option value="Q">Q (25%)</option>
+                      <option value="H">H (30%)</option>
+                    </ToolSelect>
+                  </ToolField>
+                )}
 
                 {/* Dual-specific tuning */}
                 {mode === 'dual' && (
