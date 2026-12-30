@@ -76,6 +76,58 @@ type LabMode = 'dual' | 'doodle' | 'xray' | 'padding'
 type XrayTool = 'logo' | 'brush'
 type PaddingPaintMode = 'dark' | 'light'
 
+const LAB_STYLE_ALIASES: Record<string, LabMode> = {
+  dual: 'dual',
+  split: 'dual',
+  'dual-scan': 'dual',
+  '1': 'dual',
+  doodle: 'doodle',
+  draw: 'doodle',
+  handdrawn: 'doodle',
+  '2': 'doodle',
+  xray: 'xray',
+  'x-ray': 'xray',
+  ecc: 'xray',
+  rs: 'xray',
+  '3': 'xray',
+  padding: 'padding',
+  pixel: 'padding',
+  art: 'padding',
+  'padding-art': 'padding',
+  '4': 'padding',
+}
+
+function parseLabStyleFromSearch(search: string): LabMode | null {
+  if (!search) return null
+  try {
+    const params = new URLSearchParams(search)
+    const raw = (params.get('s') ?? params.get('style') ?? '').trim().toLowerCase()
+    if (raw && Object.hasOwn(LAB_STYLE_ALIASES, raw)) {
+      return LAB_STYLE_ALIASES[raw]
+    }
+  } catch {
+    // ignore malformed query string
+  }
+  return null
+}
+
+function syncLabStyleToUrl(nextMode: LabMode) {
+  if (typeof window === 'undefined') return
+  try {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('s') === nextMode && !url.searchParams.has('style')) return
+    url.searchParams.delete('style')
+    url.searchParams.set('s', nextMode)
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    )
+  } catch {
+    // ignore history API restrictions
+  }
+}
+
 const DOODLE_SWATCHES = [
   '#141518',
   '#F5326F',
@@ -658,7 +710,14 @@ export function CursedQrCodeTool() {
   }, [])
 
   useEffect(() => {
+    const applyFromLocation = () => {
+      const fromUrl = parseLabStyleFromSearch(window.location.search)
+      if (fromUrl) setMode(fromUrl)
+    }
+    applyFromLocation()
+    window.addEventListener('popstate', applyFromLocation)
     return () => {
+      window.removeEventListener('popstate', applyFromLocation)
       if (logoUrlRef.current) URL.revokeObjectURL(logoUrlRef.current)
       if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current)
     }
@@ -710,7 +769,7 @@ export function CursedQrCodeTool() {
     if (mode !== 'xray') return { layout: null, error: null as string | null }
     try {
       return {
-        layout: buildQrEccLayout(xrayPayload.trim() || 'https://panetool.com/40c3', xrayEc, 4),
+        layout: buildQrEccLayout(xrayPayload.trim() || 'https://panetool.com', xrayEc, 4),
         error: null as string | null,
       }
     } catch {
@@ -1499,6 +1558,7 @@ export function CursedQrCodeTool() {
                 setMode(tab.id)
                 setLockedBias(null)
                 setHoverTilt({ x: 0, y: 0, active: false })
+                syncLabStyleToUrl(tab.id)
               }}
               className={cn(
                 'flex cursor-pointer items-center gap-2 border px-2.5 py-2 text-left text-xs font-bold transition-all',
@@ -1735,7 +1795,7 @@ export function CursedQrCodeTool() {
                 type="text"
                 value={xrayPayload}
                 onChange={(e) => setXrayPayload(e.target.value)}
-                placeholder="https://panetool.com/40c3"
+                placeholder={copy.payloadPlaceholder}
                 className="w-full min-w-0 bg-transparent py-1.5 pt-mono text-xs text-[var(--pt-ink)] outline-none placeholder:text-[var(--pt-ink-muted)]"
               />
               {xrayPayload && (

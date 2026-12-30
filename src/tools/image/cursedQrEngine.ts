@@ -289,8 +289,8 @@ export function buildDualQrPair(
   rightPayload: string,
   ecLevel: CursedEcLevel,
 ): DualQrBuildResult {
-  const safeLeft = leftPayload.trim() || 'https://panetool.com/left'
-  const safeRight = rightPayload.trim() || 'https://panetool.com/right'
+  const safeLeft = leftPayload.trim() || 'https://panetool.com'
+  const safeRight = rightPayload.trim() || 'https://panetool.com/tools/qr-code'
 
   const baseLeft = QRCode.create(safeLeft, { errorCorrectionLevel: ecLevel })
   const baseRight = QRCode.create(safeRight, { errorCorrectionLevel: ecLevel })
