@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 
 interface PdfMetaFields {
   title: string
@@ -121,8 +122,6 @@ function downloadBlob(blob: Blob, filename: string) {
 const COPY: Record<
   LocaleId,
   {
-    uploadEyebrow: string
-    uploadTitle: string
     dropTitle: string
     dropSub: string
     pickBtn: string
@@ -179,12 +178,10 @@ const COPY: Record<
   }
 > = {
   en: {
-    uploadEyebrow: 'PDF Source',
-    uploadTitle: 'Load PDF to Inspect & Clean Metadata',
     dropTitle: 'Drop any PDF file here or click to browse',
     dropSub: 'Inspect hidden Author, Creator software, timestamps, XMP packets, and page dimensions.',
     pickBtn: 'Select PDF File',
-    demoBtn: 'Load Sample PDF with Hidden Metadata',
+    demoBtn: 'Load Sample PDF',
     loading: 'Inspecting PDF structure...',
     errLoad: 'Could not parse this PDF. It may be corrupted or password-locked.',
     errSave: 'Failed to rebuild the PDF. Please try another file.',
@@ -237,12 +234,10 @@ const COPY: Record<
     leakedFields: (list) => `Currently exposed fields: ${list}`,
   },
   'zh-CN': {
-    uploadEyebrow: 'PDF 源文件',
-    uploadTitle: '载入 PDF 检查并清理隐藏元数据',
     dropTitle: '拖拽任意 PDF 到此处，或点击选择文件',
     dropSub: '深度查看隐藏的作者、导出软件、创建/修改时间、XMP XML 数据包与页面尺寸。',
     pickBtn: '选择 PDF 文件',
-    demoBtn: '加载含隐藏信息的示例 PDF',
+    demoBtn: '加载含隐藏信息示例',
     loading: '正在解析 PDF 内部结构...',
     errLoad: '无法解析该 PDF，可能文件已损坏或受密码加密保护。',
     errSave: '重新封装 PDF 失败，请更换文件重试。',
@@ -294,12 +289,10 @@ const COPY: Record<
     leakedFields: (list) => `当前暴露字段：${list}`,
   },
   ja: {
-    uploadEyebrow: 'PDF ソース',
-    uploadTitle: 'PDF メタデータの検査とプライバシー削除',
     dropTitle: 'PDF ファイルをドラッグ＆ドロップ、またはクリックして選択',
     dropSub: '作成者・使用ソフト・作成日時・XMP XML・ページ寸法を解析します。',
     pickBtn: 'PDF ファイルを選択',
-    demoBtn: 'メタデータ入りサンプル PDF を読み込む',
+    demoBtn: 'サンプル PDF を読込',
     loading: 'PDF 構造を解析中...',
     errLoad: 'PDF を読み込めませんでした。破損しているかパスワード保護されている可能性があります。',
     errSave: 'PDF の再構築に失敗しました。別のファイルをお試しください。',
@@ -363,6 +356,7 @@ export function PdfMetadataCleanerTool() {
   const [busy, setBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [dragOver, setDragOver] = useState(false)
+  const dragDepthRef = useRef(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
 
@@ -439,6 +433,16 @@ export function PdfMetadataCleanerTool() {
     const ab = await file.arrayBuffer()
     await loadPdfBytes(new Uint8Array(ab), file.name)
   }
+
+  const handleFilePickRef = useRef(handleFilePick)
+  handleFilePickRef.current = handleFilePick
+
+  useRelayedFiles('pdf-metadata-cleaner', (files) => {
+    const file = files.find(
+      (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
+    )
+    if (file) void handleFilePickRef.current(file)
+  })
 
   const loadSamplePdf = async () => {
     setBusy(true)
@@ -682,63 +686,267 @@ export function PdfMetadataCleanerTool() {
   }
 
   return (
-    <div className="space-y-4">
-      <ToolPanel eyebrow={copy.uploadEyebrow} title={copy.uploadTitle}>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/pdf,.pdf"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) void handleFilePick(file)
-            e.target.value = ''
-          }}
-        />
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDragOver(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDragOver(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDragOver(false)
+        const file = e.dataTransfer.files?.[0]
+        if (file) void handleFilePick(file)
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file) void handleFilePick(file)
+          e.target.value = ''
+        }}
+      />
+
+      {dragOver && (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragOver(true)
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragOver(false)
-            const file = e.dataTransfer.files?.[0]
-            if (file) void handleFilePick(file)
-          }}
-          className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors"
-          style={{
-            borderColor: dragOver ? 'var(--pt-accent)' : 'var(--pt-border)',
-            background: dragOver ? 'var(--pt-surface-elevated)' : 'var(--pt-surface-alt)',
-          }}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <FileText className="h-9 w-9 text-[var(--pt-accent)]" />
-          <div>
-            <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-            <p className="mt-1 max-w-xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <ShieldCheck className="h-8 w-8" />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <ToolButton onClick={() => fileInputRef.current?.click()} disabled={busy}>
-              <Upload className="h-3.5 w-3.5" />
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 1: EMPTY — Privacy Audit Deck
+         ═══════════════════════════════════════════════════════════════ */}
+      {!inspection && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          {/* Desktop Dual-Card Audit Stage */}
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Hidden Metadata X-Ray Preview */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md cursor-pointer"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  PDF INFO & XMP X-RAY
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  8 FIELDS
+                </span>
+              </div>
+
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151c] p-3.5 pt-mono text-[11px]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="space-y-2">
+                  {[
+                    { key: '/Author', val: 'Alex Rivera (corp.internal)' },
+                    { key: '/Creator', val: 'Microsoft Word 16.88 · macOS' },
+                    { key: '/Producer', val: 'Adobe Acrobat Pro DC' },
+                    { key: '/ModDate', val: '2026-03-08T18:45Z' },
+                  ].map((row) => (
+                    <div
+                      key={row.key}
+                      className="flex items-center justify-between gap-2 rounded bg-white/5 px-2.5 py-1"
+                    >
+                      <span className="text-white/60">{row.key}</span>
+                      <span className="truncate text-amber-300/90 line-through decoration-rose-400/80">
+                        {row.val}
+                      </span>
+                    </div>
+                  ))}
+                  <div
+                    className={`flex items-center justify-between gap-2 rounded px-2.5 py-1 transition-colors ${
+                      stripXmp
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : 'bg-white/5 text-white/50'
+                    }`}
+                  >
+                    <span>/Metadata (XMP)</span>
+                    <span className="font-bold">
+                      {stripXmp ? 'STRIPPED' : 'KEPT'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[10px] text-white/50">
+                  <span>DROP PDF TO INSPECT</span>
+                  <span className="text-[var(--pt-accent)] group-hover:underline">
+                    {copy.pickBtn} →
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <ShieldCheck className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {stripXmp ? 'INFO + XMP' : 'INFO ONLY'}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Scrubbing Policy Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-4 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.auditEyebrow}
+                </span>
+                <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+              </div>
+
+              <div
+                className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-3"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <ToolToggle
+                  checked={stripXmp}
+                  onChange={setStripXmp}
+                  label={copy.stripXmpToggle}
+                />
+                <p className="text-xs text-[var(--pt-ink-muted)]">{copy.stripXmpHint}</p>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>document-cleaned.pdf</span>
+                <span>{stripXmp ? 'DEEP SCRUB' : 'STANDARD'}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Card */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <FileText className="h-8 w-8 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+
+            <ToolToggle
+              checked={stripXmp}
+              onChange={setStripXmp}
+              label={copy.stripXmpToggle}
+            />
+          </div>
+
+          {/* Primary CTA Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy}
+            >
+              <Upload className="h-4 w-4" />
               <span>{busy ? copy.loading : copy.pickBtn}</span>
             </ToolButton>
-            <ToolButton variant="secondary" onClick={() => void loadSamplePdf()} disabled={busy}>
-              <Sparkles className="h-3.5 w-3.5" />
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={() => void loadSamplePdf()}
+              disabled={busy}
+            >
+              <Sparkles className="h-4 w-4" />
               <span>{copy.demoBtn}</span>
             </ToolButton>
           </div>
+
           {errorMsg && (
-            <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-[var(--pt-danger)]">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--pt-danger)]">
               <AlertTriangle className="h-3.5 w-3.5" />
               <span>{errorMsg}</span>
             </div>
           )}
         </div>
-      </ToolPanel>
+      )}
 
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 2: ACTIVE — PDF Loaded Audit & Editor Workspace
+         ═══════════════════════════════════════════════════════════════ */}
       {inspection && (
         <>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-[var(--pt-ink)]">
+                  {inspection.fileName}
+                </div>
+                <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {formatBytes(inspection.fileSize)} · {inspection.pageCount}p ·{' '}
+                  {inspection.pdfHeaderVersion}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={busy}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{busy ? copy.loading : copy.pickBtn}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => void loadSamplePdf()}
+                disabled={busy}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.demoBtn}</span>
+              </ToolButton>
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label={copy.statPages} value={inspection.pageCount} sub={inspection.fileName} />
             <StatTile label={copy.statSize} value={formatBytes(inspection.fileSize)} />

@@ -50,6 +50,11 @@ import {
 const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'video-converter',
   'video-compressor',
+  'video-to-gif',
+  'video-trimmer',
+  'pdf-look-scanned',
+  'pdf-metadata-cleaner',
+  'pdf-splitter',
   'countdown-timer',
   'pomodoro-timer',
   'stopwatch',

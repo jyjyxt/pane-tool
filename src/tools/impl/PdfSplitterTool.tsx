@@ -272,8 +272,6 @@ const COPY: Record<
     outputPreviewLabel: string
     doneMsg: (files: number, pages: number) => string
     errorLoad: string
-    emptyTitle: string
-    emptyHint: string
     renderingNote: (done: number, total: number) => string
   }
 > = {
@@ -310,8 +308,6 @@ const COPY: Record<
     outputPreviewLabel: 'Planned Output Files',
     doneMsg: (files, pages) => `Created ${files} PDF file(s) covering ${pages} page(s). Download started.`,
     errorLoad: 'Failed to read PDF. Make sure it is a valid, unencrypted PDF document.',
-    emptyTitle: 'No PDF loaded yet',
-    emptyHint: 'Select a PDF above or click "Load 6-Page Sample PDF" to try visual page extraction.',
     renderingNote: (d, t) => `Rendering thumbnails (${d}/${t})…`,
   },
   'zh-CN': {
@@ -347,8 +343,6 @@ const COPY: Record<
     outputPreviewLabel: '预计生成文件清单',
     doneMsg: (files, pages) => `已完成拆分：共生成 ${files} 个 PDF 文件（${pages} 页），已触发下载。`,
     errorLoad: '无法解析此 PDF，请确认文件完整且未受密码加密。',
-    emptyTitle: '尚未载入 PDF 文件',
-    emptyHint: '选择 PDF 文件或点击「加载 6 页示例 PDF」立即体验逐页勾选与按段拆分。',
     renderingNote: (d, t) => `正在渲染缩略图 (${d}/${t})…`,
   },
   ja: {
@@ -384,8 +378,6 @@ const COPY: Record<
     outputPreviewLabel: '出力ファイル予定',
     doneMsg: (files, pages) => `${files} 件の PDF（計 ${pages} ページ）を生成しました。`,
     errorLoad: 'PDF の読み込みに失敗しました。有効な PDF か確認してください。',
-    emptyTitle: 'PDF が読み込まれていません',
-    emptyHint: 'PDF を選択するか、「6頁サンプル PDF を読込」で操作を試せます。',
     renderingNote: (d, t) => `サムネイル描画中 (${d}/${t})…`,
   },
 }
@@ -399,13 +391,17 @@ export function PdfSplitterTool() {
   const [thumbs, setThumbs] = useState<PageThumb[]>([])
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set())
   const [mode, setMode] = useState<SplitMode>('extract')
-  const [everyN, setEveryN] = useState<number>(2)
+  const [everyNText, setEveryNText] = useState<string>('2')
   const [rangeExpr, setRangeExpr] = useState<string>('1-3')
   const [dragging, setDragging] = useState<boolean>(false)
+  const dragDepthRef = useRef(0)
   const [busy, setBusy] = useState<boolean>(false)
   const [renderProgress, setRenderProgress] = useState<string | null>(null)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const parsedEveryN = Number.parseInt(everyNText, 10)
+  const everyN = Number.isFinite(parsedEveryN) && parsedEveryN >= 1 ? parsedEveryN : 1
 
   const totalPages = thumbs.length
 
@@ -573,81 +569,238 @@ export function PdfSplitterTool() {
   })
 
   return (
-    <div className="space-y-4">
-      {/* Dropzone */}
-      <ToolPanel>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      data-pt-dropzone="pdf"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDragging(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDragging(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setDragging(false)
+        const file = e.dataTransfer.files[0]
+        if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
+          void file.arrayBuffer().then((buf) => loadPdfBuffer(file.name, new Uint8Array(buf)))
+        }
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) {
+            void f.arrayBuffer().then((buf) => loadPdfBuffer(f.name, new Uint8Array(buf)))
+          }
+          e.target.value = ''
+        }}
+      />
+
+      {dragging && (
         <div
-          data-pt-dropzone="pdf"
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragging(true)
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragging(false)
-            const file = e.dataTransfer.files[0]
-            if (file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) {
-              void file.arrayBuffer().then((buf) => loadPdfBuffer(file.name, new Uint8Array(buf)))
-            }
-          }}
-          className={`flex flex-col items-center justify-center gap-3 rounded-[var(--pt-radius-card)] border-2 border-dashed px-4 py-6 text-center transition-colors ${
-            dragging
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)]">
-            <Upload className="h-5 w-5" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Scissors className="h-8 w-8" />
           </div>
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-            <p className="max-w-xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,application/pdf"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) {
-                  void f.arrayBuffer().then((buf) => loadPdfBuffer(f.name, new Uint8Array(buf)))
-                }
-                e.target.value = ''
-              }}
-            />
-            <ToolButton variant="primary" disabled={busy} onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" />
-              {copy.pickPdf}
-            </ToolButton>
-            <ToolButton
-              variant="secondary"
-              disabled={busy}
-              onClick={() =>
-                void generateDemoPdf().then((bytes) => loadPdfBuffer('quarterly-handbook.pdf', bytes))
-              }
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {copy.loadDemo}
-            </ToolButton>
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {copy.dropTitle}
           </div>
         </div>
-      </ToolPanel>
+      )}
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label={copy.statPages} value={totalPages} />
-        <StatTile label={copy.statSelected} value={selectedPages.size} />
-        <StatTile label={copy.statOutputFiles} value={plannedGroups.length} />
-        <StatTile label={copy.statSourceSize} value={pdfBytes ? formatBytes(pdfBytes.byteLength) : '—'} />
-      </div>
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 1: EMPTY — PDF Split Deck
+         ═══════════════════════════════════════════════════════════════ */}
+      {!pdfBytes && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          {/* Desktop Dual-Card Split Stage */}
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Page Split Diagram */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md cursor-pointer"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  VISUAL PAGE SPLITTER
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {mode === 'extract'
+                    ? '1 PDF'
+                    : mode === 'burst'
+                      ? '1 PAGE / PDF'
+                      : `${everyN}P / PDF`}
+                </span>
+              </div>
 
-      {/* Main Split Controls & Thumbnail Grid */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <ToolPanel className="lg:col-span-4" eyebrow={copy.modeEyebrow} title={copy.modeTitle}>
-          <div className="space-y-4">
+              <div
+                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                {/* 6 miniature pages reacting live to mode */}
+                <div className="grid flex-1 grid-cols-6 items-center gap-2">
+                  {[1, 2, 3, 4, 5, 6].map((p) => {
+                    const isPicked =
+                      mode !== 'extract' || p === 1 || p === 2 || p === 3 || p === 5
+                    const groupIdx =
+                      mode === 'every-n'
+                        ? Math.floor((p - 1) / Math.max(1, everyN))
+                        : mode === 'burst'
+                          ? p - 1
+                          : 0
+                    const showCutBefore =
+                      p > 1 &&
+                      ((mode === 'burst') ||
+                        (mode === 'every-n' && (p - 1) % Math.max(1, everyN) === 0))
+
+                    return (
+                      <div key={p} className="relative flex flex-col items-center gap-1">
+                        {showCutBefore && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -left-1.5 inset-y-0 border-l-2 border-dashed border-[var(--pt-accent)]"
+                          />
+                        )}
+                        <div
+                          className={`flex aspect-[3/4] w-full flex-col justify-between rounded border p-1.5 transition-all ${
+                            isPicked
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface)] shadow-sm'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface)]/50 opacity-45'
+                          }`}
+                        >
+                          <span className="pt-mono text-[9px] font-bold text-[var(--pt-ink-muted)]">
+                            P{p}
+                          </span>
+                          <div className="space-y-1">
+                            <div className="h-1 w-full rounded-sm bg-[var(--pt-border-strong)]" />
+                            <div className="h-1 w-3/4 rounded-sm bg-[var(--pt-border)]" />
+                          </div>
+                          {mode !== 'extract' && (
+                            <span className="pt-mono text-[8px] font-bold text-[var(--pt-accent)]">
+                              #{groupIdx + 1}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="truncate">{copy.dropTitle}</span>
+                  <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                    {copy.pickPdf} →
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Scissors className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {mode === 'extract' ? '→ .PDF' : '→ .ZIP'}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Split Mode Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="space-y-2">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {copy.modeTitle}
+                </span>
+                <div className="flex flex-col gap-2">
+                  {(
+                    [
+                      { id: 'extract', label: copy.modeExtract },
+                      { id: 'every-n', label: copy.modeEveryN },
+                      { id: 'burst', label: copy.modeBurst },
+                    ] as Array<{ id: SplitMode; label: string }>
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMode(m.id)}
+                      className={`cursor-pointer border px-3 py-2 text-left text-xs font-semibold transition-all ${
+                        mode === m.id
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {mode === 'every-n' && (
+                <ToolField label={copy.everyNLabel}>
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={everyNText}
+                    onChange={(e) => setEveryNText(e.target.value)}
+                    onBlur={() => setEveryNText(String(everyN))}
+                    className="w-full pt-mono text-xs"
+                  />
+                </ToolField>
+              )}
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>
+                  {mode === 'extract' ? 'document-extracted.pdf' : 'document-split.zip'}
+                </span>
+                <span>THUMBNAIL GRID</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Card */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+
             <div className="flex flex-col gap-1.5">
               {(
                 [
@@ -656,218 +809,333 @@ export function PdfSplitterTool() {
                   { id: 'burst', label: copy.modeBurst },
                 ] as Array<{ id: SplitMode; label: string }>
               ).map((m) => (
-                <button
+                <ToolButton
                   key={m.id}
-                  type="button"
+                  size="sm"
+                  variant={mode === m.id ? 'primary' : 'secondary'}
                   onClick={() => setMode(m.id)}
-                  className={`cursor-pointer rounded-[var(--pt-radius-input)] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                    mode === m.id
-                      ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
-                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)]'
-                  }`}
                 >
                   {m.label}
-                </button>
+                </ToolButton>
               ))}
             </div>
+          </div>
 
-            {mode === 'every-n' && (
-              <ToolField label={copy.everyNLabel}>
-                <ToolInput
-                  type="number"
-                  min={1}
-                  max={Math.max(1, totalPages)}
-                  step={1}
-                  value={everyN}
-                  onChange={(e) => {
-                    const parsed = Number(e.target.value)
-                    setEveryN(Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1)
-                  }}
-                  className="w-full pt-mono text-xs"
-                />
-              </ToolField>
-            )}
-
-            {mode === 'extract' && totalPages > 0 && (
-              <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
-                <ToolField label={copy.rangeLabel}>
-                  <div className="flex gap-2">
-                    <ToolInput
-                      value={rangeExpr}
-                      onChange={(e) => setRangeExpr(e.target.value)}
-                      placeholder={copy.rangePlaceholder}
-                      className="flex-1 pt-mono text-xs"
-                    />
-                    <ToolButton
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => setSelectedPages(parseRangeToSet(rangeExpr, totalPages))}
-                    >
-                      {copy.applyRange}
-                    </ToolButton>
-                  </div>
-                </ToolField>
-
-                <div className="flex flex-wrap gap-1.5">
-                  <ToolButton
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      setSelectedPages(new Set(Array.from({ length: totalPages }, (_, i) => i + 1)))
-                    }
-                  >
-                    {copy.selectAll}
-                  </ToolButton>
-                  <ToolButton size="sm" variant="ghost" onClick={() => setSelectedPages(new Set())}>
-                    {copy.selectNone}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setSelectedPages(parseRangeToSet('odd', totalPages))}
-                  >
-                    {copy.selectOdd}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setSelectedPages(parseRangeToSet('even', totalPages))}
-                  >
-                    {copy.selectEven}
-                  </ToolButton>
-                  <ToolButton
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      setSelectedPages((prev) => {
-                        const next = new Set<number>()
-                        for (let p = 1; p <= totalPages; p++) {
-                          if (!prev.has(p)) next.add(p)
-                        }
-                        return next
-                      })
-                    }
-                  >
-                    {copy.invertSel}
-                  </ToolButton>
-                </div>
-              </div>
-            )}
-
-            {/* Output Preview List */}
-            {plannedGroups.length > 0 && (
-              <div className="space-y-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
-                <div className="pt-label">{copy.outputPreviewLabel}</div>
-                <div className="max-h-36 space-y-1 overflow-y-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2 pt-mono text-xs">
-                  {plannedGroups.slice(0, 12).map((g) => (
-                    <div key={g.label} className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[var(--pt-ink)]">{g.label}</span>
-                      <span className="shrink-0 text-[var(--pt-ink-muted)]">{g.pages.length}p</span>
-                    </div>
-                  ))}
-                  {plannedGroups.length > 12 && (
-                    <div className="text-[var(--pt-ink-muted)]">
-                      +{plannedGroups.length - 12} more files…
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
+          {/* Primary CTA Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <ToolButton
               variant="primary"
-              className="w-full"
-              disabled={busy || plannedGroups.length === 0}
-              onClick={() => void handleRunSplit()}
+              className="px-5 py-2.5 text-sm font-bold"
+              disabled={busy}
+              onClick={() => fileInputRef.current?.click()}
             >
-              {plannedGroups.length > 1 ? (
-                <FileArchive className="h-4 w-4" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {busy
-                ? copy.processing
-                : plannedGroups.length > 1
-                  ? copy.actionSplitZip
-                  : copy.actionExtract}
+              <Upload className="h-4 w-4" />
+              <span>{copy.pickPdf}</span>
             </ToolButton>
-
-            {statusMsg && (
-              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
-                {statusMsg}
-              </div>
-            )}
-            {errorMsg && (
-              <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
-                {errorMsg}
-              </div>
-            )}
-          </div>
-        </ToolPanel>
-
-        <ToolPanel
-          className="lg:col-span-8"
-          eyebrow={copy.gridEyebrow}
-          title={fileName ? `${copy.gridTitle} — ${fileName}` : copy.gridTitle}
-          actions={renderProgress && <ToolBadge tone="accent2">{renderProgress}</ToolBadge>}
-        >
-          {thumbs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-4 py-14 text-center">
-              <Scissors className="h-8 w-8 text-[var(--pt-ink-muted)] opacity-60" />
-              <div className="text-sm font-semibold text-[var(--pt-ink)]">{copy.emptyTitle}</div>
-              <p className="max-w-md text-xs text-[var(--pt-ink-muted)]">{copy.emptyHint}</p>
-            </div>
-          ) : (
-            <div className="grid max-h-[560px] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
-              {thumbs.map((t) => {
-                const isSelected = mode !== 'extract' || selectedPages.has(t.pageNumber)
-                return (
-                  <button
-                    key={t.pageNumber}
-                    type="button"
-                    onClick={() => {
-                      if (mode !== 'extract') setMode('extract')
-                      togglePage(t.pageNumber)
-                    }}
-                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-[var(--pt-radius-input)] border p-2 text-left transition-all ${
-                      isSelected
-                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] opacity-60 hover:opacity-90'
-                    }`}
-                  >
-                    <div className="relative mb-2 flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded border border-[var(--pt-border-subtle)] bg-white">
-                      {t.thumbUrl ? (
-                        <img
-                          src={t.thumbUrl}
-                          alt={copy.pageLabel(t.pageNumber)}
-                          className="h-full w-full object-contain"
-                        />
-                      ) : (
-                        <FileText className="h-8 w-8 text-slate-400" />
-                      )}
-                      <span className="absolute top-1.5 right-1.5 rounded bg-black/75 p-0.5 text-white">
-                        {isSelected ? (
-                          <CheckSquare className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
-                        ) : (
-                          <Square className="h-3.5 w-3.5 opacity-60" />
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                        {copy.pageLabel(t.pageNumber)}
-                      </span>
-                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                        {t.width}×{t.height}
-                      </span>
-                    </div>
-                  </button>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              disabled={busy}
+              onClick={() =>
+                void generateDemoPdf().then((bytes) =>
+                  loadPdfBuffer('quarterly-handbook.pdf', bytes),
                 )
-              })}
+              }
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.loadDemo}</span>
+            </ToolButton>
+          </div>
+
+          {errorMsg && (
+            <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {errorMsg}
             </div>
           )}
-        </ToolPanel>
-      </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 2: ACTIVE — PDF Loaded Split Workspace
+         ═══════════════════════════════════════════════════════════════ */}
+      {pdfBytes && (
+        <>
+          {/* Compact Top Source Bar */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-[var(--pt-ink)]">{fileName}</div>
+                <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                  {formatBytes(pdfBytes.byteLength)} · {totalPages}p
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToolButton
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{copy.pickPdf}</span>
+              </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  void generateDemoPdf().then((bytes) =>
+                    loadPdfBuffer('quarterly-handbook.pdf', bytes),
+                  )
+                }
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{copy.loadDemo}</span>
+              </ToolButton>
+            </div>
+          </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label={copy.statPages} value={totalPages} />
+            <StatTile label={copy.statSelected} value={selectedPages.size} />
+            <StatTile label={copy.statOutputFiles} value={plannedGroups.length} />
+            <StatTile label={copy.statSourceSize} value={formatBytes(pdfBytes.byteLength)} />
+          </div>
+
+          {/* Main Split Controls & Thumbnail Grid */}
+          <div className="grid gap-4 lg:grid-cols-12">
+            <ToolPanel className="lg:col-span-4" eyebrow={copy.modeEyebrow} title={copy.modeTitle}>
+              <div className="space-y-4">
+                <div className="flex flex-col gap-1.5">
+                  {(
+                    [
+                      { id: 'extract', label: copy.modeExtract },
+                      { id: 'every-n', label: copy.modeEveryN },
+                      { id: 'burst', label: copy.modeBurst },
+                    ] as Array<{ id: SplitMode; label: string }>
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMode(m.id)}
+                      className={`cursor-pointer rounded-[var(--pt-radius-input)] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                        mode === m.id
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                {mode === 'every-n' && (
+                  <ToolField label={copy.everyNLabel}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={1}
+                      max={Math.max(1, totalPages)}
+                      step={1}
+                      value={everyNText}
+                      onChange={(e) => setEveryNText(e.target.value)}
+                      onBlur={() => setEveryNText(String(everyN))}
+                      className="w-full pt-mono text-xs"
+                    />
+                  </ToolField>
+                )}
+
+                {mode === 'extract' && totalPages > 0 && (
+                  <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-3">
+                    <ToolField label={copy.rangeLabel}>
+                      <div className="flex gap-2">
+                        <ToolInput
+                          size="sm"
+                          value={rangeExpr}
+                          onChange={(e) => setRangeExpr(e.target.value)}
+                          placeholder={copy.rangePlaceholder}
+                          className="flex-1 pt-mono text-xs"
+                        />
+                        <ToolButton
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setSelectedPages(parseRangeToSet(rangeExpr, totalPages))}
+                        >
+                          {copy.applyRange}
+                        </ToolButton>
+                      </div>
+                    </ToolField>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setSelectedPages(
+                            new Set(Array.from({ length: totalPages }, (_, i) => i + 1)),
+                          )
+                        }
+                      >
+                        {copy.selectAll}
+                      </ToolButton>
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSelectedPages(new Set())}
+                      >
+                        {copy.selectNone}
+                      </ToolButton>
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSelectedPages(parseRangeToSet('odd', totalPages))}
+                      >
+                        {copy.selectOdd}
+                      </ToolButton>
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSelectedPages(parseRangeToSet('even', totalPages))}
+                      >
+                        {copy.selectEven}
+                      </ToolButton>
+                      <ToolButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setSelectedPages((prev) => {
+                            const next = new Set<number>()
+                            for (let p = 1; p <= totalPages; p++) {
+                              if (!prev.has(p)) next.add(p)
+                            }
+                            return next
+                          })
+                        }
+                      >
+                        {copy.invertSel}
+                      </ToolButton>
+                    </div>
+                  </div>
+                )}
+
+                {/* Output Preview List */}
+                {plannedGroups.length > 0 && (
+                  <div className="space-y-1.5 border-t border-[var(--pt-border-subtle)] pt-3">
+                    <div className="pt-label">{copy.outputPreviewLabel}</div>
+                    <div className="max-h-36 space-y-1 overflow-y-auto rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-2 pt-mono text-xs">
+                      {plannedGroups.slice(0, 12).map((g) => (
+                        <div key={g.label} className="flex items-center justify-between gap-2">
+                          <span className="truncate text-[var(--pt-ink)]">{g.label}</span>
+                          <span className="shrink-0 text-[var(--pt-ink-muted)]">
+                            {g.pages.length}p
+                          </span>
+                        </div>
+                      ))}
+                      {plannedGroups.length > 12 && (
+                        <div className="text-[var(--pt-ink-muted)]">
+                          +{plannedGroups.length - 12} more files…
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <ToolButton
+                  variant="primary"
+                  className="w-full"
+                  disabled={busy || plannedGroups.length === 0}
+                  onClick={() => void handleRunSplit()}
+                >
+                  {plannedGroups.length > 1 ? (
+                    <FileArchive className="h-4 w-4" />
+                  ) : (
+                    <Download className="h-4 w-4" />
+                  )}
+                  {busy
+                    ? copy.processing
+                    : plannedGroups.length > 1
+                      ? copy.actionSplitZip
+                      : copy.actionExtract}
+                </ToolButton>
+
+                {statusMsg && (
+                  <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 px-3 py-2 text-xs text-[var(--pt-ink)]">
+                    {statusMsg}
+                  </div>
+                )}
+                {errorMsg && (
+                  <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-danger)]/40 bg-[var(--pt-danger)]/10 px-3 py-2 text-xs text-[var(--pt-danger)]">
+                    {errorMsg}
+                  </div>
+                )}
+              </div>
+            </ToolPanel>
+
+            <ToolPanel
+              className="lg:col-span-8"
+              eyebrow={copy.gridEyebrow}
+              title={fileName ? `${copy.gridTitle} — ${fileName}` : copy.gridTitle}
+              actions={renderProgress && <ToolBadge tone="accent2">{renderProgress}</ToolBadge>}
+            >
+              <div className="grid max-h-[560px] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
+                {thumbs.map((t) => {
+                  const isSelected = mode !== 'extract' || selectedPages.has(t.pageNumber)
+                  return (
+                    <button
+                      key={t.pageNumber}
+                      type="button"
+                      onClick={() => {
+                        if (mode !== 'extract') setMode('extract')
+                        togglePage(t.pageNumber)
+                      }}
+                      className={`group flex cursor-pointer flex-col overflow-hidden rounded-[var(--pt-radius-input)] border p-2 text-left transition-all ${
+                        isSelected
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] opacity-60 hover:opacity-90'
+                      }`}
+                    >
+                      <div className="relative mb-2 flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded border border-[var(--pt-border-subtle)] bg-white">
+                        {t.thumbUrl ? (
+                          <img
+                            src={t.thumbUrl}
+                            alt={copy.pageLabel(t.pageNumber)}
+                            className="h-full w-full object-contain"
+                          />
+                        ) : (
+                          <FileText className="h-8 w-8 text-slate-400" />
+                        )}
+                        <span className="absolute top-1.5 right-1.5 rounded bg-black/75 p-0.5 text-white">
+                          {isSelected ? (
+                            <CheckSquare className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                          ) : (
+                            <Square className="h-3.5 w-3.5 opacity-60" />
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
+                          {copy.pageLabel(t.pageNumber)}
+                        </span>
+                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
+                          {t.width}×{t.height}
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </ToolPanel>
+          </div>
+        </>
+      )}
     </div>
   )
 }

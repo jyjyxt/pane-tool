@@ -59,14 +59,13 @@ function downloadBytes(bytes: Uint8Array, filename: string) {
 const COPY: Record<
   LocaleId,
   {
-    uploadEyebrow: string
-    uploadTitle: string
     dropTitle: string
     dropSub: string
     pickBtn: string
     demoBtn: string
     presetsLabel: string
     presets: Record<ScannerPresetId, string>
+    colorShort: Record<ScanColorMode, string>
     controlsEyebrow: string
     controlsTitle: string
     colorMode: string
@@ -108,19 +107,22 @@ const COPY: Record<
   }
 > = {
   en: {
-    uploadEyebrow: 'Canvas & PDF-Lib',
-    uploadTitle: 'Make Any Digital PDF Look Printed & Scanned',
     dropTitle: 'Drop a PDF here or click to select',
     dropSub:
       'Skip printing, signing, and re-scanning · Adds realistic tilt, paper grain, scanner shadow & flattens text into an unselectable scanned PDF',
     pickBtn: 'Select PDF',
-    demoBtn: 'Load Sample Signed Contract PDF',
+    demoBtn: 'Load Sample Contract',
     presetsLabel: 'Scanner Presets',
     presets: {
       'office-bw': 'Office Copier (B&W)',
       'color-flatbed': 'Color Flatbed Scanner',
       'warm-fax': 'High-Contrast Fax',
       'phone-cam': 'Desk Camera Scan',
+    },
+    colorShort: {
+      grayscale: 'Grayscale',
+      color: 'Color Ink',
+      'bw-threshold': 'B&W Fax',
     },
     controlsEyebrow: 'Scanner Calibration',
     controlsTitle: 'Fine-Tune Realistic Scan Artifacts',
@@ -167,19 +169,22 @@ const COPY: Record<
       'Signed PDF received from PDF Signer (Color Flatbed selected to preserve ink & seal colors). Adjust sliders or export below.',
   },
   'zh-CN': {
-    uploadEyebrow: 'Canvas & PDF-Lib 渲染',
-    uploadTitle: '电子 PDF 一键做旧成「实体扫描件」',
     dropTitle: '拖入 PDF 文件，或点击选择文档',
     dropSub:
       '告别“打印出来签字再扫描回传” · 自动添加自然微倾斜、纸张噪点、扫描仪阴影与轻微柔焦，同时彻底扁平化为不可选中文字的真实扫描 PDF',
     pickBtn: '选择 PDF 文件',
-    demoBtn: '加载已签字合同示例 PDF',
+    demoBtn: '加载签字合同示例',
     presetsLabel: '扫描仪预设风格',
     presets: {
       'office-bw': '办公室黑白复印机',
       'color-flatbed': '彩色平板扫描仪（保留蓝笔签名）',
       'warm-fax': '高对比传真 / 老扫描件',
       'phone-cam': '手机桌面拍扫描感',
+    },
+    colorShort: {
+      grayscale: '灰度复印',
+      color: '保留彩墨',
+      'bw-threshold': '黑白传真',
     },
     controlsEyebrow: '扫描参数微调',
     controlsTitle: '精细控制真实物理做旧细节',
@@ -226,19 +231,22 @@ const COPY: Record<
       '已承接来自「PDF 电子签名」的已签合同（默认切换为彩色平板扫描以保留墨迹/红章原色），微调参数后即可导出。',
   },
   ja: {
-    uploadEyebrow: 'Canvas & PDF-Lib',
-    uploadTitle: 'デジタル PDF をリアルなスキャン風 PDF に変換',
     dropTitle: 'PDF をここにドロップ、またはクリックして選択',
     dropSub:
       '印刷・再スキャンの手間を省く · 微妙な傾き・紙ノイズ・スキャナ影を付与し、テキスト選択不可のフラット化 PDF を出力',
     pickBtn: 'PDF を選択',
-    demoBtn: '署名済み契約書サンプルを読み込む',
+    demoBtn: '署名済み契約書サンプル',
     presetsLabel: 'スキャナプリセット',
     presets: {
       'office-bw': 'オフィス白黒コピー機',
       'color-flatbed': 'カラースキャナ（青ペン保持）',
       'warm-fax': '高コントラスト FAX 風',
       'phone-cam': 'スマホ撮影スキャン風',
+    },
+    colorShort: {
+      grayscale: 'グレースケール',
+      color: 'カラー維持',
+      'bw-threshold': '白黒 FAX',
     },
     controlsEyebrow: 'スキャン微調整',
     controlsTitle: '紙とスキャナの質感をカスタマイズ',
@@ -341,6 +349,7 @@ export function PdfLookScannedTool() {
   const [error, setError] = useState<string | null>(null)
   const [relayedBanner, setRelayedBanner] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const dragDepthRef = useRef(0)
 
   const loadBytes = useCallback(async (bytes: Uint8Array, name: string) => {
     setError(null)
@@ -508,104 +517,389 @@ export function PdfLookScannedTool() {
     void navigate({ to: '/tools/$toolId', params: { toolId: targetToolId } })
   }
 
+  const scannedPreviewFilter =
+    options.colorMode === 'bw-threshold'
+      ? 'grayscale(1) contrast(1.45)'
+      : options.colorMode === 'grayscale'
+        ? 'grayscale(1) contrast(1.12)'
+        : options.preset === 'warm-fax'
+          ? 'sepia(0.28) contrast(1.15)'
+          : options.preset === 'phone-cam'
+            ? 'sepia(0.14) contrast(1.06)'
+            : 'contrast(1.06)'
+
   return (
-    <div className="space-y-5">
-      {/* Upload / Drop Zone */}
-      <ToolPanel eyebrow={c.uploadEyebrow} title={c.uploadTitle}>
+    <div
+      className="relative flex flex-1 flex-col gap-4"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setIsDragging(true)
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setIsDragging(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current = 0
+        setIsDragging(false)
+        if (e.dataTransfer.files?.length) void handleFiles(e.dataTransfer.files)
+      }}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) void handleFiles(e.target.files)
+          e.target.value = ''
+        }}
+      />
+
+      {isDragging && (
         <div
-          onDragOver={(e) => {
-            e.preventDefault()
-            setIsDragging(true)
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setIsDragging(false)
-            if (e.dataTransfer.files?.length) void handleFiles(e.dataTransfer.files)
-          }}
-          onClick={() => fileInputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center gap-3 border-2 border-dashed p-6 text-center transition-colors ${
-            isDragging
-              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
-              : 'border-[var(--pt-border)] hover:border-[var(--pt-accent)]'
-          }`}
+          className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[var(--pt-accent)] bg-[color-mix(in_srgb,var(--pt-bg)_88%,transparent)] backdrop-blur-md"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.length) void handleFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-          <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
-          <div>
-            <div className="text-sm font-bold text-[var(--pt-ink)]">
-              {fileName ? `${fileName} (${formatBytes(pdfBytes?.byteLength ?? 0)})` : c.dropTitle}
-            </div>
-            <p className="mt-1 max-w-2xl text-xs text-[var(--pt-ink-muted)]">{c.dropSub}</p>
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-lg">
+            <Upload className="h-8 w-8" />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <div className="text-lg font-extrabold tracking-tight text-[var(--pt-ink)]">
+            {c.dropTitle}
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 1: EMPTY — Flatbed Scanner Deck
+         ═══════════════════════════════════════════════════════════════ */}
+      {!pdfBytes && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          {/* Desktop Dual-Card Scanner Stage */}
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — Live Digital vs Scanned Paper Bed */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md cursor-pointer"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  FLATBED GLASS PREVIEW
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  {options.dpi} DPI
+                </span>
+              </div>
+
+              {/* Simulated Flatbed Bed with Split Digital / Scanned Sheet */}
+              <div
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#23262d] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="relative h-full w-[76%] overflow-hidden rounded-[2px] bg-white shadow-lg">
+                  {/* Left Half: Digital Original */}
+                  <div className="absolute inset-y-0 left-0 w-1/2 border-r border-[var(--pt-accent)] bg-white p-3">
+                    <div className="h-2 w-16 rounded-sm bg-slate-800" />
+                    <div className="mt-2 space-y-1.5">
+                      <div className="h-1.5 w-full rounded-sm bg-slate-300" />
+                      <div className="h-1.5 w-5/6 rounded-sm bg-slate-300" />
+                      <div className="h-1.5 w-4/5 rounded-sm bg-slate-300" />
+                    </div>
+                    <div className="mt-4 h-4 w-14 rounded-sm border border-blue-600/50 bg-blue-500/10" />
+                  </div>
+
+                  {/* Right Half: Scanned Effect Reacting Live to Preset/Color */}
+                  <div
+                    className="absolute inset-y-0 right-0 w-1/2 p-3 transition-all duration-200"
+                    style={{
+                      background:
+                        options.paperWarmth > 0.25 ? '#f5eedc' : '#f1f0ec',
+                      filter: scannedPreviewFilter,
+                      transform: `rotate(${Math.min(1.6, options.maxTiltDeg * 0.7)}deg)`,
+                      boxShadow: 'inset -8px 0 14px rgba(0,0,0,0.16)',
+                    }}
+                  >
+                    <div className="h-2 w-14 rounded-sm bg-slate-700/85" />
+                    <div className="mt-2 space-y-1.5">
+                      <div className="h-1.5 w-full rounded-sm bg-slate-400/85" />
+                      <div className="h-1.5 w-4/5 rounded-sm bg-slate-400/85" />
+                      <div className="h-1.5 w-5/6 rounded-sm bg-slate-400/85" />
+                    </div>
+                    <div className="mt-4 flex items-center gap-2">
+                      <div className="h-3.5 w-12 rounded-sm border border-blue-700/70 bg-blue-600/15" />
+                      <div className="h-5 w-5 rounded-full border-2 border-red-600/75" />
+                    </div>
+                  </div>
+
+                  {/* Split Labels */}
+                  <span className="absolute top-1.5 left-1.5 rounded bg-black/70 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white uppercase">
+                    {c.originalLabel}
+                  </span>
+                  <span className="absolute top-1.5 right-1.5 rounded bg-[var(--pt-accent)] px-1.5 py-0.5 pt-mono text-[9px] font-bold text-[var(--pt-accent-ink)] uppercase">
+                    {c.scannedLabel}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{c.dropTitle}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {c.pickBtn} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <ArrowRight className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                {options.dpi} DPI · {c.colorShort[options.colorMode]}
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Scanner Preset & Calibration Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              {/* Presets 2x2 */}
+              <div className="space-y-2">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {c.presetsLabel}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['office-bw', 'color-flatbed', 'warm-fax', 'phone-cam'] as ScannerPresetId[]).map(
+                    (pid) => {
+                      const active = options.preset === pid
+                      return (
+                        <button
+                          key={pid}
+                          type="button"
+                          onClick={() => applyPreset(pid)}
+                          className={`cursor-pointer border px-2.5 py-2 text-left text-xs font-semibold transition-all ${
+                            active
+                              ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
+                          }`}
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          {c.presets[pid]}
+                        </button>
+                      )
+                    },
+                  )}
+                </div>
+              </div>
+
+              {/* DPI Micro-Pills */}
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {c.dpiLabel}
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {([120, 150, 200, 300] as Array<ScanEffectOptions['dpi']>).map((dpi) => (
+                    <button
+                      key={dpi}
+                      type="button"
+                      onClick={() => updateOpt('dpi', dpi)}
+                      className={`cursor-pointer border py-1.5 pt-mono text-xs font-bold transition-colors ${
+                        options.dpi === dpi
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {dpi}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Color Space Micro-Pills */}
+              <div className="space-y-1.5">
+                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  {c.colorMode}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['grayscale', 'color', 'bw-threshold'] as ScanColorMode[]).map((cm) => (
+                    <button
+                      key={cm}
+                      type="button"
+                      onClick={() => updateOpt('colorMode', cm)}
+                      className={`cursor-pointer border px-2 py-1.5 text-xs font-semibold transition-colors ${
+                        options.colorMode === cm
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
+                      }`}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
+                    >
+                      {c.colorShort[cm]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span>document-scanned.pdf</span>
+                <span>FLATTENED PDF</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Upload className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{c.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{c.dropSub}</p>
+            </button>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              {(['office-bw', 'color-flatbed', 'warm-fax', 'phone-cam'] as ScannerPresetId[]).map(
+                (pid) => (
+                  <ToolButton
+                    key={pid}
+                    size="sm"
+                    variant={options.preset === pid ? 'primary' : 'secondary'}
+                    onClick={() => applyPreset(pid)}
+                  >
+                    {c.presets[pid]}
+                  </ToolButton>
+                ),
+              )}
+            </div>
+          </div>
+
+          {/* Primary CTA Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <ToolButton
               variant="primary"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation()
-                fileInputRef.current?.click()
-              }}
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
             >
-              <FileText className="h-3.5 w-3.5" />
-              {c.pickBtn}
+              <FileText className="h-4 w-4" />
+              <span>{c.pickBtn}</span>
             </ToolButton>
             <ToolButton
               variant="secondary"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation()
-                void handleLoadDemo()
-              }}
+              className="px-4 py-2.5 text-sm"
+              onClick={() => void handleLoadDemo()}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              {c.demoBtn}
+              <Sparkles className="h-4 w-4" />
+              <span>{c.demoBtn}</span>
             </ToolButton>
           </div>
-        </div>
 
-        {relayedBanner && (
-          <div className="mt-3 border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs font-medium text-[var(--pt-ink)]">
-            {c.relayedFromSign}
-          </div>
-        )}
+          {relayedBanner && (
+            <div className="max-w-2xl border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs font-medium text-[var(--pt-ink)]">
+              {c.relayedFromSign}
+            </div>
+          )}
 
-        {error && (
-          <div className="mt-3 border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
-            {error}
-          </div>
-        )}
-
-        {/* Preset Strip */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="pt-label mr-1">{c.presetsLabel}:</span>
-          {(['office-bw', 'color-flatbed', 'warm-fax', 'phone-cam'] as ScannerPresetId[]).map(
-            (pid) => (
-              <ToolButton
-                key={pid}
-                size="sm"
-                variant={options.preset === pid ? 'primary' : 'secondary'}
-                onClick={() => applyPreset(pid)}
-              >
-                {c.presets[pid]}
-              </ToolButton>
-            ),
+          {error && (
+            <div className="max-w-2xl border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+              {error}
+            </div>
           )}
         </div>
-      </ToolPanel>
+      )}
 
-      {/* Main Split Workspace */}
+      {/* ═══════════════════════════════════════════════════════════════
+          STATE 2: ACTIVE — PDF Loaded Scanner Workspace
+         ═══════════════════════════════════════════════════════════════ */}
       {pdfBytes && (
         <>
+          {/* Compact Top Source & Preset Bar */}
+          <div
+            className="flex flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-3.5 shadow-[var(--pt-shadow-card)]"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold text-[var(--pt-ink)]">
+                    {fileName}
+                  </div>
+                  <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
+                    {formatBytes(pdfBytes.byteLength)} · {pageCount || '—'}p
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <ToolButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{c.pickBtn}</span>
+                </ToolButton>
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void handleLoadDemo()}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{c.demoBtn}</span>
+                </ToolButton>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
+              <span className="pt-label mr-1">{c.presetsLabel}:</span>
+              {(['office-bw', 'color-flatbed', 'warm-fax', 'phone-cam'] as ScannerPresetId[]).map(
+                (pid) => (
+                  <ToolButton
+                    key={pid}
+                    size="sm"
+                    variant={options.preset === pid ? 'primary' : 'secondary'}
+                    onClick={() => applyPreset(pid)}
+                  >
+                    {c.presets[pid]}
+                  </ToolButton>
+                ),
+              )}
+            </div>
+
+            {relayedBanner && (
+              <div className="border border-[var(--pt-success)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs font-medium text-[var(--pt-ink)]">
+                {c.relayedFromSign}
+              </div>
+            )}
+
+            {error && (
+              <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-danger)]">
+                {error}
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label={c.statPages} value={pageCount || '—'} />
             <StatTile label={c.statInputSize} value={formatBytes(pdfBytes.byteLength)} />
@@ -637,6 +931,7 @@ export function PdfLookScannedTool() {
               <div className="space-y-3.5">
                 <ToolField label={c.colorMode}>
                   <ToolSelect
+                    size="sm"
                     value={options.colorMode}
                     onChange={(e) => updateOpt('colorMode', e.target.value as ScanColorMode)}
                   >
@@ -648,6 +943,7 @@ export function PdfLookScannedTool() {
 
                 <ToolField label={c.dpiLabel}>
                   <ToolSelect
+                    size="sm"
                     value={String(options.dpi)}
                     onChange={(e) =>
                       updateOpt('dpi', Number(e.target.value) as ScanEffectOptions['dpi'])
