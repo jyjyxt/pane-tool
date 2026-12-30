@@ -84,6 +84,7 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'id-card-a4-watermark',
   'shipping-label-4x6-cropper',
   'ai-footprint-remover',
+  'fit-file-toolkit',
   'countdown-timer',
   'pomodoro-timer',
   'stopwatch',

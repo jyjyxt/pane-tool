@@ -20,6 +20,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { DragEvent } from 'react'
 import {
   StatTile,
   ToolBadge,
@@ -57,7 +58,7 @@ import {
   processFitFiles,
 } from '#/tools/fit/fitEngine'
 import type { FitEditConfig, MultiFileMode, ParsedFitFile } from '#/tools/fit/fitTypes'
-import { stageTextRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { stageTextRelay, useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 
 function downloadBlob(data: Uint8Array | string, filename: string, mime: string) {
   const blob =
@@ -395,10 +396,13 @@ export function FitFileToolkitTool() {
   const copy = useLocalizedCopy(COPY)
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const dragDepthRef = useRef(0)
 
   const [files, setFiles] = useState<ParsedFitFile[]>([])
   const filesRef = useRef<ParsedFitFile[]>(files)
   filesRef.current = files
+  const relayScope = useToolRelayScope()
+  const relayEnabled = files.length === 0 && (relayScope ? relayScope.isPrimaryStage : true)
   const [editConfig, setEditConfig] = useState<FitEditConfig>(() => createDefaultEditConfig(0))
   const [powerScaleDraft, setPowerScaleDraft] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('overview')
@@ -446,7 +450,16 @@ export function FitFileToolkitTool() {
               : 'stitch'
             : 'single'
         const expectedLen = getExpectedRecordCount(next, targetMode)
-        const base = append ? { ...prevCfg } : createDefaultEditConfig(expectedLen)
+        const base = append
+          ? { ...prevCfg }
+          : {
+              ...createDefaultEditConfig(expectedLen),
+              privacyRadiusM: prevCfg.privacyRadiusM,
+              stripAllGps: prevCfg.stripAllGps,
+              fixTimestamps: prevCfg.fixTimestamps,
+              fixGpsSpikes: prevCfg.fixGpsSpikes,
+              smoothElevation: prevCfg.smoothElevation,
+            }
         base.multiMode = targetMode
         base.trimStartIdx = 0
         base.trimEndIdx = Math.max(0, expectedLen - 1)
@@ -460,11 +473,15 @@ export function FitFileToolkitTool() {
   }, [])
 
   // Handle files dropped onto OmniDrop / card drop
-  useRelayedFiles('fit-file-toolkit', (relayed) => {
-    if (relayed.length > 0) {
-      void loadFilesList(relayed, false)
-    }
-  })
+  useRelayedFiles(
+    relayScope?.toolId ?? 'fit-file-toolkit',
+    (relayed) => {
+      if (relayed.length > 0) {
+        void loadFilesList(relayed, false)
+      }
+    },
+    { disabled: !relayEnabled },
+  )
 
   const loadDemo = (mode: 'clean' | 'corrupted') => {
     setErrorMsg(null)
@@ -472,7 +489,14 @@ export function FitFileToolkitTool() {
     const parsed = parseFitBytes(demo.bytes, demo.fileName)
     filesRef.current = [parsed]
     setFiles([parsed])
-    setEditConfig(createDefaultEditConfig(parsed.records.length))
+    setEditConfig((prevCfg) => ({
+      ...createDefaultEditConfig(parsed.records.length),
+      privacyRadiusM: prevCfg.privacyRadiusM,
+      stripAllGps: prevCfg.stripAllGps,
+      fixTimestamps: prevCfg.fixTimestamps,
+      fixGpsSpikes: prevCfg.fixGpsSpikes,
+      smoothElevation: prevCfg.smoothElevation,
+    }))
     setPowerScaleDraft(null)
     setHoverIdx(null)
     setActiveTab('overview')
@@ -596,8 +620,35 @@ export function FitFileToolkitTool() {
 
   const hasIssues = Boolean(primaryFile && primaryFile.diagnostics.issues.length > 0)
 
+  const rootDragProps = {
+    onDragEnter: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current += 1
+      setIsDragging(true)
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setIsDragging(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = 0
+      setIsDragging(false)
+      const dropped = Array.from(e.dataTransfer.files ?? [])
+      if (dropped.length > 0) void loadFilesList(dropped, files.length > 0)
+    },
+  }
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="relative flex flex-1 flex-col gap-4" {...rootDragProps}>
       <input
         ref={fileInputRef}
         type="file"
@@ -613,11 +664,226 @@ export function FitFileToolkitTool() {
         }}
       />
 
-      {/* Upload / File Drop Panel */}
-      <ToolPanel
-        title={copy.uploadTitle}
-        actions={
-          files.length > 0 ? (
+      {/* Full-Stage Drag Overlay */}
+      {isDragging && (
+        <div
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)]/92 backdrop-blur-[2px]"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex flex-col items-center gap-2 text-center">
+            <Activity className="h-9 w-9 text-[var(--pt-accent)]" />
+            <span className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</span>
+          </div>
+        </div>
+      )}
+
+      {/* STATE 1: EMPTY — FIT Telemetry Landing Deck */}
+      {files.length === 0 && (
+        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+            {/* LEFT CARD — GPS Route & Telemetry Viewfinder */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <Activity className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+                  FIT BINARY · CRC-16
+                </span>
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                  {editConfig.privacyRadiusM > 0
+                    ? `PRIVACY ${editConfig.privacyRadiusM}M`
+                    : 'FULL GPS'}
+                </span>
+              </div>
+
+              <div
+                className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#10141d] p-4"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <div className="flex items-center justify-between pt-mono text-[10px] text-white/60">
+                  <span>42.1 KM · 1H 28M</span>
+                  <span className="text-emerald-400">CRC OK · 248W · 162 BPM</span>
+                </div>
+
+                <svg viewBox="0 0 320 120" className="h-24 w-full" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="fitRouteGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#38bdf8" />
+                      <stop offset="50%" stopColor="#f43f5e" />
+                      <stop offset="100%" stopColor="#f59e0b" />
+                    </linearGradient>
+                  </defs>
+                  <g stroke="rgba(255,255,255,0.06)" strokeWidth="1">
+                    <line x1="0" y1="30" x2="320" y2="30" />
+                    <line x1="0" y1="60" x2="320" y2="60" />
+                    <line x1="0" y1="90" x2="320" y2="90" />
+                    <line x1="80" y1="0" x2="80" y2="120" />
+                    <line x1="160" y1="0" x2="160" y2="120" />
+                    <line x1="240" y1="0" x2="240" y2="120" />
+                  </g>
+                  <path
+                    d="M0 112 L28 104 L62 96 L96 78 L134 86 L172 64 L214 72 L254 88 L292 98 L320 108 L320 120 L0 120 Z"
+                    fill="rgba(56,189,248,0.12)"
+                  />
+                  <path
+                    d="M52 72 C72 22, 136 18, 168 48 C196 74, 246 22, 268 58 C282 82, 232 98, 184 86 C138 74, 92 98, 52 72 Z"
+                    fill="none"
+                    stroke="url(#fitRouteGrad)"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                  {editConfig.privacyRadiusM > 0 && (
+                    <circle
+                      cx="52"
+                      cy="72"
+                      r={Math.min(24, 10 + editConfig.privacyRadiusM / 120)}
+                      fill="rgba(244,63,94,0.18)"
+                      stroke="#f43f5e"
+                      strokeDasharray="3 3"
+                      strokeWidth="1.5"
+                    />
+                  )}
+                  <circle cx="52" cy="72" r="4" fill="#10b981" stroke="#fff" strokeWidth="1.5" />
+                  <circle cx="268" cy="58" r="3.5" fill="#f59e0b" />
+                </svg>
+
+                <div className="flex items-center justify-between pt-mono text-[10px] text-white/55">
+                  <span>GARMIN · WAHOO · COROS · ZWIFT</span>
+                  <span className="text-white/80">.FIT / .ZIP</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <span className="truncate">{copy.dropTitle}</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
+                  {copy.pickBtn} →
+                </span>
+              </div>
+            </button>
+
+            {/* CENTER BUS */}
+            <div className="flex flex-col items-center gap-2 px-1">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
+                <Activity className="h-4 w-4" />
+              </div>
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+                FIT · GPX · TCX
+              </span>
+            </div>
+
+            {/* RIGHT CARD — Pre-Load Privacy & Repair Cartridge */}
+            <div
+              className="flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <ToolField label={copy.privacyRadius}>
+                <div className="grid grid-cols-5 gap-1">
+                  {[0, 200, 500, 1000, 2000].map((m) => (
+                    <ToolButton
+                      key={m}
+                      size="sm"
+                      variant={editConfig.privacyRadiusM === m ? 'primary' : 'secondary'}
+                      onClick={() =>
+                        setEditConfig((c) => ({
+                          ...c,
+                          privacyRadiusM: m,
+                        }))
+                      }
+                    >
+                      {m === 0 ? 'Off' : m >= 1000 ? `${m / 1000}km` : `${m}m`}
+                    </ToolButton>
+                  ))}
+                </div>
+              </ToolField>
+
+              <div className="space-y-2 border-t border-[var(--pt-border-subtle)] pt-2.5">
+                <ToolToggle
+                  checked={editConfig.fixTimestamps}
+                  onChange={(v) => setEditConfig((c) => ({ ...c, fixTimestamps: v }))}
+                  label={copy.fixTimestamps}
+                />
+                <ToolToggle
+                  checked={editConfig.fixGpsSpikes}
+                  onChange={(v) => setEditConfig((c) => ({ ...c, fixGpsSpikes: v }))}
+                  label={copy.fixGpsSpikes}
+                />
+                <ToolToggle
+                  checked={editConfig.smoothElevation}
+                  onChange={(v) => setEditConfig((c) => ({ ...c, smoothElevation: v }))}
+                  label={copy.smoothElevation}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <span>REPAIR · TRIM · MERGE · SPOOF</span>
+                <span>FIT / GPX / TCX / CSV</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Compact Drop Deck */}
+          <div
+            className="flex w-full flex-col gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 lg:hidden"
+            style={{ borderRadius: 'var(--pt-radius-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-4 py-6 text-center transition-colors hover:border-[var(--pt-accent)]"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <Activity className="h-7 w-7 text-[var(--pt-accent)]" />
+              <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
+              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
+            </button>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <ToolButton
+              variant="primary"
+              className="px-5 py-2.5 text-sm font-bold"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{copy.pickBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant="secondary"
+              className="px-4 py-2.5 text-sm"
+              onClick={() => loadDemo('clean')}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{copy.demoCleanBtn}</span>
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              className="px-4 py-2.5 text-sm"
+              onClick={() => loadDemo('corrupted')}
+            >
+              <Wrench className="h-4 w-4" />
+              <span>{copy.demoCorruptBtn}</span>
+            </ToolButton>
+          </div>
+
+          {errorMsg && (
+            <div className="flex items-center gap-2 border border-[var(--pt-danger)] bg-[var(--pt-danger)]/8 px-3 py-2 text-xs text-[var(--pt-danger)]">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STATE 2: ACTIVE — Compact Loaded File Bar + Full FIT Workbench */}
+      {files.length > 0 && (
+        <ToolPanel
+          title={copy.uploadTitle}
+          actions={
             <div className="flex flex-wrap items-center gap-2">
               <ToolButton
                 variant="secondary"
@@ -646,47 +912,8 @@ export function FitFileToolkitTool() {
                 {copy.clearAllBtn}
               </ToolButton>
             </div>
-          ) : undefined
-        }
-      >
-        {files.length === 0 ? (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault()
-              setIsDragging(true)
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setIsDragging(false)
-              const dropped = Array.from(e.dataTransfer.files ?? [])
-              if (dropped.length > 0) void loadFilesList(dropped, false)
-            }}
-            className={`flex flex-col items-center justify-center border-2 border-dashed p-6 text-center transition-colors sm:p-10 ${
-              isDragging
-                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/8'
-                : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]'
-            }`}
-          >
-            <Activity className="mb-3 h-9 w-9 text-[var(--pt-accent)]" />
-            <div className="text-sm font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-            <p className="mt-1.5 max-w-xl text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-              <ToolButton onClick={() => fileInputRef.current?.click()}>
-                <Upload className="h-3.5 w-3.5" />
-                {copy.pickBtn}
-              </ToolButton>
-              <ToolButton variant="secondary" onClick={() => loadDemo('clean')}>
-                <Sparkles className="h-3.5 w-3.5" />
-                {copy.demoCleanBtn}
-              </ToolButton>
-              <ToolButton variant="ghost" onClick={() => loadDemo('corrupted')}>
-                <Wrench className="h-3.5 w-3.5" />
-                {copy.demoCorruptBtn}
-              </ToolButton>
-            </div>
-          </div>
-        ) : (
+          }
+        >
           <div className="flex flex-col gap-3">
             {/* Compact loaded file strip */}
             <div className="flex flex-wrap items-center gap-2">
@@ -759,15 +986,15 @@ export function FitFileToolkitTool() {
               </div>
             )}
           </div>
-        )}
 
-        {errorMsg && (
-          <div className="mt-3 flex items-center gap-2 border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-      </ToolPanel>
+          {errorMsg && (
+            <div className="mt-3 flex items-center gap-2 border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+        </ToolPanel>
+      )}
 
       {/* Main Workbench when file(s) loaded */}
       {processed && primaryFile && (
