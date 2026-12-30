@@ -7,3 +7,4 @@ data
 .env
 .tanstack
 public/downloads/panetool-extension.zip
+AGENTS.md
