@@ -78,8 +78,6 @@ function parseClampedInt(raw: string, min: number, max: number, fallback: number
 const COPY: Record<
   LocaleId,
   {
-    stageEyebrow: string
-    stageTitle: string
     phases: Record<PomodoroPhase, string>
     start: string
     pause: string
@@ -133,8 +131,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    stageEyebrow: 'Focus Session',
-    stageTitle: 'Pomodoro Timer',
     phases: {
       focus: 'Focus',
       short: 'Short Break',
@@ -173,7 +169,7 @@ const COPY: Record<
     autoStartFocus: 'Auto-start next focus session',
     desktopNotify: 'Desktop notification on phase switch',
     dialSoundToggle: 'Mechanical dial & button clicks',
-    ambientLabel: 'Local Ambient Sound (plays during focus)',
+    ambientLabel: 'Ambient Sound (plays during focus)',
     ambientOptions: {
       off: 'Off',
       brown: 'Warm Brown Noise',
@@ -196,8 +192,6 @@ const COPY: Record<
     dialAriaLabelSec: 'Pomodoro timer dial (0 to 60 seconds)',
   },
   'zh-CN': {
-    stageEyebrow: '专注节拍',
-    stageTitle: '番茄钟工作台',
     phases: {
       focus: '专注中',
       short: '短休息',
@@ -227,7 +221,7 @@ const COPY: Record<
     selectTask: '设为当前',
     activeBadge: '进行中',
     configEyebrow: '周期与白噪音',
-    configTitle: '时长配置与本地白噪音',
+    configTitle: '时长配置与白噪音',
     focusMin: '专注（分钟）',
     shortMin: '短休（分钟）',
     longMin: '长休（分钟）',
@@ -236,7 +230,7 @@ const COPY: Record<
     autoStartFocus: '休息结束后自动开始下一轮专注',
     desktopNotify: '阶段切换时发送系统桌面通知',
     dialSoundToggle: '机械表盘阻尼与按键声',
-    ambientLabel: '本地合成白噪音（专注运行时自动播放）',
+    ambientLabel: '白噪音（专注运行时自动播放）',
     ambientOptions: {
       off: '关闭',
       brown: '柔和布朗噪音',
@@ -259,8 +253,6 @@ const COPY: Record<
     dialAriaLabelSec: '番茄钟秒级表盘（0 到 60 秒）',
   },
   ja: {
-    stageEyebrow: 'フォーカスセッション',
-    stageTitle: 'ポモドーロタイマー',
     phases: {
       focus: '集中',
       short: '小休憩',
@@ -799,11 +791,89 @@ export function PomodoroTimerTool() {
     </div>
   )
 
+  const phaseSwitch = (
+    <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+      {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
+        <button
+          key={p}
+          type="button"
+          aria-pressed={phase === p}
+          onClick={() => switchPhase(p)}
+          className={cn(
+            'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+            phase === p
+              ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+              : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+          )}
+        >
+          {copy.phases[p]}
+        </button>
+      ))}
+    </div>
+  )
+
+  const dialModeSwitch = (
+    <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+      <button
+        type="button"
+        aria-pressed={!dualDial && dialUnit === 'min'}
+        onClick={() => {
+          unlockAudio()
+          setDualDial(false)
+          setDialUnit('min')
+        }}
+        className={cn(
+          'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+          !dualDial && dialUnit === 'min'
+            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+        )}
+      >
+        {copy.dialUnitMin}
+      </button>
+      <button
+        type="button"
+        aria-pressed={!dualDial && dialUnit === 'sec'}
+        onClick={() => {
+          unlockAudio()
+          setDualDial(false)
+          setDialUnit('sec')
+        }}
+        className={cn(
+          'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+          !dualDial && dialUnit === 'sec'
+            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+        )}
+      >
+        {copy.dialUnitSec}
+      </button>
+      <button
+        type="button"
+        aria-pressed={dualDial}
+        onClick={() => {
+          unlockAudio()
+          setDualDial(true)
+        }}
+        className={cn(
+          'hidden cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors md:inline-flex',
+          dualDial
+            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+        )}
+      >
+        {copy.dialUnitDual}
+      </button>
+    </div>
+  )
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div
         ref={stageRef}
         className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--pt-bg)] p-4 sm:p-8',
           fullscreen.isFullscreen && !hudVisible && 'cursor-none',
@@ -896,76 +966,8 @@ export function PomodoroTimerTool() {
               )}
             >
               <div className="pt-panel flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5">
-                <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-                  {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      aria-pressed={phase === p}
-                      onClick={() => switchPhase(p)}
-                      className={cn(
-                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                        phase === p
-                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.phases[p]}
-                    </button>
-                  ))}
-                </div>
-                <div className="hidden items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5 md:inline-flex">
-                  <button
-                    type="button"
-                    aria-pressed={!dualDial && dialUnit === 'min'}
-                    onClick={() => {
-                      unlockAudio()
-                      setDualDial(false)
-                      setDialUnit('min')
-                    }}
-                    className={cn(
-                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                      !dualDial && dialUnit === 'min'
-                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                    )}
-                  >
-                    {copy.dialUnitMin}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!dualDial && dialUnit === 'sec'}
-                    onClick={() => {
-                      unlockAudio()
-                      setDualDial(false)
-                      setDialUnit('sec')
-                    }}
-                    className={cn(
-                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                      !dualDial && dialUnit === 'sec'
-                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                    )}
-                  >
-                    {copy.dialUnitSec}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={dualDial}
-                    onClick={() => {
-                      unlockAudio()
-                      setDualDial(true)
-                    }}
-                    className={cn(
-                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                      dualDial
-                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                    )}
-                  >
-                    {copy.dialUnitDual}
-                  </button>
-                </div>
+                {phaseSwitch}
+                <div className="hidden md:inline-flex">{dialModeSwitch}</div>
                 <ToolButton variant="ghost" size="sm" onClick={resetCurrent}>
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{copy.reset}</span>
@@ -1005,10 +1007,14 @@ export function PomodoroTimerTool() {
             </div>
           </>
         ) : (
-          <ToolPanel
-            eyebrow={copy.stageEyebrow}
-            title={copy.stageTitle}
-            actions={
+          <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+            {/* Compact Single-Row Control Bar (Phase + Dial Mode on Left, Actions on Right) */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {phaseSwitch}
+                {dialModeSwitch}
+              </div>
+
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <ToolBadge tone={stats.sessions > 0 ? 'accent' : 'neutral'}>
                   🍅 {stats.sessions} · {stats.focusMinutes} {copy.minUnit}
@@ -1064,8 +1070,7 @@ export function PomodoroTimerTool() {
                   <span>{copy.fullscreen}</span>
                 </ToolButton>
               </div>
-            }
-          >
+            </div>
             {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
             {settingsOpen && (
               <div className="mb-5 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
@@ -1246,43 +1251,20 @@ export function PomodoroTimerTool() {
             )}
 
             {/* Single-Focus Zero-Distraction Centerpiece */}
-            <div className="flex flex-col items-center py-2 sm:py-4">
-              {/* Phase Switch Tabs */}
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {(['focus', 'short', 'long'] as PomodoroPhase[]).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    data-active={phase === p ? 'true' : 'false'}
-                    onClick={() => switchPhase(p)}
-                    className="pt-tab px-3.5 py-1.5 text-xs"
-                  >
-                    {copy.phases[p]}
-                  </button>
-                ))}
-              </div>
-
-              {/* Active Task Caption (clickable to open/manage tasks) */}
-              <button
-                type="button"
-                onClick={() => setTasksOpen((o) => !o)}
-                className="mt-2.5 mb-2.5 cursor-pointer text-center text-xs text-[var(--pt-ink-soft)] transition-colors hover:text-[var(--pt-ink)]"
-              >
-                {activeTask ? (
-                  <span>
-                    <span className="pt-label mr-1.5">
-                      {copy.activeTaskPrefix}
-                    </span>
-                    <strong className="text-[var(--pt-ink)]">
-                      {activeTask.title}
-                    </strong>
-                  </span>
-                ) : (
-                  <span className="text-[var(--pt-ink-muted)] hover:underline">
-                    + {copy.tasksTitle}
-                  </span>
-                )}
-              </button>
+            <div className="flex flex-col items-center py-1 lg:my-auto">
+              {/* Active Task Pill (only rendered when a task is selected) */}
+              {activeTask && (
+                <button
+                  type="button"
+                  onClick={() => setTasksOpen((o) => !o)}
+                  className="mb-2 inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1 text-xs text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]"
+                >
+                  <span className="pt-label shrink-0">{copy.activeTaskPrefix}</span>
+                  <strong className="truncate text-[var(--pt-ink)]">
+                    {activeTask.title}
+                  </strong>
+                </button>
+              )}
 
               {/* Interactive Mechanical Dial (Single or Desktop Dual MIN+SEC) */}
               <TimerDialStage
@@ -1292,65 +1274,12 @@ export function PomodoroTimerTool() {
                 endAt={endAt}
                 finished={false}
                 isFullscreen={false}
+                fitViewport
                 muted={muted}
                 dialSoundEnabled={dialSoundEnabled}
                 dialUnit={dialUnit}
                 dualDial={dualDial}
                 accentTone={accentTone}
-                modeSlot={
-                  <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-                    <button
-                      type="button"
-                      aria-pressed={!dualDial && dialUnit === 'min'}
-                      onClick={() => {
-                        unlockAudio()
-                        setDualDial(false)
-                        setDialUnit('min')
-                      }}
-                      className={cn(
-                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                        !dualDial && dialUnit === 'min'
-                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.dialUnitMin}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={!dualDial && dialUnit === 'sec'}
-                      onClick={() => {
-                        unlockAudio()
-                        setDualDial(false)
-                        setDialUnit('sec')
-                      }}
-                      className={cn(
-                        'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
-                        !dualDial && dialUnit === 'sec'
-                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.dialUnitSec}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={dualDial}
-                      onClick={() => {
-                        unlockAudio()
-                        setDualDial(true)
-                      }}
-                      className={cn(
-                        'hidden cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors md:inline-flex',
-                        dualDial
-                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                      )}
-                    >
-                      {copy.dialUnitDual}
-                    </button>
-                  </div>
-                }
                 onDialUnitChange={(unit) => {
                   setDualDial(false)
                   setDialUnit(unit)
@@ -1362,7 +1291,7 @@ export function PomodoroTimerTool() {
                 unitMinLabel={copy.dialUnitMin}
                 unitSecLabel={copy.dialUnitSec}
                 sprintBadgeLabel={copy.sprintBadge}
-                dragHint={copy.dialDragHint}
+                dragHint=""
                 playLabel={copy.start}
                 pauseLabel={copy.pause}
                 resetLabel={copy.reset}
@@ -1374,11 +1303,8 @@ export function PomodoroTimerTool() {
                 dialAriaLabelSec={copy.dialAriaLabelSec}
               />
 
-              {/* Cycle Progress Dots */}
-              <div className="mt-4">{cycleDots}</div>
-
-              {/* Primary Transport Controls */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              {/* Primary Transport Controls (directly beneath the dial) */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
                 <ToolButton
                   variant="primary"
                   onClick={toggleRun}
@@ -1411,6 +1337,14 @@ export function PomodoroTimerTool() {
                   <SkipForward className="h-3.5 w-3.5" />
                   <span>{copy.skip}</span>
                 </ToolButton>
+              </div>
+
+              {/* Cycle Progress Dots */}
+              <div className="mt-3.5 flex items-center gap-2.5">
+                {cycleDots}
+                <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                  {cyclePos}/{longEvery}
+                </span>
               </div>
             </div>
 
@@ -1521,17 +1455,15 @@ export function PomodoroTimerTool() {
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {copy.statsCycle}: {cyclePos} / {longEvery} · {focusMins}/{shortMins}/{longMins}{copy.minUnit}
-              </span>
-              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                {copy.shortcutsHint}
-              </span>
-            </div>
           </ToolPanel>
         )}
       </div>
+
+      {/* Operation Hint & Shortcuts (outside the tool panel for a distraction-free first screen) */}
+      <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        <span>{copy.dialDragHint}</span>
+        <span>{copy.shortcutsHint}</span>
+      </p>
     </div>
   )
 }
