@@ -26,6 +26,7 @@ export interface ShadowPuppetClockProps {
   timeZone: string
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean
+  fitViewport?: boolean
   rotated90?: boolean
   dimMode: boolean
   use24h: boolean
@@ -2721,6 +2722,7 @@ export function ShadowPuppetClock({
   timeZone,
   scale,
   isFullscreen,
+  fitViewport = false,
   rotated90 = false,
   dimMode,
   use24h,
@@ -3415,11 +3417,17 @@ export function ShadowPuppetClock({
 
   const sizeClass = isFullscreen
     ? 'h-full w-full'
-    : scale === 'giant'
-      ? 'aspect-[16/10] w-full max-w-[1040px]'
-      : scale === 'large'
-        ? 'aspect-[16/10] w-full max-w-[860px]'
-        : 'aspect-[16/10] w-full max-w-[660px]'
+    : fitViewport
+      ? scale === 'giant'
+        ? 'aspect-[16/10] w-full max-w-[1040px] lg:max-w-[min(1040px,calc((100svh-18.5rem)*1.6))]'
+        : scale === 'large'
+          ? 'aspect-[16/10] w-full max-w-[860px] lg:max-w-[min(860px,calc((100svh-19.5rem)*1.6))]'
+          : 'aspect-[16/10] w-full max-w-[660px] lg:max-w-[min(660px,calc((100svh-21rem)*1.6))]'
+      : scale === 'giant'
+        ? 'aspect-[16/10] w-full max-w-[1040px]'
+        : scale === 'large'
+          ? 'aspect-[16/10] w-full max-w-[860px]'
+          : 'aspect-[16/10] w-full max-w-[660px]'
 
   return (
     <div

@@ -552,8 +552,6 @@ function evaluateMarket(
 const COPY: Record<
   LocaleId,
   {
-    eyebrow: string
-    stageTitle: string
     groupEquity: string
     groupForex: string
     viewDial: string
@@ -590,8 +588,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrow: 'DST-Aware Global Trading Clock',
-    stageTitle: 'Market Hours Clock',
     groupEquity: 'Equities',
     groupForex: 'Forex',
     viewDial: '24h Dial',
@@ -627,8 +623,6 @@ const COPY: Record<
     dstHint: 'Auto-DST · Dotted wings = Pre/After-hours · Gaps = Asian lunch breaks',
   },
   'zh-CN': {
-    eyebrow: '自动夏令时全球交易时钟',
-    stageTitle: '全球市场开闭市时钟',
     groupEquity: '全球股市',
     groupForex: '外汇 4 大盘',
     viewDial: '24h 圆盘',
@@ -664,8 +658,6 @@ const COPY: Record<
     dstHint: '自动适配夏/冬令时 · 虚线翼=盘前/盘后 · 缺口=亚太午休',
   },
   ja: {
-    eyebrow: 'サマータイム自動対応グローバル市場時計',
-    stageTitle: '世界市場・FX取引時間クロック',
     groupEquity: '株式市場',
     groupForex: 'FX 4市場',
     viewDial: '24h ダイヤル',
@@ -1009,12 +1001,13 @@ export function MarketHoursClockTool() {
       isLive={isLive}
       simOffsetMin={simOffsetMin}
       isFullscreen={fullscreen.isFullscreen}
+      fitViewport={!fullscreen.isFullscreen}
       focusedCode={activeFocused.spec.shortCode}
       focusedStatusLabel={statusLabelOf(activeFocused.status)}
       focusedStatus={activeFocused.status}
       countdownPrefix={countdownPrefixOf(activeFocused.nextChange)}
       countdownValue={formatHeroCountdown(activeFocused.countdownSec)}
-      dragHint={copy.dragHintDial}
+      dragHint=""
       resetLiveLabel={copy.resetNow}
       liveBadgeLabel={copy.liveBadge}
       dialAriaLabel={copy.dialAriaLabel}
@@ -1026,14 +1019,17 @@ export function MarketHoursClockTool() {
   )
 
   return (
-    <div
-      ref={stageRef}
-      className={cn(
-        fullscreen.isFullscreen &&
-          'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
-        fullscreen.isFullscreen && !hudVisible && 'cursor-none',
-      )}
-    >
+    <div className="space-y-3">
+      <div
+        ref={stageRef}
+        className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+          fullscreen.isFullscreen &&
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+          fullscreen.isFullscreen && !hudVisible && 'cursor-none',
+        )}
+      >
       {fullscreen.isFullscreen ? (
         <>
           {/* Pure Fullscreen Trader Desk Centerpiece */}
@@ -1174,17 +1170,50 @@ export function MarketHoursClockTool() {
           </div>
         </>
       ) : (
-        <ToolPanel
-          eyebrow={copy.eyebrow}
-          title={copy.stageTitle}
-          actions={
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+          {/* Compact Single-Row Control Bar */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                {(
+                  [
+                    ['equity', copy.groupEquity],
+                    ['forex', copy.groupForex],
+                  ] as const
+                ).map(([g, label]) => (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={group === g}
+                    onClick={() => setGroup(g)}
+                    className={cn(
+                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-3 py-1 text-xs font-semibold transition-colors',
+                      group === g
+                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <ToolBadge tone={openCount > 0 ? 'success' : 'neutral'}>
                 {copy.openCount(openCount, evaluated.length)}
               </ToolBadge>
 
               {isGoldenOverlap && (
                 <ToolBadge tone="accent">{copy.goldenOverlap}</ToolBadge>
+              )}
+
+              <span className="hidden pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)] xl:inline">
+                {copy.peakWindow} {peakRange} ({displayParts.shortTz})
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {wakeLock.active && (
+                <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
               )}
 
               {!isLive && (
@@ -1248,8 +1277,7 @@ export function MarketHoursClockTool() {
                 <span>{copy.fullscreen}</span>
               </ToolButton>
             </div>
-          }
-        >
+          </div>
           {/* Progressive Settings Tray */}
           {settingsOpen && (
             <div className="mb-5 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
@@ -1310,41 +1338,17 @@ export function MarketHoursClockTool() {
 
           {/* Dial Cockpit (Asymmetric Left-Right Desktop Layout) vs Full-Width 24h Bar */}
           {viewMode === 'dial' ? (
-            <div className="grid grid-cols-1 items-center gap-6 py-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(310px,360px)] lg:gap-8">
-              {/* Left Column: Oversized 480px 24h Concentric Dial */}
+            <div className="grid grid-cols-1 items-center gap-5 py-1 lg:my-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(300px,360px)] lg:gap-8">
+              {/* Left Column: Responsive 24h Concentric Dial */}
               <div className="flex flex-col items-center justify-center">
                 {dialNode}
               </div>
 
-              {/* Right Column: Group Switcher + Vertical Market Radar List */}
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-                    {(
-                      [
-                        ['equity', copy.groupEquity],
-                        ['forex', copy.groupForex],
-                      ] as const
-                    ).map(([g, label]) => (
-                      <button
-                        key={g}
-                        type="button"
-                        aria-pressed={group === g}
-                        onClick={() => setGroup(g)}
-                        className={cn(
-                          'cursor-pointer rounded-[var(--pt-radius-pill)] px-3 py-1.5 text-xs font-semibold transition-colors',
-                          group === g
-                            ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
+              {/* Right Column: Vertical Market Radar List */}
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2 xl:hidden">
                   <span className="pt-mono text-[11px] font-semibold tabular-nums text-[var(--pt-ink-muted)]">
-                    {copy.peakWindow} {peakRange}
+                    {copy.peakWindow} {peakRange} ({displayParts.shortTz})
                   </span>
                 </div>
 
@@ -1431,31 +1435,7 @@ export function MarketHoursClockTool() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center py-1 sm:py-2">
-              <div className="mb-3 inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-                {(
-                  [
-                    ['equity', copy.groupEquity],
-                    ['forex', copy.groupForex],
-                  ] as const
-                ).map(([g, label]) => (
-                  <button
-                    key={g}
-                    type="button"
-                    aria-pressed={group === g}
-                    onClick={() => setGroup(g)}
-                    className={cn(
-                      'cursor-pointer rounded-[var(--pt-radius-pill)] px-3.5 py-1.5 text-xs font-semibold transition-colors',
-                      group === g
-                        ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                        : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
+            <div className="flex flex-col items-center py-1 lg:my-auto">
               <div className="w-full max-w-4xl space-y-3 py-1">
                 {/* Compact Focused Countdown Strip */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5">
@@ -1671,25 +1651,21 @@ export function MarketHoursClockTool() {
                     </div>
                   </div>
                 </div>
-
-                <p className="pt-mono text-center text-[11px] text-[var(--pt-ink-muted)]">
-                  {copy.dragHintTimeline}
-                </p>
               </div>
             </div>
           )}
-
-          {/* Compact Footer */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-            <span className="text-xs text-[var(--pt-ink-muted)]">
-              {copy.peakWindow}: {peakRange} ({displayParts.shortTz}) · {copy.dstHint}
-            </span>
-            <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-              {copy.shortcutsHint}
-            </span>
-          </div>
         </ToolPanel>
       )}
+    </div>
+
+      {/* Drag, DST & Keyboard Hints (outside the tool panel for a distraction-free first screen) */}
+      <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        <span>
+          {viewMode === 'dial' ? copy.dragHintDial : copy.dragHintTimeline} ·{' '}
+          {copy.dstHint}
+        </span>
+        <span>{copy.shortcutsHint}</span>
+      </p>
     </div>
   )
 }

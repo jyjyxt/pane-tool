@@ -42,6 +42,7 @@ export interface MarketHoursDialProps {
   isLive: boolean
   simOffsetMin: number
   isFullscreen?: boolean
+  fitViewport?: boolean
   focusedCode: string
   focusedStatusLabel: string
   focusedStatus: MarketRingStatus
@@ -133,6 +134,7 @@ export function MarketHoursDial({
   isLive,
   simOffsetMin,
   isFullscreen = false,
+  fitViewport = false,
   focusedCode,
   focusedStatusLabel,
   focusedStatus,
@@ -280,7 +282,9 @@ export function MarketHoursDial({
           'relative flex aspect-square w-full items-center justify-center',
           isFullscreen
             ? 'max-w-[min(560px,66dvh)]'
-            : 'max-w-[356px] sm:max-w-[440px] lg:max-w-[480px]',
+            : fitViewport
+              ? 'max-w-[356px] sm:max-w-[440px] lg:w-[clamp(360px,calc(100svh-18.5rem),520px)] lg:max-w-full'
+              : 'max-w-[356px] sm:max-w-[440px] lg:max-w-[480px]',
         )}
       >
         <svg
@@ -582,7 +586,7 @@ export function MarketHoursDial({
         </div>
       </div>
 
-      {!isFullscreen && (
+      {!isFullscreen && dragHint && (
         <p className="pt-mono mt-2 text-center text-[11px] text-[var(--pt-ink-muted)] opacity-85">
           {dragHint}
         </p>

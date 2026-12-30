@@ -18,6 +18,7 @@ export interface TeletextClockProps {
   timeZone: string
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean
+  fitViewport?: boolean
   rotated90?: boolean
   dimMode: boolean
   use24h: boolean
@@ -1332,6 +1333,7 @@ export function TeletextClock({
   timeZone,
   scale,
   isFullscreen,
+  fitViewport = false,
   rotated90 = false,
   dimMode,
   use24h,
@@ -1945,11 +1947,17 @@ export function TeletextClock({
 
   const sizeClass = isFullscreen
     ? 'h-full w-full'
-    : scale === 'giant'
-      ? 'w-full max-w-[880px]'
-      : scale === 'large'
-        ? 'w-full max-w-[740px]'
-        : 'w-full max-w-[580px]'
+    : fitViewport
+      ? scale === 'giant'
+        ? 'w-full max-w-[880px] lg:max-w-[min(880px,calc((100svh-21.5rem)*1.333))]'
+        : scale === 'large'
+          ? 'w-full max-w-[740px] lg:max-w-[min(740px,calc((100svh-22rem)*1.333))]'
+          : 'w-full max-w-[580px] lg:max-w-[min(580px,calc((100svh-23rem)*1.333))]'
+      : scale === 'giant'
+        ? 'w-full max-w-[880px]'
+        : scale === 'large'
+          ? 'w-full max-w-[740px]'
+          : 'w-full max-w-[580px]'
 
   return (
     <div

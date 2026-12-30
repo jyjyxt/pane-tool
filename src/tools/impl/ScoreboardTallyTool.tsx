@@ -7,15 +7,16 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   Trophy,
   Undo2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  StatTile,
   ToolBadge,
   ToolButton,
   ToolField,
@@ -214,14 +215,13 @@ function sanitizeStoredData(
 }
 
 interface Copy {
-  eyebrow: string
-  title: string
   defaultTeams: [string, string, string]
   fallbackTeamName: (n: number) => string
+  settingsTitle: string
+  settingsBtn: string
   addTeam: string
   teamPlaceholder: string
   targetScore: string
-  targetNone: string
   targetGoalBadge: (n: number) => string
   sortByRank: string
   resetScores: string
@@ -239,7 +239,6 @@ interface Copy {
   winnerBanner: (names: string, score: number) => string
   shortcutHint: string
   historyTitle: string
-  historyEmpty: string
   historyResetLabel: string
   tied: string
   clickToEditScore: string
@@ -254,33 +253,31 @@ interface Copy {
 
 const COPY: Record<LocaleId, Copy> = {
   en: {
-    eyebrow: 'Live Tally & Match Scorer',
-    title: 'Multi-Team Scoreboard',
     defaultTeams: ['Team Alpha', 'Team Bravo', 'Team Gamma'],
     fallbackTeamName: (n) => `Team ${n}`,
+    settingsTitle: 'Teams, Target & Export',
+    settingsBtn: 'Settings',
     addTeam: 'Add Team',
     teamPlaceholder: 'New team / player name',
     targetScore: 'Winning Target (0 = off)',
-    targetNone: 'Open-ended',
     targetGoalBadge: (n) => `Goal: ${n}`,
-    sortByRank: 'Sort by Rank',
-    resetScores: 'Reset All to 0',
+    sortByRank: 'Rank',
+    resetScores: 'Reset',
     confirmResetScores: 'Confirm Reset?',
     undo: 'Undo',
     exportCsv: 'Export CSV',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     fullscreen: 'Fullscreen',
-    exitFullscreen: 'Exit Fullscreen',
-    wakeActive: 'Screen Awake',
+    exitFullscreen: 'Exit',
+    wakeActive: 'Awake',
     leaderStat: 'Leader',
-    totalStat: 'Total Points',
-    eventsStat: 'Score Events',
+    totalStat: 'Total',
+    eventsStat: 'Events',
     winnerBanner: (names, score) => `${names} reached the target (${score} pts)!`,
     shortcutHint:
-      'Shortcuts: 1–9 (or Numpad 1–9) for slot +1 · Shift + 1–9 for -1 · F for fullscreen · Click any score to edit directly.',
+      '1–9 (+1) · Shift+1–9 (-1) · F Fullscreen · Click any score to edit directly',
     historyTitle: 'Round & Score Log',
-    historyEmpty: 'Tap -5 / -1 / +1 / +2 / +3 / +5 or press keys 1–9 to start keeping score.',
     historyResetLabel: 'Reset all scores to 0',
     tied: 'Tied',
     clickToEditScore: 'Click to edit score',
@@ -293,33 +290,31 @@ const COPY: Record<LocaleId, Copy> = {
     csvScore: 'Score',
   },
   'zh-CN': {
-    eyebrow: '桌游竞赛实时计分',
-    title: '多队伍计分板与计数器',
     defaultTeams: ['红队', '蓝队', '绿队'],
     fallbackTeamName: (n) => `队伍 ${n}`,
+    settingsTitle: '队伍管理、目标分与导出',
+    settingsBtn: '设置',
     addTeam: '新增队伍',
     teamPlaceholder: '输入新队伍或选手名称',
     targetScore: '获胜目标分（0 为不限）',
-    targetNone: '无限模式',
-    targetGoalBadge: (n) => `目标：${n} 分`,
-    sortByRank: '按排名排序',
-    resetScores: '全部归零',
+    targetGoalBadge: (n) => `目标 ${n} 分`,
+    sortByRank: '排名',
+    resetScores: '归零',
     confirmResetScores: '确认归零？',
-    undo: '撤销上一步',
+    undo: '撤销',
     exportCsv: '导出 CSV',
     soundOn: '提示音开',
     soundOff: '已静音',
-    fullscreen: '全屏投屏',
+    fullscreen: '全屏',
     exitFullscreen: '退出全屏',
-    wakeActive: '防熄屏生效中',
-    leaderStat: '当前领先',
-    totalStat: '全场总分',
-    eventsStat: '计分次数',
+    wakeActive: '防熄屏',
+    leaderStat: '领先',
+    totalStat: '总分',
+    eventsStat: '计分',
     winnerBanner: (names, score) => `恭喜 ${names} 达到目标分（${score} 分）！`,
     shortcutHint:
-      '快捷键：数字键 1–9（含小键盘）为对应编号队伍 +1 · Shift + 1–9 为 -1 · F 切换全屏 · 点击分数可直接编辑。',
+      '1–9 加1分 · Shift+1–9 减1分 · F 全屏 · 点击分数可直接编辑',
     historyTitle: '得分记录流水',
-    historyEmpty: '点击 -5 / -1 / +1 / +2 / +3 / +5 或按数字键 1–9 即可开始计分。',
     historyResetLabel: '全部队伍分数已归零',
     tied: '平局',
     clickToEditScore: '点击直接修改分数',
@@ -332,33 +327,31 @@ const COPY: Record<LocaleId, Copy> = {
     csvScore: '分数',
   },
   ja: {
-    eyebrow: 'ライブ得点板＆カウンター',
-    title: 'マルチチーム得点板',
     defaultTeams: ['赤チーム', '青チーム', '緑チーム'],
     fallbackTeamName: (n) => `チーム ${n}`,
+    settingsTitle: 'チーム管理・目標スコア・出力',
+    settingsBtn: '設定',
     addTeam: 'チーム追加',
     teamPlaceholder: '新しいチーム／プレイヤー名',
     targetScore: '目標スコア（0 で無制限）',
-    targetNone: '無制限',
-    targetGoalBadge: (n) => `目標: ${n}`,
-    sortByRank: '順位順で並べる',
-    resetScores: '全員 0 にリセット',
+    targetGoalBadge: (n) => `目標 ${n}`,
+    sortByRank: '順位順',
+    resetScores: 'リセット',
     confirmResetScores: 'リセット確認',
-    undo: '直前を取消',
+    undo: '取消',
     exportCsv: 'CSV 書き出し',
     soundOn: '効果音オン',
     soundOff: 'ミュート',
-    fullscreen: '全画面表示',
-    exitFullscreen: '全画面終了',
-    wakeActive: 'スリープ防止中',
+    fullscreen: '全画面',
+    exitFullscreen: '終了',
+    wakeActive: 'スリープ防止',
     leaderStat: 'トップ',
-    totalStat: '合計スコア',
-    eventsStat: '記録回数',
+    totalStat: '合計',
+    eventsStat: '記録',
     winnerBanner: (names, score) => `${names} が目標スコア（${score} 点）に到達しました！`,
     shortcutHint:
-      'ショートカット: 1〜9 キー（テンキー対応）で各番号チームに +1 · Shift + 1〜9 で -1 · F で全画面 · スコアをクリックで直接編集。',
+      '1〜9 (+1) · Shift+1〜9 (-1) · F 全画面 · スコアをクリックで直接編集',
     historyTitle: 'スコア履歴',
-    historyEmpty: '-5 / -1 / +1 / +2 / +3 / +5 を押すか、1〜9 キーでカウントを開始します。',
     historyResetLabel: '全チームのスコアを 0 にリセット',
     tied: '同点',
     clickToEditScore: 'クリックしてスコアを編集',
@@ -383,6 +376,7 @@ function buildDefaultTeams(names: [string, string, string]): TeamEntry[] {
 export function ScoreboardTallyTool() {
   const copy = useLocalizedCopy(COPY)
   const stageRef = useRef<HTMLDivElement>(null)
+  const newNameInputRef = useRef<HTMLInputElement>(null)
   const defaultTeamNamesRef = useRef(copy.defaultTeams)
   defaultTeamNamesRef.current = copy.defaultTeams
 
@@ -396,6 +390,7 @@ export function ScoreboardTallyTool() {
   const [targetDraft, setTargetDraft] = useState('0')
   const [sortByRank, setSortByRank] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [editingScoreId, setEditingScoreId] = useState<string | null>(null)
   const [scoreDraft, setScoreDraft] = useState('')
@@ -756,41 +751,56 @@ export function ScoreboardTallyTool() {
         ? leaders[0].name
         : `${copy.tied} (${maxScore})`
 
+  const openSettingsAndFocusAdd = () => {
+    setSettingsOpen(true)
+    window.requestAnimationFrame(() => {
+      newNameInputRef.current?.focus()
+    })
+  }
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div
         ref={stageRef}
         className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
           fullscreen.isFullscreen &&
-            'fixed inset-0 z-50 flex min-h-[100dvh] flex-col overflow-y-auto bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1.25rem,env(safe-area-inset-top))] sm:p-8',
+            'fixed inset-0 z-[9999] flex min-h-[100dvh] flex-col overflow-y-auto bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1.25rem,env(safe-area-inset-top))] sm:p-8',
         )}
       >
         <ToolPanel
-          eyebrow={copy.eyebrow}
-          title={copy.title}
-          className={cn(fullscreen.isFullscreen && 'mx-auto flex w-full max-w-6xl flex-1 flex-col')}
-          actions={
-            <div className="flex flex-wrap items-center gap-1.5">
+          className={cn(
+            fullscreen.isFullscreen
+              ? 'mx-auto flex w-full max-w-6xl flex-1 flex-col'
+              : 'lg:flex lg:flex-1 lg:flex-col',
+          )}
+        >
+          {/* Compact Single-Row Control Bar (Telemetry on Left, Controls on Right) */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {fullscreen.isFullscreen && wakeLock.active && (
                 <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
               )}
-              <ToolBadge tone={targetScore > 0 ? 'accent2' : 'neutral'}>
-                {targetScore > 0 ? copy.targetGoalBadge(targetScore) : copy.targetNone}
-              </ToolBadge>
+              {targetScore > 0 && (
+                <ToolBadge tone="accent2">{copy.targetGoalBadge(targetScore)}</ToolBadge>
+              )}
+              {!allZero && (
+                <ToolBadge tone="accent">
+                  <Trophy className="h-3 w-3" />
+                  <span className="max-w-[140px] truncate">{leaderLabel}</span>
+                </ToolBadge>
+              )}
+              <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
+                {copy.totalStat}: <strong className="text-[var(--pt-ink)]">{totalPoints}</strong>
+                {' · '}
+                {copy.eventsStat}: <strong className="text-[var(--pt-ink)]">{totalEvents}</strong>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
               <ToolButton
-                variant="secondary"
-                size="sm"
-                onClick={() => setSoundEnabled((v) => !v)}
-              >
-                {soundEnabled ? (
-                  <Volume2 className="h-3.5 w-3.5" />
-                ) : (
-                  <VolumeX className="h-3.5 w-3.5" />
-                )}
-                <span>{soundEnabled ? copy.soundOn : copy.soundOff}</span>
-              </ToolButton>
-              <ToolButton
-                variant={sortByRank ? 'primary' : 'secondary'}
+                variant={sortByRank ? 'primary' : 'ghost'}
                 size="sm"
                 aria-pressed={sortByRank}
                 onClick={() => setSortByRank((v) => !v)}
@@ -799,7 +809,7 @@ export function ScoreboardTallyTool() {
                 <span>{copy.sortByRank}</span>
               </ToolButton>
               <ToolButton
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 onClick={handleUndo}
                 disabled={!hasUndoableEntry}
@@ -818,10 +828,29 @@ export function ScoreboardTallyTool() {
                   {confirmReset ? copy.confirmResetScores : copy.resetScores}
                 </span>
               </ToolButton>
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
+                title={soundEnabled ? copy.soundOn : copy.soundOff}
+                onClick={() => setSoundEnabled((v) => !v)}
+              >
+                {soundEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+              </ToolButton>
               {!fullscreen.isFullscreen && (
-                <ToolButton variant="secondary" size="sm" onClick={handleExportCsv}>
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.exportCsv}</span>
+                <ToolButton
+                  variant={settingsOpen ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-expanded={settingsOpen}
+                  aria-label={copy.settingsBtn}
+                  title={copy.settingsBtn}
+                  onClick={() => setSettingsOpen((o) => !o)}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
                 </ToolButton>
               )}
               <ToolButton
@@ -839,278 +868,300 @@ export function ScoreboardTallyTool() {
                 </span>
               </ToolButton>
             </div>
-          }
-        >
-          <div className="flex flex-1 flex-col justify-between space-y-4">
-            <div className="space-y-4">
-              {winners.length > 0 && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="flex items-center gap-2.5 border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-4 py-3 text-sm font-semibold text-[var(--pt-ink)]"
-                  style={{ borderRadius: 'var(--pt-radius-input)' }}
-                >
-                  <Trophy className="h-5 w-5 shrink-0 text-[var(--pt-accent)]" />
-                  <span>
-                    {copy.winnerBanner(
-                      winners.map((w) => w.name).join(' & '),
-                      winners[0].score,
-                    )}
-                  </span>
-                </div>
-              )}
+          </div>
 
-              {/* Team Cards Grid */}
+          {/* Progressive Settings Tray (Add Team, Winning Target, CSV Export) */}
+          {!fullscreen.isFullscreen && settingsOpen && (
+            <div className="mb-4 space-y-3 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="pt-label text-[var(--pt-ink-muted)]">
+                  {copy.settingsTitle}
+                </span>
+                <button
+                  type="button"
+                  aria-label={copy.settingsBtn}
+                  onClick={() => setSettingsOpen(false)}
+                  className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto_200px_auto] sm:items-end">
+                <ToolField label={copy.addTeam}>
+                  <ToolInput
+                    ref={newNameInputRef}
+                    size="sm"
+                    value={newName}
+                    maxLength={MAX_TEAM_NAME_LENGTH}
+                    onChange={(e) => setNewName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAddTeam()
+                    }}
+                    placeholder={copy.teamPlaceholder}
+                  />
+                </ToolField>
+                <ToolButton variant="primary" size="sm" onClick={handleAddTeam}>
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{copy.addTeam}</span>
+                </ToolButton>
+                <ToolField label={copy.targetScore}>
+                  <ToolInput
+                    size="sm"
+                    type="number"
+                    min={0}
+                    max={MAX_TARGET_SCORE}
+                    value={targetDraft}
+                    onChange={(e) => handleTargetChange(e.target.value)}
+                    onBlur={handleTargetBlur}
+                  />
+                </ToolField>
+                <ToolButton variant="secondary" size="sm" onClick={handleExportCsv}>
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{copy.exportCsv}</span>
+                </ToolButton>
+              </div>
+            </div>
+          )}
+
+          {/* Centered Scoreboard Stage */}
+          <div className="flex flex-1 flex-col justify-center space-y-4 py-1">
+            {winners.length > 0 && (
               <div
-                className={cn(
-                  'grid grid-cols-1 gap-3.5 sm:grid-cols-2',
-                  fullscreen.isFullscreen && teams.length === 2
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2.5 border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-4 py-3 text-sm font-semibold text-[var(--pt-ink)]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
+              >
+                <Trophy className="h-5 w-5 shrink-0 text-[var(--pt-accent)]" />
+                <span>
+                  {copy.winnerBanner(
+                    winners.map((w) => w.name).join(' & '),
+                    winners[0].score,
+                  )}
+                </span>
+              </div>
+            )}
+
+            {/* Team Cards Grid */}
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-3.5 sm:grid-cols-2',
+                teams.length === 1
+                  ? 'mx-auto w-full max-w-md sm:grid-cols-1'
+                  : teams.length === 2
                     ? 'lg:grid-cols-2'
                     : 'lg:grid-cols-3',
-                )}
-              >
-                {displayedTeams.map((team, displayIdx) => {
-                  const slotIdx = slotIndexMap.get(team.id) ?? displayIdx
-                  const isLeader =
-                    teams.length > 1 && hasScoreSpread && team.score === maxScore
-                  const isPulsing = pulsedTeam?.id === team.id
-                  const pct =
-                    targetScore > 0
-                      ? Math.max(0, Math.min(100, (team.score / targetScore) * 100))
-                      : 0
-                  const isEditingScore = editingScoreId === team.id
+              )}
+            >
+              {displayedTeams.map((team, displayIdx) => {
+                const slotIdx = slotIndexMap.get(team.id) ?? displayIdx
+                const isLeader =
+                  teams.length > 1 && hasScoreSpread && team.score === maxScore
+                const isPulsing = pulsedTeam?.id === team.id
+                const pct =
+                  targetScore > 0
+                    ? Math.max(0, Math.min(100, (team.score / targetScore) * 100))
+                    : 0
+                const isEditingScore = editingScoreId === team.id
 
-                  return (
-                    <div
-                      key={team.id}
-                      className={cn(
-                        'flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-4',
-                        fullscreen.isFullscreen && 'p-6',
-                      )}
-                      style={{
-                        borderRadius: 'var(--pt-radius-card)',
-                        borderTopWidth: '4px',
-                        borderTopColor: team.color,
-                      }}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCycleColor(team.id)}
-                            aria-label={copy.cycleColorAria(team.name)}
-                            title={copy.cycleColorAria(team.name)}
-                            className="h-3.5 w-3.5 shrink-0 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110"
-                            style={{ backgroundColor: team.color }}
+                return (
+                  <div
+                    key={team.id}
+                    className={cn(
+                      'flex flex-col justify-between gap-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-4 lg:p-5',
+                      fullscreen.isFullscreen && 'p-6 lg:p-7',
+                    )}
+                    style={{
+                      borderRadius: 'var(--pt-radius-card)',
+                      borderTopWidth: '4px',
+                      borderTopColor: team.color,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCycleColor(team.id)}
+                          aria-label={copy.cycleColorAria(team.name)}
+                          title={copy.cycleColorAria(team.name)}
+                          className="h-3.5 w-3.5 shrink-0 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110"
+                          style={{ backgroundColor: team.color }}
+                        />
+                        {slotIdx < 9 && (
+                          <kbd
+                            title={`Shortcut: ${slotIdx + 1}`}
+                            className="shrink-0 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[11px] font-bold leading-none text-[var(--pt-ink-muted)]"
+                          >
+                            {slotIdx + 1}
+                          </kbd>
+                        )}
+                        {sortByRank && (
+                          <span className="shrink-0 pt-mono text-xs font-bold text-[var(--pt-accent)]">
+                            #{displayIdx + 1}
+                          </span>
+                        )}
+                        <div className="group flex min-w-0 flex-1 items-center gap-1">
+                          <input
+                            value={team.name}
+                            maxLength={MAX_TEAM_NAME_LENGTH}
+                            aria-label={copy.editTeamNameAria(team.name)}
+                            onChange={(e) => handleRename(team.id, e.target.value)}
+                            onBlur={() => handleRenameBlur(team.id, slotIdx)}
+                            className={cn(
+                              'min-w-0 flex-1 rounded px-1 py-0.5 bg-transparent pt-display font-bold text-[var(--pt-ink)] outline-none transition-colors hover:bg-[var(--pt-surface-alt)] focus:bg-[var(--pt-surface-alt)] focus:ring-1 focus:ring-[var(--pt-accent)]',
+                              fullscreen.isFullscreen ? 'text-xl' : 'text-base',
+                            )}
                           />
-                          {slotIdx < 9 && (
-                            <kbd
-                              title={`Shortcut: ${slotIdx + 1}`}
-                              className="shrink-0 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[11px] font-bold leading-none text-[var(--pt-ink-muted)]"
-                            >
-                              {slotIdx + 1}
-                            </kbd>
-                          )}
-                          {sortByRank && (
-                            <span className="shrink-0 pt-mono text-xs font-bold text-[var(--pt-accent)]">
-                              #{displayIdx + 1}
-                            </span>
-                          )}
-                          <div className="group flex min-w-0 flex-1 items-center gap-1">
-                            <input
-                              value={team.name}
-                              maxLength={MAX_TEAM_NAME_LENGTH}
-                              aria-label={copy.editTeamNameAria(team.name)}
-                              onChange={(e) => handleRename(team.id, e.target.value)}
-                              onBlur={() => handleRenameBlur(team.id, slotIdx)}
-                              className={cn(
-                                'min-w-0 flex-1 rounded px-1 py-0.5 bg-transparent pt-display font-bold text-[var(--pt-ink)] outline-none transition-colors hover:bg-[var(--pt-surface-alt)] focus:bg-[var(--pt-surface-alt)] focus:ring-1 focus:ring-[var(--pt-accent)]',
-                                fullscreen.isFullscreen ? 'text-xl' : 'text-base',
-                              )}
-                            />
-                            <Pencil
-                              aria-hidden="true"
-                              className="h-3 w-3 shrink-0 text-[var(--pt-ink-muted)] opacity-0 transition-opacity group-hover:opacity-70"
-                            />
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          {isLeader && (
-                            <Trophy className="h-4 w-4 text-[var(--pt-accent)]" />
-                          )}
-                          {!fullscreen.isFullscreen && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemove(team.id)}
-                              disabled={teams.length <= 1}
-                              className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)] disabled:opacity-30"
-                              aria-label={copy.removeTeamAria(team.name)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                          <Pencil
+                            aria-hidden="true"
+                            className="h-3 w-3 shrink-0 text-[var(--pt-ink-muted)] opacity-0 transition-opacity group-hover:opacity-70"
+                          />
                         </div>
                       </div>
-
-                      <div className="py-2 text-center">
-                        {isEditingScore ? (
-                          <input
-                            type="number"
-                            autoFocus
-                            value={scoreDraft}
-                            aria-label={copy.editScoreAria(team.name)}
-                            onChange={(e) => setScoreDraft(e.target.value)}
-                            onBlur={() => commitDirectScoreEdit(team)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                commitDirectScoreEdit(team)
-                              } else if (e.key === 'Escape') {
-                                setEditingScoreId(null)
-                              }
-                            }}
-                            className={cn(
-                              'pt-input mx-auto w-32 text-center pt-mono font-extrabold tabular-nums',
-                              fullscreen.isFullscreen ? 'text-4xl py-2' : 'text-3xl py-1',
-                            )}
-                          />
-                        ) : (
+                      <div className="flex shrink-0 items-center gap-1">
+                        {isLeader && (
+                          <Trophy className="h-4 w-4 text-[var(--pt-accent)]" />
+                        )}
+                        {!fullscreen.isFullscreen && (
                           <button
                             type="button"
-                            onClick={() => startDirectScoreEdit(team)}
-                            title={copy.clickToEditScore}
-                            aria-label={copy.editScoreAria(team.name)}
-                            className={cn(
-                              'inline-block cursor-pointer rounded px-3 py-0.5 pt-mono font-extrabold tracking-tight text-[var(--pt-ink)] tabular-nums transition-transform duration-200 hover:bg-[var(--pt-surface-alt)]',
-                              fullscreen.isFullscreen
-                                ? 'text-[clamp(3.6rem,9vw,6.5rem)] leading-none'
-                                : 'text-5xl',
-                              isPulsing && 'scale-110 text-[var(--pt-accent)]',
-                            )}
+                            onClick={() => handleRemove(team.id)}
+                            disabled={teams.length <= 1}
+                            className="cursor-pointer p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)] disabled:opacity-30"
+                            aria-label={copy.removeTeamAria(team.name)}
                           >
-                            {team.score}
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
-                        {targetScore > 0 && (
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--pt-surface-alt)]">
-                            <div
-                              className="h-full transition-all duration-200"
-                              style={{ width: `${pct}%`, backgroundColor: team.color }}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <ToolButton
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => adjustScore(team.id, -1)}
-                          >
-                            <Minus className="h-3.5 w-3.5" />1
-                          </ToolButton>
-                          <ToolButton
-                            variant="primary"
-                            size="sm"
-                            onClick={() => adjustScore(team.id, 1)}
-                          >
-                            <Plus className="h-3.5 w-3.5" />1
-                          </ToolButton>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          <ToolButton
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => adjustScore(team.id, -5)}
-                          >
-                            -5
-                          </ToolButton>
-                          <ToolButton
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => adjustScore(team.id, 2)}
-                          >
-                            +2
-                          </ToolButton>
-                          <ToolButton
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => adjustScore(team.id, 3)}
-                          >
-                            +3
-                          </ToolButton>
-                          <ToolButton
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => adjustScore(team.id, 5)}
-                          >
-                            +5
-                          </ToolButton>
-                        </div>
                       </div>
                     </div>
-                  )
-                })}
-              </div>
 
-              {/* Add Team & Target Score Controls */}
-              {!fullscreen.isFullscreen && (
-                <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-4 sm:grid-cols-[minmax(0,1fr)_auto_220px] sm:items-end">
-                  <ToolField label={copy.addTeam}>
-                    <ToolInput
-                      value={newName}
-                      maxLength={MAX_TEAM_NAME_LENGTH}
-                      onChange={(e) => setNewName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleAddTeam()
-                      }}
-                      placeholder={copy.teamPlaceholder}
-                    />
-                  </ToolField>
-                  <ToolButton variant="primary" onClick={handleAddTeam}>
-                    <Plus className="h-4 w-4" />
-                    <span>{copy.addTeam}</span>
-                  </ToolButton>
-                  <ToolField label={copy.targetScore}>
-                    <ToolInput
-                      type="number"
-                      min={0}
-                      max={MAX_TARGET_SCORE}
-                      value={targetDraft}
-                      onChange={(e) => handleTargetChange(e.target.value)}
-                      onBlur={handleTargetBlur}
-                    />
-                  </ToolField>
-                </div>
-              )}
+                    <div className="py-3 text-center lg:py-5">
+                      {isEditingScore ? (
+                        <input
+                          type="number"
+                          autoFocus
+                          value={scoreDraft}
+                          aria-label={copy.editScoreAria(team.name)}
+                          onChange={(e) => setScoreDraft(e.target.value)}
+                          onBlur={() => commitDirectScoreEdit(team)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              commitDirectScoreEdit(team)
+                            } else if (e.key === 'Escape') {
+                              setEditingScoreId(null)
+                            }
+                          }}
+                          className={cn(
+                            'pt-input mx-auto w-32 text-center pt-mono font-extrabold tabular-nums',
+                            fullscreen.isFullscreen ? 'text-4xl py-2' : 'text-3xl py-1',
+                          )}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => startDirectScoreEdit(team)}
+                          title={copy.clickToEditScore}
+                          aria-label={copy.editScoreAria(team.name)}
+                          className={cn(
+                            'inline-block cursor-pointer rounded px-3 py-0.5 pt-mono font-extrabold tracking-tight text-[var(--pt-ink)] tabular-nums transition-transform duration-200 hover:bg-[var(--pt-surface-alt)]',
+                            fullscreen.isFullscreen
+                              ? 'text-[clamp(3.6rem,9vw,6.5rem)] leading-none'
+                              : 'text-5xl lg:text-6xl leading-none',
+                            isPulsing && 'scale-110 text-[var(--pt-accent)]',
+                          )}
+                        >
+                          {team.score}
+                        </button>
+                      )}
+                      {targetScore > 0 && (
+                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--pt-surface-alt)]">
+                          <div
+                            className="h-full transition-all duration-200"
+                            style={{ width: `${pct}%`, backgroundColor: team.color }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => adjustScore(team.id, -1)}
+                        >
+                          <Minus className="h-3.5 w-3.5" />1
+                        </ToolButton>
+                        <ToolButton
+                          variant="primary"
+                          size="sm"
+                          onClick={() => adjustScore(team.id, 1)}
+                        >
+                          <Plus className="h-3.5 w-3.5" />1
+                        </ToolButton>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        <ToolButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => adjustScore(team.id, -5)}
+                        >
+                          -5
+                        </ToolButton>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => adjustScore(team.id, 2)}
+                        >
+                          +2
+                        </ToolButton>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => adjustScore(team.id, 3)}
+                        >
+                          +3
+                        </ToolButton>
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => adjustScore(team.id, 5)}
+                        >
+                          +5
+                        </ToolButton>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
 
-            <div className="space-y-3">
-              <p className="text-xs text-[var(--pt-ink-muted)]">{copy.shortcutHint}</p>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <StatTile
-                  label={copy.leaderStat}
-                  value={
-                    <span className="block truncate" title={leaderLabel}>
-                      {leaderLabel}
-                    </span>
-                  }
-                />
-                <StatTile label={copy.totalStat} value={totalPoints} />
-                <StatTile label={copy.eventsStat} value={totalEvents} />
+            {!fullscreen.isFullscreen && (
+              <div className="flex justify-center pt-1">
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={openSettingsAndFocusAdd}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{copy.addTeam}</span>
+                </ToolButton>
               </div>
-            </div>
+            )}
           </div>
         </ToolPanel>
       </div>
 
-      <ToolPanel title={copy.historyTitle}>
-        {logs.length === 0 ? (
-          <p className="py-4 text-center text-xs text-[var(--pt-ink-muted)]">
-            {copy.historyEmpty}
-          </p>
-        ) : (
+      {/* Keyboard Hints (outside the tool panel for a distraction-free first screen) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutHint}
+      </p>
+
+      {/* Round & Score Log (shown once scoring begins; zero empty placeholder clutter) */}
+      {logs.length > 0 && (
+        <ToolPanel title={copy.historyTitle}>
           <div className="flex flex-wrap gap-2">
             {logs.slice(0, 24).map((entry) =>
               entry.kind === 'reset' ? (
@@ -1130,8 +1181,8 @@ export function ScoreboardTallyTool() {
               ),
             )}
           </div>
-        )}
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </div>
   )
 }

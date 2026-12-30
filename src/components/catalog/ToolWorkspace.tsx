@@ -58,6 +58,10 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'breathing-pace-timer',
   'chess-dual-clock',
   'speech-cue-timer',
+  'market-hours-clock',
+  'audio-tone-generator',
+  'fullscreen-clock',
+  'scoreboard-tally-counter',
 ])
 
 const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-11rem)]'

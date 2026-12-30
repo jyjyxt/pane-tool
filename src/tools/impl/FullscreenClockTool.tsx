@@ -5,10 +5,12 @@ import {
   Minimize2,
   Moon,
   RotateCw,
+  SlidersHorizontal,
   Sun,
   SunDim,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -418,11 +420,8 @@ const COPY: Record<
   LocaleId,
   {
     dateLocale: string
-    stageEyebrow: string
-    stageTitle: string
-    settingsEyebrow: string
     settingsTitle: string
-    styleLabel: string
+    settingsBtn: string
     styles: Record<ClockStyle, string>
     scaleLabel: string
     scales: Record<ScaleSize, string>
@@ -439,8 +438,6 @@ const COPY: Record<
     darkModeShort: string
     lightModeShort: string
     wakeActive: string
-    wakePaused: string
-    wakeUnsupported: string
     captionLabel: string
     captionPlaceholder: string
     fullscreen: string
@@ -451,8 +448,6 @@ const COPY: Record<
     copiedLink: string
     shortcutsHint: string
     dayOfYear: (day: number, week: number) => string
-    gongSound: string
-    gongShort: string
     shadowSceneLabel: string
     shadowScenes: Record<ShadowPuppetScene, string>
     shadowChimeLabel: string
@@ -482,11 +477,8 @@ const COPY: Record<
 > = {
   en: {
     dateLocale: 'en-US',
-    stageEyebrow: 'Live Display',
-    stageTitle: 'Fullscreen Clock Stage',
-    settingsEyebrow: 'Appearance & Display',
     settingsTitle: 'Clock Style & Options',
-    styleLabel: 'Face Style',
+    settingsBtn: 'Settings',
     styles: {
       flip: 'Flip Card',
       digital: 'Digital Mono',
@@ -513,22 +505,18 @@ const COPY: Record<
     dimShort: 'Dim',
     darkModeShort: 'Dark',
     lightModeShort: 'Light',
-    wakeActive: 'Screen Awake',
-    wakePaused: 'Wake Lock Paused',
-    wakeUnsupported: 'Wake Lock Unsupported',
+    wakeActive: 'Awake',
     captionLabel: 'Optional Banner / Room Label',
     captionPlaceholder: 'e.g. Deep Work · Exam Hall · Studio Desk',
-    fullscreen: 'Enter Fullscreen',
+    fullscreen: 'Fullscreen',
     nativeFullscreen: 'OS Fullscreen',
     rotateLandscape: 'Rotate',
     exitFullscreen: 'Exit Fullscreen',
-    copyLink: 'Copy Fullscreen Link',
-    copiedLink: 'Link Copied',
+    copyLink: 'Copy Link',
+    copiedLink: 'Copied',
     shortcutsHint:
       'Double-click clock or press F for fullscreen · H to toggle HUD · Esc to exit · Alt+T / Alt+D to switch theme & dark mode',
     dayOfYear: (day, week) => `Day ${day} · Week ${week}`,
-    gongSound: 'Theatre soundscape',
-    gongShort: 'Sound',
     shadowSceneLabel: 'Theatre Backdrop',
     shadowScenes: {
       pine: 'Pine & Crane',
@@ -579,11 +567,8 @@ const COPY: Record<
   },
   'zh-CN': {
     dateLocale: 'zh-CN',
-    stageEyebrow: '实时大屏',
-    stageTitle: '全屏时钟预览',
-    settingsEyebrow: '样式与显示',
     settingsTitle: '时钟风格与选项',
-    styleLabel: '表盘风格',
+    settingsBtn: '设置',
     styles: {
       flip: '翻页时钟',
       digital: '数字等宽',
@@ -610,22 +595,18 @@ const COPY: Record<
     dimShort: '柔光',
     darkModeShort: '深色',
     lightModeShort: '浅色',
-    wakeActive: '防熄屏生效中',
-    wakePaused: '防熄屏待机',
-    wakeUnsupported: '浏览器不支持防熄屏',
+    wakeActive: '防熄屏',
     captionLabel: '自定义顶部标语 / 场景标签',
     captionPlaceholder: '例如：专注自习中 · 考场计时 · 桌面时钟',
-    fullscreen: '进入全屏',
+    fullscreen: '全屏',
     nativeFullscreen: '浏览器真全屏',
     rotateLandscape: '横屏',
     exitFullscreen: '退出全屏',
-    copyLink: '复制全屏直达链接',
-    copiedLink: '已复制直达链接',
+    copyLink: '直达链接',
+    copiedLink: '已复制',
     shortcutsHint:
       '双击表盘或按 F 全屏切换 · H 隐藏/显示浮栏 · Esc 退出 · Alt+T / Alt+D 切换主题与深浅色',
     dayOfYear: (day, week) => `年内第 ${day} 天 · 第 ${week} 周`,
-    gongSound: '戏台声景',
-    gongShort: '声景',
     shadowSceneLabel: '戏台景片',
     shadowScenes: {
       pine: '松鹤书院',
@@ -676,11 +657,8 @@ const COPY: Record<
   },
   ja: {
     dateLocale: 'ja-JP',
-    stageEyebrow: 'ライブ表示',
-    stageTitle: 'フルスクリーン時計',
-    settingsEyebrow: 'デザイン・表示設定',
     settingsTitle: '時計スタイルとオプション',
-    styleLabel: '時計スタイル',
+    settingsBtn: '設定',
     styles: {
       flip: 'フリップ時計',
       digital: 'デジタル等幅',
@@ -707,22 +685,18 @@ const COPY: Record<
     dimShort: '減光',
     darkModeShort: 'ダーク',
     lightModeShort: 'ライト',
-    wakeActive: 'スリープ防止中',
-    wakePaused: 'スリープ防止待機',
-    wakeUnsupported: 'スリープ防止非対応',
+    wakeActive: 'スリープ防止',
     captionLabel: '任意のキャプション／見出し',
     captionPlaceholder: '例：集中タイム・自習室・デスクトップ時計',
-    fullscreen: '全画面表示',
+    fullscreen: '全画面',
     nativeFullscreen: 'OS全画面',
     rotateLandscape: '横回転',
     exitFullscreen: '全画面終了',
-    copyLink: '全画面URLをコピー',
-    copiedLink: 'URLをコピー済',
+    copyLink: 'リンクコピー',
+    copiedLink: 'コピー済',
     shortcutsHint:
       '時計をダブルクリックまたは F キーで全画面切替 · H でUI表示切替 · Esc で終了 · Alt+T / Alt+D でテーマ・ダーク切替',
     dayOfYear: (day, week) => `年間 ${day} 日目 · 第 ${week} 週`,
-    gongSound: '舞台サウンド',
-    gongShort: '音',
     shadowSceneLabel: '舞台背景',
     shadowScenes: {
       pine: '松鶴書院',
@@ -800,15 +774,15 @@ function FlipUnit({
           : 'h-[clamp(5.2rem,19vw,14.5rem)] w-[clamp(4.8rem,23vw,13rem)] text-[clamp(2.6rem,10.5vw,8.5rem)]'
     : showSeconds
       ? scale === 'giant'
-        ? 'h-[clamp(5.2rem,19vw,10rem)] w-[clamp(4.5rem,22vw,9rem)] text-[clamp(2.4rem,10.5vw,4.5rem)]'
+        ? 'h-[clamp(5.2rem,19vw,10rem)] w-[clamp(4.5rem,22vw,9rem)] text-[clamp(2.4rem,10.5vw,4.5rem)] lg:h-[clamp(7.5rem,20svh,13.5rem)] lg:w-[clamp(6.5rem,17.5svh,12rem)] lg:text-[clamp(3.6rem,11svh,7.2rem)]'
         : scale === 'large'
-          ? 'h-[clamp(4.8rem,17vw,8.5rem)] w-[clamp(4.2rem,20vw,7.6rem)] text-[clamp(2.1rem,9vw,3.75rem)]'
-          : 'h-[clamp(4.4rem,15vw,7rem)] w-[clamp(3.9rem,18vw,6.2rem)] text-[clamp(1.85rem,7.5vw,3rem)]'
+          ? 'h-[clamp(4.8rem,17vw,8.5rem)] w-[clamp(4.2rem,20vw,7.6rem)] text-[clamp(2.1rem,9vw,3.75rem)] lg:h-[clamp(6.5rem,17svh,11.5rem)] lg:w-[clamp(5.6rem,15svh,10rem)] lg:text-[clamp(3rem,9svh,6rem)]'
+          : 'h-[clamp(4.4rem,15vw,7rem)] w-[clamp(3.9rem,18vw,6.2rem)] text-[clamp(1.85rem,7.5vw,3rem)] lg:h-[clamp(5.5rem,14svh,9rem)] lg:w-[clamp(4.8rem,12.5svh,8rem)] lg:text-[clamp(2.5rem,7svh,4.5rem)]'
       : scale === 'giant'
-        ? 'h-[clamp(6.5rem,24vw,10.5rem)] w-[clamp(5.8rem,28vw,9.5rem)] text-[clamp(3.2rem,13vw,4.8rem)]'
+        ? 'h-[clamp(6.5rem,24vw,10.5rem)] w-[clamp(5.8rem,28vw,9.5rem)] text-[clamp(3.2rem,13vw,4.8rem)] lg:h-[clamp(9rem,26svh,16rem)] lg:w-[clamp(8rem,23svh,14.5rem)] lg:text-[clamp(4.5rem,14svh,8.8rem)]'
         : scale === 'large'
-          ? 'h-[clamp(5.8rem,21vw,9rem)] w-[clamp(5.2rem,24vw,8rem)] text-[clamp(2.8rem,11vw,4rem)]'
-          : 'h-[clamp(5rem,18vw,7.2rem)] w-[clamp(4.6rem,21vw,6.5rem)] text-[clamp(2.3rem,9vw,3.2rem)]'
+          ? 'h-[clamp(5.8rem,21vw,9rem)] w-[clamp(5.2rem,24vw,8rem)] text-[clamp(2.8rem,11vw,4rem)] lg:h-[clamp(7.5rem,22svh,13.5rem)] lg:w-[clamp(6.6rem,19svh,12rem)] lg:text-[clamp(3.6rem,11.5svh,7.2rem)]'
+          : 'h-[clamp(5rem,18vw,7.2rem)] w-[clamp(4.6rem,21vw,6.5rem)] text-[clamp(2.3rem,9vw,3.2rem)] lg:h-[clamp(6.2rem,17svh,10.5rem)] lg:w-[clamp(5.5rem,15svh,9.2rem)] lg:text-[clamp(2.9rem,8.8svh,5.4rem)]'
 
   return (
     <div
@@ -867,10 +841,10 @@ function AnalogFace({
         ? 'h-[min(70dvh,82vw)] w-[min(70dvh,82vw)]'
         : 'h-[min(56dvh,72vw)] w-[min(56dvh,72vw)]'
     : scale === 'giant'
-      ? 'h-72 w-72 sm:h-80 sm:w-80'
+      ? 'h-72 w-72 sm:h-80 sm:w-80 lg:h-[clamp(280px,calc(100svh-24rem),420px)] lg:w-[clamp(280px,calc(100svh-24rem),420px)]'
       : scale === 'large'
-        ? 'h-60 w-60 sm:h-72 sm:w-72'
-        : 'h-48 w-48 sm:h-56 sm:w-56'
+        ? 'h-60 w-60 sm:h-72 sm:w-72 lg:h-[clamp(250px,calc(100svh-26rem),360px)] lg:w-[clamp(250px,calc(100svh-26rem),360px)]'
+        : 'h-48 w-48 sm:h-56 sm:w-56 lg:h-[clamp(210px,calc(100svh-30rem),280px)] lg:w-[clamp(210px,calc(100svh-30rem),280px)]'
 
   return (
     <svg
@@ -975,6 +949,7 @@ export function FullscreenClockTool() {
   const [chimeMode, setChimeMode] = useState<ShadowPuppetChimeMode>('off')
   const [teletextPage, setTeletextPage] = useState<TeletextPageId>('100')
   const [rotateLandscape, setRotateLandscape] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [controlsVisible, setControlsVisible] = useState(true)
   const openedViaUrlRef = useRef(false)
@@ -1344,20 +1319,20 @@ export function FullscreenClockTool() {
     : showSeconds
       ? hasPeriod
         ? scale === 'giant'
-          ? 'text-[clamp(2.1rem,8.5vw,5.4rem)]'
+          ? 'text-[clamp(2.1rem,8.5vw,5.4rem)] lg:text-[clamp(3.6rem,11.5svh,8rem)]'
           : scale === 'large'
-            ? 'text-[clamp(1.9rem,7.5vw,4.5rem)]'
-            : 'text-[clamp(1.7rem,6vw,3.6rem)]'
+            ? 'text-[clamp(1.9rem,7.5vw,4.5rem)] lg:text-[clamp(3rem,9.5svh,6.6rem)]'
+            : 'text-[clamp(1.7rem,6vw,3.6rem)] lg:text-[clamp(2.5rem,7.5svh,5rem)]'
         : scale === 'giant'
-          ? 'text-[clamp(2.4rem,9.5vw,6.2rem)]'
+          ? 'text-[clamp(2.4rem,9.5vw,6.2rem)] lg:text-[clamp(4.2rem,13.5svh,9.5rem)]'
           : scale === 'large'
-            ? 'text-[clamp(2.1rem,8vw,5rem)]'
-            : 'text-[clamp(1.85rem,6.5vw,3.8rem)]'
+            ? 'text-[clamp(2.1rem,8vw,5rem)] lg:text-[clamp(3.5rem,11svh,7.6rem)]'
+            : 'text-[clamp(1.85rem,6.5vw,3.8rem)] lg:text-[clamp(2.8rem,8.5svh,5.6rem)]'
       : scale === 'giant'
-        ? 'text-[clamp(3rem,12vw,6.8rem)]'
+        ? 'text-[clamp(3rem,12vw,6.8rem)] lg:text-[clamp(5.2rem,17svh,11.5rem)]'
         : scale === 'large'
-          ? 'text-[clamp(2.6rem,10vw,5.5rem)]'
-          : 'text-[clamp(2.2rem,8vw,4.2rem)]'
+          ? 'text-[clamp(2.6rem,10vw,5.5rem)] lg:text-[clamp(4.2rem,13.5svh,9rem)]'
+          : 'text-[clamp(2.2rem,8vw,4.2rem)] lg:text-[clamp(3.4rem,10.5svh,6.8rem)]'
 
   const handleStageDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null
@@ -1373,18 +1348,8 @@ export function FullscreenClockTool() {
 
   const isFullBleedStyle = style === 'shadow-puppet' || style === 'teletext'
 
-  const wakeBadge = keepAwake ? (
-    !wakeLock.supported ? (
-      <ToolBadge tone="neutral">{copy.wakeUnsupported}</ToolBadge>
-    ) : wakeLock.active ? (
-      <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
-    ) : (
-      <ToolBadge tone="neutral">{copy.wakePaused}</ToolBadge>
-    )
-  ) : null
-
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-3">
       {/* Live Clock Stage */}
       <div
         ref={stageRef}
@@ -1397,7 +1362,7 @@ export function FullscreenClockTool() {
                 ? 'fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#1b110b] p-0'
                 : 'fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#000000] p-0'
               : 'fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(0.75rem,env(safe-area-inset-left))] py-[max(0.75rem,env(safe-area-inset-top))] sm:p-8'
-            : '',
+            : 'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
           fullscreen.isFullscreen && !controlsVisible && 'cursor-none',
         )}
       >
@@ -1606,64 +1571,279 @@ export function FullscreenClockTool() {
               ? isFullBleedStyle
                 ? 'relative flex h-full w-full shrink-0 flex-col items-center justify-center text-center'
                 : 'flex h-full w-full shrink-0 max-w-none flex-col items-center justify-center text-center'
-              : 'pt-panel p-5 sm:p-8',
+              : 'pt-panel p-4 sm:p-5 lg:flex lg:flex-1 lg:flex-col',
           )}
         >
           {!fullscreen.isFullscreen && (
-            <div className="pt-panel-header mb-5 flex flex-wrap items-center justify-between gap-2 pb-3">
-              <div>
-                <div className="pt-label">{copy.stageEyebrow}</div>
-                <h2 className="pt-display text-lg font-bold">{copy.stageTitle}</h2>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {wakeBadge}
-                {style === 'shadow-puppet' && (
+            <>
+              {/* Compact Single-Row Control Bar (Face Switcher on Left, Quick Actions + Settings + Fullscreen on Right) */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+                <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                  {CLOCK_STYLES.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={style === s}
+                      onClick={() => setStyle(s)}
+                      className={cn(
+                        'shrink-0 cursor-pointer whitespace-nowrap rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                        style === s
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      {copy.styles[s]}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  {keepAwake && wakeLock.active && (
+                    <ToolBadge tone="success">{copy.wakeActive}</ToolBadge>
+                  )}
+                  {style === 'shadow-puppet' && (
+                    <ToolButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={onCycleShadowScene}
+                    >
+                      <span>{copy.shadowScenes[shadowScene]}</span>
+                    </ToolButton>
+                  )}
+                  {style === 'shadow-puppet' && (
+                    <ToolButton
+                      variant={chimeMode !== 'off' ? 'secondary' : 'ghost'}
+                      size="sm"
+                      aria-pressed={chimeMode !== 'off'}
+                      onClick={onGongButtonClick}
+                    >
+                      {chimeMode !== 'off' ? (
+                        <Volume2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <VolumeX className="h-3.5 w-3.5" />
+                      )}
+                      <span>{copy.shadowChimes[chimeMode]}</span>
+                    </ToolButton>
+                  )}
                   <ToolButton
                     variant="ghost"
                     size="sm"
-                    onClick={onCycleShadowScene}
+                    onClick={() => setUse24h((v) => !v)}
+                    className="pt-mono"
                   >
-                    <span>{copy.shadowScenes[shadowScene]}</span>
+                    {use24h ? '24H' : '12H'}
                   </ToolButton>
-                )}
-                {style === 'shadow-puppet' && (
                   <ToolButton
-                    variant={chimeMode !== 'off' ? 'secondary' : 'ghost'}
+                    variant={dimMode ? 'secondary' : 'ghost'}
                     size="sm"
-                    aria-pressed={chimeMode !== 'off'}
-                    onClick={onGongButtonClick}
+                    aria-pressed={dimMode}
+                    aria-label={copy.dimMode}
+                    title={copy.dimMode}
+                    onClick={() => setDimMode((v) => !v)}
                   >
-                    {chimeMode !== 'off' ? (
-                      <Volume2 className="h-3.5 w-3.5" />
-                    ) : (
-                      <VolumeX className="h-3.5 w-3.5" />
-                    )}
-                    <span>{copy.shadowChimes[chimeMode]}</span>
+                    <SunDim className="h-3.5 w-3.5" />
                   </ToolButton>
-                )}
-                <ToolButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleCopyFullscreenLink}
-                >
-                  {linkCopied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
-                  ) : (
-                    <Link2 className="h-3.5 w-3.5" />
-                  )}
-                  <span>{linkCopied ? copy.copiedLink : copy.copyLink}</span>
-                </ToolButton>
-                <ToolButton variant="primary" size="sm" onClick={fullscreen.toggle}>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  <span>{copy.fullscreen}</span>
-                </ToolButton>
+                  <ToolButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCopyFullscreenLink}
+                    title={copy.copyLink}
+                  >
+                    {linkCopied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : (
+                      <Link2 className="h-3.5 w-3.5" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {linkCopied ? copy.copiedLink : copy.copyLink}
+                    </span>
+                  </ToolButton>
+                  <ToolButton
+                    variant={settingsOpen ? 'secondary' : 'ghost'}
+                    size="sm"
+                    aria-expanded={settingsOpen}
+                    aria-label={copy.settingsBtn}
+                    title={copy.settingsBtn}
+                    onClick={() => setSettingsOpen((o) => !o)}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                  </ToolButton>
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    onClick={fullscreen.toggle}
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span>{copy.fullscreen}</span>
+                  </ToolButton>
+                </div>
               </div>
-            </div>
+
+              {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
+              {settingsOpen && (
+                <div className="mb-4 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5 text-left">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="pt-label text-[var(--pt-ink-muted)]">
+                      {copy.settingsTitle}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={copy.settingsBtn}
+                      onClick={() => setSettingsOpen(false)}
+                      className="cursor-pointer rounded-full p-1 text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <ToolField label={copy.scaleLabel} className="sm:col-span-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {SCALE_SIZES.map((sz) => (
+                          <button
+                            key={sz}
+                            type="button"
+                            aria-pressed={scale === sz}
+                            onClick={() => setScale(sz)}
+                            className={cn(
+                              'cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-colors',
+                              scale === sz
+                                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                                : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                            )}
+                          >
+                            {copy.scales[sz]}
+                          </button>
+                        ))}
+                      </div>
+                    </ToolField>
+
+                    <ToolField label={copy.captionLabel} className="sm:col-span-5">
+                      <ToolInput
+                        size="sm"
+                        value={caption}
+                        maxLength={MAX_CAPTION_LENGTH}
+                        onChange={(e) =>
+                          setCaption(e.target.value.slice(0, MAX_CAPTION_LENGTH))
+                        }
+                        placeholder={copy.captionPlaceholder}
+                      />
+                    </ToolField>
+
+                    <ToolField label={copy.timezoneLabel} className="sm:col-span-3">
+                      <ToolSelect
+                        size="sm"
+                        value={timeZone}
+                        onChange={(e) =>
+                          setTimeZone(e.target.value as TimeZoneOption)
+                        }
+                        className="w-auto max-w-full"
+                      >
+                        {TIMEZONE_OPTIONS.map((tz) => (
+                          <option key={tz} value={tz}>
+                            {tz === 'local' ? copy.localTimezone : tz}
+                          </option>
+                        ))}
+                      </ToolSelect>
+                    </ToolField>
+                  </div>
+
+                  {style === 'shadow-puppet' && (
+                    <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2">
+                      <ToolField label={copy.shadowSceneLabel}>
+                        <div className="flex flex-wrap gap-1.5">
+                          {SHADOW_PUPPET_SCENES.map((sc) => (
+                            <button
+                              key={sc}
+                              type="button"
+                              aria-pressed={shadowScene === sc}
+                              onClick={() => setShadowScene(sc)}
+                              className={cn(
+                                'cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-colors',
+                                shadowScene === sc
+                                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                                  : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                              )}
+                            >
+                              {copy.shadowScenes[sc]}
+                            </button>
+                          ))}
+                        </div>
+                      </ToolField>
+
+                      <ToolField label={copy.shadowChimeLabel}>
+                        <div className="flex flex-wrap gap-1.5">
+                          {SHADOW_PUPPET_CHIME_MODES.map((cm) => (
+                            <button
+                              key={cm}
+                              type="button"
+                              aria-pressed={chimeMode === cm}
+                              onClick={() => handleSelectChimeMode(cm)}
+                              className={cn(
+                                'cursor-pointer rounded-[var(--pt-radius-pill)] border px-2.5 py-1 text-xs font-semibold transition-colors',
+                                chimeMode === cm
+                                  ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
+                                  : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
+                              )}
+                            >
+                              {copy.shadowChimes[cm]}
+                            </button>
+                          ))}
+                        </div>
+                      </ToolField>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--pt-border-subtle)] pt-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <ToolToggle
+                      checked={use24h}
+                      onChange={setUse24h}
+                      label={copy.use24h}
+                    />
+                    <ToolToggle
+                      checked={showSeconds}
+                      onChange={setShowSeconds}
+                      label={copy.showSeconds}
+                    />
+                    <ToolToggle
+                      checked={showDate}
+                      onChange={setShowDate}
+                      label={copy.showDate}
+                    />
+                    {style !== 'shadow-puppet' && (
+                      <ToolToggle
+                        checked={showTimezone}
+                        onChange={setShowTimezone}
+                        label={copy.showTimezone}
+                      />
+                    )}
+                    {style !== 'shadow-puppet' && (
+                      <ToolToggle
+                        checked={blinkColon}
+                        onChange={setBlinkColon}
+                        label={copy.blinkColon}
+                      />
+                    )}
+                    <ToolToggle
+                      checked={keepAwake}
+                      onChange={setKeepAwake}
+                      label={copy.keepAwake}
+                    />
+                    <ToolToggle
+                      checked={dimMode}
+                      onChange={setDimMode}
+                      label={copy.dimMode}
+                    />
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           <div
             className={cn(
               'flex w-full flex-col items-center justify-center transition-opacity duration-300',
+              !fullscreen.isFullscreen && 'lg:my-auto',
               fullscreen.isFullscreen && isFullBleedStyle && 'h-full',
               dimMode && !isFullBleedStyle && 'opacity-45',
             )}
@@ -1712,6 +1892,7 @@ export function FullscreenClockTool() {
                   timeZone={timeZone}
                   scale={scale}
                   isFullscreen={fullscreen.isFullscreen}
+                  fitViewport={!fullscreen.isFullscreen}
                   rotated90={fullscreen.isFullscreen && rotateLandscape}
                   dimMode={dimMode}
                   use24h={use24h}
@@ -1731,6 +1912,7 @@ export function FullscreenClockTool() {
                   timeZone={timeZone}
                   scale={scale}
                   isFullscreen={fullscreen.isFullscreen}
+                  fitViewport={!fullscreen.isFullscreen}
                   rotated90={fullscreen.isFullscreen && rotateLandscape}
                   dimMode={dimMode}
                   use24h={use24h}
@@ -1869,156 +2051,13 @@ export function FullscreenClockTool() {
               )}
             </div>
           </div>
-
-          {!fullscreen.isFullscreen && (
-            <p className="mt-2 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
-              {copy.shortcutsHint}
-            </p>
-          )}
         </div>
       </div>
 
-      {/* Controls & Styling Options */}
-      <ToolPanel eyebrow={copy.settingsEyebrow} title={copy.settingsTitle}>
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ToolField label={copy.styleLabel}>
-              <div className="flex flex-wrap gap-1.5">
-                {CLOCK_STYLES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={style === s}
-                    data-active={style === s ? 'true' : 'false'}
-                    onClick={() => setStyle(s)}
-                    className="pt-tab px-3 py-1.5 text-xs"
-                  >
-                    {copy.styles[s]}
-                  </button>
-                ))}
-              </div>
-            </ToolField>
-
-            <ToolField label={copy.scaleLabel}>
-              <div className="flex flex-wrap gap-1.5">
-                {SCALE_SIZES.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    aria-pressed={scale === sz}
-                    data-active={scale === sz ? 'true' : 'false'}
-                    onClick={() => setScale(sz)}
-                    className="pt-tab px-3 py-1.5 text-xs"
-                  >
-                    {copy.scales[sz]}
-                  </button>
-                ))}
-              </div>
-            </ToolField>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-            <ToolField label={copy.captionLabel} className="sm:col-span-7">
-              <ToolInput
-                value={caption}
-                maxLength={MAX_CAPTION_LENGTH}
-                onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION_LENGTH))}
-                placeholder={copy.captionPlaceholder}
-              />
-            </ToolField>
-
-            <ToolField label={copy.timezoneLabel} className="sm:col-span-5">
-              <ToolSelect
-                value={timeZone}
-                onChange={(e) => setTimeZone(e.target.value as TimeZoneOption)}
-                className="w-auto max-w-full"
-              >
-                {TIMEZONE_OPTIONS.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz === 'local' ? copy.localTimezone : tz}
-                  </option>
-                ))}
-              </ToolSelect>
-            </ToolField>
-          </div>
-
-          {style === 'shadow-puppet' && (
-            <div className="grid grid-cols-1 gap-4 border-t border-[var(--pt-border-subtle)] pt-4 sm:grid-cols-2">
-              <ToolField label={copy.shadowSceneLabel}>
-                <div className="flex flex-wrap gap-1.5">
-                  {SHADOW_PUPPET_SCENES.map((sc) => (
-                    <button
-                      key={sc}
-                      type="button"
-                      aria-pressed={shadowScene === sc}
-                      data-active={shadowScene === sc ? 'true' : 'false'}
-                      onClick={() => setShadowScene(sc)}
-                      className="pt-tab px-3 py-1.5 text-xs"
-                    >
-                      {copy.shadowScenes[sc]}
-                    </button>
-                  ))}
-                </div>
-              </ToolField>
-
-              <ToolField label={copy.shadowChimeLabel}>
-                <div className="flex flex-wrap gap-1.5">
-                  {SHADOW_PUPPET_CHIME_MODES.map((cm) => (
-                    <button
-                      key={cm}
-                      type="button"
-                      aria-pressed={chimeMode === cm}
-                      data-active={chimeMode === cm ? 'true' : 'false'}
-                      onClick={() => handleSelectChimeMode(cm)}
-                      className="pt-tab px-3 py-1.5 text-xs"
-                    >
-                      {copy.shadowChimes[cm]}
-                    </button>
-                  ))}
-                </div>
-              </ToolField>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-3 border-t border-[var(--pt-border-subtle)] pt-4 sm:grid-cols-2 lg:grid-cols-3">
-            <ToolToggle checked={use24h} onChange={setUse24h} label={copy.use24h} />
-            <ToolToggle
-              checked={showSeconds}
-              onChange={setShowSeconds}
-              label={copy.showSeconds}
-            />
-            <ToolToggle
-              checked={showDate}
-              onChange={setShowDate}
-              label={copy.showDate}
-            />
-            {style !== 'shadow-puppet' && (
-              <ToolToggle
-                checked={showTimezone}
-                onChange={setShowTimezone}
-                label={copy.showTimezone}
-              />
-            )}
-            {style !== 'shadow-puppet' && (
-              <ToolToggle
-                checked={blinkColon}
-                onChange={setBlinkColon}
-                label={copy.blinkColon}
-              />
-            )}
-            <ToolToggle
-              checked={keepAwake}
-              onChange={setKeepAwake}
-              label={copy.keepAwake}
-            />
-            <ToolToggle
-              checked={dimMode}
-              onChange={setDimMode}
-              label={copy.dimMode}
-            />
-          </div>
-        </div>
-      </ToolPanel>
+      {/* Shortcuts Hint (outside the tool panel for a distraction-free first screen) */}
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
+        {copy.shortcutsHint}
+      </p>
 
       {/* Shadow Puppet Theatre Playbill — How to read it & How it works */}
       {style === 'shadow-puppet' && (

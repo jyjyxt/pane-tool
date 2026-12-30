@@ -24,6 +24,7 @@ export interface AudioFrequencyDialProps {
   binauralBeat: number
   isPlaying: boolean
   isFullscreen?: boolean
+  fitViewport?: boolean
   pitchLabel: string
   subBadge?: string
   dragHint: string
@@ -128,6 +129,7 @@ export function AudioFrequencyDial({
   binauralBeat,
   isPlaying,
   isFullscreen = false,
+  fitViewport = false,
   pitchLabel,
   subBadge,
   dragHint,
@@ -301,7 +303,9 @@ export function AudioFrequencyDial({
           'relative flex aspect-square w-full items-center justify-center',
           isFullscreen
             ? 'max-w-[min(440px,54dvh)]'
-            : 'max-w-[300px] sm:max-w-[336px]',
+            : fitViewport
+              ? 'max-w-[290px] sm:max-w-[324px] lg:w-[clamp(248px,calc(100svh-31.5rem),352px)] lg:max-w-full'
+              : 'max-w-[300px] sm:max-w-[336px]',
         )}
       >
         <svg
@@ -562,7 +566,7 @@ export function AudioFrequencyDial({
         </div>
       </div>
 
-      {!isFullscreen && (
+      {!isFullscreen && dragHint && (
         <p className="pt-mono mt-1 text-center text-[11px] text-[var(--pt-ink-muted)] opacity-85">
           {dragHint}
         </p>

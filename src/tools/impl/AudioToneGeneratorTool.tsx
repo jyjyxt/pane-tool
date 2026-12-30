@@ -194,8 +194,6 @@ function encodeStereoWav(
 const COPY: Record<
   LocaleId,
   {
-    eyebrow: string
-    stageTitle: string
     modeTone: string
     modeSweep: string
     modeBinaural: string
@@ -236,8 +234,6 @@ const COPY: Record<
   }
 > = {
   en: {
-    eyebrow: 'Studio Signal Generator',
-    stageTitle: 'Audio Tone Generator',
     modeTone: 'Pure Tone',
     modeSweep: 'Sweep',
     modeBinaural: 'Binaural',
@@ -287,8 +283,6 @@ const COPY: Record<
     audioUnsupported: 'Web Audio API is unavailable in this browser.',
   },
   'zh-CN': {
-    eyebrow: '精密音频信号发生器',
-    stageTitle: '音频纯音发生器',
     modeTone: '单频纯音',
     modeSweep: '扫频测试',
     modeBinaural: '双耳节拍',
@@ -338,8 +332,6 @@ const COPY: Record<
     audioUnsupported: '当前浏览器不支持 Web Audio 音频合成。',
   },
   ja: {
-    eyebrow: 'スタジオ信号ジェネレーター',
-    stageTitle: 'オーディオトーンジェネレーター',
     modeTone: '純音トーン',
     modeSweep: 'スイープ',
     modeBinaural: 'バイノーラル',
@@ -1137,9 +1129,10 @@ export function AudioToneGeneratorTool() {
       binauralBeat={binauralBeat}
       isPlaying={isPlaying}
       isFullscreen={fullscreen.isFullscreen}
+      fitViewport={!fullscreen.isFullscreen}
       pitchLabel={pitchLabel}
       subBadge={subBadge}
-      dragHint={dragHint}
+      dragHint=""
       dialAriaLabel={copy.dialAriaLabel}
       onFrequencyChange={setFrequency}
       onBinauralBaseChange={setBinauralBase}
@@ -1153,7 +1146,7 @@ export function AudioToneGeneratorTool() {
         'relative w-full overflow-hidden rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)]',
         fullscreen.isFullscreen
           ? 'mt-5 h-[96px] max-w-2xl sm:h-[112px]'
-          : 'mt-4 h-[84px] max-w-xl sm:h-[96px]',
+          : 'mt-3 h-[76px] max-w-xl sm:h-[84px]',
       )}
     >
       <canvas
@@ -1168,14 +1161,17 @@ export function AudioToneGeneratorTool() {
   )
 
   return (
-    <div
-      ref={stageRef}
-      className={cn(
-        fullscreen.isFullscreen &&
-          'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
-        fullscreen.isFullscreen && !hudVisible && 'cursor-none',
-      )}
-    >
+    <div className="space-y-3">
+      <div
+        ref={stageRef}
+        className={cn(
+          !fullscreen.isFullscreen &&
+            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+          fullscreen.isFullscreen &&
+            'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
+          fullscreen.isFullscreen && !hudVisible && 'cursor-none',
+        )}
+      >
       {fullscreen.isFullscreen ? (
         <>
           {/* Pure Fullscreen Studio Instrument Centerpiece */}
@@ -1312,16 +1308,49 @@ export function AudioToneGeneratorTool() {
           </div>
         </>
       ) : (
-        <ToolPanel
-          eyebrow={copy.eyebrow}
-          title={copy.stageTitle}
-          actions={
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+          {/* Compact Single-Row Control Bar (Mode + Status on Left, Routing / WAV / Settings / Fullscreen on Right) */}
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+                {(
+                  [
+                    ['tone', copy.modeTone, Activity],
+                    ['sweep', copy.modeSweep, Waves],
+                    ['binaural', copy.modeBinaural, Headphones],
+                  ] as const
+                ).map(([id, label, Icon]) => {
+                  const active = mode === id
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        if (isPlaying) stopAudio()
+                        setMode(id)
+                      }}
+                      className={cn(
+                        'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
+                        active
+                          ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
+                          : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
               <ToolBadge tone={isPlaying ? 'accent' : 'neutral'}>
                 {isPlaying ? copy.statePlaying : copy.stateIdle} ·{' '}
                 {Math.round(volume * 100)}%
               </ToolBadge>
+            </div>
 
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {mode !== 'binaural' && (
                 <ToolButton
                   variant="ghost"
@@ -1365,8 +1394,7 @@ export function AudioToneGeneratorTool() {
                 <span>{copy.fullscreen}</span>
               </ToolButton>
             </div>
-          }
-        >
+          </div>
       {/* Progressive Settings Tray (toggled by header ⚙ icon) */}
       {settingsOpen && (
         <div className="mb-5 space-y-3.5 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-3.5">
@@ -1458,40 +1486,7 @@ export function AudioToneGeneratorTool() {
       )}
 
       {/* Single-Focus Hardware Instrument Stage */}
-      <div className="flex flex-col items-center py-1 sm:py-2">
-        {/* Centered Mode Switcher */}
-        <div className="mb-3 inline-flex items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
-          {(
-            [
-              ['tone', copy.modeTone, Activity],
-              ['sweep', copy.modeSweep, Waves],
-              ['binaural', copy.modeBinaural, Headphones],
-            ] as const
-          ).map(([id, label, Icon]) => {
-            const active = mode === id
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  if (isPlaying) stopAudio()
-                  setMode(id)
-                }}
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] px-3 py-1.5 text-xs font-semibold transition-colors',
-                  active
-                    ? 'bg-[var(--pt-ink)] text-[var(--pt-surface-elevated)]'
-                    : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{label}</span>
-              </button>
-            )
-          })}
-        </div>
-
+      <div className="flex flex-col items-center py-1 lg:my-auto">
         {/* Tactile 270° Logarithmic Frequency Dial */}
         {dialNode}
 
@@ -1500,7 +1495,7 @@ export function AudioToneGeneratorTool() {
 
         {/* Waveform Selector (Tone & Sweep modes) */}
         {mode !== 'binaural' && (
-          <div className="mt-4 inline-flex flex-wrap items-center justify-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
+          <div className="mt-3 inline-flex flex-wrap items-center justify-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
             {WAVE_KINDS.map((kind) => {
               const active = wave === kind
               return (
@@ -1721,7 +1716,7 @@ export function AudioToneGeneratorTool() {
         )}
 
         {/* Primary Action & Inline Output Gain */}
-        <div className="mt-5 flex w-full max-w-xl flex-wrap items-center justify-center gap-3">
+        <div className="mt-4 flex w-full max-w-xl flex-wrap items-center justify-center gap-3">
           <ToolButton
             variant="primary"
             onClick={togglePlay}
@@ -1759,16 +1754,17 @@ export function AudioToneGeneratorTool() {
           </p>
         )}
       </div>
-
-      {/* Compact Footer */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-3">
-        <span className="text-xs text-[var(--pt-ink-muted)]">{copy.safetyTip}</span>
-        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-          {copy.shortcutsHint}
-        </span>
-      </div>
     </ToolPanel>
       )}
+    </div>
+
+      {/* Drag, Safety & Keyboard Hints (outside the tool panel for a distraction-free first screen) */}
+      <p className="flex flex-wrap items-center justify-between gap-2 px-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
+        <span>
+          {dragHint} · {copy.safetyTip}
+        </span>
+        <span>{copy.shortcutsHint}</span>
+      </p>
     </div>
   )
 }
