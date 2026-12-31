@@ -185,6 +185,7 @@ export function OmniEntryBanner() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const dragDepthRef = useRef(0)
+  const sampleRequestIdRef = useRef(0)
 
   const [inputValue, setInputValue] = useState('')
   const [droppedFiles, setDroppedFiles] = useState<File[]>([])
@@ -303,6 +304,7 @@ export function OmniEntryBanner() {
   }, [trimmed, droppedFiles.length, activePack, hiddenToolIds, hiddenCategoryIds])
 
   const resetDesk = useCallback(() => {
+    sampleRequestIdRef.current += 1
     setInputValue('')
     setDroppedFiles([])
     setTextDetection(null)
@@ -325,6 +327,7 @@ export function OmniEntryBanner() {
 
   const handleFilesSelected = useCallback((files: File[]) => {
     if (files.length === 0) return
+    sampleRequestIdRef.current += 1
     setInputValue('')
     setTextDetection(null)
     setToolMatches([])
@@ -423,12 +426,17 @@ export function OmniEntryBanner() {
   }
 
   const handleTrySamplePhoto = useCallback(() => {
+    const requestId = ++sampleRequestIdRef.current
     void createSamplePhotoFile()
       .then((file) => {
-        handleFilesSelected([file])
+        if (sampleRequestIdRef.current !== requestId) return
+        setInputValue('')
+        setTextDetection(null)
+        setToolMatches([])
+        setDroppedFiles([file])
       })
       .catch(() => {})
-  }, [handleFilesSelected])
+  }, [])
 
   const demoChips = [
     { label: copy.sampleAirlockLabel, value: copy.sampleAirlockValue },
@@ -542,6 +550,7 @@ export function OmniEntryBanner() {
           rows={4}
           value={inputValue}
           onChange={(e) => {
+            sampleRequestIdRef.current += 1
             setDroppedFiles([])
             setInputValue(e.target.value)
           }}
@@ -566,6 +575,7 @@ export function OmniEntryBanner() {
                   key={chip.label}
                   type="button"
                   onClick={() => {
+                    sampleRequestIdRef.current += 1
                     setDroppedFiles([])
                     setInputValue(chip.value)
                     textareaRef.current?.focus()

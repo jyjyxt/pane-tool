@@ -318,7 +318,11 @@ export function OmniFileResultCard({
                 key={url}
                 src={url}
                 alt={imagePreviewFiles[idx]?.name ?? 'preview'}
-                className="h-12 w-12 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] object-cover"
+                className={
+                  thumbUrls.length === 1
+                    ? 'h-14 w-20 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] object-cover shadow-xs'
+                    : 'h-12 w-12 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] object-cover'
+                }
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               />
             ))}
