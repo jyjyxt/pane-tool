@@ -21,108 +21,22 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
+import { extractTopLevelOutlines, type PdfOutlineEntry } from '#/tools/pdf/pdfOutlineUtils'
+import {
+  buildPdfZipArchive,
+  formatPdfBytes,
+  loadPdfJsLib,
+  stripPdfExt,
+} from '#/tools/pdf/pdfSharedUtils'
 
-type SplitMode = 'extract' | 'every-n' | 'burst'
+type SplitMode = 'extract' | 'every-n' | 'burst' | 'by-size' | 'by-bookmarks'
 
 interface PageThumb {
   pageNumber: number // 1-based
   thumbUrl: string | null
   width: number
   height: number
-}
-
-// Minimal pure-JS ZIP (STORE method, zero dependencies) for bundling split PDFs
-const CRC_TABLE = (() => {
-  const tbl = new Uint32Array(256)
-  for (let i = 0; i < 256; i++) {
-    let c = i
-    for (let k = 0; k < 8; k++) {
-      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
-    }
-    tbl[i] = c >>> 0
-  }
-  return tbl
-})()
-
-function crc32(bytes: Uint8Array): number {
-  let c = 0xffffffff
-  for (let i = 0; i < bytes.length; i++) {
-    c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8)
-  }
-  return (c ^ 0xffffffff) >>> 0
-}
-
-function buildZipArchive(files: Array<{ name: string; data: Uint8Array }>): Blob {
-  const enc = new TextEncoder()
-  const localParts: Uint8Array[] = []
-  const centralParts: Uint8Array[] = []
-  let offset = 0
-
-  for (const f of files) {
-    const nameBytes = enc.encode(f.name)
-    const crc = crc32(f.data)
-    const size = f.data.byteLength
-
-    const local = new Uint8Array(30 + nameBytes.length)
-    const lv = new DataView(local.buffer)
-    lv.setUint32(0, 0x04034b50, true)
-    lv.setUint16(4, 20, true)
-    lv.setUint16(6, 0x0800, true) // UTF-8 filename flag
-    lv.setUint16(8, 0, true) // store
-    lv.setUint16(10, 0, true)
-    lv.setUint16(12, 0, true)
-    lv.setUint32(14, crc, true)
-    lv.setUint32(18, size, true)
-    lv.setUint32(22, size, true)
-    lv.setUint16(26, nameBytes.length, true)
-    lv.setUint16(28, 0, true)
-    local.set(nameBytes, 30)
-
-    localParts.push(local, f.data)
-
-    const central = new Uint8Array(46 + nameBytes.length)
-    const cv = new DataView(central.buffer)
-    cv.setUint32(0, 0x02014b50, true)
-    cv.setUint16(4, 20, true)
-    cv.setUint16(6, 20, true)
-    cv.setUint16(8, 0x0800, true) // UTF-8 filename flag
-    cv.setUint16(10, 0, true)
-    cv.setUint16(12, 0, true)
-    cv.setUint16(14, 0, true)
-    cv.setUint32(16, crc, true)
-    cv.setUint32(20, size, true)
-    cv.setUint32(24, size, true)
-    cv.setUint16(28, nameBytes.length, true)
-    cv.setUint16(30, 0, true)
-    cv.setUint16(32, 0, true)
-    cv.setUint16(34, 0, true)
-    cv.setUint16(36, 0, true)
-    cv.setUint32(38, 0, true)
-    cv.setUint32(42, offset, true)
-    central.set(nameBytes, 46)
-    centralParts.push(central)
-
-    offset += local.byteLength + size
-  }
-
-  const centralSize = centralParts.reduce((s, p) => s + p.byteLength, 0)
-  const eocd = new Uint8Array(22)
-  const ev = new DataView(eocd.buffer)
-  ev.setUint32(0, 0x06054b50, true)
-  ev.setUint16(4, 0, true)
-  ev.setUint16(6, 0, true)
-  ev.setUint16(8, files.length, true)
-  ev.setUint16(10, files.length, true)
-  ev.setUint32(12, centralSize, true)
-  ev.setUint32(16, offset, true)
-  ev.setUint16(20, 0, true)
-
-  const parts: BlobPart[] = [
-    ...localParts.map((u) => new Uint8Array(u)),
-    ...centralParts.map((u) => new Uint8Array(u)),
-    new Uint8Array(eocd),
-  ]
-  return new Blob(parts, { type: 'application/zip' })
 }
 
 function parseRangeToSet(expr: string, maxPages: number): Set<number> {
@@ -163,12 +77,6 @@ function parseRangeToSet(expr: string, maxPages: number): Set<number> {
     }
   }
   return out
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
 async function generateDemoPdf(): Promise<Uint8Array> {
@@ -239,7 +147,12 @@ const COPY: Record<
     modeExtract: string
     modeEveryN: string
     modeBurst: string
+    modeBySize: string
+    modeByBookmarks: string
     everyNLabel: string
+    maxSizeMbLabel: string
+    noBookmarksHint: string
+    bookmarksFoundHint: (n: number) => string
     rangeLabel: string
     rangePlaceholder: string
     applyRange: string
@@ -275,7 +188,12 @@ const COPY: Record<
     modeExtract: 'Extract Selected → 1 PDF',
     modeEveryN: 'Split Every N Pages → ZIP',
     modeBurst: 'Burst All Pages → ZIP',
+    modeBySize: 'Split by Max Size (MB) → ZIP',
+    modeByBookmarks: 'Split by Bookmarks (TOC) → ZIP',
     everyNLabel: 'Pages per Output PDF',
+    maxSizeMbLabel: 'Max Size per File (MB)',
+    noBookmarksHint: 'No top-level bookmarks detected in this PDF.',
+    bookmarksFoundHint: (n) => `Detected ${n} top-level bookmark chapter(s).`,
     rangeLabel: 'Quick Range Selector',
     rangePlaceholder: 'e.g. 1-3, 5, 6',
     applyRange: 'Apply Range',
@@ -310,7 +228,12 @@ const COPY: Record<
     modeExtract: '提取勾选页面 → 单个 PDF',
     modeEveryN: '按每 N 页拆分 → ZIP 打包',
     modeBurst: '每页拆为独立 PDF → ZIP',
+    modeBySize: '按单文件体积上限 (MB) 拆分 → ZIP',
+    modeByBookmarks: '按目录书签章节拆分 → ZIP',
     everyNLabel: '每份 PDF 包含页数',
+    maxSizeMbLabel: '单份最大体积 (MB)',
+    noBookmarksHint: '此 PDF 未检测到一级目录书签。',
+    bookmarksFoundHint: (n) => `已检测到 ${n} 个一级书签章节。`,
     rangeLabel: '快捷页码表达式勾选',
     rangePlaceholder: '例如：1-3, 5, 6',
     applyRange: '应用勾选',
@@ -345,7 +268,12 @@ const COPY: Record<
     modeExtract: '選択ページを1つの PDF へ抽出',
     modeEveryN: 'N ページごとに分割 → ZIP',
     modeBurst: '全ページを個別 PDF 化 → ZIP',
+    modeBySize: '最大ファイル容量 (MB) で分割 → ZIP',
+    modeByBookmarks: 'しおり（目次）単位で分割 → ZIP',
     everyNLabel: '1ファイルあたりのページ数',
+    maxSizeMbLabel: '1ファイルあたりの上限 (MB)',
+    noBookmarksHint: 'この PDF にはトップレベルのしおりが見つかりませんでした。',
+    bookmarksFoundHint: (n) => `${n} 件のしおり章を検出しました。`,
     rangeLabel: '範囲指定で選択',
     rangePlaceholder: '例: 1-3, 5, 6',
     applyRange: '選択を適用',
@@ -382,6 +310,8 @@ export function PdfSplitterTool() {
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set())
   const [mode, setMode] = useState<SplitMode>('extract')
   const [everyNText, setEveryNText] = useState<string>('2')
+  const [maxSizeMbText, setMaxSizeMbText] = useState<string>('5')
+  const [outlines, setOutlines] = useState<PdfOutlineEntry[]>([])
   const [rangeExpr, setRangeExpr] = useState<string>('1-3')
   const [dragging, setDragging] = useState<boolean>(false)
   const dragDepthRef = useRef(0)
@@ -392,6 +322,8 @@ export function PdfSplitterTool() {
 
   const parsedEveryN = Number.parseInt(everyNText, 10)
   const everyN = Number.isFinite(parsedEveryN) && parsedEveryN >= 1 ? parsedEveryN : 1
+  const parsedMaxMb = Number.parseFloat(maxSizeMbText)
+  const maxSizeMb = Number.isFinite(parsedMaxMb) && parsedMaxMb >= 0.2 ? Math.min(500, parsedMaxMb) : 5
 
   const totalPages = thumbs.length
 
@@ -421,13 +353,14 @@ export function PdfSplitterTool() {
       })
       setThumbs(initialThumbs)
       setSelectedPages(new Set(Array.from({ length: count }, (_, i) => i + 1)))
+      setOutlines([])
 
-      // Render thumbnails progressively (cap at 60 pages for snappy browser memory)
+      // Extract outlines + render thumbnails progressively (cap at 60 pages for snappy browser memory)
       try {
-        const pdfjsLib = await import('pdfjs-dist')
-        const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-        pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default
+        const extractedOutlines = await extractTopLevelOutlines(bytes).catch(() => [])
+        setOutlines(extractedOutlines)
 
+        const pdfjsLib = await loadPdfJsLib()
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes) })
         const pdf = await loadingTask.promise
         const renderLimit = Math.min(count, 60)
@@ -465,7 +398,7 @@ export function PdfSplitterTool() {
 
   const plannedGroups = useMemo<Array<{ label: string; pages: number[] }>>(() => {
     if (totalPages === 0) return []
-    const base = fileName.replace(/\.pdf$/i, '') || 'document'
+    const base = stripPdfExt(fileName)
 
     if (mode === 'extract') {
       const sorted = Array.from(selectedPages).sort((a, b) => a - b)
@@ -480,6 +413,55 @@ export function PdfSplitterTool() {
       }))
     }
 
+    if (mode === 'by-size') {
+      const totalBytes = pdfBytes?.byteLength ?? 0
+      const targetBytes = maxSizeMb * 1024 * 1024
+      const avgPerPage = Math.max(1, totalBytes / Math.max(1, totalPages))
+      const estPagesPerChunk = Math.max(1, Math.floor((targetBytes * 0.92) / avgPerPage))
+      const groups: Array<{ label: string; pages: number[] }> = []
+      for (let start = 1; start <= totalPages; start += estPagesPerChunk) {
+        const end = Math.min(totalPages, start + estPagesPerChunk - 1)
+        const pages: number[] = []
+        for (let p = start; p <= end; p++) pages.push(p)
+        groups.push({ label: `${base}-part-${String(groups.length + 1).padStart(2, '0')}.pdf`, pages })
+      }
+      return groups
+    }
+
+    if (mode === 'by-bookmarks') {
+      if (outlines.length === 0) return []
+      const sorted = [...outlines]
+        .filter((o) => o.pageIndex >= 0 && o.pageIndex < totalPages)
+        .sort((a, b) => a.pageIndex - b.pageIndex)
+      const deduped: PdfOutlineEntry[] = []
+      for (const item of sorted) {
+        if (deduped.length === 0 || deduped[deduped.length - 1].pageIndex !== item.pageIndex) {
+          deduped.push(item)
+        }
+      }
+      const groups: Array<{ label: string; pages: number[] }> = []
+      if (deduped.length > 0 && deduped[0].pageIndex > 0) {
+        const coverPages: number[] = []
+        for (let p = 1; p <= deduped[0].pageIndex; p++) coverPages.push(p)
+        groups.push({ label: `00-front-matter.pdf`, pages: coverPages })
+      }
+      for (let i = 0; i < deduped.length; i++) {
+        const start1 = deduped[i].pageIndex + 1
+        const end1 = i + 1 < deduped.length ? deduped[i + 1].pageIndex : totalPages
+        const pages: number[] = []
+        for (let p = start1; p <= end1; p++) pages.push(p)
+        const safeTitle = deduped[i].title
+          .replace(/[<>:"/\\|?*]+/g, '')
+          .replace(/\s+/g, '-')
+          .slice(0, 48) || `chapter-${i + 1}`
+        groups.push({
+          label: `${String(i + 1).padStart(2, '0')}-${safeTitle}.pdf`,
+          pages,
+        })
+      }
+      return groups
+    }
+
     const step = Number.isFinite(everyN) ? Math.max(1, Math.floor(everyN)) : 1
     const groups: Array<{ label: string; pages: number[] }> = []
     for (let start = 1; start <= totalPages; start += step) {
@@ -492,7 +474,7 @@ export function PdfSplitterTool() {
       })
     }
     return groups
-  }, [totalPages, fileName, mode, selectedPages, everyN])
+  }, [totalPages, fileName, mode, selectedPages, everyN, maxSizeMb, pdfBytes, outlines])
 
   const handleRunSplit = async () => {
     if (!pdfBytes || plannedGroups.length === 0) return
@@ -502,9 +484,63 @@ export function PdfSplitterTool() {
     try {
       const { PDFDocument } = await import('pdf-lib')
       const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
-      const base = fileName.replace(/\.pdf$/i, '') || 'document'
+      const base = stripPdfExt(fileName)
 
-      if (plannedGroups.length === 1) {
+      if (mode === 'by-size') {
+        // Exact greedy packing against real serialized PDF byte sizes
+        const limitBytes = Math.max(128 * 1024, Math.round(maxSizeMb * 1024 * 1024))
+        const archiveFiles: Array<{ name: string; data: Uint8Array }> = []
+        let chunkIndices: number[] = []
+        let lastValidBytes: Uint8Array | null = null
+
+        const flushChunk = async () => {
+          if (chunkIndices.length === 0) return
+          let bytes = lastValidBytes
+          if (!bytes) {
+            const out = await PDFDocument.create()
+            const copied = await out.copyPages(srcDoc, chunkIndices)
+            copied.forEach((pg) => out.addPage(pg))
+            bytes = await out.save()
+          }
+          archiveFiles.push({
+            name: `${base}-part-${String(archiveFiles.length + 1).padStart(2, '0')}.pdf`,
+            data: bytes,
+          })
+          chunkIndices = []
+          lastValidBytes = null
+        }
+
+        for (let idx = 0; idx < totalPages; idx++) {
+          const candidate = [...chunkIndices, idx]
+          const testDoc = await PDFDocument.create()
+          const copied = await testDoc.copyPages(srcDoc, candidate)
+          copied.forEach((pg) => testDoc.addPage(pg))
+          const candidateBytes = await testDoc.save()
+          if (candidateBytes.byteLength > limitBytes && chunkIndices.length > 0) {
+            await flushChunk()
+            chunkIndices = [idx]
+            const singleDoc = await PDFDocument.create()
+            const [singlePg] = await singleDoc.copyPages(srcDoc, [idx])
+            singleDoc.addPage(singlePg)
+            lastValidBytes = await singleDoc.save()
+          } else {
+            chunkIndices = candidate
+            lastValidBytes = candidateBytes
+          }
+        }
+        await flushChunk()
+
+        if (archiveFiles.length === 1) {
+          downloadBlob(
+            new Blob([new Uint8Array(archiveFiles[0].data)], { type: 'application/pdf' }),
+            archiveFiles[0].name,
+          )
+        } else {
+          const zip = buildPdfZipArchive(archiveFiles)
+          downloadBlob(zip, `${base}-max-${maxSizeMb}MB-${archiveFiles.length}files.zip`)
+        }
+        setStatusMsg(copy.doneMsg(archiveFiles.length, totalPages))
+      } else if (plannedGroups.length === 1) {
         const g = plannedGroups[0]
         const out = await PDFDocument.create()
         const copied = await out.copyPages(
@@ -529,7 +565,7 @@ export function PdfSplitterTool() {
           archiveFiles.push({ name: g.label, data: bytes })
           totalOutPages += g.pages.length
         }
-        const zip = buildZipArchive(archiveFiles)
+        const zip = buildPdfZipArchive(archiveFiles)
         downloadBlob(zip, `${base}-split-${archiveFiles.length}files.zip`)
         setStatusMsg(copy.doneMsg(archiveFiles.length, totalOutPages))
       }
@@ -862,7 +898,7 @@ export function PdfSplitterTool() {
               <div className="min-w-0">
                 <div className="truncate text-sm font-bold text-[var(--pt-ink)]">{fileName}</div>
                 <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  {formatBytes(pdfBytes.byteLength)} · {totalPages}p
+                  {formatPdfBytes(pdfBytes.byteLength)} · {totalPages}p
                 </div>
               </div>
             </div>
@@ -897,7 +933,7 @@ export function PdfSplitterTool() {
             <StatTile label={copy.statPages} value={totalPages} />
             <StatTile label={copy.statSelected} value={selectedPages.size} />
             <StatTile label={copy.statOutputFiles} value={plannedGroups.length} />
-            <StatTile label={copy.statSourceSize} value={formatBytes(pdfBytes.byteLength)} />
+            <StatTile label={copy.statSourceSize} value={formatPdfBytes(pdfBytes.byteLength)} />
           </div>
 
           {/* Main Split Controls & Thumbnail Grid */}
@@ -909,6 +945,8 @@ export function PdfSplitterTool() {
                     [
                       { id: 'extract', label: copy.modeExtract },
                       { id: 'every-n', label: copy.modeEveryN },
+                      { id: 'by-size', label: copy.modeBySize },
+                      { id: 'by-bookmarks', label: copy.modeByBookmarks },
                       { id: 'burst', label: copy.modeBurst },
                     ] as Array<{ id: SplitMode; label: string }>
                   ).map((m) => (
@@ -941,6 +979,30 @@ export function PdfSplitterTool() {
                       className="w-full pt-mono text-xs"
                     />
                   </ToolField>
+                )}
+
+                {mode === 'by-size' && (
+                  <ToolField label={copy.maxSizeMbLabel}>
+                    <ToolInput
+                      size="sm"
+                      type="number"
+                      min={0.5}
+                      max={500}
+                      step={0.5}
+                      value={maxSizeMbText}
+                      onChange={(e) => setMaxSizeMbText(e.target.value)}
+                      onBlur={() => setMaxSizeMbText(String(maxSizeMb))}
+                      className="w-full pt-mono text-xs"
+                    />
+                  </ToolField>
+                )}
+
+                {mode === 'by-bookmarks' && (
+                  <div className="rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs text-[var(--pt-ink-muted)]">
+                    {outlines.length > 0
+                      ? copy.bookmarksFoundHint(outlines.length)
+                      : copy.noBookmarksHint}
+                  </div>
                 )}
 
                 {mode === 'extract' && totalPages > 0 && (
@@ -1124,6 +1186,24 @@ export function PdfSplitterTool() {
               </div>
             </ToolPanel>
           </div>
+
+          <PdfRelayBar
+            currentToolId="pdf-splitter"
+            getPdfFile={async () => {
+              if (!pdfBytes) return null
+              if (mode === 'extract' && selectedPages.size > 0 && selectedPages.size < totalPages) {
+                const { PDFDocument } = await import('pdf-lib')
+                const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
+                const out = await PDFDocument.create()
+                const sorted = Array.from(selectedPages).sort((a, b) => a - b)
+                const copied = await out.copyPages(srcDoc, sorted.map((p) => p - 1))
+                copied.forEach((pg) => out.addPage(pg))
+                const outBytes = await out.save()
+                return createPdfFileFromBytes(outBytes, `${stripPdfExt(fileName)}-extracted.pdf`)
+              }
+              return createPdfFileFromBytes(pdfBytes, fileName || 'document.pdf')
+            }}
+          />
         </>
       )}
     </div>

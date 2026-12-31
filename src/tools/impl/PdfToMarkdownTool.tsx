@@ -30,7 +30,13 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
 import { downloadText } from '#/lib/download'
-import { stageTextRelay, useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
+import {
+  stageFileRelay,
+  stageTextRelay,
+  useRelayedFiles,
+  useToolRelayScope,
+} from '#/tools/omni/payloadRelay'
+import { createPdfFileFromBytes } from '#/tools/pdf/pdfSharedUtils'
 import {
   type HiddenReason,
   type LayoutElement,
@@ -907,9 +913,16 @@ export function PdfToMarkdownTool() {
               <ToolButton
                 variant="secondary"
                 size="sm"
-                onClick={() =>
-                  void navigate({ to: '/tools/$toolId', params: { toolId: 'image-ocr' } })
-                }
+                onClick={() => {
+                  if (pdfBytes) {
+                    stageFileRelay({
+                      files: [createPdfFileFromBytes(pdfBytes, fileName || 'document.pdf')],
+                      targetToolId: 'pdf-ocr',
+                      fromToolId: 'pdf-to-markdown',
+                    })
+                  }
+                  void navigate({ to: '/tools/$toolId', params: { toolId: 'pdf-ocr' } })
+                }}
               >
                 <ScanText className="h-3.5 w-3.5" />
                 <span>{copy.openOcrBtn}</span>

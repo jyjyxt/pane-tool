@@ -21,6 +21,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
+import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
 
 type StampPosition =
   | 'top-left'
@@ -325,6 +326,7 @@ export function PdfPageNumbererTool() {
   const t = useLocalizedCopy(COPY)
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null)
   const [fileName, setFileName] = useState('')
+  const lastOutputRef = useRef<{ bytes: Uint8Array; name: string } | null>(null)
   const [pageCount, setPageCount] = useState(0)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -509,7 +511,9 @@ export function PdfPageNumbererTool() {
       const outBytes = await doc.save()
       const blob = new Blob([outBytes.buffer as ArrayBuffer], { type: 'application/pdf' })
       const base = fileName.replace(/\.pdf$/i, '') || 'document'
-      downloadBlob(blob, `${base}-numbered.pdf`)
+      const outName = `${base}-numbered.pdf`
+      lastOutputRef.current = { bytes: outBytes, name: outName }
+      downloadBlob(blob, outName)
     } catch {
       setError(t.stampError)
     } finally {
@@ -1136,6 +1140,16 @@ export function PdfPageNumbererTool() {
               </div>
             </ToolPanel>
           </div>
+
+          <PdfRelayBar
+            currentToolId="pdf-page-numberer"
+            getPdfFile={() => {
+              if (lastOutputRef.current) {
+                return createPdfFileFromBytes(lastOutputRef.current.bytes, lastOutputRef.current.name)
+              }
+              return pdfBytes ? createPdfFileFromBytes(pdfBytes, fileName || 'document.pdf') : null
+            }}
+          />
         </>
       )}
     </div>

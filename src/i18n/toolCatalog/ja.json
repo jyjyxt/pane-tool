@@ -4240,5 +4240,61 @@
       "PaddingアートQR",
       "Cursed QR"
     ]
+  },
+  "pdf-compress": {
+    "name": "PDF 圧縮・ファイルサイズ最適化ツール",
+    "shortName": "PDF 圧縮",
+    "description": "ブラウザ内だけで PDF を軽量化。可逆ストリーム最適化や DPI・JPEG 品質指定の再圧縮、グレースケール化・メタデータ削除に対応。",
+    "keywords": [
+      "PDF圧縮",
+      "PDFサイズ縮小",
+      "PDF軽量化",
+      "PDF最適化"
+    ]
+  },
+  "pdf-redact": {
+    "name": "PDF 永久墨消し・機密情報マスキングスタジオ",
+    "shortName": "PDF 墨消し",
+    "description": "PDF の機密箇所を手動ドラッグまたはメール・電話・ID・キーワード自動検出で指定し、画像焼き付けによりテキストデータを完全に消去します。",
+    "keywords": [
+      "PDF墨消し",
+      "PDF黒塗り",
+      "個人情報マスク",
+      "機密削除"
+    ]
+  },
+  "pdf-crop-layout": {
+    "name": "PDF 余白トリミング・サイズ統一・N-Up / 小冊子割付",
+    "shortName": "PDF トリミング/割付",
+    "description": "ベクター品質のまま PDF の余白カット、A4/Letter へのサイズ統一、2/4/6面付けや中綴じ小冊子レイアウトを作成します。",
+    "keywords": [
+      "PDFトリミング",
+      "PDF余白カット",
+      "PDFサイズ統一",
+      "PDF割付",
+      "小冊子印刷"
+    ]
+  },
+  "pdf-security": {
+    "name": "PDF パスワード暗号化・ロック解除ツール",
+    "shortName": "PDF 暗号化/解除",
+    "description": "AES-128-CBC による PDF パスワード保護・印刷/コピー権限制御、および既存パスワードや制限のローカル解除に対応。",
+    "keywords": [
+      "PDF暗号化",
+      "PDFパスワード設定",
+      "PDFロック解除",
+      "PDF制限解除"
+    ]
+  },
+  "pdf-ocr": {
+    "name": "スキャン PDF OCR（検索可能な PDF を作成）",
+    "shortName": "PDF OCR 検索化",
+    "description": "画像のみのスキャン PDF を Tesseract.js でローカル OCR 認識し、透明テキスト層を埋め込んだ検索・コピー可能な PDF と抽出テキストを生成します。",
+    "keywords": [
+      "PDF OCR",
+      "検索可能PDF",
+      "スキャンPDF文字認識",
+      "透明テキストPDF"
+    ]
   }
 }

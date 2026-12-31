@@ -682,6 +682,11 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/PasswordStrengthTool'),
     'PasswordStrengthTool',
   ),
+  'pdf-compress': lazyEngine(() => import('./impl/PdfCompressTool'), 'PdfCompressTool'),
+  'pdf-crop-layout': lazyEngine(
+    () => import('./impl/PdfCropLayoutTool'),
+    'PdfCropLayoutTool',
+  ),
   'pdf-look-scanned': lazyEngine(
     () => import('./impl/PdfLookScannedTool'),
     'PdfLookScannedTool',
@@ -691,6 +696,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/PdfMetadataCleanerTool'),
     'PdfMetadataCleanerTool',
   ),
+  'pdf-ocr': lazyEngine(() => import('./impl/PdfOcrTool'), 'PdfOcrTool'),
   'pdf-page-numberer': lazyEngine(
     () => import('./impl/PdfPageNumbererTool'),
     'PdfPageNumbererTool',
@@ -699,6 +705,8 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/PdfPageOrganizerTool'),
     'PdfPageOrganizerTool',
   ),
+  'pdf-redact': lazyEngine(() => import('./impl/PdfRedactTool'), 'PdfRedactTool'),
+  'pdf-security': lazyEngine(() => import('./impl/PdfSecurityTool'), 'PdfSecurityTool'),
   'pdf-signature': lazyEngine(
     () => import('./impl/PdfSignatureTool'),
     'PdfSignatureTool',

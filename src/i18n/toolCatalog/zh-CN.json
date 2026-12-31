@@ -4468,5 +4468,66 @@
       "40C3二维码",
       "Cursed QR"
     ]
+  },
+  "pdf-compress": {
+    "name": "PDF 压缩与体积瘦身工具",
+    "shortName": "PDF 压缩",
+    "description": "纯浏览器本地压缩 PDF 体积，支持无损流结构瘦身、DPI 与 JPEG 画质智能降采样、扫描件黑白灰度化及隐藏元数据清理。",
+    "keywords": [
+      "PDF压缩",
+      "缩小PDF体积",
+      "PDF瘦身",
+      "在线压缩PDF",
+      "扫描件压缩"
+    ]
+  },
+  "pdf-redact": {
+    "name": "PDF 永久涂黑与敏感信息脱敏工作台",
+    "shortName": "PDF 涂黑脱敏",
+    "description": "纯本地永久销毁 PDF 敏感内容：支持页面手动框选涂黑与邮箱/手机号/身份证/关键词自动定位，命中页栅格化烧录，底层文字不可复制还原。",
+    "keywords": [
+      "PDF涂黑",
+      "PDF脱敏",
+      "PDF打码",
+      "隐藏敏感信息",
+      "合同脱敏"
+    ]
+  },
+  "pdf-crop-layout": {
+    "name": "PDF 裁剪、统一尺寸与 N合1 / 小册子拼版",
+    "shortName": "PDF 裁剪拼版",
+    "description": "纯矢量无损处理 PDF 版式：可视化裁切白边、把混合尺寸页面统一为 A4/Letter，或一键排成 2/4/6 合 1 讲义与中缝折页小册子。",
+    "keywords": [
+      "PDF裁剪",
+      "PDF去白边",
+      "PDF统一A4",
+      "PDF拼版",
+      "PDF小册子",
+      "N合1打印"
+    ]
+  },
+  "pdf-security": {
+    "name": "PDF 加密保护与密码/权限解锁工具",
+    "shortName": "PDF 加密解锁",
+    "description": "纯浏览器为 PDF 添加 AES-128-CBC 打开密码与打印/复制权限限制，或无损解除现有 PDF 密码与只读限制。",
+    "keywords": [
+      "PDF加密",
+      "PDF设密码",
+      "PDF解密",
+      "去除PDF限制",
+      "PDF解锁"
+    ]
+  },
+  "pdf-ocr": {
+    "name": "扫描版 PDF OCR 识别（生成可搜索 PDF）",
+    "shortName": "PDF OCR 识别",
+    "description": "基于 Tesseract.js 在本地识别纯图扫描版 PDF 文字，自动嵌入透明文字层生成双层可搜索、可复制 PDF，并一键提取全文。",
+    "keywords": [
+      "PDF OCR",
+      "扫描件转可搜索PDF",
+      "图片PDF文字识别",
+      "双层PDF",
+      "PDF提取文字"
+    ]
   }
 }

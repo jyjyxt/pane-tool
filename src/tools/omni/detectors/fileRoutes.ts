@@ -347,6 +347,26 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
       actions: buildActions(
         [
           {
+            toolId: 'pdf-compress',
+            label: { en: 'Compress PDF', 'zh-CN': 'PDF 压缩瘦身', ja: 'PDF 圧縮' },
+          },
+          {
+            toolId: 'pdf-redact',
+            label: { en: 'Redact PDF', 'zh-CN': 'PDF 永久涂黑脱敏', ja: 'PDF 墨消し' },
+          },
+          {
+            toolId: 'pdf-crop-layout',
+            label: { en: 'Crop & N-Up PDF', 'zh-CN': 'PDF 裁剪与拼版', ja: 'PDF トリミング/割付' },
+          },
+          {
+            toolId: 'pdf-security',
+            label: { en: 'Protect / Unlock PDF', 'zh-CN': 'PDF 加密与解锁', ja: 'PDF 暗号化/解除' },
+          },
+          {
+            toolId: 'pdf-ocr',
+            label: { en: 'PDF OCR (Searchable)', 'zh-CN': 'PDF OCR 扫描识别', ja: 'PDF OCR 検索化' },
+          },
+          {
             toolId: 'pdf-to-markdown',
             label: { en: 'PDF → Markdown (AI)', 'zh-CN': 'PDF 转 Markdown (AI)', ja: 'PDF → Markdown (AI)' },
           },

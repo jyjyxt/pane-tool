@@ -24,6 +24,9 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
+import { addTopLevelOutlines } from '#/tools/pdf/pdfOutlineUtils'
+import { stripPdfExt } from '#/tools/pdf/pdfSharedUtils'
 
 interface PdfItem {
   uid: string
@@ -173,6 +176,7 @@ const COPY: Record<
     quickOdd: string
     quickEven: string
     quickFirst: string
+    autoBookmarksLabel: string
   }
 > = {
   en: {
@@ -215,6 +219,7 @@ const COPY: Record<
     quickOdd: 'Odd',
     quickEven: 'Even',
     quickFirst: '1st Page',
+    autoBookmarksLabel: 'Auto-generate TOC bookmarks per file',
   },
   'zh-CN': {
     dropTitle: '拖入多个 PDF 文件进行合并',
@@ -256,6 +261,7 @@ const COPY: Record<
     quickOdd: '奇数页',
     quickEven: '偶数页',
     quickFirst: '仅首页',
+    autoBookmarksLabel: '按原文件名自动生成目录书签 (TOC)',
   },
   ja: {
     dropTitle: 'PDF ファイルをドロップして結合',
@@ -297,6 +303,7 @@ const COPY: Record<
     quickOdd: '奇数',
     quickEven: '偶数',
     quickFirst: '1頁のみ',
+    autoBookmarksLabel: 'ファイル名ごとに目次しおりを自動生成',
   },
 }
 
@@ -393,6 +400,7 @@ export function PdfMergerTool() {
   const [items, setItems] = useState<PdfItem[]>([])
   const [outputName, setOutputName] = useState('merged-document.pdf')
   const [docTitle, setDocTitle] = useState('')
+  const [autoBookmarks, setAutoBookmarks] = useState(true)
   const [dragging, setDragging] = useState(false)
   const dragDepthRef = useRef(0)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
@@ -546,48 +554,61 @@ export function PdfMergerTool() {
     setItems((prev) => prev.filter((it) => it.uid !== uid))
   }
 
+  const buildMergedBytes = async (): Promise<{ bytes: Uint8Array; pages: number; finalName: string } | null> => {
+    if (items.length === 0 || totals.selectedPages === 0 || totals.hasError) return null
+    const { PDFDocument, degrees } = await import('pdf-lib')
+    const merged = await PDFDocument.create()
+    if (docTitle.trim()) {
+      merged.setTitle(docTitle.trim())
+    }
+    merged.setProducer('PaneTool PDF Merger')
+    merged.setCreator('PaneTool')
+
+    const outlines: Array<{ title: string; pageIndex: number }> = []
+    for (const item of items) {
+      const parsed = parsedMap.get(item.uid)
+      if (!parsed || parsed.indices.length === 0) continue
+      const srcDoc = await PDFDocument.load(item.bytes, { ignoreEncryption: true })
+      const startPageIndex = merged.getPageCount()
+      const copiedPages = await merged.copyPages(srcDoc, parsed.indices)
+      for (const page of copiedPages) {
+        if (item.rotation !== 0) {
+          const current = page.getRotation().angle
+          page.setRotation(degrees((current + item.rotation) % 360))
+        }
+        merged.addPage(page)
+      }
+      outlines.push({ title: stripPdfExt(item.name), pageIndex: startPageIndex })
+    }
+
+    if (autoBookmarks && outlines.length > 0) {
+      await addTopLevelOutlines(merged, outlines)
+    }
+
+    const outBytes = await merged.save()
+    const cleanName = outputName.trim() || 'merged-document.pdf'
+    const finalName = cleanName.toLowerCase().endsWith('.pdf') ? cleanName : `${cleanName}.pdf`
+    return { bytes: outBytes, pages: merged.getPageCount(), finalName }
+  }
+
   const handleMerge = async () => {
     if (items.length === 0 || totals.selectedPages === 0 || totals.hasError) return
     setBusy(true)
     setErrorMsg(null)
     setStatusMsg(null)
     try {
-      const { PDFDocument, degrees } = await import('pdf-lib')
-      const merged = await PDFDocument.create()
-      if (docTitle.trim()) {
-        merged.setTitle(docTitle.trim())
-      }
-      merged.setProducer('PaneTool PDF Merger')
-      merged.setCreator('PaneTool')
-
-      for (const item of items) {
-        const parsed = parsedMap.get(item.uid)
-        if (!parsed || parsed.indices.length === 0) continue
-        const srcDoc = await PDFDocument.load(item.bytes, { ignoreEncryption: true })
-        const copiedPages = await merged.copyPages(srcDoc, parsed.indices)
-        for (const page of copiedPages) {
-          if (item.rotation !== 0) {
-            const current = page.getRotation().angle
-            page.setRotation(degrees((current + item.rotation) % 360))
-          }
-          merged.addPage(page)
-        }
-      }
-
-      const outBytes = await merged.save()
-      const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' })
-      const cleanName = outputName.trim() || 'merged-document.pdf'
-      const finalName = cleanName.toLowerCase().endsWith('.pdf') ? cleanName : `${cleanName}.pdf`
-      const pageTotal = merged.getPageCount()
+      const built = await buildMergedBytes()
+      if (!built) return
+      const blob = new Blob([new Uint8Array(built.bytes)], { type: 'application/pdf' })
 
       setLastMerged({
         blob,
-        filename: finalName,
-        pages: pageTotal,
+        filename: built.finalName,
+        pages: built.pages,
         size: blob.size,
       })
-      downloadBlob(blob, finalName)
-      setStatusMsg(copy.mergedSuccess(pageTotal, formatBytes(blob.size)))
+      downloadBlob(blob, built.finalName)
+      setStatusMsg(copy.mergedSuccess(built.pages, formatBytes(blob.size)))
     } catch {
       setErrorMsg(copy.mergeError)
     } finally {
@@ -1093,6 +1114,16 @@ export function PdfMergerTool() {
                   />
                 </ToolField>
 
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--pt-ink)]">
+                  <input
+                    type="checkbox"
+                    checked={autoBookmarks}
+                    onChange={(e) => setAutoBookmarks(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--pt-accent)]"
+                  />
+                  <span>{copy.autoBookmarksLabel}</span>
+                </label>
+
                 <div className="space-y-2 pt-1">
                   <ToolButton
                     variant="primary"
@@ -1130,6 +1161,15 @@ export function PdfMergerTool() {
               </div>
             </ToolPanel>
           </div>
+
+          <PdfRelayBar
+            currentToolId="pdf-merger"
+            getPdfFile={async () => {
+              const built = await buildMergedBytes()
+              if (!built) return null
+              return createPdfFileFromBytes(built.bytes, built.finalName)
+            }}
+          />
         </>
       )}
     </div>

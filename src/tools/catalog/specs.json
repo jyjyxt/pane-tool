@@ -8718,5 +8718,135 @@
       "titleOverride": "Cursed QR Code Generator — Dual & Doodle QR | PaneTool",
       "descriptionOverride": "Generate dual-scan split QR codes (two links in one), dot-free hand-drawn doodle & text QR art, Reed-Solomon ECC block X-rays, and zero-ECC padding pixel art."
     }
+  },
+  {
+    "id": "pdf-compress",
+    "code": "A-54",
+    "name": "PDF Compressor & Size Optimizer",
+    "shortName": "PDF Compress",
+    "description": "Compress PDF files locally in your browser with lossless stream cleanup or smart DPI and JPEG downsampling, grayscale mode, and metadata stripping.",
+    "category": "images",
+    "keywords": [
+      "compress pdf online free local no upload",
+      "reduce pdf file size browser offline",
+      "shrink pdf for email upload limit",
+      "downsample scanned pdf dpi jpeg quality",
+      "lossless pdf optimizer client side"
+    ],
+    "iconName": "gauge",
+    "engineId": "pdf-compress",
+    "relatedIds": [
+      "pdf-page-organizer",
+      "pdf-splitter",
+      "pdf-metadata-cleaner",
+      "pdf-security"
+    ],
+    "seo": {
+      "titleOverride": "Compress PDF Locally (No Upload) | PaneTool"
+    }
+  },
+  {
+    "id": "pdf-redact",
+    "code": "A-55",
+    "name": "PDF True Redaction & PII Blackout Studio",
+    "shortName": "PDF Redact",
+    "description": "Permanently redact sensitive text and images in PDFs locally. Draw blackout boxes or auto-detect emails, phones, SSNs, IDs, and keywords, then burn masks into pixels so hidden text cannot be copied.",
+    "category": "images",
+    "keywords": [
+      "redact pdf online free local no upload",
+      "blackout sensitive text pdf permanently",
+      "remove pii from pdf contract securely",
+      "burn in pdf redaction rasterize pages",
+      "auto find redact email phone ssn pdf"
+    ],
+    "iconName": "eye-off",
+    "engineId": "pdf-redact",
+    "relatedIds": [
+      "pdf-metadata-cleaner",
+      "pdf-security",
+      "pdf-signature",
+      "pdf-compress"
+    ],
+    "seo": {
+      "titleOverride": "Redact PDF Permanently (No Upload) | PaneTool"
+    }
+  },
+  {
+    "id": "pdf-crop-layout",
+    "code": "A-56",
+    "name": "PDF Crop, Resize & N-Up Booklet Studio",
+    "shortName": "PDF Crop & N-Up",
+    "description": "Losslessly crop PDF margins, standardize mixed page sizes to A4 or US Letter, or arrange 2-Up, 4-Up, 6-Up handouts and saddle-stitch print booklets locally in your browser.",
+    "category": "images",
+    "keywords": [
+      "crop pdf margins online free local",
+      "resize pdf pages to a4 letter uniformly",
+      "pdf n-up 2-up 4-up handout maker",
+      "pdf booklet imposition saddle stitch print",
+      "trim pdf whitespace vector lossless"
+    ],
+    "iconName": "crop",
+    "engineId": "pdf-crop-layout",
+    "relatedIds": [
+      "pdf-page-organizer",
+      "pdf-merger",
+      "pdf-page-numberer",
+      "shipping-label-4x6-cropper"
+    ],
+    "seo": {
+      "titleOverride": "PDF Crop, Resize & N-Up Booklet Tool | PaneTool"
+    }
+  },
+  {
+    "id": "pdf-security",
+    "code": "A-57",
+    "name": "PDF Password Protect & Unlock Studio",
+    "shortName": "PDF Protect & Unlock",
+    "description": "Encrypt PDFs locally with AES-128-CBC user/owner passwords and print/copy permissions, or unlock password-protected and permission-restricted PDFs without uploading files.",
+    "category": "images",
+    "keywords": [
+      "protect pdf with password locally aes 128",
+      "unlock pdf remove password restrictions offline",
+      "decrypt pdf remove print copy lock browser",
+      "encrypt pdf client side zero upload",
+      "pdf security permissions inspector"
+    ],
+    "iconName": "lock",
+    "engineId": "pdf-security",
+    "relatedIds": [
+      "pdf-metadata-cleaner",
+      "pdf-redact",
+      "pdf-signature",
+      "pdf-compress"
+    ],
+    "seo": {
+      "titleOverride": "Protect & Unlock PDF Locally (AES-128) | PaneTool"
+    }
+  },
+  {
+    "id": "pdf-ocr",
+    "code": "A-58",
+    "name": "Scanned PDF OCR (Make Searchable PDF)",
+    "shortName": "PDF OCR",
+    "description": "Run OCR on scanned image-only PDFs locally in your browser using Tesseract.js to embed an invisible selectable text layer and export a searchable PDF plus extracted text.",
+    "category": "images",
+    "keywords": [
+      "ocr pdf make searchable online free local",
+      "scanned pdf to searchable pdf browser",
+      "tesseract pdf ocr chinese japanese english",
+      "extract text from scanned pdf no upload",
+      "add invisible text layer to scanned pdf"
+    ],
+    "iconName": "scan-text",
+    "engineId": "pdf-ocr",
+    "relatedIds": [
+      "pdf-to-markdown",
+      "image-ocr",
+      "pdf-compress",
+      "pdf-redact"
+    ],
+    "seo": {
+      "titleOverride": "Scanned PDF OCR — Make Searchable PDF Locally | PaneTool"
+    }
   }
 ]

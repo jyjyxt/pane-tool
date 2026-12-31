@@ -25,6 +25,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
 
 interface PdfMetaFields {
   title: string
@@ -340,6 +341,7 @@ export function PdfMetadataCleanerTool() {
   const copy = useLocalizedCopy(COPY)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null)
+  const lastOutputRef = useRef<{ bytes: Uint8Array; name: string } | null>(null)
   const [inspection, setInspection] = useState<PdfInspection | null>(null)
   const [meta, setMeta] = useState<PdfMetaFields>(EMPTY_META)
   const [stripXmp, setStripXmp] = useState(true)
@@ -665,6 +667,7 @@ export function PdfMetadataCleanerTool() {
       const outBytes = await doc.save({ updateFieldAppearances: false })
       const base = inspection.fileName.replace(/\.pdf$/i, '')
       const outName = `${base}-cleaned.pdf`
+      lastOutputRef.current = { bytes: outBytes, name: outName }
       const blob = new Blob([outBytes.buffer as ArrayBuffer], { type: 'application/pdf' })
       downloadBlob(blob, outName)
       setStatusMsg(copy.savedMsg(outName, formatBytes(outBytes.byteLength)))
@@ -1122,6 +1125,18 @@ export function PdfMetadataCleanerTool() {
               </div>
             )}
           </ToolPanel>
+
+          <PdfRelayBar
+            currentToolId="pdf-metadata-cleaner"
+            getPdfFile={() => {
+              if (lastOutputRef.current) {
+                return createPdfFileFromBytes(lastOutputRef.current.bytes, lastOutputRef.current.name)
+              }
+              return pdfBytes && inspection
+                ? createPdfFileFromBytes(pdfBytes, inspection.fileName || 'document.pdf')
+                : null
+            }}
+          />
         </>
       )}
     </div>

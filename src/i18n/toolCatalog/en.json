@@ -1713,5 +1713,65 @@
       "hide nicknames",
       "chat mosaic"
     ]
+  },
+  "pdf-compress": {
+    "name": "PDF Compressor & Size Optimizer",
+    "shortName": "PDF Compress",
+    "description": "Compress PDF files locally in your browser with lossless stream cleanup or smart DPI and JPEG downsampling, grayscale mode, and metadata stripping.",
+    "keywords": [
+      "compress pdf",
+      "reduce pdf size",
+      "shrink pdf",
+      "pdf optimizer",
+      "downsample pdf"
+    ]
+  },
+  "pdf-redact": {
+    "name": "PDF True Redaction & PII Blackout Studio",
+    "shortName": "PDF Redact",
+    "description": "Permanently redact sensitive text and images in PDFs locally with manual blackout boxes and automatic email, phone, ID, and keyword detection.",
+    "keywords": [
+      "redact pdf",
+      "blackout pdf",
+      "remove pii pdf",
+      "burn in redaction",
+      "privacy pdf"
+    ]
+  },
+  "pdf-crop-layout": {
+    "name": "PDF Crop, Resize & N-Up Booklet Studio",
+    "shortName": "PDF Crop & N-Up",
+    "description": "Losslessly crop PDF margins, standardize mixed pages to A4/Letter, or create 2-Up, 4-Up, 6-Up handouts and saddle-stitch print booklets.",
+    "keywords": [
+      "crop pdf",
+      "resize pdf",
+      "n-up pdf",
+      "booklet imposition",
+      "2-up 4-up pdf"
+    ]
+  },
+  "pdf-security": {
+    "name": "PDF Password Protect & Unlock Studio",
+    "shortName": "PDF Protect & Unlock",
+    "description": "Encrypt PDFs with AES-128-CBC passwords and permissions, or unlock password-protected and restricted PDFs locally.",
+    "keywords": [
+      "encrypt pdf",
+      "password protect pdf",
+      "unlock pdf",
+      "decrypt pdf",
+      "remove pdf restrictions"
+    ]
+  },
+  "pdf-ocr": {
+    "name": "Scanned PDF OCR (Make Searchable PDF)",
+    "shortName": "PDF OCR",
+    "description": "Run OCR on scanned PDFs in your browser to embed a selectable text layer and export a searchable PDF plus extracted text.",
+    "keywords": [
+      "pdf ocr",
+      "searchable pdf",
+      "scanned pdf ocr",
+      "tesseract pdf",
+      "extract text pdf"
+    ]
   }
 }

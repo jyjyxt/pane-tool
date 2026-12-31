@@ -12,6 +12,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
+import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
 
 type WatermarkKind = 'text' | 'image'
 type WatermarkLayout = 'tile' | 'center' | 'corners'
@@ -313,6 +314,7 @@ export function PdfWatermarkTool() {
 
   const [fileName, setFileName] = useState('')
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null)
+  const lastOutputRef = useRef<{ bytes: Uint8Array; name: string } | null>(null)
   const [pageCount, setPageCount] = useState(0)
   const [pageBaseCanvas, setPageBaseCanvas] = useState<HTMLCanvasElement | null>(null)
 
@@ -511,7 +513,9 @@ export function PdfWatermarkTool() {
       const outBytes = await doc.save()
       const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' })
       const base = fileName.replace(/\.pdf$/i, '') || 'document'
-      downloadBlob(blob, `${base}-watermarked.pdf`)
+      const outName = `${base}-watermarked.pdf`
+      lastOutputRef.current = { bytes: outBytes, name: outName }
+      downloadBlob(blob, outName)
       setStatusMsg(copy.doneMsg(targetIndices.length, formatBytes(blob.size)))
     } catch {
       setErrorMsg(copy.errPdf)
@@ -1188,6 +1192,16 @@ export function PdfWatermarkTool() {
               )}
             </ToolPanel>
           </div>
+
+          <PdfRelayBar
+            currentToolId="pdf-watermark"
+            getPdfFile={() => {
+              if (lastOutputRef.current) {
+                return createPdfFileFromBytes(lastOutputRef.current.bytes, lastOutputRef.current.name)
+              }
+              return pdfBytes ? createPdfFileFromBytes(pdfBytes, fileName || 'document.pdf') : null
+            }}
+          />
         </>
       )}
     </div>
