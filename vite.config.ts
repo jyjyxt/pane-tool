@@ -13,6 +13,12 @@ const config = defineConfig({
       '@imgly/background-removal',
       'onnxruntime-web',
       'heic-to',
+      '@jsquash/avif',
+      '@jsquash/jpeg',
+      '@jsquash/jxl',
+      '@jsquash/oxipng',
+      '@jsquash/qoi',
+      '@jsquash/webp',
     ],
   },
   environments: {

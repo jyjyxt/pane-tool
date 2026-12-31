@@ -23,6 +23,10 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
+import {
+  encodeCanvasWithCodecWorker,
+  pngQualityToColorCount,
+} from '#/tools/image/imageCodecClient'
 import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
@@ -104,10 +108,8 @@ interface CompressorCopy {
   formatHintJpeg: string
   formatHintPng: string
   formatHintAvif: string
-  unsupportedInBrowser: (label: string) => string
   qualityShort: string
   qualityLabel: (q: number) => string
-  overriddenByTarget: string
   presetCompact: string
   presetBalanced: string
   presetHigh: string
@@ -132,6 +134,8 @@ interface CompressorCopy {
   transparencyMatteHint: string
   keepOriginalIfLargerLabel: string
   keepOriginalIfLargerHint: string
+  proEngineLabel: string
+  proEngineHint: string
   exifStrippedNotice: string
   exifPreservedNotice: string
   encoding: string
@@ -178,19 +182,17 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
         ? `Keeps the source format (${resolvedLabel}) for maximum compatibility.`
         : 'Keeps each image’s original format when supported.',
     formatHintWebp: 'Recommended: typically 25–35% smaller than JPEG with transparency.',
-    formatHintJpeg: 'Universal compatibility for photos and upload portals.',
-    formatHintPng: 'Lossless encoding — pair with Max Edge or switch to WebP to shrink further.',
-    formatHintAvif: 'Smallest file size at high quality, slower to encode.',
-    unsupportedInBrowser: (label) => `${label} encoding is unsupported in this browser`,
+    formatHintJpeg: 'Encoded with MozJPEG (progressive + optimized Huffman) for smaller universal photos.',
+    formatHintPng: 'Smart palette quantization + OxiPNG under 100%; slide to 100% for pixel-exact lossless OxiPNG.',
+    formatHintAvif: 'Smallest file size at high quality, powered by libavif WASM across all browsers.',
     qualityShort: 'Quality',
     qualityLabel: (q) => `Quality: ${q}%`,
-    overriddenByTarget: 'Auto-tuned by Target KB',
     presetCompact: 'Compact',
     presetBalanced: 'Balanced',
     presetHigh: 'High',
     targetSizeLabel: 'Target Size Cap (KB)',
     targetSizeHint: 'Finds highest quality under cap',
-    targetSizeHintPng: 'Auto-shrinks dimensions for PNG',
+    targetSizeHintPng: 'Auto-tunes PNG palette & dimensions under cap',
     targetSizePlaceholder: 'e.g. 200',
     clear: 'Clear',
     autoDownscaleLabel: 'Auto-shrink dimensions if quality alone cannot hit target',
@@ -212,6 +214,8 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     transparencyMatteHint: 'Fills transparent pixels for JPEG',
     keepOriginalIfLargerLabel: 'Keep original file if output is larger',
     keepOriginalIfLargerHint: 'Prevents already-optimized files from growing',
+    proEngineLabel: 'Pro WASM codecs (MozJPEG · OxiPNG · AVIF)',
+    proEngineHint: 'Runs Squoosh-grade codecs in a Web Worker for smaller files and lossy PNG',
     exifStrippedNotice: 'Re-encoding automatically strips EXIF GPS and camera metadata.',
     exifPreservedNotice: 'Original file kept as-is (uncheck “Keep original” to strip EXIF).',
     encoding: 'Compressing…',
@@ -256,19 +260,17 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
         ? `保持原图格式（${resolvedLabel}）输出，兼容性最稳妥。`
         : '尽量保持每张图片的原始格式输出。',
     formatHintWebp: '推荐：同画质比 JPG 省 25%–35%，且保留透明背景。',
-    formatHintJpeg: '通用性最好，适合照片与报名/证件系统上传。',
-    formatHintPng: '无损编码，建议搭配限宽或改选 WebP 获得更大压缩率。',
-    formatHintAvif: '极限压缩率，体积最小但编码较慢。',
-    unsupportedInBrowser: (label) => `当前浏览器不支持 ${label} 编码`,
+    formatHintJpeg: '采用 MozJPEG 渐进式编码，兼容全平台且体积更小。',
+    formatHintPng: '画质 <100% 启用调色板量化 + OxiPNG（类似 TinyPNG）；拉满 100% 为 OxiPNG 深度无损。',
+    formatHintAvif: '极限压缩率，基于 libavif WASM 全浏览器可用。',
     qualityShort: '画质',
     qualityLabel: (q) => `画质 ${q}%`,
-    overriddenByTarget: '已按目标体积自动拟合',
     presetCompact: '轻量',
     presetBalanced: '均衡',
     presetHigh: '高清',
     targetSizeLabel: '目标体积上限（KB）',
     targetSizeHint: '自动拟合最高画质',
-    targetSizeHintPng: 'PNG 自动缩尺寸达标',
+    targetSizeHintPng: '自动拟合 PNG 调色板色数与尺寸',
     targetSizePlaceholder: '例如 200',
     clear: '清除',
     autoDownscaleLabel: '仅降画质不够时，自动缩小尺寸以达标',
@@ -290,6 +292,8 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     transparencyMatteHint: 'JPEG 不支持透明，将用此颜色填充',
     keepOriginalIfLargerLabel: '压缩后变大时保留原图',
     keepOriginalIfLargerHint: '避免已优化图片越压越大',
+    proEngineLabel: '深度压缩引擎（MozJPEG · OxiPNG · AVIF）',
+    proEngineHint: '后台 Web Worker 运行专业 WASM 编码器，支持 PNG 深度压缩与全端 AVIF',
     exifStrippedNotice: '重编码时会自动清除 EXIF 定位与相机参数，外发更安心。',
     exifPreservedNotice: '已保留原文件（如需清除 EXIF 请取消勾选「保留原图」）。',
     encoding: '压缩中…',
@@ -334,19 +338,17 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
         ? `元の形式（${resolvedLabel}）を維持します。`
         : '元画像の形式をそのまま維持します。',
     formatHintWebp: 'おすすめ：JPEG より 25〜35% 軽量で透過にも対応します。',
-    formatHintJpeg: '写真や各種提出フォームに最も汎用的な形式です。',
-    formatHintPng: '可逆圧縮のため、リサイズや WebP 切替が効果的です。',
-    formatHintAvif: '最小サイズを実現しますが、エンコードに時間がかかります。',
-    unsupportedInBrowser: (label) => `このブラウザでは ${label} に非対応です`,
+    formatHintJpeg: 'MozJPEG（プログレッシブ最適化）で高画質かつ軽量にエンコードします。',
+    formatHintPng: '画質 100% 未満でパレット減色＋OxiPNG 圧縮、100% で可逆 OxiPNG 最適化を行います。',
+    formatHintAvif: '最小サイズを実現。libavif WASM により全ブラウザで動作します。',
     qualityShort: '画質',
     qualityLabel: (q) => `画質 ${q}%`,
-    overriddenByTarget: '目標 KB で自動調整中',
     presetCompact: '軽量',
     presetBalanced: '標準',
     presetHigh: '高画質',
     targetSizeLabel: '目標ファイルサイズ（KB）',
     targetSizeHint: '上限内の最高画質を自動探索',
-    targetSizeHintPng: 'PNG はリサイズで自動調整',
+    targetSizeHintPng: 'PNG のパレット色数と解像度を自動調整',
     targetSizePlaceholder: '例: 200',
     clear: 'クリア',
     autoDownscaleLabel: '画質調整だけで収まらない場合は解像度も自動縮小する',
@@ -368,6 +370,8 @@ const COMPRESSOR_COPY: Record<LocaleId, CompressorCopy> = {
     transparencyMatteHint: 'JPEG の透過部分をこの色で塗りつぶします',
     keepOriginalIfLargerLabel: '圧縮後に大きくなる場合は元画像を維持',
     keepOriginalIfLargerHint: '最適化済み画像の容量増加を防ぎます',
+    proEngineLabel: '高圧縮 WASM エンジン（MozJPEG・OxiPNG・AVIF）',
+    proEngineHint: 'Web Worker 上で専用コーデックを実行し、PNG 減色圧縮と全ブラウザ AVIF に対応',
     exifStrippedNotice: '再エンコード時に EXIF 位置情報やカメラ情報は自動削除されます。',
     exifPreservedNotice: '元ファイルを維持中（EXIF 削除するにはチェックを外してください）。',
     encoding: '圧縮中…',
@@ -397,6 +401,7 @@ interface CompressedResult {
   qualityUsed: number
   outputFormat: EncodedFormat
   actualMime: string
+  codecLabel: string | null
   keptOriginal: boolean
   targetMissed: boolean
   autoDownscaled: boolean
@@ -418,23 +423,17 @@ function normalizeMime(mime: string | undefined): string {
 function resolveTargetFormat(
   choice: CompressFormatChoice,
   sourceMime: string | undefined,
-  webpSupported: boolean,
-  avifSupported: boolean,
 ): EncodedFormat {
   if (choice !== 'original') {
-    if (choice === 'image/webp' && !webpSupported) return 'image/jpeg'
-    if (choice === 'image/avif' && !avifSupported) {
-      return webpSupported ? 'image/webp' : 'image/jpeg'
-    }
     return choice
   }
 
   const normalized = normalizeMime(sourceMime)
   if (normalized === 'image/jpeg') return 'image/jpeg'
   if (normalized === 'image/png') return 'image/png'
-  if (normalized === 'image/webp' && webpSupported) return 'image/webp'
-  if (normalized === 'image/avif' && avifSupported) return 'image/avif'
-  return webpSupported ? 'image/webp' : 'image/jpeg'
+  if (normalized === 'image/webp') return 'image/webp'
+  if (normalized === 'image/avif') return 'image/avif'
+  return 'image/webp'
 }
 
 function mimeToFormatMeta(mime: string | undefined, fallback: EncodedFormat) {
@@ -520,6 +519,7 @@ export function ImageCompressorTool() {
   const [targetKb, setTargetKb] = useState('')
   const [autoDownscaleTarget, setAutoDownscaleTarget] = useState(true)
   const [keepOriginalIfLarger, setKeepOriginalIfLarger] = useState(true)
+  const [useWasmCodecs, setUseWasmCodecs] = useState(true)
   const [matteColor, setMatteColor] = useState('#FFFFFF')
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
@@ -555,22 +555,17 @@ export function ImageCompressorTool() {
       if (!active) return
       setWebpSupported(webp)
       setAvifSupported(avif)
-      if (!webp) {
-        setFormatChoice((prev) => (prev === 'image/webp' ? 'image/jpeg' : prev))
-      }
     })
     return () => {
       active = false
     }
   }, [])
 
-  const resolvedSourceFormat = resolveTargetFormat(
-    formatChoice,
-    source?.type,
-    webpSupported,
-    avifSupported,
-  )
-  const isLosslessOutput = resolvedSourceFormat === 'image/png'
+  const resolvedSourceFormat = resolveTargetFormat(formatChoice, source?.type)
+  const isLosslessOutput =
+    resolvedSourceFormat === 'image/png' && (!useWasmCodecs || quality >= 100)
+  const showQualitySlider =
+    resolvedSourceFormat !== 'image/png' || useWasmCodecs
 
   const parsedCustomMaxDim = Number(customMaxDim)
   const effectiveMaxDimension =
@@ -584,49 +579,138 @@ export function ImageCompressorTool() {
   const hasValidTargetKb =
     targetKb.trim() !== '' && Number.isFinite(parsedTargetKb) && parsedTargetKb > 0
 
+  const encodeCandidate = useCallback(
+    async (
+      canvas: HTMLCanvasElement,
+      targetFormat: EncodedFormat,
+      qPercent: number,
+      probeOnly: boolean,
+    ): Promise<{ blob: Blob; codecLabel: string | null; usedWasm: boolean }> => {
+      const clampedQ = Math.max(5, Math.min(100, Math.round(qPercent)))
+      const mustUseWasm =
+        (targetFormat === 'image/avif' && !avifSupported) ||
+        (targetFormat === 'image/webp' && !webpSupported)
+      const preferWasm = useWasmCodecs || mustUseWasm
+
+      if (preferWasm) {
+        try {
+          if (targetFormat === 'image/png') {
+            const pngColors = pngQualityToColorCount(clampedQ)
+            const blob = await encodeCanvasWithCodecWorker(canvas, 'image/png', {
+              quality: clampedQ,
+              pngColors,
+              skipOxipng: probeOnly && pngColors > 0,
+              oxipngLevel: probeOnly ? 1 : 2,
+            })
+            const codecLabel =
+              pngColors > 0 ? `PNG-${pngColors} + OxiPNG` : 'OxiPNG'
+            return { blob, codecLabel, usedWasm: true }
+          }
+
+          if (targetFormat === 'image/jpeg') {
+            const blob = await encodeCanvasWithCodecWorker(canvas, 'image/jpeg', {
+              quality: clampedQ,
+              matteColor,
+            })
+            return { blob, codecLabel: 'MozJPEG', usedWasm: true }
+          }
+
+          if (targetFormat === 'image/webp') {
+            const blob = await encodeCanvasWithCodecWorker(canvas, 'image/webp', {
+              quality: clampedQ,
+              fast: probeOnly,
+            })
+            return { blob, codecLabel: 'WebP WASM', usedWasm: true }
+          }
+
+          const blob = await encodeCanvasWithCodecWorker(canvas, 'image/avif', {
+            quality: clampedQ,
+            fast: probeOnly,
+          })
+          return { blob, codecLabel: 'AVIF WASM', usedWasm: true }
+        } catch (err) {
+          if (mustUseWasm) throw err
+          // Graceful fallback to native Canvas encoder when WASM fails
+        }
+      }
+
+      const nativeBlob = await canvasToBlob(
+        canvas,
+        targetFormat,
+        targetFormat === 'image/png' ? 1 : clampedQ / 100,
+        matteColor,
+      )
+      return { blob: nativeBlob, codecLabel: null, usedWasm: false }
+    },
+    [avifSupported, webpSupported, useWasmCodecs, matteColor],
+  )
+
   const compressOne = useCallback(
     async (img: LoadedImage): Promise<Omit<CompressedResult, 'url'>> => {
-      const targetFormat = resolveTargetFormat(
-        formatChoice,
-        img.type,
-        webpSupported,
-        avifSupported,
-      )
-      const lossy = targetFormat !== 'image/png'
+      const targetFormat = resolveTargetFormat(formatChoice, img.type)
+      const supportsQualitySearch =
+        targetFormat !== 'image/png' || useWasmCodecs
       const targetBytes = hasValidTargetKb ? parsedTargetKb * 1024 : 0
       let { w, h } = computeInitialDimensions(img, effectiveMaxDimension)
       let canvas = renderCanvasAtSize(img, w, h)
-      let chosenQuality = quality / 100
-      let blob: Blob
+      let chosenQuality = quality
+      let encoded: { blob: Blob; codecLabel: string | null; usedWasm: boolean }
       let autoDownscaled = false
 
       if (hasValidTargetKb) {
-        if (lossy) {
-          let lo = 0.05
-          let hi = 0.98
-          let bestBlob = await canvasToBlob(canvas, targetFormat, lo, matteColor)
-          let bestQ = lo
-          for (let step = 0; step < 7; step++) {
-            const mid = (lo + hi) / 2
-            const attempt = await canvasToBlob(canvas, targetFormat, mid, matteColor)
-            if (attempt.size <= targetBytes) {
-              bestBlob = attempt
-              bestQ = mid
-              lo = mid
-            } else {
-              hi = mid
+        if (supportsQualitySearch) {
+          const isAvifWasm =
+            targetFormat === 'image/avif' && (useWasmCodecs || !avifSupported)
+          const searchQuality = async (
+            c: HTMLCanvasElement,
+            loInit: number,
+            hiInit: number,
+            maxSteps: number,
+          ) => {
+            const hiTry = await encodeCandidate(c, targetFormat, hiInit, true)
+            if (hiTry.blob.size <= targetBytes) {
+              return { encoded: hiTry, q: hiInit, met: true }
             }
+            const loTry = await encodeCandidate(c, targetFormat, loInit, true)
+            if (loTry.blob.size > targetBytes) {
+              return { encoded: loTry, q: loInit, met: false }
+            }
+            let lo = loInit
+            let hi = hiInit
+            let best = loTry
+            let bestQ = loInit
+            const steps = isAvifWasm ? Math.min(maxSteps, 4) : maxSteps
+            for (let step = 0; step < steps && hi - lo > 2; step++) {
+              const mid = Math.round((lo + hi) / 2)
+              if (mid === lo || mid === hi) break
+              const attempt = await encodeCandidate(c, targetFormat, mid, true)
+              if (attempt.blob.size <= targetBytes) {
+                best = attempt
+                bestQ = mid
+                lo = mid
+              } else {
+                hi = mid
+              }
+            }
+            return { encoded: best, q: bestQ, met: true }
           }
-          blob = bestBlob
-          chosenQuality = bestQ
 
-          if (blob.size > targetBytes && autoDownscaleTarget) {
+          const hiStart = targetFormat === 'image/png' ? 99 : 95
+          let search = await searchQuality(canvas, 6, hiStart, 6)
+          encoded = search.encoded
+          chosenQuality = search.q
+
+          if (!search.met && autoDownscaleTarget) {
+            const maxDownSteps = isAvifWasm ? 3 : 5
             for (
               let step = 0;
-              step < 6 && blob.size > targetBytes && Math.max(w, h) > 64;
+              step < maxDownSteps &&
+              encoded.blob.size > targetBytes &&
+              Math.max(w, h) > 64;
               step++
             ) {
-              const ratio = Math.sqrt(targetBytes / Math.max(1, blob.size)) * 0.92
+              const ratio =
+                Math.sqrt(targetBytes / Math.max(1, encoded.blob.size)) * 0.92
               const factor = Math.max(0.35, Math.min(0.85, ratio))
               const nextW = Math.max(1, Math.round(w * factor))
               const nextH = Math.max(1, Math.round(h * factor))
@@ -636,34 +720,38 @@ export function ImageCompressorTool() {
               canvas = renderCanvasAtSize(img, w, h)
               autoDownscaled = true
 
-              let sLo = 0.12
-              let sHi = 0.92
-              let sBestBlob = await canvasToBlob(canvas, targetFormat, sLo, matteColor)
-              let sBestQ = sLo
-              for (let qStep = 0; qStep < 5; qStep++) {
-                const mid = (sLo + sHi) / 2
-                const attempt = await canvasToBlob(canvas, targetFormat, mid, matteColor)
-                if (attempt.size <= targetBytes) {
-                  sBestBlob = attempt
-                  sBestQ = mid
-                  sLo = mid
-                } else {
-                  sHi = mid
-                }
-              }
-              blob = sBestBlob
-              chosenQuality = sBestQ
+              search = await searchQuality(canvas, 12, 92, 4)
+              encoded = search.encoded
+              chosenQuality = search.q
+              if (search.met) break
+            }
+          }
+
+          // Final high-efficiency pass on winning PNG/WebP/AVIF candidate
+          if (
+            encoded.usedWasm &&
+            (targetFormat === 'image/png' || targetFormat === 'image/webp')
+          ) {
+            const polished = await encodeCandidate(
+              canvas,
+              targetFormat,
+              chosenQuality,
+              false,
+            )
+            if (polished.blob.size <= encoded.blob.size) {
+              encoded = polished
             }
           }
         } else {
-          blob = await canvasToBlob(canvas, targetFormat, 1, matteColor)
-          if (blob.size > targetBytes && autoDownscaleTarget) {
+          encoded = await encodeCandidate(canvas, targetFormat, 100, false)
+          if (encoded.blob.size > targetBytes && autoDownscaleTarget) {
             for (
               let step = 0;
-              step < 6 && blob.size > targetBytes && Math.max(w, h) > 64;
+              step < 6 && encoded.blob.size > targetBytes && Math.max(w, h) > 64;
               step++
             ) {
-              const ratio = Math.sqrt(targetBytes / Math.max(1, blob.size)) * 0.9
+              const ratio =
+                Math.sqrt(targetBytes / Math.max(1, encoded.blob.size)) * 0.9
               const factor = Math.max(0.35, Math.min(0.85, ratio))
               const nextW = Math.max(1, Math.round(w * factor))
               const nextH = Math.max(1, Math.round(h * factor))
@@ -672,14 +760,21 @@ export function ImageCompressorTool() {
               h = nextH
               canvas = renderCanvasAtSize(img, w, h)
               autoDownscaled = true
-              blob = await canvasToBlob(canvas, targetFormat, 1, matteColor)
+              encoded = await encodeCandidate(canvas, targetFormat, 100, false)
             }
           }
-          chosenQuality = 1
+          chosenQuality = 100
         }
       } else {
-        blob = await canvasToBlob(canvas, targetFormat, lossy ? chosenQuality : 1, matteColor)
+        encoded = await encodeCandidate(
+          canvas,
+          targetFormat,
+          supportsQualitySearch ? chosenQuality : 100,
+          false,
+        )
       }
+
+      const blob = encoded.blob
 
       if (keepOriginalIfLarger && blob.size >= img.size && img.file.size > 0) {
         return {
@@ -689,6 +784,7 @@ export function ImageCompressorTool() {
           qualityUsed: 100,
           outputFormat: targetFormat,
           actualMime: img.file.type || img.type,
+          codecLabel: null,
           keptOriginal: true,
           targetMissed: hasValidTargetKb && img.file.size > targetBytes,
           autoDownscaled: false,
@@ -699,9 +795,10 @@ export function ImageCompressorTool() {
         blob,
         width: canvas.width,
         height: canvas.height,
-        qualityUsed: lossy ? Math.round(chosenQuality * 100) : 100,
+        qualityUsed: supportsQualitySearch ? Math.round(chosenQuality) : 100,
         outputFormat: targetFormat,
         actualMime: blob.type || targetFormat,
+        codecLabel: encoded.codecLabel,
         keptOriginal: false,
         targetMissed: hasValidTargetKb && blob.size > targetBytes,
         autoDownscaled,
@@ -709,7 +806,7 @@ export function ImageCompressorTool() {
     },
     [
       formatChoice,
-      webpSupported,
+      useWasmCodecs,
       avifSupported,
       quality,
       effectiveMaxDimension,
@@ -717,7 +814,7 @@ export function ImageCompressorTool() {
       parsedTargetKb,
       autoDownscaleTarget,
       keepOriginalIfLarger,
-      matteColor,
+      encodeCandidate,
     ],
   )
 
@@ -867,12 +964,12 @@ export function ImageCompressorTool() {
       } finally {
         if (myRunId === runIdRef.current) setBusy(false)
       }
-    }, 80)
+    }, useWasmCodecs ? 140 : 80)
 
     return () => {
       window.clearTimeout(timer)
     }
-  }, [source, compressOne])
+  }, [source, compressOne, useWasmCodecs])
 
   const savingsBytes = source && result ? source.size - result.blob.size : 0
   const savingsPct =
@@ -937,11 +1034,18 @@ export function ImageCompressorTool() {
         : formatChoice === 'image/webp'
           ? 0.12
           : formatChoice === 'image/jpeg'
-            ? 0.17
+            ? useWasmCodecs
+              ? 0.14
+              : 0.17
             : formatChoice === 'image/png'
-              ? 0.62
+              ? useWasmCodecs && quality < 100
+                ? 0.28
+                : 0.52
               : 0.15
-    const qFactor = formatChoice === 'image/png' ? 1 : 0.45 + (quality / 100) * 0.85
+    const qFactor =
+      formatChoice === 'image/png' && (!useWasmCodecs || quality >= 100)
+        ? 1
+        : 0.45 + (quality / 100) * 0.85
     return Math.max(24, Math.round(DEMO_ORIG_KB * formatFactor * qFactor))
   })()
   const demoSavedPct = Math.max(
@@ -950,7 +1054,11 @@ export function ImageCompressorTool() {
   )
 
   const hasAdvancedActive =
-    hasValidTargetKb || maxDimMode !== '0' || !keepOriginalIfLarger || resolvedSourceFormat === 'image/jpeg'
+    hasValidTargetKb ||
+    maxDimMode !== '0' ||
+    !keepOriginalIfLarger ||
+    !useWasmCodecs ||
+    resolvedSourceFormat === 'image/jpeg'
   const showAdvancedDrawer = advancedOpen || Boolean(result?.targetMissed)
 
   return (
@@ -1204,20 +1312,18 @@ export function ImageCompressorTool() {
                 {/* Format Pills */}
                 <div className="grid grid-cols-2 gap-1.5">
                   {(
-                    ['image/webp', 'image/jpeg', 'image/png', 'original'] as const
+                    ['image/webp', 'image/avif', 'image/jpeg', 'image/png'] as const
                   ).map((choice) => {
                     const active = formatChoice === choice
-                    const unavailable = choice === 'image/webp' && !webpSupported
                     const label = getChoiceLabel(choice, copy.formatOptionOriginal)
                     return (
                       <button
                         key={choice}
                         type="button"
-                        disabled={unavailable}
                         aria-pressed={active}
                         onClick={() => setFormatChoice(choice)}
                         className={cn(
-                          'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors disabled:opacity-40',
+                          'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1376,6 +1482,15 @@ export function ImageCompressorTool() {
                       ? copy.savedPercent(savingsPct.toFixed(1))
                       : copy.largerBadge(Math.abs(savingsPct).toFixed(1))}
               </span>
+
+              {result?.codecLabel && !busy && !result.keptOriginal && (
+                <span
+                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] sm:inline-block"
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  {result.codecLabel}
+                </span>
+              )}
 
               {relayedLoaded && (
                 <span
@@ -1553,10 +1668,6 @@ export function ImageCompressorTool() {
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {FORMAT_CHOICES.map((choice) => {
-                    const unavailable =
-                      (choice === 'image/webp' && !webpSupported) ||
-                      (choice === 'image/avif' && !avifSupported)
-                    if (choice === 'image/avif' && unavailable) return null
                     const active = formatChoice === choice
                     const label = getChoiceLabel(choice, copy.formatOptionOriginal)
                     return (
@@ -1565,11 +1676,9 @@ export function ImageCompressorTool() {
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        disabled={unavailable}
-                        title={unavailable ? copy.unsupportedInBrowser(label) : undefined}
                         onClick={() => setFormatChoice(choice)}
                         className={cn(
-                          'cursor-pointer px-2 py-1 pt-mono text-[11px] font-semibold transition-colors disabled:opacity-40 sm:px-2.5',
+                          'cursor-pointer px-2 py-1 pt-mono text-[11px] font-semibold transition-colors sm:px-2.5',
                           active
                             ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                             : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1593,11 +1702,11 @@ export function ImageCompressorTool() {
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     <span>{copy.targetActiveChip(String(parsedTargetKb))}</span>
-                    {result && !result.keptOriginal && !isLosslessOutput && (
+                    {result && !result.keptOriginal && showQualitySlider && (
                       <span className="opacity-75">· Q{result.qualityUsed}</span>
                     )}
                   </button>
-                ) : isLosslessOutput ? (
+                ) : !showQualitySlider ? (
                   <span
                     className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
@@ -1607,7 +1716,9 @@ export function ImageCompressorTool() {
                 ) : (
                   <div className="flex items-center gap-2 px-1">
                     <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
-                      {copy.qualityShort} {quality}%
+                      {isLosslessOutput
+                        ? copy.lossless
+                        : `${copy.qualityShort} ${quality}%`}
                     </span>
                     <input
                       type="range"
@@ -1808,6 +1919,21 @@ export function ImageCompressorTool() {
                       <span className="font-medium">{copy.keepOriginalIfLargerLabel}</span>
                       <span className="block text-[0.72rem] text-[var(--pt-ink-muted)]">
                         {copy.keepOriginalIfLargerHint}
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-start gap-2 text-xs text-[var(--pt-ink)] select-none">
+                    <input
+                      type="checkbox"
+                      checked={useWasmCodecs}
+                      onChange={(e) => setUseWasmCodecs(e.target.checked)}
+                      className="mt-0.5 accent-[var(--pt-accent)]"
+                    />
+                    <span>
+                      <span className="font-medium">{copy.proEngineLabel}</span>
+                      <span className="block text-[0.72rem] text-[var(--pt-ink-muted)]">
+                        {copy.proEngineHint}
                       </span>
                     </span>
                   </label>

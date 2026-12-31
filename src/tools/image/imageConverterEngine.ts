@@ -1,4 +1,10 @@
 import {
+  decodeBytesToPngBlobWithCodecWorker,
+  encodeCanvasWithCodecWorker,
+  type CodecWorkerDecodeFormat,
+  type CodecWorkerEncodeFormat,
+} from './imageCodecClient'
+import {
   FORMAT_META,
   canvasToBlob,
   encodeIcoFromCanvases,
@@ -1222,12 +1228,52 @@ export async function decodeConvertibleImage(
     }
   }
 
+  // 2.4) Lightweight Web-format WASM decode (JXL, QOI) via dedicated codec worker
+  // (avoids pulling the 15 MB Magick-WASM binary and keeps decoding off the main thread)
+  const CODEC_WORKER_DECODE_FIRST_MIMES = new Set<CodecWorkerDecodeFormat>([
+    'image/jxl',
+    'image/qoi',
+  ])
+
+  const decodeViaCodecWorker = async (
+    format: CodecWorkerDecodeFormat,
+    labelFallback: string,
+  ): Promise<DecodedSourceImage> => {
+    const fullBytes = new Uint8Array(await file.arrayBuffer())
+    const decoded = await decodeBytesToPngBlobWithCodecWorker(fullBytes, format)
+    const decodedFile = new File([decoded.pngBlob], file.name, {
+      type: 'image/png',
+      lastModified: file.lastModified,
+    })
+    const loaded = await loadImageFromFile(decodedFile)
+    const fixedLoaded: LoadedImage = {
+      ...loaded,
+      file,
+      name: file.name,
+      size: file.size,
+      type: format,
+    }
+    return {
+      loaded: fixedLoaded,
+      sourceFormatLabel: labelFallback || 'IMG',
+      detectedMime: format,
+      claimedExt: mismatch.claimedExt,
+      extensionMismatch: mismatch.extensionMismatch,
+      hasExifMetadata,
+      hasAlpha: detectImageHasAlpha(fixedLoaded.element),
+      isSvg: false,
+      svgText: null,
+      isHeic: false,
+      isAnimated: false,
+      frameCount: 0,
+      decodedViaWasm: true,
+    }
+  }
+
   // 2.5) Pro / Non-native browser formats decoded directly via on-demand Magick-WASM
   const MAGICK_DECODE_FIRST_MIMES = new Set([
     'image/tiff',
     'image/vnd.adobe.photoshop',
-    'image/jxl',
-    'image/qoi',
     'image/jp2',
     'image/x-tga',
     'image/vnd-ms.dds',
@@ -1270,6 +1316,21 @@ export async function decodeConvertibleImage(
       isAnimated: false,
       frameCount: 0,
       decodedViaWasm: true,
+    }
+  }
+
+  if (
+    CODEC_WORKER_DECODE_FIRST_MIMES.has(
+      detected.mime as CodecWorkerDecodeFormat,
+    )
+  ) {
+    try {
+      return await decodeViaCodecWorker(
+        detected.mime as CodecWorkerDecodeFormat,
+        detected.label,
+      )
+    } catch {
+      return decodeViaMagickFallback(detected.label, detected.mime)
     }
   }
 
@@ -1317,6 +1378,15 @@ export async function decodeConvertibleImage(
       }
     } catch {
       // continue to Magick-WASM universal fallback
+    }
+
+    // Lightweight WASM codec worker decode fallback for AVIF / WebP on legacy browsers
+    if (detected.mime === 'image/avif' || detected.mime === 'image/webp') {
+      try {
+        return await decodeViaCodecWorker(detected.mime, detected.label)
+      } catch {
+        // continue to Magick-WASM universal fallback
+      }
     }
 
     // Universal Magick-WASM decode fallback (e.g. AVIF on legacy browsers, rare BMP/ICO/TIFF)
@@ -1756,14 +1826,89 @@ export async function convertDecodedImage(
     return canvas
   }
 
-  const shouldUseMagickDirectly =
+  const isCodecWorkerFormat =
+    options.format === 'image/jxl' ||
+    options.format === 'image/qoi' ||
+    options.format === 'image/avif' ||
+    options.format === 'image/webp'
+
+  const shouldUseWasmDirectly =
     formatMeta.engine === 'wasm' ||
     (options.format === 'image/avif' && options.nativeAvifSupported === false) ||
     (options.format === 'image/webp' && options.nativeWebpSupported === false)
 
+  const needsDecodedPreview =
+    !formatMeta.browserPreviewable ||
+    (options.format === 'image/avif' && !options.nativeAvifSupported)
+
+  const buildCodecWorkerPreview = async (
+    canvas: HTMLCanvasElement,
+    blob: Blob,
+    format: CodecWorkerEncodeFormat,
+  ): Promise<Blob | null> => {
+    if (!needsDecodedPreview) return null
+    if (format === 'image/qoi') {
+      return canvasToBlob(canvas, 'image/png', 1)
+    }
+    if (format === 'image/jxl' || format === 'image/avif') {
+      try {
+        const bytes = new Uint8Array(await blob.arrayBuffer())
+        const decoded = await decodeBytesToPngBlobWithCodecWorker(bytes, format)
+        return decoded.pngBlob
+      } catch {
+        return canvasToBlob(canvas, 'image/png', 1)
+      }
+    }
+    return null
+  }
+
+  const encodeWithLightweightWorkerOrMagick = async (
+    canvas: HTMLCanvasElement,
+    clampedQ: number,
+    probeOnly: boolean,
+  ): Promise<{ blob: Blob; previewBlob: Blob | null; usedWasm: boolean }> => {
+    if (isCodecWorkerFormat) {
+      const workerFmt = options.format as CodecWorkerEncodeFormat
+      try {
+        const blob = await encodeCanvasWithCodecWorker(canvas, workerFmt, {
+          quality: clampedQ,
+          fast: probeOnly,
+        })
+        const previewBlob = probeOnly
+          ? null
+          : await buildCodecWorkerPreview(canvas, blob, workerFmt)
+        return { blob, previewBlob, usedWasm: true }
+      } catch (err) {
+        if (!formatMeta.magickFormat) throw err
+        // Fall through to Magick-WASM safety net
+      }
+    }
+
+    if (!formatMeta.magickFormat) {
+      throw new Error(`No WASM encoder configured for ${options.format}`)
+    }
+    const encoded = await encodeCanvasWithMagick(
+      canvas,
+      formatMeta.magickFormat,
+      options.format,
+      {
+        quality: clampedQ,
+        preserveAlpha: !shouldFlatten,
+        matteColor: safeMatte,
+        generatePreviewPng: !probeOnly && needsDecodedPreview,
+      },
+    )
+    return {
+      blob: encoded.blob,
+      previewBlob: encoded.previewBlob,
+      usedWasm: true,
+    }
+  }
+
   const encodeCanvas = async (
     canvas: HTMLCanvasElement,
     qPercent: number,
+    probeOnly = false,
   ): Promise<{ blob: Blob; previewBlob: Blob | null; usedWasm: boolean }> => {
     const clampedQ = Math.max(5, Math.min(100, Math.round(qPercent)))
 
@@ -1776,25 +1921,8 @@ export async function convertDecodedImage(
       return { blob, previewBlob: null, usedWasm: false }
     }
 
-    if (shouldUseMagickDirectly && formatMeta.magickFormat) {
-      const encoded = await encodeCanvasWithMagick(
-        canvas,
-        formatMeta.magickFormat,
-        options.format,
-        {
-          quality: clampedQ,
-          preserveAlpha: !shouldFlatten,
-          matteColor: safeMatte,
-          generatePreviewPng:
-            !formatMeta.browserPreviewable ||
-            (options.format === 'image/avif' && !options.nativeAvifSupported),
-        },
-      )
-      return {
-        blob: encoded.blob,
-        previewBlob: encoded.previewBlob,
-        usedWasm: true,
-      }
+    if (shouldUseWasmDirectly) {
+      return encodeWithLightweightWorkerOrMagick(canvas, clampedQ, probeOnly)
     }
 
     const nativeBlob = await canvasToBlob(
@@ -1803,28 +1931,12 @@ export async function convertDecodedImage(
       Math.max(0.05, Math.min(1, clampedQ / 100)),
       safeMatte,
     )
-    // Safari / Firefox silent PNG fallback guard: upgrade seamlessly to Magick-WASM!
+    // Safari / Firefox silent PNG fallback guard: upgrade seamlessly to WASM worker!
     if (
       formatMeta.engine === 'hybrid' &&
-      formatMeta.magickFormat &&
       normalizeMime(nativeBlob.type) !== normalizeMime(options.format)
     ) {
-      const encoded = await encodeCanvasWithMagick(
-        canvas,
-        formatMeta.magickFormat,
-        options.format,
-        {
-          quality: clampedQ,
-          preserveAlpha: !shouldFlatten,
-          matteColor: safeMatte,
-          generatePreviewPng: options.format === 'image/avif',
-        },
-      )
-      return {
-        blob: encoded.blob,
-        previewBlob: encoded.previewBlob,
-        usedWasm: true,
-      }
+      return encodeWithLightweightWorkerOrMagick(canvas, clampedQ, probeOnly)
     }
 
     return { blob: nativeBlob, previewBlob: null, usedWasm: false }
@@ -1851,13 +1963,13 @@ export async function convertDecodedImage(
       met: boolean
     }> => {
       // Fast path: check high quality first in case it already fits under targetBytes
-      const hiTry = await encodeCanvas(c, hiInit)
+      const hiTry = await encodeCanvas(c, hiInit, true)
       if (hiTry.blob.size <= targetBytes) {
         return { encoded: hiTry, q: hiInit, met: true }
       }
 
       // Check floor quality; if even floor exceeds targetBytes, skip binary search
-      const loTry = await encodeCanvas(c, loInit)
+      const loTry = await encodeCanvas(c, loInit, true)
       if (loTry.blob.size > targetBytes) {
         return { encoded: loTry, q: loInit, met: false }
       }
@@ -1871,7 +1983,7 @@ export async function convertDecodedImage(
       for (let step = 0; step < steps && hi - lo > 2; step++) {
         const mid = Math.round((lo + hi) / 2)
         if (mid === lo || mid === hi) break
-        const attempt = await encodeCanvas(c, mid)
+        const attempt = await encodeCanvas(c, mid, true)
         if (attempt.blob.size <= targetBytes) {
           bestEncoded = attempt
           bestQ = mid
@@ -1889,7 +2001,7 @@ export async function convertDecodedImage(
         canvas,
         8,
         95,
-        shouldUseMagickDirectly ? 4 : 6,
+        shouldUseWasmDirectly ? 4 : 6,
       )
       finalEncoded = attempt.encoded
       qualityUsed = attempt.q
@@ -1948,6 +2060,24 @@ export async function convertDecodedImage(
           canvas = await renderAtSize(curW, curH)
           autoDownscaled = true
           finalEncoded = await encodeCanvas(canvas, 100)
+        }
+      }
+    }
+
+    if (needsDecodedPreview && !finalEncoded.previewBlob) {
+      if (isCodecWorkerFormat) {
+        finalEncoded = {
+          ...finalEncoded,
+          previewBlob: await buildCodecWorkerPreview(
+            canvas,
+            finalEncoded.blob,
+            options.format as CodecWorkerEncodeFormat,
+          ),
+        }
+      } else {
+        finalEncoded = {
+          ...finalEncoded,
+          previewBlob: await canvasToBlob(canvas, 'image/png', 1),
         }
       }
     }
