@@ -35,18 +35,10 @@
 <br />
 
 <a href="https://panetool.com/?lang=zh-CN">
-  <img src="docs/screenshots/panetool-themes-readme.gif" alt="PaneTool 首页循环展示 5 套视觉风格：旋钮触感、纸墨手绘、浮世版画、夜猫终端与同人目录" width="100%" />
+  <img src="docs/screenshots/panetool-bento-readme.gif" alt="PaneTool 实时动效总览：星盘图片格式转换、皮影戏时钟、机械倒计时、艺术二维码、5 套视觉主题径向切换与本地 AI 抠图" width="100%" />
 </a>
 
-*同一布局，5 套视觉世界 —— 旋钮触感、纸墨手绘、浮世版画、夜猫终端与同人目录。*
-
-<br />
-
-<a href="https://panetool.com/tools/image-converter?lang=zh-CN">
-  <img src="docs/screenshots/image-converter-volvelle-demo.gif" alt="PaneTool 图片格式批量转换 —— 星盘弹簧鱼眼格式转盘、26 种纯本地输出格式与拖入扇区即转" width="100%" />
-</a>
-
-*交互式 [**图片格式批量转换（`/tools/image-converter`）**](https://panetool.com/tools/image-converter?lang=zh-CN) —— 星盘弹簧鱼眼格式转盘、26 种纯本地输出格式（WebP、PNG、JPEG、AVIF、JXL、GIF、ICO、PSD、HEIC 等），拖到对应扇区松手即转。*
+*实时预览 —— [**图片格式转换**](https://panetool.com/tools/image-converter?lang=zh-CN)、[**皮影戏时钟**](https://panetool.com/tools/fullscreen-clock?lang=zh-CN)、[**机械倒计时**](https://panetool.com/tools/countdown-timer?lang=zh-CN)、[**艺术二维码**](https://panetool.com/tools/qr-code?lang=zh-CN)、**5 套视觉世界**与 [**本地 AI 抠图**](https://panetool.com/tools/image-bg-remover?lang=zh-CN)，全部浏览器本地即开即用。*
 
 </div>
 

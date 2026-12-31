@@ -35,18 +35,10 @@
 <br />
 
 <a href="https://panetool.com">
-  <img src="docs/screenshots/panetool-themes-readme.gif" alt="PaneTool homepage cycling through 5 visual themes: Nudge, E-Ink, Ukiyo-e, ANSI BBS, and Doujin" width="100%" />
+  <img src="docs/screenshots/panetool-bento-readme.gif" alt="PaneTool live bento showcase: Image Converter Volvelle dial, Shadow Puppet Clock, Tactile Countdown Timer, Art QR Studio, 5 Visual Worlds radial switch, and Local AI Background Remover" width="100%" />
 </a>
 
-*Same layout, 5 visual worlds — Nudge, E-Ink, Ukiyo-e, ANSI BBS, and Doujin.*
-
-<br />
-
-<a href="https://panetool.com/tools/image-converter">
-  <img src="docs/screenshots/image-converter-volvelle-demo.gif" alt="PaneTool Image Format Converter — interactive Volvelle spring fisheye rotary dial with 26 local output formats and drag-to-slice conversion" width="100%" />
-</a>
-
-*Interactive [**Image Format Converter (`/tools/image-converter`)**](https://panetool.com/tools/image-converter) — Volvelle spring fisheye rotary dial, 26 local output formats (WebP, PNG, JPEG, AVIF, JXL, GIF, ICO, PSD, HEIC & more), and drag-to-slice instant conversion.*
+*Live showcase — [**Image Converter**](https://panetool.com/tools/image-converter), [**Shadow Clock**](https://panetool.com/tools/fullscreen-clock), [**Tactile Timer**](https://panetool.com/tools/countdown-timer), [**Art QR Studio**](https://panetool.com/tools/qr-code), **5 Visual Worlds**, and [**Local AI Cutout**](https://panetool.com/tools/image-bg-remover) — all running locally in your browser.*
 
 </div>
 

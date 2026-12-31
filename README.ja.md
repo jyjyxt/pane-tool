@@ -35,18 +35,10 @@
 <br />
 
 <a href="https://panetool.com/?lang=ja">
-  <img src="docs/screenshots/panetool-themes-readme.gif" alt="PaneTool のホームページが 5 つの視覚スタイル（Nudge、E-Ink、Ukiyo-e、ANSI BBS、Doujin）を循環表示" width="100%" />
+  <img src="docs/screenshots/panetool-bento-readme.gif" alt="PaneTool ライブショーケース：画像形式変換ボルベルダイヤル、影絵時計、メカニカルタイマー、アート QR、5 つの視覚世界、ローカル AI 背景透過" width="100%" />
 </a>
 
-*同じレイアウトで 5 つの視覚世界 —— Nudge、E-Ink、Ukiyo-e、ANSI BBS、Doujin。*
-
-<br />
-
-<a href="https://panetool.com/tools/image-converter?lang=ja">
-  <img src="docs/screenshots/image-converter-volvelle-demo.gif" alt="PaneTool 画像形式バッチ変換 —— ボルベル式スプリング魚眼ロータリーダイヤル・26 種のローカル出力形式・扇区ドロップ即変換" width="100%" />
-</a>
-
-*インタラクティブ [**画像形式バッチ変換（`/tools/image-converter`）**](https://panetool.com/tools/image-converter?lang=ja) —— ボルベル式スプリング魚眼ロータリーダイヤル、26 種のローカル出力形式（WebP・PNG・JPEG・AVIF・JXL・GIF・ICO・PSD・HEIC 等）、扇区へドロップして即変換。*
+*ライブプレビュー —— [**画像形式変換**](https://panetool.com/tools/image-converter?lang=ja)、[**影絵時計**](https://panetool.com/tools/fullscreen-clock?lang=ja)、[**メカニカルタイマー**](https://panetool.com/tools/countdown-timer?lang=ja)、[**アート QR**](https://panetool.com/tools/qr-code?lang=ja)、**5 つの視覚世界**、[**ローカル AI 背景透過**](https://panetool.com/tools/image-bg-remover?lang=ja) をすべてブラウザ内で完結。*
 
 </div>
 
