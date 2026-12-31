@@ -27,6 +27,7 @@ import {
   encodeCanvasWithCodecWorker,
   pngQualityToColorCount,
 } from '#/tools/image/imageCodecClient'
+import { fitCanvasUnderTargetBytes } from '#/tools/image/targetSizeSearch'
 import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
@@ -404,7 +405,6 @@ interface CompressedResult {
   codecLabel: string | null
   keptOriginal: boolean
   targetMissed: boolean
-  autoDownscaled: boolean
 }
 
 function isImageFile(file: File): boolean {
@@ -474,7 +474,7 @@ function renderCanvasAtSize(
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) {
     throw new Error('Canvas 2D context unavailable')
   }
@@ -540,7 +540,6 @@ export function ImageCompressorTool() {
   const batchRef = useRef<LoadedImage[]>([])
   batchRef.current = batch
   const resultUrlRef = useRef<string | null>(null)
-  resultUrlRef.current = result?.url ?? null
   const runIdRef = useRef(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const demoStageRef = useRef<HTMLDivElement | null>(null)
@@ -651,119 +650,46 @@ export function ImageCompressorTool() {
       const supportsQualitySearch =
         targetFormat !== 'image/png' || useWasmCodecs
       const targetBytes = hasValidTargetKb ? parsedTargetKb * 1024 : 0
-      let { w, h } = computeInitialDimensions(img, effectiveMaxDimension)
+      const { w, h } = computeInitialDimensions(img, effectiveMaxDimension)
       let canvas = renderCanvasAtSize(img, w, h)
       let chosenQuality = quality
       let encoded: { blob: Blob; codecLabel: string | null; usedWasm: boolean }
-      let autoDownscaled = false
 
       if (hasValidTargetKb) {
-        if (supportsQualitySearch) {
-          const isAvifWasm =
-            targetFormat === 'image/avif' && (useWasmCodecs || !avifSupported)
-          const searchQuality = async (
-            c: HTMLCanvasElement,
-            loInit: number,
-            hiInit: number,
-            maxSteps: number,
-          ) => {
-            const hiTry = await encodeCandidate(c, targetFormat, hiInit, true)
-            if (hiTry.blob.size <= targetBytes) {
-              return { encoded: hiTry, q: hiInit, met: true }
-            }
-            const loTry = await encodeCandidate(c, targetFormat, loInit, true)
-            if (loTry.blob.size > targetBytes) {
-              return { encoded: loTry, q: loInit, met: false }
-            }
-            let lo = loInit
-            let hi = hiInit
-            let best = loTry
-            let bestQ = loInit
-            const steps = isAvifWasm ? Math.min(maxSteps, 4) : maxSteps
-            for (let step = 0; step < steps && hi - lo > 2; step++) {
-              const mid = Math.round((lo + hi) / 2)
-              if (mid === lo || mid === hi) break
-              const attempt = await encodeCandidate(c, targetFormat, mid, true)
-              if (attempt.blob.size <= targetBytes) {
-                best = attempt
-                bestQ = mid
-                lo = mid
-              } else {
-                hi = mid
-              }
-            }
-            return { encoded: best, q: bestQ, met: true }
-          }
+        const search = await fitCanvasUnderTargetBytes({
+          initialCanvas: canvas,
+          targetBytes,
+          supportsQualitySearch,
+          allowDownscale: autoDownscaleTarget,
+          qualityLo: 6,
+          qualityHi: targetFormat === 'image/png' ? 99 : 95,
+          initialQualitySteps: 6,
+          downscaleQualitySteps: 4,
+          isSlowEncoder:
+            targetFormat === 'image/avif' && (useWasmCodecs || !avifSupported),
+          renderAtSize: (nextW, nextH) => renderCanvasAtSize(img, nextW, nextH),
+          encode: (c, q, probeOnly) =>
+            encodeCandidate(c, targetFormat, q, probeOnly),
+        })
+        canvas = search.canvas
+        encoded = search.encoded
+        chosenQuality = search.qualityUsed ?? 100
 
-          const hiStart = targetFormat === 'image/png' ? 99 : 95
-          let search = await searchQuality(canvas, 6, hiStart, 6)
-          encoded = search.encoded
-          chosenQuality = search.q
-
-          if (!search.met && autoDownscaleTarget) {
-            const maxDownSteps = isAvifWasm ? 3 : 5
-            for (
-              let step = 0;
-              step < maxDownSteps &&
-              encoded.blob.size > targetBytes &&
-              Math.max(w, h) > 64;
-              step++
-            ) {
-              const ratio =
-                Math.sqrt(targetBytes / Math.max(1, encoded.blob.size)) * 0.92
-              const factor = Math.max(0.35, Math.min(0.85, ratio))
-              const nextW = Math.max(1, Math.round(w * factor))
-              const nextH = Math.max(1, Math.round(h * factor))
-              if (nextW === w && nextH === h) break
-              w = nextW
-              h = nextH
-              canvas = renderCanvasAtSize(img, w, h)
-              autoDownscaled = true
-
-              search = await searchQuality(canvas, 12, 92, 4)
-              encoded = search.encoded
-              chosenQuality = search.q
-              if (search.met) break
-            }
+        // Final high-efficiency pass on winning PNG/WebP candidate
+        if (
+          supportsQualitySearch &&
+          encoded.usedWasm &&
+          (targetFormat === 'image/png' || targetFormat === 'image/webp')
+        ) {
+          const polished = await encodeCandidate(
+            canvas,
+            targetFormat,
+            chosenQuality,
+            false,
+          )
+          if (polished.blob.size <= encoded.blob.size) {
+            encoded = polished
           }
-
-          // Final high-efficiency pass on winning PNG/WebP/AVIF candidate
-          if (
-            encoded.usedWasm &&
-            (targetFormat === 'image/png' || targetFormat === 'image/webp')
-          ) {
-            const polished = await encodeCandidate(
-              canvas,
-              targetFormat,
-              chosenQuality,
-              false,
-            )
-            if (polished.blob.size <= encoded.blob.size) {
-              encoded = polished
-            }
-          }
-        } else {
-          encoded = await encodeCandidate(canvas, targetFormat, 100, false)
-          if (encoded.blob.size > targetBytes && autoDownscaleTarget) {
-            for (
-              let step = 0;
-              step < 6 && encoded.blob.size > targetBytes && Math.max(w, h) > 64;
-              step++
-            ) {
-              const ratio =
-                Math.sqrt(targetBytes / Math.max(1, encoded.blob.size)) * 0.9
-              const factor = Math.max(0.35, Math.min(0.85, ratio))
-              const nextW = Math.max(1, Math.round(w * factor))
-              const nextH = Math.max(1, Math.round(h * factor))
-              if (nextW === w && nextH === h) break
-              w = nextW
-              h = nextH
-              canvas = renderCanvasAtSize(img, w, h)
-              autoDownscaled = true
-              encoded = await encodeCandidate(canvas, targetFormat, 100, false)
-            }
-          }
-          chosenQuality = 100
         }
       } else {
         encoded = await encodeCandidate(
@@ -787,7 +713,6 @@ export function ImageCompressorTool() {
           codecLabel: null,
           keptOriginal: true,
           targetMissed: hasValidTargetKb && img.file.size > targetBytes,
-          autoDownscaled: false,
         }
       }
 
@@ -801,7 +726,6 @@ export function ImageCompressorTool() {
         codecLabel: encoded.codecLabel,
         keptOriginal: false,
         targetMissed: hasValidTargetKb && blob.size > targetBytes,
-        autoDownscaled,
       }
     },
     [
@@ -1058,7 +982,7 @@ export function ImageCompressorTool() {
     maxDimMode !== '0' ||
     !keepOriginalIfLarger ||
     !useWasmCodecs ||
-    resolvedSourceFormat === 'image/jpeg'
+    (resolvedSourceFormat === 'image/jpeg' && matteColor.toUpperCase() !== '#FFFFFF')
   const showAdvancedDrawer = advancedOpen || Boolean(result?.targetMissed)
 
   return (
@@ -1774,7 +1698,11 @@ export function ImageCompressorTool() {
                 {/* Left: Target Size Cap (KB) */}
                 <ToolField
                   label={copy.targetSizeLabel}
-                  hint={isLosslessOutput ? copy.targetSizeHintPng : copy.targetSizeHint}
+                  hint={
+                    resolvedSourceFormat === 'image/png'
+                      ? copy.targetSizeHintPng
+                      : copy.targetSizeHint
+                  }
                 >
                   <div className="flex items-center gap-2">
                     <ToolInput

@@ -285,6 +285,12 @@ function parsePoolLines(raw: string): CapsuleSpec[] {
   })
 }
 
+function rarityBadgeTone(rarity: RarityTier): 'accent' | 'accent2' | 'neutral' {
+  if (rarity === 'SSR') return 'accent'
+  if (rarity === 'SR') return 'accent2'
+  return 'neutral'
+}
+
 export function CapsuleGachaponPickerTool() {
   const c = useLocalizedCopy(COPY)
   const [mode, setMode] = useState<PoolMode>('finite')
@@ -499,7 +505,13 @@ export function CapsuleGachaponPickerTool() {
         setResultOpen(false)
         return
       }
-      if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
+      if (
+        isTypingTarget(event.target) ||
+        event.target instanceof HTMLButtonElement ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
         return
       }
       if (event.code === 'Space') {
@@ -971,15 +983,7 @@ export function CapsuleGachaponPickerTool() {
                         background: `linear-gradient(180deg, ${latestBatch[0].color} 50%, #ffffff 50%)`,
                       }}
                     />
-                    <ToolBadge
-                      tone={
-                        latestBatch[0].rarity === 'SSR'
-                          ? 'accent'
-                          : latestBatch[0].rarity === 'SR'
-                            ? 'accent2'
-                            : 'neutral'
-                      }
-                    >
+                    <ToolBadge tone={rarityBadgeTone(latestBatch[0].rarity)}>
                       {latestBatch[0].rarity}
                     </ToolBadge>
                     <p className="pt-display text-lg font-bold leading-snug text-[var(--pt-ink)]">
@@ -1004,15 +1008,7 @@ export function CapsuleGachaponPickerTool() {
                             {item.label}
                           </span>
                         </div>
-                        <ToolBadge
-                          tone={
-                            item.rarity === 'SSR'
-                              ? 'accent'
-                              : item.rarity === 'SR'
-                                ? 'accent2'
-                                : 'neutral'
-                          }
-                        >
+                        <ToolBadge tone={rarityBadgeTone(item.rarity)}>
                           {item.rarity}
                         </ToolBadge>
                       </div>
@@ -1093,15 +1089,7 @@ export function CapsuleGachaponPickerTool() {
                   >
                     <td className="pt-mono py-2 pr-3 text-[var(--pt-ink-muted)]">#{row.id}</td>
                     <td className="py-2 pr-3">
-                      <ToolBadge
-                        tone={
-                          row.rarity === 'SSR'
-                            ? 'accent'
-                            : row.rarity === 'SR'
-                              ? 'accent2'
-                              : 'neutral'
-                        }
-                      >
+                      <ToolBadge tone={rarityBadgeTone(row.rarity)}>
                         {row.rarity}
                       </ToolBadge>
                     </td>

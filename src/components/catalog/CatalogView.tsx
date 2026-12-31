@@ -1,14 +1,12 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowUpRight,
-  Bookmark,
   ChevronLeft,
   ChevronRight,
   Code2,
   Eye,
   Search,
   Settings,
-  Upload,
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -20,6 +18,7 @@ import {
 import { NewReleasesSection } from '#/components/catalog/NewReleasesSection'
 import { OmniEntryBanner } from '#/components/catalog/OmniEntryBanner'
 import { StyleDeckSwitcher } from '#/components/catalog/StyleDeckSwitcher'
+import { ToolCatalogCard } from '#/components/catalog/ToolCatalogCard'
 import { CategoryGuideSection } from '#/components/catalog/ToolGuideSection'
 import { WorkbenchDeck } from '#/components/catalog/WorkbenchDeck'
 import { WorkspacePackBar } from '#/components/catalog/WorkspacePackBar'
@@ -35,13 +34,8 @@ import {
   catalogRepository,
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
-import {
-  COFFEE_THANK_YOU_STATUS,
-} from '#/tools/contributors'
-import { ToolIcon } from '#/tools/icons'
+import { COFFEE_THANK_YOU_STATUS } from '#/tools/contributors'
 import { isNewReleaseTool } from '#/tools/newReleases'
-import { hasDroppedFiles } from '#/tools/omni/dropFiles'
-import { relayDropToTool } from '#/tools/omni/dropToTool'
 import type {
   CatalogOverview,
   CatalogPageResult,
@@ -140,7 +134,6 @@ export function CatalogView({
   } = useToolboxStore()
   const catalogRef = useRef<HTMLDivElement>(null)
   const shortcuts = useShortcutLabels()
-  const [hoveredCardId, setHoveredCardId] = useState<string | null>(null)
 
   const selectedCategory = activeCategory
   const themeCopy = getThemeCopy(themeId)
@@ -530,143 +523,26 @@ export function CatalogView({
                 const catCopy = getCategoryCopy(tool.category)
                 const toolCopy = getToolCopy(tool)
                 const fav = isFavorite(tool.id)
-                const isDragOver = hoveredCardId === tool.id
                 const showCategoryMeta =
                   selectedCategory === 'all' || selectedCategory === 'favorites'
-                const isNew = isNewReleaseTool(tool.id)
 
                 return (
-                  <div
+                  <ToolCatalogCard
                     key={tool.id}
-                    data-saved={fav ? 'true' : 'false'}
-                    data-pt-dropzone="tool-card"
-                    onDragOver={(e) => {
-                      if (!hasDroppedFiles(e.dataTransfer)) return
-                      e.preventDefault()
-                      e.dataTransfer.dropEffect = 'copy'
-                      if (hoveredCardId !== tool.id) setHoveredCardId(tool.id)
-                    }}
-                    onDragLeave={(e) => {
-                      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
-                      setHoveredCardId((prev) => (prev === tool.id ? null : prev))
-                    }}
-                    onDrop={(e) => {
-                      if (!hasDroppedFiles(e.dataTransfer)) return
-                      // Intentionally do not stopPropagation so OmniDropOverlay resets its dock cleanly
-                      e.preventDefault()
-                      setHoveredCardId(null)
-                      void relayDropToTool({
-                        dataTransfer: e.dataTransfer,
-                        toolId: tool.id,
-                        category: tool.category,
-                        navigate,
-                      })
-                    }}
-                    className={`pt-tool-card group relative flex flex-col overflow-hidden p-3.5 transition-all sm:p-4 ${
-                      isDragOver
-                        ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
-                        : ''
-                    }`}
-                  >
-                    {isDragOver && (
-                      <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
-                        <div
-                          className="inline-flex items-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-3 py-1.5 pt-mono text-xs font-bold text-[var(--pt-accent)]"
-                          style={{ borderRadius: 'var(--pt-radius-input)' }}
-                        >
-                          <Upload className="h-3.5 w-3.5" />
-                          <span>{cardDropCopy.dropToOpen}</span>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex min-w-0 flex-1 items-start gap-3">
-                        <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center transition-all duration-200 group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
-                          <ToolIcon
-                            name={tool.iconName}
-                            className="h-5 w-5 stroke-[1.6] transition-transform duration-200 group-hover:scale-105"
-                          />
-                        </div>
-
-                        <div className="flex min-h-10 min-w-0 flex-1 flex-col justify-center">
-                          {showCategoryMeta && (
-                            <div className="mb-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[0.7rem] font-bold tracking-[0.1em] uppercase">
-                              {isNew && (
-                                <span
-                                  className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.625rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
-                                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                                >
-                                  NEW
-                                </span>
-                              )}
-                              <span className="truncate text-[var(--pt-ink-muted)]">
-                                {catCopy.shortName}
-                              </span>
-                            </div>
-                          )}
-
-                          <CardHeading className="pt-display text-[1.03rem] font-bold leading-snug text-[var(--pt-ink)] transition-colors group-hover:text-[var(--pt-accent)] sm:text-[1.06rem]">
-                            <Link
-                              to="/tools/$toolId"
-                              params={{ toolId: tool.id }}
-                              className="pt-card-link after:absolute after:inset-0 after:z-[1] after:content-[''] focus:outline-none"
-                            >
-                              {toolCopy?.name ?? tool.name}
-                            </Link>
-                            {!showCategoryMeta && isNew && (
-                              <span
-                                className="ml-1.5 inline-flex items-center align-middle bg-[var(--pt-accent)] px-1.5 py-0.25 pt-mono text-[0.625rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)] uppercase"
-                                style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                              >
-                                NEW
-                              </span>
-                            )}
-                          </CardHeading>
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-1">
-                        <span
-                          aria-hidden="true"
-                          className="pt-card-code-flip pt-mono text-[0.7rem] font-bold tracking-[0.08em] uppercase"
-                        >
-                          <span className="pt-card-code-face">{tool.code}</span>
-                          <span className="pt-card-launch-face">
-                            <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.2]" />
-                          </span>
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleFavorite(tool.id)}
-                          aria-label={
-                            fav
-                              ? messages.common.removeBookmark
-                              : messages.common.saveTool
-                          }
-                          aria-pressed={fav}
-                          title={
-                            fav
-                              ? messages.common.removeBookmark
-                              : messages.common.saveTool
-                          }
-                          className={`pt-bookmark-btn relative z-10 flex h-7 w-7 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pt-accent)] ${
-                            fav
-                              ? 'text-[var(--pt-accent)]'
-                              : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
-                          }`}
-                          style={{ borderRadius: 'var(--pt-radius-btn)' }}
-                        >
-                          <Bookmark className={`h-4 w-4 ${fav ? 'fill-current' : ''}`} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                      {toolCopy?.description ?? tool.description}
-                    </p>
-                  </div>
+                    tool={tool}
+                    name={toolCopy?.name ?? tool.name}
+                    description={toolCopy?.description ?? tool.description}
+                    categoryLabel={catCopy.shortName}
+                    showCategoryMeta={showCategoryMeta}
+                    isNew={isNewReleaseTool(tool.id)}
+                    isFavorite={fav}
+                    onToggleFavorite={toggleFavorite}
+                    bookmarkLabel={
+                      fav ? messages.common.removeBookmark : messages.common.saveTool
+                    }
+                    dropToOpenLabel={cardDropCopy.dropToOpen}
+                    headingAs={CardHeading}
+                  />
                 )
               })}
             </div>

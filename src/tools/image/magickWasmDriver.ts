@@ -3,7 +3,7 @@ import type {
   MagickFormat as MagickFormatType,
 } from '@imagemagick/magick-wasm'
 
-export type MagickEnginePhase = 'idle' | 'loading' | 'ready' | 'error'
+type MagickEnginePhase = 'idle' | 'loading' | 'ready' | 'error'
 
 export interface MagickEngineStatus {
   phase: MagickEnginePhase
@@ -105,7 +105,7 @@ async function fetchWasmWithProgress(url: string): Promise<Uint8Array> {
  * Lazily downloads and initializes @imagemagick/magick-wasm on first demand.
  * Zero bytes are fetched until the user actually drops or selects a WASM format.
  */
-export async function ensureMagickLoaded(): Promise<MagickModule> {
+async function ensureMagickLoaded(): Promise<MagickModule> {
   if (magickMod) return magickMod
   if (initPromise) return initPromise
 

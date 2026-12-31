@@ -162,7 +162,7 @@ export async function detectWebpSupport(): Promise<boolean> {
 /**
  * Pure TypeScript 24-bit uncompressed BMP encoder from an HTMLCanvasElement.
  */
-export function encodeBmpFromCanvas(canvas: HTMLCanvasElement, bgHex = '#ffffff'): Blob {
+function encodeBmpFromCanvas(canvas: HTMLCanvasElement, bgHex = '#ffffff'): Blob {
   const width = canvas.width
   const height = canvas.height
   const temp = document.createElement('canvas')

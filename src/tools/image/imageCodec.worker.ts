@@ -29,7 +29,7 @@ export type CodecWorkerDecodeFormat =
   | 'image/qoi'
   | 'image/webp'
 
-export interface CodecWorkerEncodeRequest {
+interface CodecWorkerEncodeRequest {
   type: 'encode'
   id: number
   format: CodecWorkerEncodeFormat
@@ -37,7 +37,6 @@ export interface CodecWorkerEncodeRequest {
   width: number
   height: number
   quality: number
-  lossless?: boolean
   fast?: boolean
   /** PNG palette color count: 0 = lossless OxiPNG; 2..256 = lossy UPNG palette + optional OxiPNG. */
   pngColors?: number
@@ -47,7 +46,7 @@ export interface CodecWorkerEncodeRequest {
   oxipngLevel?: number
 }
 
-export interface CodecWorkerDecodeRequest {
+interface CodecWorkerDecodeRequest {
   type: 'decode'
   id: number
   format: CodecWorkerDecodeFormat
@@ -76,6 +75,14 @@ export type CodecWorkerResponse =
       id: number
       error: string
     }
+
+interface EmscriptenFactory<T> {
+  default: (opts: { noInitialRun: boolean; locateFile: () => string }) => Promise<T>
+}
+
+interface WasmUrlModule {
+  default: string
+}
 
 interface OxipngApi {
   optimise: (
@@ -116,12 +123,13 @@ function getCached<T>(key: string, loader: () => Promise<T>): Promise<T> {
   return promise
 }
 
-async function loadMozjpegEnc(): Promise<MozJPEGModule> {
-  return getCached('mozjpeg-enc', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/jpeg/codec/enc/mozjpeg_enc.js'),
-      import('@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm?url'),
-    ])
+function loadEmscriptenCodec<T>(
+  key: string,
+  loadJs: () => Promise<EmscriptenFactory<T>>,
+  loadWasm: () => Promise<WasmUrlModule>,
+): Promise<T> {
+  return getCached(key, async () => {
+    const [mod, wasmUrl] = await Promise.all([loadJs(), loadWasm()])
     return mod.default({
       noInitialRun: true,
       locateFile: () => wasmUrl.default,
@@ -129,111 +137,106 @@ async function loadMozjpegEnc(): Promise<MozJPEGModule> {
   })
 }
 
-async function loadWebpEnc(): Promise<WebpEncModule> {
-  return getCached('webp-enc', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/webp/codec/enc/webp_enc.js'),
-      import('@jsquash/webp/codec/enc/webp_enc.wasm?url'),
+function loadEncoderWithMeta<T, O>(
+  key: string,
+  loadJs: () => Promise<EmscriptenFactory<T>>,
+  loadWasm: () => Promise<WasmUrlModule>,
+  loadMeta: () => Promise<{ defaultOptions: O }>,
+): Promise<{ enc: T; defaultOptions: O }> {
+  return getCached(key, async () => {
+    const [mod, wasmUrl, meta] = await Promise.all([
+      loadJs(),
+      loadWasm(),
+      loadMeta(),
     ])
-    return mod.default({
+    const enc = await mod.default({
       noInitialRun: true,
       locateFile: () => wasmUrl.default,
     })
+    return { enc, defaultOptions: meta.defaultOptions }
   })
 }
 
-async function loadWebpDec(): Promise<WebpDecModule> {
-  return getCached('webp-dec', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/webp/codec/dec/webp_dec.js'),
-      import('@jsquash/webp/codec/dec/webp_dec.wasm?url'),
-    ])
-    return mod.default({
-      noInitialRun: true,
-      locateFile: () => wasmUrl.default,
-    })
-  })
-}
+const loadMozjpegEnc = () =>
+  loadEncoderWithMeta<
+    MozJPEGModule,
+    typeof import('@jsquash/jpeg/meta.js').defaultOptions
+  >(
+    'mozjpeg-enc',
+    () => import('@jsquash/jpeg/codec/enc/mozjpeg_enc.js'),
+    () => import('@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm?url'),
+    () => import('@jsquash/jpeg/meta.js'),
+  )
 
-async function loadAvifEnc(): Promise<AvifEncModule> {
-  return getCached('avif-enc', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/avif/codec/enc/avif_enc.js'),
-      import('@jsquash/avif/codec/enc/avif_enc.wasm?url'),
-    ])
-    return mod.default({
-      noInitialRun: true,
-      locateFile: () => wasmUrl.default,
-    })
-  })
-}
+const loadWebpEnc = () =>
+  loadEncoderWithMeta<
+    WebpEncModule,
+    typeof import('@jsquash/webp/meta.js').defaultOptions
+  >(
+    'webp-enc',
+    () => import('@jsquash/webp/codec/enc/webp_enc.js'),
+    () => import('@jsquash/webp/codec/enc/webp_enc.wasm?url'),
+    () => import('@jsquash/webp/meta.js'),
+  )
 
-async function loadAvifDec(): Promise<AvifDecModule> {
-  return getCached('avif-dec', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/avif/codec/dec/avif_dec.js'),
-      import('@jsquash/avif/codec/dec/avif_dec.wasm?url'),
-    ])
-    return mod.default({
-      noInitialRun: true,
-      locateFile: () => wasmUrl.default,
-    })
-  })
-}
+const loadWebpDec = () =>
+  loadEmscriptenCodec<WebpDecModule>(
+    'webp-dec',
+    () => import('@jsquash/webp/codec/dec/webp_dec.js'),
+    () => import('@jsquash/webp/codec/dec/webp_dec.wasm?url'),
+  )
 
-async function loadJxlEnc(): Promise<JxlEncModule> {
-  return getCached('jxl-enc', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/jxl/codec/enc/jxl_enc.js'),
-      import('@jsquash/jxl/codec/enc/jxl_enc.wasm?url'),
-    ])
-    return mod.default({
-      noInitialRun: true,
-      locateFile: () => wasmUrl.default,
-    })
-  })
-}
+const loadAvifEnc = () =>
+  loadEncoderWithMeta<
+    AvifEncModule,
+    typeof import('@jsquash/avif/meta.js').defaultOptions
+  >(
+    'avif-enc',
+    () => import('@jsquash/avif/codec/enc/avif_enc.js'),
+    () => import('@jsquash/avif/codec/enc/avif_enc.wasm?url'),
+    () => import('@jsquash/avif/meta.js'),
+  )
 
-async function loadJxlDec(): Promise<JxlDecModule> {
-  return getCached('jxl-dec', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/jxl/codec/dec/jxl_dec.js'),
-      import('@jsquash/jxl/codec/dec/jxl_dec.wasm?url'),
-    ])
-    return mod.default({
-      noInitialRun: true,
-      locateFile: () => wasmUrl.default,
-    })
-  })
-}
+const loadAvifDec = () =>
+  loadEmscriptenCodec<AvifDecModule>(
+    'avif-dec',
+    () => import('@jsquash/avif/codec/dec/avif_dec.js'),
+    () => import('@jsquash/avif/codec/dec/avif_dec.wasm?url'),
+  )
 
-async function loadQoiEnc(): Promise<QoiEncModule> {
-  return getCached('qoi-enc', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/qoi/codec/enc/qoi_enc.js'),
-      import('@jsquash/qoi/codec/enc/qoi_enc.wasm?url'),
-    ])
-    return mod.default({
-      noInitialRun: true,
-      locateFile: () => wasmUrl.default,
-    })
-  })
-}
+const loadJxlEnc = () =>
+  loadEncoderWithMeta<
+    JxlEncModule,
+    typeof import('@jsquash/jxl/meta.js').defaultOptions
+  >(
+    'jxl-enc',
+    () => import('@jsquash/jxl/codec/enc/jxl_enc.js'),
+    () => import('@jsquash/jxl/codec/enc/jxl_enc.wasm?url'),
+    () => import('@jsquash/jxl/meta.js'),
+  )
 
-async function loadQoiDec(): Promise<QoiDecModule> {
-  return getCached('qoi-dec', async () => {
-    const [mod, wasmUrl] = await Promise.all([
-      import('@jsquash/qoi/codec/dec/qoi_dec.js'),
-      import('@jsquash/qoi/codec/dec/qoi_dec.wasm?url'),
-    ])
-    return mod.default({
-      noInitialRun: true,
-      locateFile: () => wasmUrl.default,
-    })
-  })
-}
+const loadJxlDec = () =>
+  loadEmscriptenCodec<JxlDecModule>(
+    'jxl-dec',
+    () => import('@jsquash/jxl/codec/dec/jxl_dec.js'),
+    () => import('@jsquash/jxl/codec/dec/jxl_dec.wasm?url'),
+  )
 
-async function loadOxipng(): Promise<OxipngApi> {
+const loadQoiEnc = () =>
+  loadEmscriptenCodec<QoiEncModule>(
+    'qoi-enc',
+    () => import('@jsquash/qoi/codec/enc/qoi_enc.js'),
+    () => import('@jsquash/qoi/codec/enc/qoi_enc.wasm?url'),
+  )
+
+const loadQoiDec = () =>
+  loadEmscriptenCodec<QoiDecModule>(
+    'qoi-dec',
+    () => import('@jsquash/qoi/codec/dec/qoi_dec.js'),
+    () => import('@jsquash/qoi/codec/dec/qoi_dec.wasm?url'),
+  )
+
+function loadOxipng(): Promise<OxipngApi> {
   return getCached('oxipng', async () => {
     const [mod, wasmUrl] = await Promise.all([
       import('@jsquash/oxipng/codec/pkg/squoosh_oxipng.js'),
@@ -247,7 +250,7 @@ async function loadOxipng(): Promise<OxipngApi> {
   })
 }
 
-async function loadUpng(): Promise<UpngModule> {
+function loadUpng(): Promise<UpngModule> {
   return getCached('upng', async () => {
     // upng-js checks `typeof require === 'function'` before invoking its bundled
     // `require('pako')` call, otherwise falling back to `window.pako` (missing in Workers).
@@ -278,15 +281,13 @@ async function loadUpng(): Promise<UpngModule> {
 }
 
 /**
- * Copies a Uint8Array/Uint8ClampedArray view into an owned standalone ArrayBuffer
+ * Copies a WASM-backed typed array view into an owned standalone ArrayBuffer
  * so transferring it via postMessage never detaches WASM linear memory.
  */
 function copyToStandaloneBuffer(
   view: Uint8Array | Uint8ClampedArray,
 ): ArrayBuffer {
-  const copy = new Uint8Array(view.byteLength)
-  copy.set(view)
-  return copy.buffer
+  return view.slice().buffer
 }
 
 async function handleEncode(req: CodecWorkerEncodeRequest): Promise<ArrayBuffer> {
@@ -295,12 +296,9 @@ async function handleEncode(req: CodecWorkerEncodeRequest): Promise<ArrayBuffer>
 
   switch (req.format) {
     case 'image/jpeg': {
-      const [enc, meta] = await Promise.all([
-        loadMozjpegEnc(),
-        import('@jsquash/jpeg/meta.js'),
-      ])
+      const { enc, defaultOptions } = await loadMozjpegEnc()
       const result = enc.encode(rgba, req.width, req.height, {
-        ...meta.defaultOptions,
+        ...defaultOptions,
         quality: q,
         progressive: true,
         optimize_coding: true,
@@ -311,15 +309,11 @@ async function handleEncode(req: CodecWorkerEncodeRequest): Promise<ArrayBuffer>
     }
 
     case 'image/webp': {
-      const [enc, meta] = await Promise.all([
-        loadWebpEnc(),
-        import('@jsquash/webp/meta.js'),
-      ])
-      const lossless = Boolean(req.lossless)
+      const { enc, defaultOptions } = await loadWebpEnc()
       const result = enc.encode(rgba, req.width, req.height, {
-        ...meta.defaultOptions,
-        quality: lossless ? 100 : q,
-        lossless: lossless ? 1 : 0,
+        ...defaultOptions,
+        quality: q,
+        lossless: 0,
         method: req.fast ? 2 : 4,
         use_sharp_yuv: req.fast ? 0 : 1,
       })
@@ -328,16 +322,12 @@ async function handleEncode(req: CodecWorkerEncodeRequest): Promise<ArrayBuffer>
     }
 
     case 'image/avif': {
-      const [enc, meta] = await Promise.all([
-        loadAvifEnc(),
-        import('@jsquash/avif/meta.js'),
-      ])
-      const lossless = Boolean(req.lossless)
+      const { enc, defaultOptions } = await loadAvifEnc()
       const result = enc.encode(rgba, req.width, req.height, {
-        ...meta.defaultOptions,
-        quality: lossless ? 100 : q,
+        ...defaultOptions,
+        quality: q,
         qualityAlpha: -1,
-        subsample: lossless ? 3 : 1,
+        subsample: 1,
         speed: req.fast ? 8 : 6,
         bitDepth: 8,
       })
@@ -346,16 +336,12 @@ async function handleEncode(req: CodecWorkerEncodeRequest): Promise<ArrayBuffer>
     }
 
     case 'image/jxl': {
-      const [enc, meta] = await Promise.all([
-        loadJxlEnc(),
-        import('@jsquash/jxl/meta.js'),
-      ])
-      const lossless = Boolean(req.lossless)
+      const { enc, defaultOptions } = await loadJxlEnc()
       const result = enc.encode(rgba, req.width, req.height, {
-        ...meta.defaultOptions,
-        quality: lossless ? 100 : q,
+        ...defaultOptions,
+        quality: q,
         effort: req.fast ? 4 : 7,
-        lossless,
+        lossless: false,
         lossyModular: false,
         lossyPalette: false,
       })

@@ -18,6 +18,7 @@ import {
   encodeCanvasWithMagick,
   type MagickFormatName,
 } from './magickWasmDriver'
+import { fitCanvasUnderTargetBytes } from './targetSizeSearch'
 
 export type ConverterOutputFormat =
   | OutputImageFormat
@@ -37,7 +38,7 @@ export type ConverterOutputFormat =
   | 'application/pdf'
 
 export type ConverterFormatCategory = 'web' | 'design' | 'icon'
-export type ConverterFormatEngine = 'native' | 'hybrid' | 'wasm'
+type ConverterFormatEngine = 'native' | 'hybrid' | 'wasm'
 
 export type ResizeMode = 'scale' | 'maxEdge'
 export type IcoFitMode = 'contain' | 'cover'
@@ -93,7 +94,7 @@ export function isConvertibleImageFile(file: File): boolean {
 
 export const ICO_SIZE_CHOICES = [16, 32, 48, 64, 128, 256] as const
 
-export interface ConverterFormatMetaItem {
+interface ConverterFormatMetaItem {
   label: string
   ext: string
   lossy: boolean
@@ -370,7 +371,7 @@ function isLikelyIosWebkit(): boolean {
   )
 }
 
-export function getMaxCanvasPixels(): number {
+function getMaxCanvasPixels(): number {
   return isLikelyIosWebkit()
     ? MOBILE_WEBKIT_MAX_CANVAS_PIXELS
     : DESKTOP_MAX_CANVAS_PIXELS
@@ -409,7 +410,7 @@ export function normalizeMime(mime: string | undefined | null): string {
   return lower
 }
 
-export function mimeToConverterFormat(
+function mimeToConverterFormat(
   mime: string | undefined | null,
   fallback: ConverterOutputFormat,
 ): ConverterOutputFormat {
@@ -420,7 +421,7 @@ export function mimeToConverterFormat(
   return fallback
 }
 
-export function mimeToShortLabel(mime: string | undefined | null): string {
+function mimeToShortLabel(mime: string | undefined | null): string {
   const n = normalizeMime(mime)
   if (Object.prototype.hasOwnProperty.call(CONVERTER_FORMAT_META, n)) {
     return CONVERTER_FORMAT_META[n as ConverterOutputFormat].label
@@ -436,7 +437,7 @@ export function mimeToShortLabel(mime: string | undefined | null): string {
  * extensions or browser-reported MIME types are missing or misleading
  * (e.g. a WebP saved as `.jpg`, or a HEIC with empty MIME on Windows).
  */
-export function detectFormatFromBytes(
+function detectFormatFromBytes(
   bytes: Uint8Array,
   filename: string,
   mimeType: string,
@@ -750,7 +751,7 @@ export function detectFormatFromBytes(
  * Counts image descriptor blocks in a GIF87a/GIF89a byte stream to detect
  * animated GIFs quickly without full LZW decompression.
  */
-export function countGifFramesFast(bytes: Uint8Array): number {
+function countGifFramesFast(bytes: Uint8Array): number {
   if (bytes.length < 14) return 0
   const sig = String.fromCharCode(
     bytes[0],
@@ -810,7 +811,7 @@ export function countGifFramesFast(bytes: Uint8Array): number {
 /**
  * Checks WebP RIFF VP8X animation flag (bit 1 of byte 20) to detect animated WebP.
  */
-export function isAnimatedWebpBytes(bytes: Uint8Array): boolean {
+function isAnimatedWebpBytes(bytes: Uint8Array): boolean {
   if (bytes.length < 21) return false
   const riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3])
   const webp = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11])
@@ -824,7 +825,7 @@ export function isAnimatedWebpBytes(bytes: Uint8Array): boolean {
  * numeric width/height attributes first and falling back to viewBox so
  * non-square viewBox-only SVGs never get stretched to 512x512.
  */
-export function parseSvgIntrinsicSize(svgText: string): {
+function parseSvgIntrinsicSize(svgText: string): {
   width: number
   height: number
   valid: boolean
@@ -925,7 +926,7 @@ export function parseSvgIntrinsicSize(svgText: string): {
  * Prepares an SVG string with explicit pixel width/height and viewBox so
  * browser rasterization stays crisp at arbitrary target dimensions (e.g. 4x).
  */
-export function prepareSvgForRasterization(
+function prepareSvgForRasterization(
   svgText: string,
   targetW: number,
   targetH: number,
@@ -958,7 +959,7 @@ export function prepareSvgForRasterization(
  * Samples a decoded image on a small offscreen canvas to determine if any pixel
  * has transparency (alpha < 255). Safe against tainted canvases.
  */
-export function detectImageHasAlpha(img: HTMLImageElement): boolean {
+function detectImageHasAlpha(img: HTMLImageElement): boolean {
   try {
     const natW = img.naturalWidth || img.width || 1
     const natH = img.naturalHeight || img.height || 1
@@ -986,7 +987,7 @@ export function detectImageHasAlpha(img: HTMLImageElement): boolean {
  * Extracts the final lowercase extension (without dot) and checks whether it
  * disagrees with the actual magic-byte format (e.g. a WebP disguised as `.jpg`).
  */
-export function detectExtensionMismatch(
+function detectExtensionMismatch(
   filename: string,
   detectedMime: string,
 ): { claimedExt: string | null; extensionMismatch: boolean } {
@@ -1051,7 +1052,7 @@ export function detectExtensionMismatch(
  * Fast header scan to detect whether EXIF / camera metadata blocks are present.
  * Properly skips consecutive 0xFF JPEG marker fill bytes.
  */
-export function detectExifPresence(
+function detectExifPresence(
   bytes: Uint8Array,
   detectedMime: string,
 ): boolean {
@@ -1123,6 +1124,26 @@ export function detectExifPresence(
   }
   return false
 }
+
+// Lightweight Web-format WASM decode via dedicated codec worker (avoids 15 MB Magick WASM)
+const CODEC_WORKER_DECODE_FIRST_MIMES = new Set<CodecWorkerDecodeFormat>([
+  'image/jxl',
+  'image/qoi',
+])
+
+// Pro / non-native browser formats decoded directly via on-demand Magick-WASM
+const MAGICK_DECODE_FIRST_MIMES = new Set([
+  'image/tiff',
+  'image/vnd.adobe.photoshop',
+  'image/jp2',
+  'image/x-tga',
+  'image/vnd-ms.dds',
+  'image/x-pcx',
+  'image/x-win-bitmap',
+  'image/x-portable-pixmap',
+  'image/vnd.radiance',
+  'image/x-exr',
+])
 
 /**
  * Decodes any supported image file — including PNG, JPEG, WebP, AVIF, GIF, BMP,
@@ -1228,20 +1249,12 @@ export async function decodeConvertibleImage(
     }
   }
 
-  // 2.4) Lightweight Web-format WASM decode (JXL, QOI) via dedicated codec worker
-  // (avoids pulling the 15 MB Magick-WASM binary and keeps decoding off the main thread)
-  const CODEC_WORKER_DECODE_FIRST_MIMES = new Set<CodecWorkerDecodeFormat>([
-    'image/jxl',
-    'image/qoi',
-  ])
-
-  const decodeViaCodecWorker = async (
-    format: CodecWorkerDecodeFormat,
-    labelFallback: string,
+  const buildWasmDecodedResult = async (
+    pngBlob: Blob,
+    label: string,
+    mime: string,
   ): Promise<DecodedSourceImage> => {
-    const fullBytes = new Uint8Array(await file.arrayBuffer())
-    const decoded = await decodeBytesToPngBlobWithCodecWorker(fullBytes, format)
-    const decodedFile = new File([decoded.pngBlob], file.name, {
+    const decodedFile = new File([pngBlob], file.name, {
       type: 'image/png',
       lastModified: file.lastModified,
     })
@@ -1251,12 +1264,12 @@ export async function decodeConvertibleImage(
       file,
       name: file.name,
       size: file.size,
-      type: format,
+      type: mime || loaded.type,
     }
     return {
       loaded: fixedLoaded,
-      sourceFormatLabel: labelFallback || 'IMG',
-      detectedMime: format,
+      sourceFormatLabel: label || 'IMG',
+      detectedMime: mime,
       claimedExt: mismatch.claimedExt,
       extensionMismatch: mismatch.extensionMismatch,
       hasExifMetadata,
@@ -1270,19 +1283,14 @@ export async function decodeConvertibleImage(
     }
   }
 
-  // 2.5) Pro / Non-native browser formats decoded directly via on-demand Magick-WASM
-  const MAGICK_DECODE_FIRST_MIMES = new Set([
-    'image/tiff',
-    'image/vnd.adobe.photoshop',
-    'image/jp2',
-    'image/x-tga',
-    'image/vnd-ms.dds',
-    'image/x-pcx',
-    'image/x-win-bitmap',
-    'image/x-portable-pixmap',
-    'image/vnd.radiance',
-    'image/x-exr',
-  ])
+  const decodeViaCodecWorker = async (
+    format: CodecWorkerDecodeFormat,
+    labelFallback: string,
+  ): Promise<DecodedSourceImage> => {
+    const fullBytes = new Uint8Array(await file.arrayBuffer())
+    const decoded = await decodeBytesToPngBlobWithCodecWorker(fullBytes, format)
+    return buildWasmDecodedResult(decoded.pngBlob, labelFallback, format)
+  }
 
   const decodeViaMagickFallback = async (
     labelFallback: string,
@@ -1290,33 +1298,11 @@ export async function decodeConvertibleImage(
   ): Promise<DecodedSourceImage> => {
     const fullBytes = new Uint8Array(await file.arrayBuffer())
     const decoded = await decodeBytesWithMagick(fullBytes, file.name)
-    const decodedFile = new File([decoded.pngBlob], file.name, {
-      type: 'image/png',
-      lastModified: file.lastModified,
-    })
-    const loaded = await loadImageFromFile(decodedFile)
-    const fixedLoaded: LoadedImage = {
-      ...loaded,
-      file,
-      name: file.name,
-      size: file.size,
-      type: mimeFallback || loaded.type,
-    }
-    return {
-      loaded: fixedLoaded,
-      sourceFormatLabel: labelFallback || decoded.detectedMagickFormat || 'IMG',
-      detectedMime: mimeFallback,
-      claimedExt: mismatch.claimedExt,
-      extensionMismatch: mismatch.extensionMismatch,
-      hasExifMetadata,
-      hasAlpha: detectImageHasAlpha(fixedLoaded.element),
-      isSvg: false,
-      svgText: null,
-      isHeic: false,
-      isAnimated: false,
-      frameCount: 0,
-      decodedViaWasm: true,
-    }
+    return buildWasmDecodedResult(
+      decoded.pngBlob,
+      labelFallback || decoded.detectedMagickFormat,
+      mimeFallback,
+    )
   }
 
   if (
@@ -1783,13 +1769,22 @@ export async function convertDecodedImage(
   const natW = source.loaded.element.naturalWidth || source.loaded.width
   const natH = source.loaded.element.naturalHeight || source.loaded.height
 
+  const isCodecWorkerFormat =
+    options.format === 'image/jxl' ||
+    options.format === 'image/qoi' ||
+    options.format === 'image/avif' ||
+    options.format === 'image/webp'
+
   const renderAtSize = async (w: number, h: number): Promise<HTMLCanvasElement> => {
     const safeW = Math.max(1, Math.min(MAX_CANVAS_EDGE, Math.round(w)))
     const safeH = Math.max(1, Math.min(MAX_CANVAS_EDGE, Math.round(h)))
     const canvas = document.createElement('canvas')
     canvas.width = safeW
     canvas.height = safeH
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext(
+      '2d',
+      isCodecWorkerFormat ? { willReadFrequently: true } : undefined,
+    )
     if (!ctx) {
       throw new Error('Canvas 2D context unavailable')
     }
@@ -1825,12 +1820,6 @@ export async function convertDecodedImage(
 
     return canvas
   }
-
-  const isCodecWorkerFormat =
-    options.format === 'image/jxl' ||
-    options.format === 'image/qoi' ||
-    options.format === 'image/avif' ||
-    options.format === 'image/webp'
 
   const shouldUseWasmDirectly =
     formatMeta.engine === 'wasm' ||
@@ -1942,9 +1931,7 @@ export async function convertDecodedImage(
     return { blob: nativeBlob, previewBlob: null, usedWasm: false }
   }
 
-  let curW = dims.width
-  let curH = dims.height
-  let canvas = await renderAtSize(curW, curH)
+  let canvas = await renderAtSize(dims.width, dims.height)
   let finalEncoded: { blob: Blob; previewBlob: Blob | null; usedWasm: boolean }
   let qualityUsed: number | null = formatMeta.lossy ? Math.round(options.quality) : null
   let autoDownscaled = false
@@ -1952,117 +1939,22 @@ export async function convertDecodedImage(
   if (!hasTargetCap) {
     finalEncoded = await encodeCanvas(canvas, options.quality)
   } else {
-    const searchQualityForCanvas = async (
-      c: HTMLCanvasElement,
-      loInit: number,
-      hiInit: number,
-      maxSteps: number,
-    ): Promise<{
-      encoded: { blob: Blob; previewBlob: Blob | null; usedWasm: boolean }
-      q: number
-      met: boolean
-    }> => {
-      // Fast path: check high quality first in case it already fits under targetBytes
-      const hiTry = await encodeCanvas(c, hiInit, true)
-      if (hiTry.blob.size <= targetBytes) {
-        return { encoded: hiTry, q: hiInit, met: true }
-      }
-
-      // Check floor quality; if even floor exceeds targetBytes, skip binary search
-      const loTry = await encodeCanvas(c, loInit, true)
-      if (loTry.blob.size > targetBytes) {
-        return { encoded: loTry, q: loInit, met: false }
-      }
-
-      let lo = loInit
-      let hi = hiInit
-      let bestEncoded = loTry
-      let bestQ = loInit
-      const steps = hiTry.usedWasm ? Math.min(maxSteps, 4) : maxSteps
-
-      for (let step = 0; step < steps && hi - lo > 2; step++) {
-        const mid = Math.round((lo + hi) / 2)
-        if (mid === lo || mid === hi) break
-        const attempt = await encodeCanvas(c, mid, true)
-        if (attempt.blob.size <= targetBytes) {
-          bestEncoded = attempt
-          bestQ = mid
-          lo = mid
-        } else {
-          hi = mid
-        }
-      }
-
-      return { encoded: bestEncoded, q: bestQ, met: true }
-    }
-
-    if (formatMeta.lossy) {
-      let attempt = await searchQualityForCanvas(
-        canvas,
-        8,
-        95,
-        shouldUseWasmDirectly ? 4 : 6,
-      )
-      finalEncoded = attempt.encoded
-      qualityUsed = attempt.q
-
-      if (!attempt.met && allowDownscale) {
-        const maxDownscaleSteps = attempt.encoded.usedWasm ? 3 : 5
-        for (
-          let step = 0;
-          step < maxDownscaleSteps &&
-          finalEncoded.blob.size > targetBytes &&
-          Math.max(curW, curH) > 64;
-          step++
-        ) {
-          const ratio =
-            Math.sqrt(targetBytes / Math.max(1, finalEncoded.blob.size)) * 0.92
-          const factor = Math.max(0.35, Math.min(0.85, ratio))
-          const nextW = Math.max(1, Math.round(curW * factor))
-          const nextH = Math.max(1, Math.round(curH * factor))
-          if (nextW === curW && nextH === curH) break
-          curW = nextW
-          curH = nextH
-          canvas = await renderAtSize(curW, curH)
-          autoDownscaled = true
-
-          attempt = await searchQualityForCanvas(
-            canvas,
-            12,
-            92,
-            finalEncoded.usedWasm ? 3 : 5,
-          )
-          finalEncoded = attempt.encoded
-          qualityUsed = attempt.q
-          if (attempt.met) break
-        }
-      }
-    } else {
-      finalEncoded = await encodeCanvas(canvas, 100)
-      qualityUsed = null
-      if (finalEncoded.blob.size > targetBytes && allowDownscale) {
-        const maxDownscaleSteps = finalEncoded.usedWasm ? 3 : 6
-        for (
-          let step = 0;
-          step < maxDownscaleSteps &&
-          finalEncoded.blob.size > targetBytes &&
-          Math.max(curW, curH) > 64;
-          step++
-        ) {
-          const ratio =
-            Math.sqrt(targetBytes / Math.max(1, finalEncoded.blob.size)) * 0.9
-          const factor = Math.max(0.35, Math.min(0.85, ratio))
-          const nextW = Math.max(1, Math.round(curW * factor))
-          const nextH = Math.max(1, Math.round(curH * factor))
-          if (nextW === curW && nextH === curH) break
-          curW = nextW
-          curH = nextH
-          canvas = await renderAtSize(curW, curH)
-          autoDownscaled = true
-          finalEncoded = await encodeCanvas(canvas, 100)
-        }
-      }
-    }
+    const search = await fitCanvasUnderTargetBytes({
+      initialCanvas: canvas,
+      targetBytes,
+      supportsQualitySearch: formatMeta.lossy,
+      allowDownscale,
+      qualityLo: 8,
+      qualityHi: 95,
+      initialQualitySteps: shouldUseWasmDirectly ? 4 : 6,
+      downscaleQualitySteps: 5,
+      renderAtSize,
+      encode: (c, q, probeOnly) => encodeCanvas(c, q, probeOnly),
+    })
+    canvas = search.canvas
+    finalEncoded = search.encoded
+    qualityUsed = search.qualityUsed
+    autoDownscaled = search.autoDownscaled
 
     if (needsDecodedPreview && !finalEncoded.previewBlob) {
       if (isCodecWorkerFormat) {
@@ -2107,7 +1999,7 @@ export async function convertDecodedImage(
   }
 }
 
-export function sanitizeFilenameSegment(raw: string): string {
+function sanitizeFilenameSegment(raw: string): string {
   return raw.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim()
 }
 
@@ -2160,7 +2052,7 @@ export function buildBatchFilenames(
 /**
  * Extracts the largest embedded PNG frame from a PNG-in-ICO buffer (if present).
  */
-export async function extractLargestPngFromIco(icoBlob: Blob): Promise<Blob | null> {
+async function extractLargestPngFromIco(icoBlob: Blob): Promise<Blob | null> {
   try {
     const ab = await icoBlob.arrayBuffer()
     const view = new DataView(ab)

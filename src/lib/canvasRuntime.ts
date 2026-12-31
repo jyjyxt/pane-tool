@@ -21,8 +21,11 @@ export function observeDevicePixelRatio(onChange: () => void): () => void {
       if (disposed) return
       cleanupCurrent?.()
       cleanupCurrent = null
-      onChange()
-      bind()
+      try {
+        onChange()
+      } finally {
+        if (!disposed) bind()
+      }
     }
 
     if (typeof mq.addEventListener === 'function') {

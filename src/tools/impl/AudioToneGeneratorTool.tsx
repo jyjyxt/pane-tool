@@ -658,6 +658,8 @@ export function AudioToneGeneratorTool() {
   // Keep oscilloscope canvas crisp at HiDPI across viewport & DPR changes
   const [dprTick, setDprTick] = useState(0)
   const scopeVisibleRef = useRef(true)
+  const scopeBinsRef = useRef<Uint8Array<ArrayBuffer> | null>(null)
+  const drawScopeRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     const box = scopeBoxRef.current
@@ -744,7 +746,10 @@ export function AudioToneGeneratorTool() {
 
     const analyser = analyserRef.current
     if (analyser && isPlaying) {
-      const data = new Uint8Array(analyser.fftSize)
+      if (!scopeBinsRef.current || scopeBinsRef.current.length !== analyser.fftSize) {
+        scopeBinsRef.current = new Uint8Array(analyser.fftSize)
+      }
+      const data = scopeBinsRef.current
       analyser.getByteTimeDomainData(data)
       // Trigger on rising zero crossing for rock-steady scope trace
       let trigger = 0
@@ -812,24 +817,28 @@ export function AudioToneGeneratorTool() {
     wave,
   ])
 
+  drawScopeRef.current = drawScope
+
   useEffect(() => {
     const box = scopeBoxRef.current
+    if (!box) return
+    scopeVisibleRef.current = !document.hidden
+    return observeElementVisibility(box, (visible) => {
+      scopeVisibleRef.current = visible
+      if (!visible) {
+        if (rafRef.current !== null) {
+          cancelAnimationFrame(rafRef.current)
+          rafRef.current = null
+        }
+      } else if (rafRef.current === null) {
+        drawScopeRef.current()
+      }
+    })
+  }, [fullscreen.isFullscreen])
+
+  useEffect(() => {
     drawScope()
-    const stopVis = box
-      ? observeElementVisibility(box, (visible) => {
-          scopeVisibleRef.current = visible
-          if (!visible) {
-            if (rafRef.current !== null) {
-              cancelAnimationFrame(rafRef.current)
-              rafRef.current = null
-            }
-          } else if (rafRef.current === null) {
-            drawScope()
-          }
-        })
-      : () => {}
     return () => {
-      stopVis()
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current)
         rafRef.current = null

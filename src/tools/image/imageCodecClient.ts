@@ -12,11 +12,10 @@ import type {
 
 export type { CodecWorkerDecodeFormat, CodecWorkerEncodeFormat }
 
-export interface CodecEncodeOptions {
+interface CodecEncodeOptions {
   quality: number
   /** Matte fill color applied before encoding opaque formats like JPEG. */
   matteColor?: string
-  lossless?: boolean
   fast?: boolean
   /** PNG palette size: 0 = lossless OxiPNG, 2..256 = lossy palette quantization. */
   pngColors?: number
@@ -142,11 +141,12 @@ function extractCanvasRgbaBuffer(
 
   const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) throw new Error('Canvas 2D context unavailable')
-  const imageData = ctx.getImageData(0, 0, width, height)
-  // Slice to ensure we own an exact transferable ArrayBuffer
-  const owned = new Uint8Array(imageData.data.byteLength)
-  owned.set(imageData.data)
-  return { buffer: owned.buffer, width, height }
+  const { data } = ctx.getImageData(0, 0, width, height)
+  const buffer =
+    data.byteOffset === 0 && data.byteLength === data.buffer.byteLength
+      ? data.buffer
+      : data.slice().buffer
+  return { buffer, width, height }
 }
 
 /**
@@ -172,7 +172,6 @@ export async function encodeCanvasWithCodecWorker(
       width,
       height,
       quality: options.quality,
-      lossless: options.lossless,
       fast: options.fast,
       pngColors: options.pngColors,
       skipOxipng: options.skipOxipng,
@@ -195,17 +194,16 @@ export async function decodeBytesToPngBlobWithCodecWorker(
   bytes: Uint8Array,
   format: CodecWorkerDecodeFormat,
 ): Promise<{ pngBlob: Blob; width: number; height: number }> {
-  const owned = new Uint8Array(bytes.byteLength)
-  owned.set(bytes)
+  const ownedBuffer = bytes.slice().buffer
   const id = nextJobId++
   const res = await sendWorkerRequest(
     {
       type: 'decode',
       id,
       format,
-      bytes: owned.buffer,
+      bytes: ownedBuffer,
     },
-    [owned.buffer],
+    [ownedBuffer],
   )
 
   if (res.type !== 'decode-result') {
