@@ -322,7 +322,7 @@ export function SvgWaveDividerTool() {
             className="overflow-hidden rounded-xl border border-[var(--pt-border)]"
             style={{ backgroundColor: bgColor }}
           >
-            <div className="flex items-center justify-between px-4 py-2 text-[11px] font-semibold tracking-wider text-white/70">
+            <div className="flex items-center justify-between px-4 py-2 text-xs font-semibold tracking-wider text-white/70">
               <span>HERO / SECTION BACKDROP</span>
               <span className="pt-mono">#{seed}</span>
             </div>

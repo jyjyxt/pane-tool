@@ -323,11 +323,11 @@ export function VideoInspectorTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Info className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.streamsEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {activeGrid.cols}×{activeGrid.rows} SHEET
                 </span>
               </div>
@@ -337,7 +337,7 @@ export function VideoInspectorTool() {
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
                 {showHeader && (
-                  <div className="flex items-center justify-between border-b border-white/10 pb-1.5 pt-mono text-[9px] text-white/65">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-1.5 pt-mono text-[0.75rem] text-white/65">
                     <span>clip.mp4 · H.264 · 1920×1080</span>
                     <span>60 fps · AAC 48kHz</span>
                   </div>
@@ -356,7 +356,7 @@ export function VideoInspectorTool() {
                       className="relative rounded-[2px] border border-white/15 bg-white/8"
                     >
                       {showTimestamps && (
-                        <span className="absolute right-0.5 bottom-0.5 pt-mono text-[6px] text-white/60">
+                        <span className="absolute right-0.5 bottom-0.5 pt-mono text-[0.75rem] text-white/60">
                           0:{String(idx * 3).padStart(2, '0')}
                         </span>
                       )}
@@ -364,13 +364,13 @@ export function VideoInspectorTool() {
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between pt-mono text-[10px] text-white/60">
+                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/60">
                   <span>{stage.stageCopy.dropHint}</span>
                   <span className="text-[var(--pt-accent)]">CODEC · JSON · SHEET</span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>MEDIAINFO + CONTACT SHEET</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadVideo} →
@@ -383,7 +383,7 @@ export function VideoInspectorTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Grid2X2 className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 PROBE + {activeGrid.cols}×{activeGrid.rows}
               </span>
             </div>

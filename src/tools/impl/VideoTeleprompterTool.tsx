@@ -357,7 +357,7 @@ export function VideoTeleprompterTool() {
               >
                 <Minus className="h-3 w-3" />
               </button>
-              <span className="px-1.5 pt-mono text-[11px] font-semibold text-white/90 tabular-nums">
+              <span className="px-1.5 pt-mono text-xs font-semibold text-white/90 tabular-nums">
                 {speed} px/s
               </span>
               <button
@@ -399,7 +399,7 @@ export function VideoTeleprompterTool() {
               <span>Y</span>
             </button>
 
-            <span className="hidden items-center gap-1.5 pl-1 pt-mono text-[11px] text-white/60 tabular-nums md:inline-flex">
+            <span className="hidden items-center gap-1.5 pl-1 pt-mono text-xs text-white/60 tabular-nums md:inline-flex">
               <span>{statusLabel}</span>
               <span>·</span>
               <span>{stats.units} {copy.wordsUnit}</span>
@@ -594,7 +594,7 @@ export function VideoTeleprompterTool() {
       </div>
 
       {/* Shortcuts Hint Below Primary Stage */}
-      <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
         {copy.shortcutsHint}
       </p>
     </div>

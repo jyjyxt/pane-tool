@@ -2204,7 +2204,7 @@ export function ImageConverterTool({
               }
             }}
             title={soundEnabled ? copy.soundOn : copy.soundOff}
-            className="flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+            className="flex cursor-pointer items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             {soundEnabled ? (
@@ -2407,7 +2407,7 @@ export function ImageConverterTool({
                                   : `+${pct.toFixed(0)}%`}
                               </ToolBadge>
                             </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                               <span>{rec.timestamp}</span>
                               <span>·</span>
                               <span>
@@ -2421,7 +2421,7 @@ export function ImageConverterTool({
                                 </strong>
                               </span>
                             </div>
-                            <div className="mt-0.5 text-[0.7rem]">
+                            <div className="mt-0.5 text-[0.75rem]">
                               {rec.autoCopied ? (
                                 <span className="font-semibold text-[var(--pt-success,var(--pt-accent))]">
                                   ✓ {copy.blitzAutoCopiedBadge}
@@ -2510,7 +2510,7 @@ export function ImageConverterTool({
                 </div>
 
                 <div className="relative flex h-8 flex-1 items-center justify-center overflow-hidden rounded-full border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 min-w-[160px]">
-                  <span className="pt-conv-conveyor-card absolute flex items-center gap-1 rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[0.68rem] font-bold text-white shadow-sm">
+                  <span className="pt-conv-conveyor-card absolute flex items-center gap-1 rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white shadow-sm">
                     <span>HEIC / PNG</span>
                     <ArrowRight className="h-3 w-3" />
                     <span>{meta.label}</span>
@@ -2523,7 +2523,7 @@ export function ImageConverterTool({
                 </div>
               </div>
 
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 <span>
                   {copy.hotFolderPipelineLabel(
                     meta.label,
@@ -2570,7 +2570,7 @@ export function ImageConverterTool({
               <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[var(--pt-ink)]">
                 <span>{copy.mismatchBannerTitle(mismatchedItems.length)}</span>
                 <span
-                  className="bg-[#F5E648] px-2 py-0.5 pt-mono text-[0.68rem] font-extrabold text-[#0B0B0C]"
+                  className="bg-[#F5E648] px-2 py-0.5 pt-mono text-[0.75rem] font-extrabold text-[#0B0B0C]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   X-RAY DETECTED
@@ -2627,7 +2627,7 @@ export function ImageConverterTool({
               <div className="font-semibold text-[var(--pt-danger)]">
                 {copy.rejectedBannerTitle(rejectedNotices.length)}
               </div>
-              <ul className="space-y-0.5 pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+              <ul className="space-y-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 {rejectedNotices.map((n, idx) => (
                   <li key={`${n.name}-${idx}`} className="truncate">
                     {n.name} — {n.reason}
@@ -2752,7 +2752,7 @@ export function ImageConverterTool({
         <div className="space-y-4">
           {/* 1-Click Scenario Recipe Chips (single swipeable row on mobile) */}
           <div className="pt-conv-hscroll flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            <span className="shrink-0 pt-mono text-[0.72rem] font-semibold text-[var(--pt-ink-muted)]">
+            <span className="shrink-0 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
               {copy.presetsLabel}
             </span>
             {(
@@ -2774,7 +2774,7 @@ export function ImageConverterTool({
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>{p.label}</span>
-                  <span className="hidden pt-mono text-[0.65rem] text-[var(--pt-ink-muted)] md:inline">
+                  <span className="hidden pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] md:inline">
                     · {p.hint}
                   </span>
                 </button>
@@ -2981,7 +2981,7 @@ export function ImageConverterTool({
                           setTargetMaxKbDraft('')
                           setQuality(q)
                         }}
-                        className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.72rem]"
+                        className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.75rem]"
                       >
                         {q}%
                       </button>
@@ -3000,7 +3000,7 @@ export function ImageConverterTool({
                         type="button"
                         data-active={active}
                         onClick={() => toggleIcoSize(sz)}
-                        className="pt-tab cursor-pointer px-2 py-1 pt-mono text-[0.72rem] font-semibold"
+                        className="pt-tab cursor-pointer px-2 py-1 pt-mono text-[0.75rem] font-semibold"
                       >
                         {sz}
                       </button>
@@ -3062,7 +3062,7 @@ export function ImageConverterTool({
                     type="button"
                     data-active={resizeMode === 'scale'}
                     onClick={() => setResizeMode('scale')}
-                    className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.7rem]"
+                    className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.75rem]"
                   >
                     {copy.sizingModeScale}
                   </button>
@@ -3070,7 +3070,7 @@ export function ImageConverterTool({
                     type="button"
                     data-active={resizeMode === 'maxEdge'}
                     onClick={() => setResizeMode('maxEdge')}
-                    className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.7rem]"
+                    className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[0.75rem]"
                   >
                     {copy.sizingModeMaxEdge}
                   </button>
@@ -3182,7 +3182,7 @@ export function ImageConverterTool({
                         type="button"
                         onClick={() => applyMatteSwatch(hex)}
                         title={hex}
-                        className={`flex cursor-pointer items-center gap-1 border px-1.5 py-0.5 pt-mono text-[0.68rem] ${
+                        className={`flex cursor-pointer items-center gap-1 border px-1.5 py-0.5 pt-mono text-[0.75rem] ${
                           matteColor === hex
                             ? 'border-[var(--pt-accent)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] text-[var(--pt-ink-muted)]'
@@ -3526,7 +3526,7 @@ export function ImageConverterTool({
                             }}
                           />
                         </div>
-                        <span className="pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {sz}×{sz} px
                         </span>
                       </div>

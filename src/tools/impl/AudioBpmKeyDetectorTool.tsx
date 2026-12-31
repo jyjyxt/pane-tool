@@ -883,11 +883,11 @@ export function AudioBpmKeyDetectorTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Activity className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {t.deckEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   A4 = {a4Ref} Hz
                 </span>
               </div>
@@ -896,7 +896,7 @@ export function AudioBpmKeyDetectorTool() {
                 className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                <div className="flex w-full items-center justify-between pt-mono text-[0.75rem] text-white/55">
                   <span>65 – 185 BPM RANGE</span>
                   <span>ONSET AUTOCORR</span>
                 </div>
@@ -921,12 +921,12 @@ export function AudioBpmKeyDetectorTool() {
                   ))}
                 </div>
 
-                <div className="text-center pt-mono text-[10px] text-white/60">
+                <div className="text-center pt-mono text-[0.75rem] text-white/60">
                   {stage.stageCopy.dropHint}
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>BEAT GRID · RMS / PEAK · DELAY SYNC</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadAudio} →
@@ -939,7 +939,7 @@ export function AudioBpmKeyDetectorTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Activity className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase tabular-nums">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase tabular-nums">
                 {safeBpm} BPM
               </span>
             </div>

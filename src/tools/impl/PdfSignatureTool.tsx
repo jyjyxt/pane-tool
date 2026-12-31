@@ -2036,11 +2036,11 @@ export function PdfSignatureTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Stamp className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   EXECUTION STAGE
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   SIGN · FLATTEN · SCAN
                 </span>
               </div>
@@ -2066,11 +2066,11 @@ export function PdfSignatureTool() {
                         Alex Morgan
                       </span>
                       <div className="mt-1 h-px w-full bg-slate-400" />
-                      <span className="mt-0.5 pt-mono text-[8px] text-slate-400">SIGNATURE</span>
+                      <span className="mt-0.5 pt-mono text-[0.75rem] text-slate-400">SIGNATURE</span>
                     </div>
                     <div className="flex items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 p-2">
                       <div
-                        className="flex h-11 w-11 items-center justify-center rounded-full border-2 pt-mono text-[8px] font-extrabold"
+                        className="flex h-11 w-11 items-center justify-center rounded-full border-2 pt-mono text-[0.75rem] font-extrabold"
                         style={{
                           borderColor: typeColor === '#111827' ? '#DC2626' : typeColor,
                           color: typeColor === '#111827' ? '#DC2626' : typeColor,
@@ -2083,7 +2083,7 @@ export function PdfSignatureTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{copy.dropTitle}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {copy.pickPdf} →
@@ -2096,7 +2096,7 @@ export function PdfSignatureTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Stamp className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 PDF + SEAL
               </span>
             </div>
@@ -2107,7 +2107,7 @@ export function PdfSignatureTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.studioTitle}
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -2167,7 +2167,7 @@ export function PdfSignatureTool() {
                 </div>
               </ToolField>
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>{copy.workflowSteps.join(' → ')}</span>
               </div>
             </div>
@@ -2983,7 +2983,7 @@ export function PdfSignatureTool() {
                   {copy.workflowSteps.map((step, idx) => (
                     <span
                       key={step}
-                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]"
+                      className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]"
                     >
                       <span className="rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[var(--pt-ink)]">
                         {step}
@@ -3007,7 +3007,7 @@ export function PdfSignatureTool() {
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div className="flex flex-col justify-between gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5">
-                  <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                  <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                     {copy.workflowFlattenDesc}
                   </p>
                   <ToolButton
@@ -3023,7 +3023,7 @@ export function PdfSignatureTool() {
                 </div>
 
                 <div className="flex flex-col justify-between gap-2 rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5">
-                  <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                  <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                     {copy.workflowScanDesc}
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">

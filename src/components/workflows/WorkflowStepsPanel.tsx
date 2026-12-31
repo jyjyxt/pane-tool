@@ -88,7 +88,7 @@ function StepSection({
           </span>
           <span
             className={cn(
-              'ml-auto truncate border px-1.5 py-0.5 pt-mono text-[11px] font-semibold',
+              'ml-auto truncate border px-1.5 py-0.5 pt-mono text-xs font-semibold',
               summaryTone === 'warn'
                 ? 'border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-400'
                 : summaryTone === 'accent'
@@ -217,7 +217,7 @@ export function WorkflowStepsPanel({
         </div>
 
         <div className="space-y-1">
-          <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+          <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
             {copy.quickSizes}
           </span>
           <div className="flex flex-wrap gap-1">
@@ -244,7 +244,7 @@ export function WorkflowStepsPanel({
                       },
                     }))
                   }}
-                  className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-[11px] font-semibold"
+                  className="pt-tab cursor-pointer px-2 py-0.5 pt-mono text-xs font-semibold"
                 >
                   {sz.label}
                 </button>
@@ -411,7 +411,7 @@ export function WorkflowStepsPanel({
                 filter: { ...prev.filter, brightness: 100, contrast: 100 },
               }))
             }
-            className="cursor-pointer pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
+            className="cursor-pointer pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
           >
             ↺ {copy.resetTone} (100%)
           </button>
@@ -467,7 +467,7 @@ export function WorkflowStepsPanel({
 
           {watermarkNeedsText && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-amber-600 dark:text-amber-400">
+              <span className="text-xs text-amber-600 dark:text-amber-400">
                 {copy.watermarkEmptyHint}:
               </span>
               {copy.watermarkQuickSamples.map((sample) => (
@@ -480,7 +480,7 @@ export function WorkflowStepsPanel({
                       watermark: { ...prev.watermark, text: sample },
                     }))
                   }
-                  className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                  className="cursor-pointer border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 text-xs font-medium text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {sample}
@@ -545,7 +545,7 @@ export function WorkflowStepsPanel({
           </ToolField>
         ) : (
           <div className="space-y-1">
-            <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
               {copy.watermarkPos}
             </span>
             <div className="grid grid-cols-5 gap-1">
@@ -568,7 +568,7 @@ export function WorkflowStepsPanel({
                       watermark: { ...prev.watermark, position: pos },
                     }))
                   }
-                  className="pt-tab cursor-pointer px-1 py-1 text-center text-[11px] font-semibold"
+                  className="pt-tab cursor-pointer px-1 py-1 text-center text-xs font-semibold"
                 >
                   {posLabels[pos]}
                 </button>
@@ -578,7 +578,7 @@ export function WorkflowStepsPanel({
         )}
 
         <div className="flex items-center justify-between gap-2">
-          <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+          <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
             {copy.watermarkColor}
           </span>
           <div className="flex items-center gap-1.5">
@@ -623,7 +623,7 @@ export function WorkflowStepsPanel({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
               {copy.watermarkAngle(recipe.watermark.angle)}
             </span>
             <div className="flex gap-1">
@@ -638,7 +638,7 @@ export function WorkflowStepsPanel({
                       watermark: { ...prev.watermark, angle: deg },
                     }))
                   }
-                  className="pt-tab cursor-pointer px-1.5 py-0.5 pt-mono text-[11px]"
+                  className="pt-tab cursor-pointer px-1.5 py-0.5 pt-mono text-xs"
                 >
                   {deg}°
                 </button>
@@ -699,7 +699,7 @@ export function WorkflowStepsPanel({
           </ToolField>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[var(--pt-border-subtle)] pt-2 text-[11px] text-[var(--pt-ink-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[var(--pt-border-subtle)] pt-2 text-xs text-[var(--pt-ink-muted)]">
           <span>{copy.watermarkStudioHint}</span>
           <Link
             to="/tools/$toolId"
@@ -742,7 +742,7 @@ export function WorkflowStepsPanel({
         {recipe.export.format !== 'image/png' && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                 {copy.quality(recipe.export.quality)}
               </span>
               <div className="flex gap-1">
@@ -763,7 +763,7 @@ export function WorkflowStepsPanel({
                         export: { ...prev.export, quality: opt.q },
                       }))
                     }
-                    className="pt-tab cursor-pointer px-1.5 py-0.5 pt-mono text-[11px]"
+                    className="pt-tab cursor-pointer px-1.5 py-0.5 pt-mono text-xs"
                   >
                     {opt.label}
                   </button>
@@ -800,7 +800,7 @@ export function WorkflowStepsPanel({
           />
         </ToolField>
 
-        <p className="text-[11px] text-[var(--pt-ink-muted)]">
+        <p className="text-xs text-[var(--pt-ink-muted)]">
           {copy.stripExifNote}
         </p>
       </StepSection>

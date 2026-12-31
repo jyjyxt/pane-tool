@@ -1136,7 +1136,7 @@ export function TimerDialStage({
                 onToggleRun={onToggleRun}
                 onResetFromFinished={onResetFromFinished}
               />
-              <span className="pt-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--pt-ink-muted)]">
                 {unitMinLabel}
               </span>
             </div>
@@ -1166,7 +1166,7 @@ export function TimerDialStage({
                 onToggleRun={onToggleRun}
                 onResetFromFinished={onResetFromFinished}
               />
-              <span className="pt-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--pt-ink-muted)]">
                 {unitSecLabel}
               </span>
             </div>

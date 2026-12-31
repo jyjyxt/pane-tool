@@ -614,7 +614,7 @@ export function WorkflowsView({
                   <li>
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                      className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
                     >
                       <ArrowLeft className="h-3 w-3" />
                       <span>{messages.nav.catalog}</span>
@@ -622,7 +622,7 @@ export function WorkflowsView({
                   </li>
                   <li
                     aria-hidden="true"
-                    className="text-[11px] text-[var(--pt-ink-muted)]"
+                    className="text-xs text-[var(--pt-ink-muted)]"
                   >
                     /
                   </li>
@@ -754,7 +754,7 @@ export function WorkflowsView({
               )}
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-1.5 text-xs">
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                   {copy.activeSummaryPrefix}
                 </span>
                 {landingPipelineSteps.map((step, i) => (
@@ -765,7 +765,7 @@ export function WorkflowsView({
                       </span>
                     )}
                     <span
-                      className="border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink)]"
+                      className="border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-ink)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {step}
@@ -777,7 +777,7 @@ export function WorkflowsView({
 
             {/* Scene Presets */}
             <div className="mt-5 space-y-2.5">
-              <span className="block pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+              <span className="block pt-mono text-xs font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
                 {copy.presetsTitle}
               </span>
 
@@ -819,7 +819,7 @@ export function WorkflowsView({
                         {pCopy.steps.map((step) => (
                           <span
                             key={step}
-                            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-1.5 py-0.5 pt-mono text-[11px] text-[var(--pt-ink-soft)]"
+                            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-1.5 py-0.5 pt-mono text-xs text-[var(--pt-ink-soft)]"
                             style={{ borderRadius: 'var(--pt-radius-pill)' }}
                           >
                             {step}
@@ -900,7 +900,7 @@ export function WorkflowsView({
               })}
               {!activePreset && (
                 <span
-                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]"
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.customPreset}
@@ -976,7 +976,7 @@ export function WorkflowsView({
                         </span>
                         <span
                           className={cn(
-                            'border px-1.5 py-0.5 pt-mono text-[11px] font-bold',
+                            'border px-1.5 py-0.5 pt-mono text-xs font-bold',
                             deltaPct >= 0
                               ? 'border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 text-[var(--pt-success)]'
                               : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
@@ -987,12 +987,12 @@ export function WorkflowsView({
                             ? copy.savedPct(deltaPct.toFixed(0))
                             : copy.largerPct(Math.abs(deltaPct).toFixed(0))}
                         </span>
-                        <span className="hidden pt-mono text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+                        <span className="hidden pt-mono text-xs text-[var(--pt-ink-muted)] sm:inline">
                           {preview.width}×{preview.height} · {outputFormatResolved}
                         </span>
                       </>
                     ) : (
-                      <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {source.width}×{source.height} · {formatBytes(source.size)}
                       </span>
                     )}
@@ -1001,7 +1001,7 @@ export function WorkflowsView({
                       <button
                         type="button"
                         onClick={focusWatermarkInput}
-                        className="inline-flex cursor-pointer items-center gap-1 border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
+                        className="inline-flex cursor-pointer items-center gap-1 border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         <AlertCircle className="h-3 w-3 shrink-0" />
@@ -1088,7 +1088,7 @@ export function WorkflowsView({
                     <div className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5">
                       <span
                         className={cn(
-                          'px-2 py-0.5 pt-mono text-[11px] font-bold backdrop-blur-xs',
+                          'px-2 py-0.5 pt-mono text-xs font-bold backdrop-blur-xs',
                           comparingOriginal
                             ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'bg-black/65 text-white',
@@ -1099,7 +1099,7 @@ export function WorkflowsView({
                       </span>
                       {busy && !comparingOriginal && (
                         <span
-                          className="inline-flex items-center gap-1 bg-black/65 px-2 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-xs"
+                          className="inline-flex items-center gap-1 bg-black/65 px-2 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-xs"
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -1136,7 +1136,7 @@ export function WorkflowsView({
                 <div className="border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5">
                   {batch.length > 1 ? (
                     <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="pt-mono font-bold text-[var(--pt-ink)]">
                           {copy.queueCount(batch.length)}
                         </span>
@@ -1169,10 +1169,10 @@ export function WorkflowsView({
                                 className="h-9 w-9 shrink-0 rounded-xs object-cover"
                               />
                               <div className="min-w-0 flex-1">
-                                <div className="truncate pt-mono text-[11px] font-bold text-[var(--pt-ink)]">
+                                <div className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
                                   {img.name}
                                 </div>
-                                <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                                <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                                   {img.width}×{img.height}
                                 </div>
                               </div>
@@ -1204,7 +1204,7 @@ export function WorkflowsView({
                     </div>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="truncate pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="truncate pt-mono text-xs text-[var(--pt-ink-muted)]">
                         {source.name} · {source.width}×{source.height}
                       </span>
                       <button

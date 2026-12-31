@@ -1148,7 +1148,7 @@ export function VideoWatermarkOverlayTool() {
                 className="block max-h-[calc(100svh-22rem)] w-auto max-w-full object-contain"
               />
               <div className="pointer-events-none absolute right-2.5 bottom-2.5">
-                <span className="rounded-md bg-black/70 px-2 py-0.5 pt-mono text-[11px] text-white/90">
+                <span className="rounded-md bg-black/70 px-2 py-0.5 pt-mono text-xs text-white/90">
                   {useDemo ? c.demoActive : meta.name}
                 </span>
               </div>
@@ -1518,7 +1518,7 @@ export function VideoWatermarkOverlayTool() {
         </div>
       </ToolPanel>
 
-      <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+      <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
         {c.exportNotice}
       </p>
     </div>

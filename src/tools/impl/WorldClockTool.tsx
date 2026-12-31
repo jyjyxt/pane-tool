@@ -838,7 +838,7 @@ export function WorldClockTool() {
                           <ToolBadge tone="accent2">{dayStatus}</ToolBadge>
                         )}
                       </div>
-                      <div className="mt-0.5 pt-mono truncate text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                      <div className="mt-0.5 pt-mono truncate text-xs tabular-nums text-[var(--pt-ink-muted)]">
                         {city.region[locale]} · {snap?.offsetLabel ?? '—'} · {deltaLabel}
                       </div>
                     </div>
@@ -975,7 +975,7 @@ export function WorldClockTool() {
               }}
               className="w-full accent-[var(--pt-accent)]"
             />
-            <div className="pt-mono flex justify-between text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+            <div className="pt-mono flex justify-between text-xs tabular-nums text-[var(--pt-ink-muted)]">
               <span>00:00</span>
               <span>06:00</span>
               <span>12:00</span>

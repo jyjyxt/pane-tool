@@ -1189,7 +1189,7 @@ export function PomodoroTimerTool() {
                         }
                         className="w-28 accent-[var(--pt-accent)]"
                       />
-                      <span className="pt-mono w-8 text-right text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono w-8 text-right text-xs tabular-nums text-[var(--pt-ink-muted)]">
                         {Math.round(ambientVol * 100)}%
                       </span>
                     </div>
@@ -1342,7 +1342,7 @@ export function PomodoroTimerTool() {
               {/* Cycle Progress Dots */}
               <div className="mt-3.5 flex items-center gap-2.5">
                 {cycleDots}
-                <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
                   {cyclePos}/{longEvery}
                 </span>
               </div>
@@ -1360,7 +1360,7 @@ export function PomodoroTimerTool() {
                       <button
                         type="button"
                         onClick={clearDoneTasks}
-                        className="cursor-pointer text-[11px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                        className="cursor-pointer text-xs font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
                       >
                         {copy.clearDone}
                       </button>

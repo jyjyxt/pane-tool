@@ -1176,11 +1176,11 @@ export function AirPaneBarcodeScanner() {
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           #{scannedBarcodes.length - idx}
                         </span>
                         <ToolBadge tone="accent">{item.format}</ToolBadge>
-                        <span className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {new Date(item.scannedAt).toLocaleTimeString()}
                         </span>
                       </div>

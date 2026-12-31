@@ -339,7 +339,7 @@ export function CoinFlipTool() {
       {/* Live Ratio Bar (appears once tossing starts) */}
       {total > 0 && (
         <div className="mt-4 w-full max-w-sm space-y-1">
-          <div className="flex justify-between pt-mono text-[11px] font-semibold tabular-nums text-[var(--pt-ink-muted)]">
+          <div className="flex justify-between pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink-muted)]">
             <span>
               {headsLabel || copy.headsCount} {headsPct}%
             </span>

@@ -677,11 +677,11 @@ export function FitFileToolkitTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Activity className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   FIT BINARY · CRC-16
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {editConfig.privacyRadiusM > 0
                     ? `PRIVACY ${editConfig.privacyRadiusM}M`
                     : 'FULL GPS'}
@@ -692,7 +692,7 @@ export function FitFileToolkitTool() {
                 className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#10141d] p-4"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="flex items-center justify-between pt-mono text-[10px] text-white/60">
+                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/60">
                   <span>42.1 KM · 1H 28M</span>
                   <span className="text-emerald-400">CRC OK · 248W · 162 BPM</span>
                 </div>
@@ -739,13 +739,13 @@ export function FitFileToolkitTool() {
                   <circle cx="268" cy="58" r="3.5" fill="#f59e0b" />
                 </svg>
 
-                <div className="flex items-center justify-between pt-mono text-[10px] text-white/55">
+                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/55">
                   <span>GARMIN · WAHOO · COROS · ZWIFT</span>
                   <span className="text-white/80">.FIT / .ZIP</span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{copy.dropTitle}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {copy.pickBtn} →
@@ -758,7 +758,7 @@ export function FitFileToolkitTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Activity className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 FIT · GPX · TCX
               </span>
             </div>
@@ -806,7 +806,7 @@ export function FitFileToolkitTool() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 <span>REPAIR · TRIM · MERGE · SPOOF</span>
                 <span>FIT / GPX / TCX / CSV</span>
               </div>
@@ -915,7 +915,7 @@ export function FitFileToolkitTool() {
                     {idx === 0 ? '#1 ' : `#${idx + 1} `}
                     {f.fileName}
                   </span>
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {(f.byteLength / 1024).toFixed(1)} KB · {f.records.length} pts · {f.summary.sportName}
                   </span>
                   {files.length > 1 && (
@@ -957,7 +957,7 @@ export function FitFileToolkitTool() {
                       {hasIssues ? copy.diagNeedsRepair : copy.diagHealthy}
                     </div>
                     {hasIssues && (
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[var(--pt-ink-muted)]">
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[var(--pt-ink-muted)]">
                         {primaryFile.diagnostics.issues.map((issue, idx) => (
                           <li key={`${issue.code}-${idx}`}>{issue.detail}</li>
                         ))}
@@ -1110,7 +1110,7 @@ export function FitFileToolkitTool() {
                           onClick={() =>
                             setChartVisibility((v) => ({ ...v, [key]: !v[key] }))
                           }
-                          className={`inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 pt-mono text-[11px] font-semibold transition-opacity ${
+                          className={`inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 pt-mono text-xs font-semibold transition-opacity ${
                             active
                               ? 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
                               : 'border-transparent bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] opacity-55'
@@ -1674,7 +1674,7 @@ export function FitFileToolkitTool() {
                 {files.length > 1 && (
                   <div className="overflow-x-auto border border-[var(--pt-border)]">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-[11px] uppercase">
+                      <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-xs uppercase">
                         <tr>
                           <th className="px-3 py-2">#</th>
                           <th className="px-3 py-2">File</th>
@@ -1721,7 +1721,7 @@ export function FitFileToolkitTool() {
               <ToolPanel title={copy.lapsTitle} className="lg:col-span-7">
                 <div className="overflow-x-auto border border-[var(--pt-border)]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-[11px] uppercase">
+                    <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-xs uppercase">
                       <tr>
                         <th className="px-2.5 py-2">Lap</th>
                         <th className="px-2.5 py-2">Dist</th>
@@ -1758,7 +1758,7 @@ export function FitFileToolkitTool() {
               </ToolPanel>
 
               <ToolPanel title={copy.messagesTitle} className="lg:col-span-5">
-                <div className="mb-3 flex flex-wrap gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="mb-3 flex flex-wrap gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span>FIT v{primaryFile.meta.protocolVersion}</span>
                   <span>·</span>
                   <span>Profile {primaryFile.meta.profileVersion}</span>
@@ -1771,7 +1771,7 @@ export function FitFileToolkitTool() {
                 </div>
                 <div className="max-h-64 overflow-y-auto border border-[var(--pt-border)]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-[11px] uppercase">
+                    <thead className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-xs uppercase">
                       <tr>
                         <th className="px-2.5 py-1.5">Global #</th>
                         <th className="px-2.5 py-1.5">Message</th>

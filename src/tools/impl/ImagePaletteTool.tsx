@@ -358,11 +358,11 @@ export function ImagePaletteTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Pipette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.eyedropperEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {swatchCount} SWATCHES
                 </span>
               </div>
@@ -375,24 +375,28 @@ export function ImagePaletteTool() {
                   {demoSwatches.map((hex) => (
                     <div
                       key={hex}
-                      className="flex flex-1 flex-col items-center justify-end pb-2 transition-all"
+                      className="flex min-w-0 flex-1 flex-col items-center justify-end pb-2 transition-all"
                       style={{ backgroundColor: hex }}
                     >
-                      <span className="rounded bg-black/55 px-1 py-0.5 pt-mono text-[8px] font-bold text-white">
-                        {swatchCount <= 6 ? hex : ''}
-                      </span>
+                      {swatchCount <= 6 && (
+                        <span className="max-w-full truncate rounded bg-black/60 px-0.5 py-0.5 pt-mono text-[0.75rem] leading-none font-bold tracking-tighter text-white">
+                          {hex}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>
-                <div className="mt-2.5 flex items-center justify-between pt-mono text-[10px] text-white/65">
+                <div className="mt-2.5 flex items-center justify-between gap-2 pt-mono text-[0.75rem] text-white/70">
                   <span>HEX · RGB · HSL</span>
-                  <span className="text-[var(--pt-accent)]">{stage.stageCopy.dropOrPasteHint}</span>
+                  <span className="truncate text-[var(--pt-accent)]">
+                    {stage.stageCopy.dropOrPasteHint}
+                  </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
-                <span>K-MEANS + PIXEL EYEDROPPER</span>
-                <span className="font-semibold text-[var(--pt-accent)]">
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
+                <span className="truncate">K-MEANS + PIXEL EYEDROPPER</span>
+                <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
                 </span>
               </div>
@@ -403,7 +407,7 @@ export function ImagePaletteTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Pipette className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {swatchCount} → {exportFormat}
               </span>
             </div>
@@ -414,7 +418,7 @@ export function ImagePaletteTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-2">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.paletteTitle}
                 </span>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -463,7 +467,7 @@ export function ImagePaletteTool() {
               </ToolField>
 
               <div
-                className="overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]"
+                className="overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 pt-mono text-xs text-[var(--pt-ink-muted)]"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
                 {exportFormat === 'css'

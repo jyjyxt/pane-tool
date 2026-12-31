@@ -2403,7 +2403,7 @@ export function QrCodeTool() {
               <div className="flex shrink-0 items-center gap-1.5">
                 <span
                   className={cn(
-                    'rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold',
+                    'rounded-full border px-2 py-0.5 font-mono text-[0.75rem] font-semibold',
                     safety.overflow
                       ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400'
                       : !safety.overflow && safety.version >= 32
@@ -2417,7 +2417,7 @@ export function QrCodeTool() {
                   <button
                     type="button"
                     onClick={() => updateConfig({ errorLevel: suggestedLowerEc })}
-                    className="rounded-full bg-[var(--pt-accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--pt-accent-ink,#fff)] hover:opacity-90"
+                    className="rounded-full bg-[var(--pt-accent)] px-2 py-0.5 text-[0.75rem] font-bold text-[var(--pt-accent-ink,#fff)] hover:opacity-90"
                   >
                     {t.lowerEcBtn(suggestedLowerEc)}
                   </button>
@@ -2508,7 +2508,7 @@ export function QrCodeTool() {
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="pt-label">{t.galleryWallLabel}</span>
-                    <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="text-xs text-[var(--pt-ink-muted)]">
                       {t.galleryWallHint}
                     </span>
                   </div>
@@ -2536,10 +2536,10 @@ export function QrCodeTool() {
                             />
                           </div>
                           <div className="bg-[var(--pt-surface)] px-1.5 py-1">
-                            <div className="truncate text-[10px] font-bold text-[var(--pt-ink)]">
+                            <div className="truncate text-[0.75rem] font-bold text-[var(--pt-ink)]">
                               {art.name[locale]}
                             </div>
-                            <div className="truncate text-[9px] text-[var(--pt-ink-muted)]">
+                            <div className="truncate text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {art.tag[locale]}
                             </div>
                           </div>
@@ -2568,7 +2568,7 @@ export function QrCodeTool() {
                         <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                           {picture ? picture.name : t.uploadPictureTitle}
                         </div>
-                        <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                        <div className="text-xs text-[var(--pt-ink-muted)]">
                           {t.uploadPictureSub}
                         </div>
                       </div>
@@ -2648,7 +2648,7 @@ export function QrCodeTool() {
                         )}
                       >
                         <span className="text-xs font-bold">{title}</span>
-                        <span className="mt-0.5 text-[10px] opacity-75">{sub}</span>
+                        <span className="mt-0.5 text-[0.75rem] opacity-75">{sub}</span>
                       </button>
                     ))}
                   </div>
@@ -2666,7 +2666,7 @@ export function QrCodeTool() {
                         {t.subjectCoverage(subjectCoveragePct)}
                       </ToolBadge>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                    <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                       {t.subjectSectionHint}
                     </p>
 
@@ -2741,7 +2741,7 @@ export function QrCodeTool() {
                               updateConfig({ subjectProtectMode: mode as SubjectProtectMode })
                             }
                             className={cn(
-                              'flex-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
+                              'flex-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all',
                               config.subjectProtectMode === mode
                                 ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                                 : 'border-[var(--pt-border)] text-[var(--pt-ink-soft)]',
@@ -2751,7 +2751,7 @@ export function QrCodeTool() {
                           </button>
                         ))}
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="flex items-center gap-2 text-xs text-[var(--pt-ink-muted)]">
                         <span className="shrink-0">{t.subjectBrushSize}</span>
                         <input
                           type="range"
@@ -3032,7 +3032,7 @@ export function QrCodeTool() {
                           <div className="text-xs font-semibold text-[var(--pt-ink)]">
                             {isDecodingImportQr ? t.wechatDecoding : t.wechatDropTitle}
                           </div>
-                          <div className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                          <div className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                             {t.wechatDropSub}
                           </div>
                         </div>
@@ -3084,7 +3084,7 @@ export function QrCodeTool() {
                     </ToolField>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                      <span className="text-xs text-[var(--pt-ink-muted)]">
                         {t.quickSocialLabel}
                       </span>
                       {(
@@ -3116,14 +3116,14 @@ export function QrCodeTool() {
                               input.setSelectionRange(end, end)
                             })
                           }}
-                          className="rounded-full border border-[var(--pt-border)] px-2 py-0.5 text-[11px] text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                          className="rounded-full border border-[var(--pt-border)] px-2 py-0.5 text-xs text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
                         >
                           {label}
                         </button>
                       ))}
                     </div>
 
-                    <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                    <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                       {t.wechatScanTip}
                     </p>
                   </div>
@@ -3315,7 +3315,7 @@ export function QrCodeTool() {
               <div className="space-y-4">
                 <ToolField label={t.dotStyleLabel}>
                   {dotStyleOverriddenByArt && (
-                    <p className="mb-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+                    <p className="mb-1.5 text-xs text-[var(--pt-ink-muted)]">
                       {t.dotStyleArtworkHint}
                     </p>
                   )}
@@ -3331,7 +3331,7 @@ export function QrCodeTool() {
                         type="button"
                         onClick={() => updateConfig({ dotStyle: ds })}
                         className={cn(
-                          'pt-qr-swatch-btn flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-semibold',
+                          'pt-qr-swatch-btn flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold',
                           config.dotStyle === ds
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/55 text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -3352,7 +3352,7 @@ export function QrCodeTool() {
                         type="button"
                         onClick={() => updateConfig({ eyeStyle: es })}
                         className={cn(
-                          'pt-qr-swatch-btn flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-semibold',
+                          'pt-qr-swatch-btn flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold',
                           config.eyeStyle === es
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/55 text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -3381,7 +3381,7 @@ export function QrCodeTool() {
                           type="button"
                           onClick={() => updateConfig({ gradientType: gt as QrGradientType })}
                           className={cn(
-                            'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all',
+                            'rounded-full px-2.5 py-1 text-xs font-semibold transition-all',
                             config.gradientType === gt
                               ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)]'
                               : 'text-[var(--pt-ink-soft)]',
@@ -3550,7 +3550,7 @@ export function QrCodeTool() {
                         className="w-full accent-[var(--pt-accent)]"
                       />
                       {config.margin === 0 && (
-                        <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                        <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
                           {t.marginZeroWarn}
                         </p>
                       )}
@@ -3572,7 +3572,7 @@ export function QrCodeTool() {
                   type="button"
                   onClick={() => setShowXRay((v) => !v)}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
+                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all',
                     showXRay
                       ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                       : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -3609,7 +3609,7 @@ export function QrCodeTool() {
                       type="button"
                       onClick={() => setStageScene(id)}
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all',
+                        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-all',
                         stageScene === id
                           ? 'bg-[var(--pt-surface)] text-[var(--pt-ink)] shadow-sm'
                           : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -3631,7 +3631,7 @@ export function QrCodeTool() {
                         setStageTool((cur) => (cur === 'brush' ? 'tilt' : 'brush'))
                       }
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
+                        'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all',
                         stageTool === 'brush'
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)] shadow-sm'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -3645,7 +3645,7 @@ export function QrCodeTool() {
                     type="button"
                     onClick={() => setStageTool((cur) => (cur === 'pan' ? 'tilt' : 'pan'))}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
+                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all',
                       stageTool === 'pan'
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)] shadow-sm'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -3661,7 +3661,7 @@ export function QrCodeTool() {
                     onPointerLeave={() => setPeekingPhoto(false)}
                     onPointerCancel={() => setPeekingPhoto(false)}
                     className={cn(
-                      'inline-flex select-none items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                      'inline-flex select-none items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold',
                       peekingPhoto
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -3674,12 +3674,12 @@ export function QrCodeTool() {
               )}
 
               {stageTool === 'brush' && supportsSubjectBrush && (
-                <div className="text-[11px] font-medium text-[var(--pt-accent)]">
+                <div className="text-xs font-medium text-[var(--pt-accent)]">
                   🖌️ {t.toolBrushHint}
                 </div>
               )}
               {stageTool === 'pan' && hasActivePicture && (
-                <div className="text-[11px] font-medium text-[var(--pt-accent)]">
+                <div className="text-xs font-medium text-[var(--pt-accent)]">
                   ✋ {t.toolPanHint}
                 </div>
               )}
@@ -3784,13 +3784,13 @@ export function QrCodeTool() {
               </div>
 
               {stageScene === 'phone' && (
-                <div className="mt-3 text-[11px] font-medium text-slate-400">
+                <div className="mt-3 text-xs font-medium text-slate-400">
                   {t.iosTapToOpen} · V{safety.version} ({safety.matrixSize}×{safety.matrixSize})
                 </div>
               )}
 
               {showXRay && (
-                <div className="mt-2.5 rounded-full bg-black/75 px-3 py-1 text-[10px] font-medium text-white backdrop-blur-xs">
+                <div className="mt-2.5 rounded-full bg-black/75 px-3 py-1 text-[0.75rem] font-medium text-white backdrop-blur-xs">
                   {t.xrayLegend}
                 </div>
               )}
@@ -3811,7 +3811,7 @@ export function QrCodeTool() {
                     <button
                       type="button"
                       onClick={() => updateConfig({ errorLevel: suggestedLowerEc })}
-                      className="rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pt-accent-ink,#fff)] hover:opacity-90"
+                      className="rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--pt-accent-ink,#fff)] hover:opacity-90"
                     >
                       {t.lowerEcBtn(suggestedLowerEc)}
                     </button>
@@ -3852,7 +3852,7 @@ export function QrCodeTool() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="font-mono text-xs text-[var(--pt-ink-muted)]">
                     {t.contrastLabel} {safety.contrastRatio}:1
                   </span>
                   {(scanStatus === 'warn' || scanStatus === 'failed') &&
@@ -3860,7 +3860,7 @@ export function QrCodeTool() {
                       <button
                         type="button"
                         onClick={handleAutoFixScan}
-                        className="rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--pt-accent-ink,#fff)] shadow-sm hover:opacity-90"
+                        className="rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--pt-accent-ink,#fff)] shadow-sm hover:opacity-90"
                       >
                         {safety.overflow && suggestedLowerEc
                           ? t.lowerEcBtn(suggestedLowerEc)
@@ -3870,7 +3870,7 @@ export function QrCodeTool() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between text-xs text-[var(--pt-ink-muted)]">
                 <span className="font-mono">
                   V{safety.version} · {safety.matrixSize}×{safety.matrixSize}
                 </span>
@@ -3891,7 +3891,7 @@ export function QrCodeTool() {
                       type="button"
                       onClick={() => setExportRes(sz)}
                       className={cn(
-                        'rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold transition-all',
+                        'rounded-full px-2 py-0.5 font-mono text-xs font-semibold transition-all',
                         exportRes === sz
                           ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)]'
                           : 'text-[var(--pt-ink-soft)]',

@@ -517,7 +517,7 @@ export function CustomPackModal({
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-4 py-3 sm:px-5">
           <div>
-            <div className="flex items-center gap-1.5 pt-mono text-[0.7rem] font-bold tracking-[0.14em] text-[var(--pt-accent)] uppercase">
+            <div className="flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-accent)] uppercase">
               <Sparkles className="h-3 w-3" />
               <span>{copy.eyebrow}</span>
             </div>
@@ -597,7 +597,7 @@ export function CustomPackModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="pt-mono text-[0.7rem] font-semibold text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                 {copy.quickFillLabel}
               </span>
               {favorites.length > 0 && (
@@ -605,7 +605,7 @@ export function CustomPackModal({
                   type="button"
                   disabled={importingFavorites}
                   onClick={() => void handleImportFavorites()}
-                  className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2 py-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
                   <Bookmark className="h-3 w-3" />
@@ -619,7 +619,7 @@ export function CustomPackModal({
                   if (e.target.value) handleAppendBuiltin(e.target.value)
                 }}
                 aria-label={copy.appendBuiltinPlaceholder}
-                className="pt-select cursor-pointer px-2 py-1 pt-mono text-[0.72rem]"
+                className="pt-select cursor-pointer px-2 py-1 pt-mono text-[0.75rem]"
               >
                 <option value="">{copy.appendBuiltinPlaceholder}</option>
                 {WORKSPACE_PACKS.map((p) => (
@@ -633,7 +633,7 @@ export function CustomPackModal({
                 <button
                   type="button"
                   onClick={() => setSelectedTools([])}
-                  className="cursor-pointer px-2 py-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                  className="cursor-pointer px-2 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
                 >
                   {copy.clearSelected}
                 </button>
@@ -652,7 +652,7 @@ export function CustomPackModal({
                 <div className="flex items-center justify-between gap-2">
                   <span className="pt-label">{copy.catalogHeading}</span>
                   {catalogPage && (
-                    <span className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {catalogPage.total}
                     </span>
                   )}
@@ -683,7 +683,7 @@ export function CustomPackModal({
                     type="button"
                     onClick={() => setCategoryFilter('all')}
                     className={cn(
-                      'cursor-pointer border px-2 py-0.5 pt-mono text-[0.7rem] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-0.5 pt-mono text-[0.75rem] font-semibold transition-colors',
                       categoryFilter === 'all'
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -698,7 +698,7 @@ export function CustomPackModal({
                       type="button"
                       onClick={() => setCategoryFilter(cat.id)}
                       className={cn(
-                        'cursor-pointer border px-2 py-0.5 pt-mono text-[0.7rem] font-semibold transition-colors',
+                        'cursor-pointer border px-2 py-0.5 pt-mono text-[0.75rem] font-semibold transition-colors',
                         categoryFilter === cat.id
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -750,11 +750,11 @@ export function CustomPackModal({
                               <span className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                                 {toolCopy?.name ?? tool.name}
                               </span>
-                              <span className="shrink-0 pt-mono text-[0.68rem] text-[var(--pt-ink-muted)]">
+                              <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                                 {catCopy.shortName}
                               </span>
                             </div>
-                            <p className="truncate text-[0.72rem] text-[var(--pt-ink-muted)]">
+                            <p className="truncate text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {toolCopy?.description ?? tool.description}
                             </p>
                           </div>
@@ -787,7 +787,7 @@ export function CustomPackModal({
 
               {catalogPage && catalogPage.totalPages > 1 && (
                 <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] px-3 py-2">
-                  <span className="pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     {catalogPage.page} / {catalogPage.totalPages}
                   </span>
                   <div className="flex items-center gap-1">
@@ -853,7 +853,7 @@ export function CustomPackModal({
                         style={{ borderRadius: 'var(--pt-radius-input)' }}
                       >
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="w-4 shrink-0 pt-mono text-[0.7rem] text-[var(--pt-ink-muted)] tabular-nums">
+                          <span className="w-4 shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] tabular-nums">
                             {idx + 1}.
                           </span>
                           {summary && (
@@ -866,7 +866,7 @@ export function CustomPackModal({
                             <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                               {toolCopy?.name ?? summary?.name ?? ref.id}
                             </div>
-                            <div className="pt-mono text-[0.68rem] text-[var(--pt-ink-muted)]">
+                            <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                               {catCopy.shortName}
                             </div>
                           </div>

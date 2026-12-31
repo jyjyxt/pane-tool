@@ -675,7 +675,7 @@ export function ImageUpscalerTool() {
                   <Sparkles className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   <span>{copy.satScaleTitle}</span>
                 </div>
-                <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
                   {copy.satScaleHint}
                 </p>
 
@@ -689,7 +689,7 @@ export function ImageUpscalerTool() {
                         aria-pressed={active}
                         onClick={() => setFactor(f)}
                         className={cn(
-                          'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                          'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -706,7 +706,7 @@ export function ImageUpscalerTool() {
                   type="button"
                   disabled={loadingSample}
                   onClick={() => void handleLoadSample()}
-                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
+                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>{loadingSample ? copy.loadingSample : copy.trySampleBtn}</span>
@@ -773,13 +773,13 @@ export function ImageUpscalerTool() {
 
                   {/* Resolution Comparison Corner Pills */}
                   <span
-                    className="pointer-events-none absolute top-3 left-3 bg-black/65 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute top-3 left-3 bg-black/65 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoOriginalBadge}
                   </span>
                   <span
-                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoEnhancedBadge(factor, DEMO_BASE_W * factor, DEMO_BASE_H * factor)}
@@ -835,7 +835,7 @@ export function ImageUpscalerTool() {
                         aria-pressed={active}
                         onClick={() => setEngine(mode)}
                         className={cn(
-                          'cursor-pointer border px-2.5 py-1 text-left pt-mono text-[11px] font-semibold transition-colors',
+                          'cursor-pointer border px-2.5 py-1 text-left pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -861,7 +861,7 @@ export function ImageUpscalerTool() {
                         aria-pressed={active}
                         onClick={() => setFormat(fmt)}
                         className={cn(
-                          'cursor-pointer border px-1.5 py-1 pt-mono text-[10.5px] font-semibold transition-colors disabled:opacity-40',
+                          'cursor-pointer border px-1.5 py-1 pt-mono text-[0.75rem] font-semibold transition-colors disabled:opacity-40',
                           active
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -953,7 +953,7 @@ export function ImageUpscalerTool() {
                 <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
 
-              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span
                   title={source.name}
                   className="hidden max-w-[140px] truncate md:inline lg:max-w-[220px]"
@@ -968,7 +968,7 @@ export function ImageUpscalerTool() {
 
               <span
                 className={cn(
-                  'shrink-0 px-2 py-0.5 pt-mono text-[11px] font-bold',
+                  'shrink-0 px-2 py-0.5 pt-mono text-xs font-bold',
                   busy
                     ? 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]'
                     : 'bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]',
@@ -984,7 +984,7 @@ export function ImageUpscalerTool() {
 
               {relayedLoaded && (
                 <span
-                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)] lg:inline-block"
+                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] lg:inline-block"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.relayedBadge}
@@ -1120,7 +1120,7 @@ export function ImageUpscalerTool() {
 
                   {peekingOriginal ? (
                     <span
-                      className="pointer-events-none absolute top-2.5 left-2.5 bg-black/65 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                      className="pointer-events-none absolute top-2.5 left-2.5 bg-black/65 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {copy.viewingOriginalBadge} · {source.width}×{source.height}
@@ -1128,13 +1128,13 @@ export function ImageUpscalerTool() {
                   ) : (
                     <>
                       <span
-                        className="pointer-events-none absolute top-2.5 left-2.5 bg-black/60 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                        className="pointer-events-none absolute top-2.5 left-2.5 bg-black/60 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         {copy.originalBadge} · {source.width}×{source.height}
                       </span>
                       <span
-                        className="pointer-events-none absolute top-2.5 right-2.5 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                        className="pointer-events-none absolute top-2.5 right-2.5 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         {copy.enhancedBadge(result?.factor ?? factor)} ·{' '}
@@ -1169,7 +1169,7 @@ export function ImageUpscalerTool() {
                         aria-checked={active}
                         onClick={() => setFactor(f)}
                         className={cn(
-                          'cursor-pointer px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                          'cursor-pointer px-2.5 py-1 pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                             : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1201,7 +1201,7 @@ export function ImageUpscalerTool() {
                         aria-checked={active}
                         onClick={() => setEngine(mode)}
                         className={cn(
-                          'cursor-pointer px-2 py-1 pt-mono text-[11px] font-semibold transition-colors sm:px-2.5',
+                          'cursor-pointer px-2 py-1 pt-mono text-xs font-semibold transition-colors sm:px-2.5',
                           active
                             ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                             : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1317,7 +1317,7 @@ export function ImageUpscalerTool() {
                 </div>
               </div>
 
-              <div className="mt-3 border-t border-[var(--pt-border-subtle)] pt-2.5 text-[11.5px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 border-t border-[var(--pt-border-subtle)] pt-2.5 text-xs text-[var(--pt-ink-muted)]">
                 <span>{copy.capNotice}</span>
               </div>
             </div>
@@ -1335,7 +1335,7 @@ export function ImageUpscalerTool() {
               onChange={(e) => setSplitPos(Number(e.target.value))}
               className="w-28 accent-[var(--pt-accent)] sm:w-36"
             />
-            <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
+            <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-soft)]">
               {splitPos}%
             </span>
           </div>

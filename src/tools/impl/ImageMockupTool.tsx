@@ -445,11 +445,11 @@ export function ImageMockupTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Monitor className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.previewEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {aspect}
                 </span>
               </div>
@@ -485,7 +485,7 @@ export function ImageMockupTool() {
                       <span className="h-2 w-2 rounded-full bg-[#ffbd2e]" />
                       <span className="h-2 w-2 rounded-full bg-[#27c93f]" />
                       {frame === 'browser' && (
-                        <span className="mx-auto truncate rounded-full bg-white px-2.5 py-0.5 pt-mono text-[9px] text-slate-500">
+                        <span className="mx-auto truncate rounded-full bg-white px-2.5 py-0.5 pt-mono text-[0.75rem] text-slate-500">
                           {urlText || 'panetool.com'}
                         </span>
                       )}
@@ -493,14 +493,14 @@ export function ImageMockupTool() {
                   )}
                   <div className="flex flex-1 flex-col items-center justify-center gap-1 bg-slate-900/80 px-3 text-center">
                     <Upload className="h-5 w-5 text-white/80 transition-transform group-hover:scale-110" />
-                    <span className="pt-mono text-[10px] font-semibold text-white/80">
+                    <span className="pt-mono text-[0.75rem] font-semibold text-white/80">
                       {stage.stageCopy.dropOrPasteHint}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>PNG · WEBP · JPEG</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -513,7 +513,7 @@ export function ImageMockupTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Monitor className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {aspect} · {getImageFormatLabel(format)}
               </span>
             </div>

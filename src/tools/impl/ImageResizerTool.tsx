@@ -761,10 +761,10 @@ export function ImageResizerTool({
                         )}
                         style={{ borderRadius: 'calc(var(--pt-radius-input) * 0.85)' }}
                       >
-                        <span className="text-[11px] font-bold leading-tight">
+                        <span className="text-xs font-bold leading-tight">
                           {copy.presets[p.id]}
                         </span>
-                        <span className="pt-mono text-[10px] opacity-80">
+                        <span className="pt-mono text-[0.75rem] opacity-80">
                           {p.w}×{p.h}
                         </span>
                       </button>
@@ -776,7 +776,7 @@ export function ImageResizerTool({
                   type="button"
                   disabled={loadingSample}
                   onClick={() => void handleLoadSample()}
-                  className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
+                  className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>{loadingSample ? copy.loadingSample : copy.trySampleBtn}</span>
@@ -839,13 +839,13 @@ export function ImageResizerTool({
 
                   {/* Clean Top Dimension Pills */}
                   <span
-                    className="pointer-events-none absolute top-3 left-3 z-20 bg-black/60 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute top-3 left-3 z-20 bg-black/60 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoOriginalLabel} · {DEMO_ORIG_W}×{DEMO_ORIG_H}
                   </span>
                   <span
-                    className="pointer-events-none absolute top-3 right-3 z-20 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                    className="pointer-events-none absolute top-3 right-3 z-20 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoTargetLabel} · {width}×{height} px
@@ -897,7 +897,7 @@ export function ImageResizerTool({
                         aria-pressed={active}
                         onClick={() => setFitMode(mode.id)}
                         className={cn(
-                          'cursor-pointer border px-1.5 py-1 text-[11px] font-semibold transition-colors',
+                          'cursor-pointer border px-1.5 py-1 text-xs font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -997,7 +997,7 @@ export function ImageResizerTool({
                 <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
 
-              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span
                   title={source.name}
                   className="hidden max-w-[140px] truncate md:inline lg:max-w-[220px]"
@@ -1010,7 +1010,7 @@ export function ImageResizerTool({
               </div>
 
               <span
-                className="shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[11px] font-bold text-[var(--pt-accent)]"
+                className="shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-xs font-bold text-[var(--pt-accent)]"
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
                 {scalePct}%{outBlob ? ` · ${formatBytes(outBlob.size)}` : ''}
@@ -1018,7 +1018,7 @@ export function ImageResizerTool({
 
               {relayedLoaded && (
                 <span
-                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)] lg:inline-block"
+                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] lg:inline-block"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.relayedBadge}
@@ -1036,7 +1036,7 @@ export function ImageResizerTool({
                     type="button"
                     onClick={() => applyScalePercent(pct)}
                     className={cn(
-                      'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                       active
                         ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1076,7 +1076,7 @@ export function ImageResizerTool({
 
                 {/* Subtle Target Dimension Overlay Pill */}
                 <span
-                  className="pointer-events-none absolute top-2.5 right-2.5 bg-black/60 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                  className="pointer-events-none absolute top-2.5 right-2.5 bg-black/60 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {width} × {height} px
@@ -1236,7 +1236,7 @@ export function ImageResizerTool({
                             style={{ borderRadius: 'var(--pt-radius-input)' }}
                           >
                             <span className="text-xs font-bold">{copy.presets[p.id]}</span>
-                            <span className="pt-mono text-[10px] opacity-75">
+                            <span className="pt-mono text-[0.75rem] opacity-75">
                               {p.w} × {p.h}
                             </span>
                           </button>
@@ -1306,7 +1306,7 @@ export function ImageResizerTool({
                             type="button"
                             onClick={() => setBgColor(hex)}
                             className={cn(
-                              'flex cursor-pointer items-center gap-1 border px-2 py-0.5 pt-mono text-[0.7rem]',
+                              'flex cursor-pointer items-center gap-1 border px-2 py-0.5 pt-mono text-[0.75rem]',
                               bgColor.toUpperCase() === hex
                                 ? 'border-[var(--pt-accent)] text-[var(--pt-ink)]'
                                 : 'border-[var(--pt-border)] text-[var(--pt-ink-muted)]',

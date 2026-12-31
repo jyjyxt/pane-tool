@@ -283,8 +283,8 @@ export function PiiTextRedactorTool() {
           <span
             className={
               key === 'privateKey'
-                ? 'rounded border border-[var(--pt-danger)] bg-[var(--pt-danger)] px-1.5 py-0.5 pt-mono text-[10px] font-semibold leading-none text-[#f5f2ea]'
-                : 'rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[10px] font-semibold leading-none text-[var(--pt-accent)]'
+                ? 'rounded border border-[var(--pt-danger)] bg-[var(--pt-danger)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold leading-none text-[#f5f2ea]'
+                : 'rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold leading-none text-[var(--pt-accent)]'
             }
           >
             {count}
@@ -362,7 +362,7 @@ export function PiiTextRedactorTool() {
 
             <div className="space-y-2.5 rounded-lg border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] p-2.5">
               <div className="space-y-1.5">
-                <div className="pt-label text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="pt-label text-xs text-[var(--pt-ink-muted)]">
                   {t.groupCore}
                 </div>
                 <div className="flex flex-wrap gap-x-3.5 gap-y-2">
@@ -371,7 +371,7 @@ export function PiiTextRedactorTool() {
               </div>
 
               <div className="border-t border-[var(--pt-border-subtle)] pt-2 space-y-1.5">
-                <div className="pt-label text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="pt-label text-xs text-[var(--pt-ink-muted)]">
                   {t.groupRegionalCrypto}
                 </div>
                 <div className="flex flex-wrap gap-x-3.5 gap-y-2">
@@ -454,7 +454,7 @@ export function PiiTextRedactorTool() {
                           {entry.replacement}
                         </ToolBadge>
                         {entry.count > 1 && (
-                          <span className="text-[10px] text-[var(--pt-ink-muted)]">
+                          <span className="text-[0.75rem] text-[var(--pt-ink-muted)]">
                             ×{entry.count}
                           </span>
                         )}

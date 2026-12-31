@@ -325,11 +325,11 @@ export function ImageQrReaderTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <QrCode className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.previewTitle}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   QR · 1D/2D
                 </span>
               </div>
@@ -347,12 +347,12 @@ export function ImageQrReaderTool() {
                   <QrCode className="h-14 w-14 text-[var(--pt-ink)]/75 transition-transform group-hover:scale-105" />
                   <span className="absolute inset-x-2 top-1/2 h-px bg-[var(--pt-accent)]/60" />
                 </div>
-                <span className="pointer-events-none absolute bottom-2.5 rounded-full bg-black/55 px-3 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                <span className="pointer-events-none absolute bottom-2.5 rounded-full bg-black/55 px-3 py-1 pt-mono text-[0.75rem] font-semibold text-white backdrop-blur-xs">
                   {stage.stageCopy.dropOrPasteHint}
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>AUTO-DETECT · OVERLAY</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -365,7 +365,7 @@ export function ImageQrReaderTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <QrCode className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 SCAN → TEXT
               </span>
             </div>
@@ -376,7 +376,7 @@ export function ImageQrReaderTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.engineLabel}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -386,14 +386,14 @@ export function ImageQrReaderTool() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.supportedLabel}
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   {SUPPORTED_SYMBOLOGIES.map((sym) => (
                     <div
                       key={sym}
-                      className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink)]"
+                      className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-xs font-semibold text-[var(--pt-ink)]"
                       style={{ borderRadius: 'var(--pt-radius-input)' }}
                     >
                       {sym}

@@ -98,7 +98,7 @@ export function NewReleasesSection({
               {copy.title}
             </h2>
             <span
-              className="inline-flex items-center bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.7rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)] uppercase"
+              className="inline-flex items-center bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.75rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)] uppercase"
               style={{ borderRadius: 'var(--pt-radius-pill)' }}
             >
               {copy.badgeCount(displayedTools.length)}

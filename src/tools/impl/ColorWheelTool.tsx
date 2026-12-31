@@ -1184,7 +1184,7 @@ export function ColorWheelTool() {
                   type="button"
                   onClick={() => handleSwitchWheelMode(m)}
                   className={cn(
-                    'cursor-pointer px-2 py-0.5 pt-mono text-[11px] font-bold uppercase transition-colors',
+                    'cursor-pointer px-2 py-0.5 pt-mono text-xs font-bold uppercase transition-colors',
                     wheelMode === m
                       ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                       : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1199,7 +1199,7 @@ export function ColorWheelTool() {
 
           {/* Right: Telemetry + Randomize + Copy + Export + Settings Drawer */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="hidden items-center gap-1.5 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)] xl:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-xs font-semibold text-[var(--pt-ink-soft)] xl:inline-flex">
               <span
                 className="h-2.5 w-2.5 rounded-full border border-black/20"
                 style={{ backgroundColor: displaySwatches[0].simHex }}
@@ -1236,7 +1236,7 @@ export function ColorWheelTool() {
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               {visionMode !== 'normal' && (
-                <span className="pt-mono text-[10px] uppercase">CVD</span>
+                <span className="pt-mono text-[0.75rem] uppercase">CVD</span>
               )}
             </ToolButton>
           </div>
@@ -1587,7 +1587,7 @@ export function ColorWheelTool() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className="pt-mono rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                          className="pt-mono rounded px-1.5 py-0.5 text-[0.75rem] font-bold tracking-wider uppercase"
                           style={{
                             backgroundColor:
                               sw.textOnSwatch === '#FFFFFF'
@@ -1597,7 +1597,7 @@ export function ColorWheelTool() {
                         >
                           {sw.isPrimary ? t.primaryTag : sw.role}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold opacity-90">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold opacity-90">
                           {isCopied ? (
                             <>
                               <Check className="h-3 w-3" />
@@ -1611,14 +1611,14 @@ export function ColorWheelTool() {
 
                       <div>
                         <div className="pt-mono text-base font-bold tracking-tight">{sw.hex}</div>
-                        <div className="pt-mono text-[11px] opacity-85">
+                        <div className="pt-mono text-xs opacity-85">
                           rgb({sw.rgb.r}, {sw.rgb.g}, {sw.rgb.b})
                         </div>
                       </div>
                     </button>
 
                     {/* Technical color readout & contrast badges */}
-                    <div className="space-y-1 p-2 text-[11px]">
+                    <div className="space-y-1 p-2 text-xs">
                       <div className="flex items-center justify-between text-[var(--pt-ink-soft)]">
                         <span className="pt-mono">HSL</span>
                         <span className="pt-mono font-medium text-[var(--pt-ink)]">
@@ -1638,13 +1638,13 @@ export function ColorWheelTool() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between border-t border-[var(--pt-border)] pt-1">
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {t.contrastOnWhite}:{' '}
                           <strong className="text-[var(--pt-ink)]">
                             {sw.contrastWhite.toFixed(1)}:1
                           </strong>
                         </span>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {t.contrastOnBlack}:{' '}
                           <strong className="text-[var(--pt-ink)]">
                             {sw.contrastBlack.toFixed(1)}:1
@@ -1655,7 +1655,7 @@ export function ColorWheelTool() {
                         <button
                           type="button"
                           onClick={() => applyHexColor(sw.hex)}
-                          className="mt-0.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] py-1 text-[11px] font-medium text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]"
+                          className="mt-0.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] py-1 text-xs font-medium text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]"
                           style={{ borderRadius: 'calc(var(--pt-radius-input) - 2px)' }}
                         >
                           <RefreshCw className="h-3 w-3" />

@@ -1794,7 +1794,7 @@ export function MousePollingDoubleclickTestTool() {
                     {pill && (
                       <span
                         className={cn(
-                          'pt-mono text-[11px] tabular-nums',
+                          'pt-mono text-xs tabular-nums',
                           active ? 'opacity-80' : 'text-[var(--pt-accent)]',
                         )}
                       >
@@ -2018,7 +2018,7 @@ export function MousePollingDoubleclickTestTool() {
                   <p className="max-w-xs text-xs font-semibold text-[var(--pt-ink)]">
                     {isPaused ? copy.padPromptPaused : copy.padPromptActive}
                   </p>
-                  <div className="pt-mono mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                  <div className="pt-mono mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-[var(--pt-ink-muted)]">
                     <span>
                       {copy.statPeakHz} {polling.peakHz}Hz
                     </span>
@@ -2086,7 +2086,7 @@ export function MousePollingDoubleclickTestTool() {
                     )}
                   </div>
 
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
                     {BUCKET_LABELS.map((label, idx) => {
                       const pct =
                         totalBucketCount > 0
@@ -2138,7 +2138,7 @@ export function MousePollingDoubleclickTestTool() {
                   btnNames={copy.btnNames}
                 />
                 <p className="text-xs font-semibold text-[var(--pt-ink)]">{copy.arenaPrompt}</p>
-                <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[var(--pt-ink-muted)]">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
                     {copy.mouseLegendPressed}
@@ -2215,7 +2215,7 @@ export function MousePollingDoubleclickTestTool() {
                 >
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase text-[var(--pt-ink-muted)]">
+                      <tr className="border-b border-[var(--pt-border)] text-xs uppercase text-[var(--pt-ink-muted)]">
                         <th className="py-1.5 pr-2">{copy.colButton}</th>
                         <th className="py-1.5 pr-2 text-right">{copy.colClicks}</th>
                         <th className="py-1.5 pr-2 text-right">{copy.colFaults}</th>
@@ -2251,7 +2251,7 @@ export function MousePollingDoubleclickTestTool() {
                           >
                             <td className="py-2 pr-2 font-semibold text-[var(--pt-ink)]">
                               <span>{copy.btnNames[id].short}</span>
-                              <span className="ml-1.5 font-sans text-[11px] font-normal text-[var(--pt-ink-muted)]">
+                              <span className="ml-1.5 font-sans text-xs font-normal text-[var(--pt-ink-muted)]">
                                 {copy.btnNames[id].full}
                               </span>
                             </td>
@@ -2400,7 +2400,7 @@ export function MousePollingDoubleclickTestTool() {
                 >
                   <div className="mb-2 flex items-center justify-between">
                     <span className="pt-label">{copy.scrollStripLabel}</span>
-                    <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                       ↑ UP · ↓ DOWN · ! BOUNCE
                     </span>
                   </div>
@@ -2486,7 +2486,7 @@ export function MousePollingDoubleclickTestTool() {
           <div className="max-h-60 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--pt-border)] text-[11px] uppercase text-[var(--pt-ink-muted)]">
+                <tr className="border-b border-[var(--pt-border)] text-xs uppercase text-[var(--pt-ink-muted)]">
                   <th className="py-1.5 pr-2">{copy.logColIndex}</th>
                   <th className="py-1.5 pr-2">{copy.logColTime}</th>
                   <th className="py-1.5 pr-2">{copy.logColBtn}</th>

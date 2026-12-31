@@ -280,7 +280,7 @@ export function CssTransform3dStudioTool() {
                 backgroundSize: '20px 20px',
               }}
             >
-              <span className="pointer-events-none absolute top-2.5 right-3 pt-mono text-[0.7rem] text-[var(--pt-ink-muted)] tabular-nums">
+              <span className="pointer-events-none absolute top-2.5 right-3 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] tabular-nums">
                 p:{state.perspective}px · rx:{state.rotateX}° · ry:{state.rotateY}° · rz:{state.rotateZ}°
               </span>
 

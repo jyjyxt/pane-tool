@@ -592,7 +592,7 @@ export function WorkbenchDeck({
                   </span>
                   {isNewReleaseTool(tool.id) && !isOver && (
                     <span
-                      className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 pt-mono text-[0.625rem] font-extrabold tracking-[0.12em] text-[var(--pt-accent-ink)] uppercase"
+                      className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 pt-mono text-[0.75rem] font-extrabold tracking-[0.12em] text-[var(--pt-accent-ink)] uppercase"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       NEW

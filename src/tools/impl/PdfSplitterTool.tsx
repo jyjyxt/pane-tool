@@ -668,11 +668,11 @@ export function PdfSplitterTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   VISUAL PAGE SPLITTER
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {mode === 'extract'
                     ? '1 PDF'
                     : mode === 'burst'
@@ -716,7 +716,7 @@ export function PdfSplitterTool() {
                               : 'border-[var(--pt-border)] bg-[var(--pt-surface)]/50 opacity-45'
                           }`}
                         >
-                          <span className="pt-mono text-[9px] font-bold text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
                             P{p}
                           </span>
                           <div className="space-y-1">
@@ -724,7 +724,7 @@ export function PdfSplitterTool() {
                             <div className="h-1 w-3/4 rounded-sm bg-[var(--pt-border)]" />
                           </div>
                           {mode !== 'extract' && (
-                            <span className="pt-mono text-[8px] font-bold text-[var(--pt-accent)]">
+                            <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
                               #{groupIdx + 1}
                             </span>
                           )}
@@ -734,7 +734,7 @@ export function PdfSplitterTool() {
                   })}
                 </div>
 
-                <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span className="truncate">{copy.dropTitle}</span>
                   <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                     {copy.pickPdf} →
@@ -748,7 +748,7 @@ export function PdfSplitterTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Scissors className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {mode === 'extract' ? '→ .PDF' : '→ .ZIP'}
               </span>
             </div>
@@ -759,7 +759,7 @@ export function PdfSplitterTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-2">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.modeTitle}
                 </span>
                 <div className="flex flex-col gap-2">
@@ -802,7 +802,7 @@ export function PdfSplitterTool() {
                 </ToolField>
               )}
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>
                   {mode === 'extract' ? 'document-extracted.pdf' : 'document-split.zip'}
                 </span>

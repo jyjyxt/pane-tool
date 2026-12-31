@@ -713,11 +713,11 @@ export function AiFootprintRemoverTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Fingerprint className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   BINARY METADATA SCANNER
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   LOSSLESS
                 </span>
               </div>
@@ -740,7 +740,7 @@ export function AiFootprintRemoverTool() {
                   ].map((row) => (
                     <div
                       key={row.name}
-                      className="flex items-center justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[10px]"
+                      className="flex items-center justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 pt-mono text-[0.75rem]"
                     >
                       <span
                         className={
@@ -752,7 +752,7 @@ export function AiFootprintRemoverTool() {
                         {row.name}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                        className={`rounded px-1.5 py-0.5 text-[0.75rem] font-bold uppercase ${
                           row.strip
                             ? 'bg-[var(--pt-danger)]/15 text-[var(--pt-danger)]'
                             : 'bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
@@ -764,7 +764,7 @@ export function AiFootprintRemoverTool() {
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   <span>
                     {sanitizeFilename ? 'img-8f3a9c.png' : 'ChatGPT-Image-clean.png'}
                   </span>
@@ -780,7 +780,7 @@ export function AiFootprintRemoverTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <ShieldCheck className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 0-REENCODE
               </span>
             </div>
@@ -792,7 +792,7 @@ export function AiFootprintRemoverTool() {
             >
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.controlsTitle}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -818,7 +818,7 @@ export function AiFootprintRemoverTool() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>C2PA · XMP · EXIF · GPS</span>
                 <span>AUTO VERIFY</span>
               </div>

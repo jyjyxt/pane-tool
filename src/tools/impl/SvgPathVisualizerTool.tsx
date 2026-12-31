@@ -946,7 +946,7 @@ export function SvgPathVisualizerTool() {
                 </ToolButton>
               )
             })}
-            <span className="hidden items-center gap-1.5 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)] xl:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-xs font-semibold text-[var(--pt-ink-soft)] xl:inline-flex">
               <span>
                 {transformed.length} {copy.cmdsUnit}
               </span>
@@ -1127,7 +1127,7 @@ export function SvgPathVisualizerTool() {
               </svg>
 
               {/* Precision Canvas HUD Pill */}
-              <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-2 rounded bg-black/65 px-2 py-0.5 pt-mono text-[10px] font-semibold text-white/80 backdrop-blur-sm">
+              <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-2 rounded bg-black/65 px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-white/80 backdrop-blur-sm">
                 <span>
                   {fmt(bounds.w, 1)} × {fmt(bounds.h, 1)}
                 </span>
@@ -1231,21 +1231,21 @@ export function SvgPathVisualizerTool() {
                 <span className="pt-label">
                   {copy.commandsLabel} ({transformed.length})
                 </span>
-                <span className="pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {outD.length} chars ({sizeDelta >= 0 ? `+${sizeDelta}` : sizeDelta})
                 </span>
               </div>
               <div className="max-h-[192px] overflow-y-auto px-2">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--pt-border)] text-[10px] text-[var(--pt-ink-muted)] uppercase">
+                    <tr className="border-b border-[var(--pt-border)] text-[0.75rem] text-[var(--pt-ink-muted)] uppercase">
                       <th className="py-1 pr-1.5">{copy.colIdx}</th>
                       <th className="py-1 pr-1.5">{copy.colCmd}</th>
                       <th className="py-1 pr-1.5">{copy.colArgs}</th>
                       <th className="py-1 text-right">{copy.colEnd}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-[11px]">
+                  <tbody className="divide-y divide-[var(--pt-border-subtle)] pt-mono text-xs">
                     {transformed.map((c, idx) => {
                       const row = serializedRows[idx]
                       return (

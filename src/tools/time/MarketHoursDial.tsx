@@ -534,15 +534,15 @@ export function MarketHoursDial({
         {/* Centered Focus Market Countdown & Live Clock Hub */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
           <div className="flex items-center gap-1.5">
-            <span className="pt-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-[0.75rem] font-bold uppercase tracking-[0.16em] text-[var(--pt-ink-muted)]">
               {focusedCode}
             </span>
-            <span className={cn('pt-mono text-[10px] font-bold uppercase tracking-[0.12em]', statusTextColor)}>
+            <span className={cn('pt-mono text-[0.75rem] font-bold uppercase tracking-[0.12em]', statusTextColor)}>
               · {focusedStatusLabel}
             </span>
           </div>
 
-          <span className="mt-1 text-[10px] font-medium text-[var(--pt-ink-muted)]">
+          <span className="mt-1 text-[0.75rem] font-medium text-[var(--pt-ink-muted)]">
             {countdownPrefix}
           </span>
 
@@ -570,7 +570,7 @@ export function MarketHoursDial({
             <button
               type="button"
               onClick={onResetLive}
-              className="pointer-events-auto pt-mono mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--pt-accent)] transition-transform active:scale-95"
+              className="pointer-events-auto pt-mono mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-2 py-0.5 text-[0.75rem] font-bold text-[var(--pt-accent)] transition-transform active:scale-95"
             >
               <RotateCcw className="h-2.5 w-2.5" />
               <span>
@@ -578,7 +578,7 @@ export function MarketHoursDial({
               </span>
             </button>
           ) : (
-            <span className="pt-mono mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-accent)]">
+            <span className="pt-mono mt-1.5 inline-flex items-center gap-1 text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[var(--pt-accent)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
               {liveBadgeLabel}
             </span>
@@ -587,7 +587,7 @@ export function MarketHoursDial({
       </div>
 
       {!isFullscreen && dragHint && (
-        <p className="pt-mono mt-2 text-center text-[11px] text-[var(--pt-ink-muted)] opacity-85">
+        <p className="pt-mono mt-2 text-center text-xs text-[var(--pt-ink-muted)] opacity-85">
           {dragHint}
         </p>
       )}

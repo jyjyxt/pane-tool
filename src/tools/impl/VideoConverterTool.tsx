@@ -637,7 +637,7 @@ export function VideoConverterTool() {
             </span>
             <span
               className={cn(
-                'mt-0.5 hidden pt-mono text-[10px] sm:block',
+                'mt-0.5 hidden pt-mono text-[0.75rem] sm:block',
                 active ? 'opacity-85' : 'text-[var(--pt-ink-muted)]',
               )}
             >
@@ -806,7 +806,7 @@ export function VideoConverterTool() {
           <div className="relative mx-auto max-w-[1160px]">
             {/* ---- DESKTOP TOP TELEMETRY RAIL ---- */}
             <div className="mb-4 hidden items-center justify-between gap-4 px-1 lg:flex">
-              <div className="inline-flex items-center gap-2 pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+              <div className="inline-flex items-center gap-2 pt-mono text-xs font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
                 <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
                 <span>{copy.deckStandbyLabel}</span>
               </div>
@@ -839,7 +839,7 @@ export function VideoConverterTool() {
                           type="button"
                           onClick={() => setDemoSourceIdx(idx)}
                           className={cn(
-                            'cursor-pointer px-2.5 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                            'cursor-pointer px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold transition-colors',
                             active
                               ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                               : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -880,7 +880,7 @@ export function VideoConverterTool() {
 
                   {/* Top HUD Readout */}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)]">
+                    <span className="inline-flex items-center gap-1.5 pt-mono text-xs font-bold tracking-wider text-[var(--pt-surface-dark-ink)]">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
                       <span>.{activeDemo.ext}</span>
                       <span className="text-[var(--pt-surface-dark-muted)]">·</span>
@@ -888,7 +888,7 @@ export function VideoConverterTool() {
                         {activeDemo.meta}
                       </span>
                     </span>
-                    <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-surface-dark-muted)]">
+                    <span className="pt-mono text-xs tabular-nums text-[var(--pt-surface-dark-muted)]">
                       {activeDemo.sizeText}
                     </span>
                   </div>
@@ -905,7 +905,7 @@ export function VideoConverterTool() {
                     </div>
 
                     <div
-                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)] transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
+                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-xs font-bold tracking-wider text-[var(--pt-surface-dark-ink)] transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       <Upload className="h-3.5 w-3.5" />
@@ -933,7 +933,7 @@ export function VideoConverterTool() {
                         style={{ left: `${activeDemo.playheadPct}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between pt-mono text-[10px] tabular-nums text-[var(--pt-surface-dark-muted)]">
+                    <div className="flex items-center justify-between pt-mono text-[0.75rem] tabular-nums text-[var(--pt-surface-dark-muted)]">
                       <span>TC {activeDemo.timecode}</span>
                       <span>{activeDemo.durationTc}</span>
                     </div>
@@ -941,7 +941,7 @@ export function VideoConverterTool() {
                 </button>
 
                 {/* Accepted Formats Strip */}
-                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[10px] tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[0.75rem] tracking-wider text-[var(--pt-ink-muted)] uppercase">
                   <span>MP4 · MOV · MKV · WEBM · AVI · FLV · TS</span>
                   <Film className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 </div>
@@ -950,7 +950,7 @@ export function VideoConverterTool() {
               {/* Center Precision Signal Bus */}
               <div className="flex flex-col items-center justify-center gap-3 text-center">
                 <div
-                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-widest text-[var(--pt-ink-muted)] uppercase"
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-widest text-[var(--pt-ink-muted)] uppercase"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {activeDemo.ext} → {targetMeta.short}
@@ -968,14 +968,14 @@ export function VideoConverterTool() {
                 </div>
 
                 <div
-                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-[11px] font-bold text-[var(--pt-ink)]"
+                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-xs font-bold text-[var(--pt-ink)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <Zap className="h-3 w-3 text-[var(--pt-accent)]" />
                   <span>{demoNeedsFfmpeg ? copy.demoFfmpegPill : copy.demoFastPill}</span>
                 </div>
 
-                <p className="min-h-[2.6em] px-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                <p className="min-h-[2.6em] px-1 text-xs leading-snug text-[var(--pt-ink-muted)]">
                   {demoNeedsFfmpeg ? copy.demoFfmpegSpeed : copy.demoFastSpeed}
                 </p>
               </div>
@@ -988,7 +988,7 @@ export function VideoConverterTool() {
                 <div>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="pt-label">OUT · {copy.demoTargetLabel}</span>
-                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-accent)]">
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-accent)]">
                       {targetMeta.codec}
                     </span>
                   </div>
@@ -1030,7 +1030,7 @@ export function VideoConverterTool() {
                           </div>
                           <span
                             className={cn(
-                              'mt-1 pt-mono text-[10px]',
+                              'mt-1 pt-mono text-[0.75rem]',
                               active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                             )}
                           >
@@ -1050,7 +1050,7 @@ export function VideoConverterTool() {
                 <div className="mt-3 space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                      <span className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                         {copy.deckQualityShort}
                       </span>
                       <div
@@ -1066,7 +1066,7 @@ export function VideoConverterTool() {
                               aria-pressed={active}
                               onClick={() => setQuality(item.value)}
                               className={cn(
-                                'cursor-pointer px-2 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                                'cursor-pointer px-2 py-0.5 pt-mono text-[0.75rem] font-bold transition-colors',
                                 active
                                   ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                                   : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1085,7 +1085,7 @@ export function VideoConverterTool() {
                       aria-pressed={mute}
                       onClick={() => setMute((v) => !v)}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[10px] font-bold transition-colors',
+                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[0.75rem] font-bold transition-colors',
                         mute
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]',
@@ -1101,10 +1101,10 @@ export function VideoConverterTool() {
                     className="flex items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
-                    <span className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                    <span className="truncate pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                       {demoOutputName}
                     </span>
-                    <span className="shrink-0 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                    <span className="shrink-0 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                       {mute ? `${targetMeta.short} · ${copy.deckMuteShort}` : targetMeta.codec}
                     </span>
                   </div>
@@ -1144,7 +1144,7 @@ export function VideoConverterTool() {
               <div className="mt-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="pt-label">{copy.demoTargetLabel}</span>
-                  <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                     {targetMeta.codec}
                   </span>
                 </div>
@@ -1213,7 +1213,7 @@ export function VideoConverterTool() {
                 <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
 
-              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span
                   title={video.name}
                   className="max-w-[140px] truncate font-semibold text-[var(--pt-ink)] sm:max-w-[240px]"
@@ -1243,7 +1243,7 @@ export function VideoConverterTool() {
                 />
                 <span
                   className={cn(
-                    'px-2 py-0.5 pt-mono text-[11px] font-bold',
+                    'px-2 py-0.5 pt-mono text-xs font-bold',
                     sizeDelta.savedPercent >= 0
                       ? 'bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
                       : 'bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]',
@@ -1269,7 +1269,7 @@ export function VideoConverterTool() {
                 <div className="flex items-center gap-2">
                   <span className="pt-label">{copy.sourceEyebrow}</span>
                   <span
-                    className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-bold text-[var(--pt-ink)]"
+                    className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-ink)]"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {sourceExt}
@@ -1277,7 +1277,7 @@ export function VideoConverterTool() {
                 </div>
                 {!video.browserPlayable && (
                   <span
-                    className="bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)]"
+                    className="bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.nonPlayableBadge}
@@ -1314,7 +1314,7 @@ export function VideoConverterTool() {
                       <p className="text-xs font-bold text-[var(--pt-ink)]">
                         {copy.nonPlayableTitle(sourceExt)}
                       </p>
-                      <p className="max-w-xs text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                      <p className="max-w-xs text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                         {copy.nonPlayableHint}
                       </p>
                     </div>
@@ -1322,7 +1322,7 @@ export function VideoConverterTool() {
                 )}
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{video.name}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-ink-soft)]">
                   {formatBytes(video.size)}
@@ -1379,7 +1379,7 @@ export function VideoConverterTool() {
                       style={{ width: `${Math.max(5, pct)}%` }}
                     />
                   </div>
-                  <p className="text-[11px] leading-snug text-[var(--pt-ink-soft)]">
+                  <p className="text-xs leading-snug text-[var(--pt-ink-soft)]">
                     {stageText}
                   </p>
                   <ToolButton
@@ -1395,7 +1395,7 @@ export function VideoConverterTool() {
               ) : (
                 <div className="space-y-2">
                   <div
-                    className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[11px] font-bold text-[var(--pt-ink)]"
+                    className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-xs font-bold text-[var(--pt-ink)]"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     <Zap className="h-3 w-3 text-[var(--pt-accent)]" />
@@ -1408,7 +1408,7 @@ export function VideoConverterTool() {
                     <div className="flex flex-wrap items-center justify-center gap-1">
                       {fps > 0 && (
                         <span
-                          className="bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-soft)]"
+                          className="bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-soft)]"
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           {copy.fpsTag(fps)}
@@ -1416,7 +1416,7 @@ export function VideoConverterTool() {
                       )}
                       {mute && (
                         <span
-                          className="inline-flex items-center gap-1 bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-soft)]"
+                          className="inline-flex items-center gap-1 bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-soft)]"
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           <VolumeX className="h-2.5 w-2.5" />
@@ -1426,7 +1426,7 @@ export function VideoConverterTool() {
                     </div>
                   )}
 
-                  <p className="px-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                  <p className="px-1 text-xs leading-snug text-[var(--pt-ink-muted)]">
                     {needsTranscode
                       ? copy.strategyTranscodeHint
                       : copy.strategyRemuxHint}
@@ -1444,7 +1444,7 @@ export function VideoConverterTool() {
                 <span className="pt-label">
                   {isResultFresh ? copy.outputReadyEyebrow : copy.targetEyebrow}
                 </span>
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-accent)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-accent)]">
                   {targetMeta.short} · {targetMeta.codec}
                 </span>
               </div>
@@ -1458,7 +1458,7 @@ export function VideoConverterTool() {
                   <div className="space-y-2.5">
                     {isResultStale && (
                       <div
-                        className="flex items-center gap-2 border border-[var(--pt-accent)]/40 bg-[var(--pt-accent-soft)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--pt-ink)]"
+                        className="flex items-center gap-2 border border-[var(--pt-accent)]/40 bg-[var(--pt-accent-soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--pt-ink)]"
                         style={{ borderRadius: 'var(--pt-radius-input)' }}
                       >
                         <RefreshCw className="h-3 w-3 shrink-0 text-[var(--pt-accent)]" />
@@ -1479,7 +1479,7 @@ export function VideoConverterTool() {
                       />
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                       <span className="truncate font-semibold text-[var(--pt-ink)]">
                         {job.result.filename}
                       </span>
@@ -1609,7 +1609,7 @@ export function VideoConverterTool() {
                       type="button"
                       onClick={() => setMobileView('source')}
                       className={cn(
-                        'cursor-pointer px-2.5 py-1 pt-mono text-[11px] font-bold transition-colors',
+                        'cursor-pointer px-2.5 py-1 pt-mono text-xs font-bold transition-colors',
                         mobileView === 'source'
                           ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                           : 'text-[var(--pt-ink-muted)]',
@@ -1622,7 +1622,7 @@ export function VideoConverterTool() {
                       type="button"
                       onClick={() => setMobileView('output')}
                       className={cn(
-                        'cursor-pointer px-2.5 py-1 pt-mono text-[11px] font-bold transition-colors',
+                        'cursor-pointer px-2.5 py-1 pt-mono text-xs font-bold transition-colors',
                         mobileView === 'output'
                           ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'text-[var(--pt-ink-muted)]',
@@ -1636,7 +1636,7 @@ export function VideoConverterTool() {
                   {sizeDelta && (
                     <span
                       className={cn(
-                        'px-2 py-0.5 pt-mono text-[11px] font-bold',
+                        'px-2 py-0.5 pt-mono text-xs font-bold',
                         sizeDelta.savedPercent >= 0
                           ? 'bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
                           : 'bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]',
@@ -1665,7 +1665,7 @@ export function VideoConverterTool() {
                       className="max-h-[210px] w-full object-contain"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 px-0.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 px-0.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                     <span className="truncate font-semibold text-[var(--pt-ink)]">
                       {job.result.filename}
                     </span>
@@ -1693,7 +1693,7 @@ export function VideoConverterTool() {
                   style={{ borderRadius: 'calc(var(--pt-radius-card) * 0.7)' }}
                 >
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] pt-mono text-[11px] font-extrabold text-[var(--pt-accent)]"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] pt-mono text-xs font-extrabold text-[var(--pt-accent)]"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
                     {sourceExt}
@@ -1702,7 +1702,7 @@ export function VideoConverterTool() {
                     <div className="text-xs font-bold text-[var(--pt-ink)]">
                       {copy.nonPlayableTitle(sourceExt)}
                     </div>
-                    <p className="text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                    <p className="text-xs leading-snug text-[var(--pt-ink-muted)]">
                       {copy.nonPlayableHint}
                     </p>
                   </div>
@@ -1717,7 +1717,7 @@ export function VideoConverterTool() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="pt-label">{copy.targetEyebrow}</span>
-                <span className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
+                <span className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-soft)]">
                   <Zap className="h-3 w-3 text-[var(--pt-accent)]" />
                   <span>
                     {needsTranscode ? copy.strategyTranscode : copy.strategyRemux}
@@ -1729,7 +1729,7 @@ export function VideoConverterTool() {
 
               {isResultStale && (
                 <div
-                  className="flex items-center gap-2 border border-[var(--pt-accent)]/40 bg-[var(--pt-accent-soft)] px-2.5 py-1.5 text-[11px] text-[var(--pt-ink)]"
+                  className="flex items-center gap-2 border border-[var(--pt-accent)]/40 bg-[var(--pt-accent-soft)] px-2.5 py-1.5 text-xs text-[var(--pt-ink)]"
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
                   <RefreshCw className="h-3 w-3 shrink-0 text-[var(--pt-accent)]" />

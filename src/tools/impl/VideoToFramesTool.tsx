@@ -276,11 +276,11 @@ export function VideoToFramesTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Images className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.eyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {mode === 'count' ? `${frameCount} FRAMES` : mode === 'fps' ? `${fps} FPS` : '1 FRAME'}
                 </span>
               </div>
@@ -299,21 +299,21 @@ export function VideoToFramesTool() {
                           : 'border-[var(--pt-accent)]/45 bg-gradient-to-br from-white/12 to-white/4'
                       }`}
                     >
-                      <span className="pt-mono text-[8px] font-bold text-[var(--pt-accent)]">
+                      <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
                         #{i + 1}
                       </span>
-                      <span className="pt-mono text-[8px] text-white/65">{ts}</span>
+                      <span className="pt-mono text-[0.75rem] text-white/65">{ts}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between pt-mono text-[10px] text-white/60">
+                <div className="mt-2.5 flex items-center justify-between pt-mono text-[0.75rem] text-white/60">
                   <span>{stage.stageCopy.dropHint}</span>
                   <span className="text-[var(--pt-accent)]">.{formatExt} / ZIP</span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>MAX 120 FRAMES · INSTANT ZIP</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadVideo} →
@@ -326,7 +326,7 @@ export function VideoToFramesTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Images className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 → {formatExt} ZIP
               </span>
             </div>
@@ -337,7 +337,7 @@ export function VideoToFramesTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.modeLabel}
                 </span>
                 <div className="flex flex-col gap-1.5">

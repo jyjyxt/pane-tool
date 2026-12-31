@@ -358,11 +358,11 @@ export function PdfCompressTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <FileDown className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   PDF COMPRESSOR
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   LOSSLESS · DPI · JPEG
                 </span>
               </div>
@@ -372,16 +372,16 @@ export function PdfCompressTool() {
               >
                 <div className="my-auto flex items-center justify-center gap-4">
                   <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 text-center">
-                    <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">INPUT</div>
+                    <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">INPUT</div>
                     <div className="pt-mono text-lg font-extrabold text-[var(--pt-ink)]">8.4 MB</div>
                   </div>
                   <Gauge className="h-6 w-6 text-[var(--pt-accent)]" />
                   <div className="rounded-lg border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-4 py-3 text-center">
-                    <div className="pt-mono text-[10px] text-[var(--pt-accent)]">OUTPUT</div>
+                    <div className="pt-mono text-[0.75rem] text-[var(--pt-accent)]">OUTPUT</div>
                     <div className="pt-mono text-lg font-extrabold text-[var(--pt-accent)]">1.6 MB</div>
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span className="truncate">{c.dropTitle}</span>
                   <span className="shrink-0 font-semibold text-[var(--pt-accent)]">{c.pickPdf} →</span>
                 </div>
@@ -392,7 +392,7 @@ export function PdfCompressTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Gauge className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold uppercase text-[var(--pt-ink-soft)]">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold uppercase text-[var(--pt-ink-soft)]">
                 {options.preset}
               </span>
             </div>
@@ -402,7 +402,7 @@ export function PdfCompressTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {c.presetLabel}
                 </span>
                 <p className="text-xs text-[var(--pt-ink-muted)]">{c.dropSub}</p>
@@ -420,7 +420,7 @@ export function PdfCompressTool() {
                     }`}
                   >
                     <div className="text-xs font-bold">{p.label}</div>
-                    <div className="mt-0.5 line-clamp-1 text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="mt-0.5 line-clamp-1 text-xs text-[var(--pt-ink-muted)]">
                       {p.desc}
                     </div>
                   </button>

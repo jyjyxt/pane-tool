@@ -1936,7 +1936,7 @@ export function CursedQrCodeTool() {
             >
               <div className="flex items-center gap-2 rounded-lg bg-[var(--pt-surface)] px-2 py-0.5">
                 <span
-                  className="flex h-5 w-5 shrink-0 items-center justify-center bg-[var(--pt-accent)] pt-mono text-[10px] font-black text-[var(--pt-accent-ink)]"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center bg-[var(--pt-accent)] pt-mono text-[0.75rem] font-black text-[var(--pt-accent-ink)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.sideALabel}
@@ -1963,7 +1963,7 @@ export function CursedQrCodeTool() {
 
               <div className="flex items-center gap-2 rounded-lg bg-[var(--pt-surface)] px-2 py-0.5">
                 <span
-                  className="flex h-5 w-5 shrink-0 items-center justify-center bg-[var(--pt-accent-2)] pt-mono text-[10px] font-black text-white"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center bg-[var(--pt-accent-2)] pt-mono text-[0.75rem] font-black text-white"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.sideBLabel}
@@ -2015,7 +2015,7 @@ export function CursedQrCodeTool() {
                       setLockedBias(null)
                     }}
                     className={cn(
-                      'cursor-pointer truncate border px-2.5 py-1.5 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer truncate border px-2.5 py-1.5 pt-mono text-xs font-semibold transition-colors',
                       active
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -2114,7 +2114,7 @@ export function CursedQrCodeTool() {
                 type="button"
                 onClick={() => setOverlayText('')}
                 className={cn(
-                  'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                  'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                   overlayText.trim() === ''
                     ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                     : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -2131,7 +2131,7 @@ export function CursedQrCodeTool() {
                     type="button"
                     onClick={() => setOverlayText(sample)}
                     className={cn(
-                      'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                       active
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -2282,7 +2282,7 @@ export function CursedQrCodeTool() {
                       buildPaddingStampOverrides(paddingLayoutResult.layout, stamp.id),
                     )
                   }}
-                  className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)] disabled:opacity-40"
+                  className="cursor-pointer border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 pt-mono text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)] disabled:opacity-40"
                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                 >
                   <Sparkles className="mr-1 inline h-3 w-3 text-[var(--pt-accent)]" />
@@ -2431,7 +2431,7 @@ export function CursedQrCodeTool() {
                       setRiddleInstantNonce((n) => n + 1)
                     }}
                     className={cn(
-                      'cursor-pointer truncate border px-2.5 py-1.5 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer truncate border px-2.5 py-1.5 pt-mono text-xs font-semibold transition-colors',
                       active
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -2528,7 +2528,7 @@ export function CursedQrCodeTool() {
                       : 'bg-[var(--pt-accent)]',
                 )}
               />
-              <span className="pt-mono text-[11px] font-extrabold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+              <span className="pt-mono text-xs font-extrabold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
                 {exhibitStamp}
               </span>
             </div>
@@ -2539,7 +2539,7 @@ export function CursedQrCodeTool() {
                 <div className="flex items-center gap-1.5">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1 px-2 py-0.5 pt-mono text-[10px] font-bold',
+                      'inline-flex items-center gap-1 px-2 py-0.5 pt-mono text-[0.75rem] font-bold',
                       dualVerify.left && dualVerify.right
                         ? 'bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
                         : 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
@@ -2552,7 +2552,7 @@ export function CursedQrCodeTool() {
                     </span>
                   </span>
                   {dualResult.pair && (
-                    <span className="hidden pt-mono text-[10px] text-[var(--pt-ink-muted)] sm:inline">
+                    <span className="hidden pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] sm:inline">
                       {copy.dualSharedMeta(
                         dualResult.pair.matchPercent,
                         dualResult.pair.maskPattern,
@@ -2564,7 +2564,7 @@ export function CursedQrCodeTool() {
                 <div className="flex items-center gap-1.5">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1 px-2.5 py-0.5 pt-mono text-[10px] font-extrabold tracking-wide',
+                      'inline-flex items-center gap-1 px-2.5 py-0.5 pt-mono text-[0.75rem] font-extrabold tracking-wide',
                       isSingleBusy
                         ? 'bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]'
                         : singleVerify.decoded
@@ -2591,7 +2591,7 @@ export function CursedQrCodeTool() {
 
                   {mode === 'padding' && (
                     <span
-                      className="hidden bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[10px] font-bold text-[var(--pt-accent)] sm:inline-block"
+                      className="hidden bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)] sm:inline-block"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {copy.padZeroEccBadge}
@@ -2599,7 +2599,7 @@ export function CursedQrCodeTool() {
                   )}
 
                   {mode === 'xray' && xrayOcclusion && (
-                    <span className="hidden pt-mono text-[10px] text-[var(--pt-ink-muted)] sm:inline">
+                    <span className="hidden pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] sm:inline">
                       {copy.xrayAreaSummary(
                         xrayOcclusion.report.totalDamagedModules,
                         xrayOcclusion.report.areaPercent.toFixed(1),
@@ -2629,7 +2629,7 @@ export function CursedQrCodeTool() {
             {mode === 'dual' && activePhoneToast ? (
               <div
                 className={cn(
-                  'inline-flex max-w-full items-center gap-2 px-3 py-1 pt-mono text-[11px] font-bold text-white shadow-md transition-all',
+                  'inline-flex max-w-full items-center gap-2 px-3 py-1 pt-mono text-xs font-bold text-white shadow-md transition-all',
                   activePhoneToast.side === 'A'
                     ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                     : 'bg-[var(--pt-accent-2)] text-white',
@@ -2641,7 +2641,7 @@ export function CursedQrCodeTool() {
               </div>
             ) : mode === 'padding' && lastRecalcCount > 0 && flashedEcCells ? (
               <div
-                className="inline-flex items-center gap-1.5 bg-[var(--pt-accent-2)]/15 px-3 py-0.5 pt-mono text-[11px] font-bold text-[var(--pt-accent-2)]"
+                className="inline-flex items-center gap-1.5 bg-[var(--pt-accent-2)]/15 px-3 py-0.5 pt-mono text-xs font-bold text-[var(--pt-accent-2)]"
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
                 <Sparkles className="h-3 w-3" />
@@ -2651,14 +2651,14 @@ export function CursedQrCodeTool() {
               xrayOcclusion &&
               xrayOcclusion.report.finderDamagedCount > 0 ? (
               <div
-                className="inline-flex items-center gap-1.5 bg-[var(--pt-danger)]/15 px-3 py-0.5 pt-mono text-[11px] font-bold text-[var(--pt-danger)]"
+                className="inline-flex items-center gap-1.5 bg-[var(--pt-danger)]/15 px-3 py-0.5 pt-mono text-xs font-bold text-[var(--pt-danger)]"
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
                 <AlertTriangle className="h-3 w-3" />
                 <span>{copy.xrayFinderWarn}</span>
               </div>
             ) : (
-              <span className="text-center text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="text-center text-xs text-[var(--pt-ink-muted)]">
                 {mode === 'dual'
                   ? copy.dualHoverHint
                   : mode === 'doodle'
@@ -2780,7 +2780,7 @@ export function CursedQrCodeTool() {
                       </div>
                       <div className="absolute inset-0 flex items-center justify-center">
                         <span
-                          className="inline-flex items-center gap-1.5 bg-neutral-900/8 px-3 py-1.5 pt-mono text-[11px] font-semibold text-neutral-600"
+                          className="inline-flex items-center gap-1.5 bg-neutral-900/8 px-3 py-1.5 pt-mono text-xs font-semibold text-neutral-600"
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           <Sparkles className="h-3.5 w-3.5 animate-pulse text-[var(--pt-accent)]" />
@@ -2799,7 +2799,7 @@ export function CursedQrCodeTool() {
                 {isArtMode && activeArt && isArtComputing && (
                     <div
                       aria-live="polite"
-                      className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 bg-black/75 px-2.5 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-sm"
+                      className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 bg-black/75 px-2.5 py-1 pt-mono text-[0.75rem] font-semibold text-white backdrop-blur-sm"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       <Sparkles className="h-3 w-3 animate-pulse" />
@@ -2833,7 +2833,7 @@ export function CursedQrCodeTool() {
                 {/* Floating Pixel Microscope HUD (Mode 3 X-Ray Hover) */}
                 {mode === 'xray' && hoveredCell && (
                   <div
-                    className="pointer-events-none absolute bottom-2.5 left-2.5 max-w-[90%] truncate bg-black/78 px-2.5 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute bottom-2.5 left-2.5 max-w-[90%] truncate bg-black/78 px-2.5 py-1 pt-mono text-[0.75rem] font-semibold text-white backdrop-blur-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     R{hoveredCell.row}·C{hoveredCell.col} ·{' '}
@@ -2891,7 +2891,7 @@ export function CursedQrCodeTool() {
                                 setLockedBias(btn.val === 0 ? null : btn.val)
                               }
                               className={cn(
-                                'cursor-pointer px-2.5 py-1 pt-mono text-[11px] font-bold transition-colors',
+                                'cursor-pointer px-2.5 py-1 pt-mono text-xs font-bold transition-colors',
                                 active
                                   ? btn.val > 0
                                     ? 'bg-[var(--pt-accent-2)] text-white'
@@ -2913,7 +2913,7 @@ export function CursedQrCodeTool() {
                             a === 'vertical' ? 'horizontal' : 'vertical',
                           )
                         }
-                        className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                        className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1 pt-mono text-xs font-semibold text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         {splitAxis === 'vertical' ? (
@@ -2928,7 +2928,7 @@ export function CursedQrCodeTool() {
                         </span>
                       </button>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                    <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                       {copy.dualFilmTip}
                     </p>
                   </div>
@@ -2963,7 +2963,7 @@ export function CursedQrCodeTool() {
                             )}
                             style={{ borderRadius: 'var(--pt-radius-input)' }}
                           >
-                            <div className="flex items-center justify-between gap-2 pt-mono text-[10px] font-bold">
+                            <div className="flex items-center justify-between gap-2 pt-mono text-[0.75rem] font-bold">
                               <span className="text-[var(--pt-ink)]">B{b.blockIndex}</span>
                               <span
                                 className={cn(
@@ -3077,7 +3077,7 @@ export function CursedQrCodeTool() {
                         type="button"
                         onClick={() => setShowPaddingHighlight((v) => !v)}
                         className={cn(
-                          'inline-flex cursor-pointer items-center gap-1 pt-mono text-[11px] font-bold',
+                          'inline-flex cursor-pointer items-center gap-1 pt-mono text-xs font-bold',
                           showPaddingHighlight
                             ? 'text-[var(--pt-success)]'
                             : 'text-[var(--pt-ink-muted)]',
@@ -3111,7 +3111,7 @@ export function CursedQrCodeTool() {
                           {singleVerify.decoded ?? effectiveRiddleAnswer}
                         </p>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                        <span className="inline-flex items-center gap-1.5 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                           <ScanLine className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                           <span>{copy.riddleSpoilerTag}</span>
                         </span>
@@ -3210,7 +3210,7 @@ export function CursedQrCodeTool() {
                 </ToolButton>
               </div>
               {isArtMode && videoExport.error && (
-                <p className="text-[11px] text-[var(--pt-danger)]">
+                <p className="text-xs text-[var(--pt-danger)]">
                   {videoExport.error}
                 </p>
               )}
@@ -3383,7 +3383,7 @@ export function CursedQrCodeTool() {
                 {/* Shared Ink & Paper Colors */}
                 <ToolField label={`${copy.fgLabel} / ${copy.bgLabel}`}>
                   <div className="flex items-center gap-3 pt-1">
-                    <label className="flex cursor-pointer items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                    <label className="flex cursor-pointer items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-soft)]">
                       <input
                         type="color"
                         value={fgColor}
@@ -3392,7 +3392,7 @@ export function CursedQrCodeTool() {
                       />
                       <span>{copy.fgLabel}</span>
                     </label>
-                    <label className="flex cursor-pointer items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                    <label className="flex cursor-pointer items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-soft)]">
                       <input
                         type="color"
                         value={bgColor}
@@ -3407,7 +3407,7 @@ export function CursedQrCodeTool() {
               )}
 
               {/* Slim Console Footer: Regular QR Studio */}
-              <div className="flex items-center justify-end border-t border-[var(--pt-border-subtle)] pt-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-end border-t border-[var(--pt-border-subtle)] pt-2.5 text-xs text-[var(--pt-ink-muted)]">
                 <Link
                   to="/tools/$toolId"
                   params={{ toolId: 'qr-code' }}

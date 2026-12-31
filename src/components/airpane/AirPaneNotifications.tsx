@@ -224,7 +224,7 @@ export function AirPaneNotifications() {
                 )}
               </div>
               <div className="min-w-0 flex-1 space-y-1">
-                <span className="pt-mono text-[0.72rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
                   {copy.inviteLabel}
                 </span>
                 <div className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
@@ -315,7 +315,7 @@ export function AirPaneNotifications() {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`pt-mono text-[0.72rem] font-bold tracking-wider uppercase ${
+                      className={`pt-mono text-[0.75rem] font-bold tracking-wider uppercase ${
                         isOffer ? 'text-[var(--pt-accent)]' : 'text-[var(--pt-success)]'
                       }`}
                     >
@@ -327,7 +327,7 @@ export function AirPaneNotifications() {
                   </div>
 
                   {alert.peerName && (
-                    <div className="truncate text-[0.7rem] text-[var(--pt-ink-muted)]">
+                    <div className="truncate text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {copy.fromPrefix(alert.peerName)}
                     </div>
                   )}
@@ -338,7 +338,7 @@ export function AirPaneNotifications() {
                         {alert.relativePath || alert.name}
                       </div>
                       {typeof alert.size === 'number' && (
-                        <div className="pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+                        <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {formatBytes(alert.size)}
                         </div>
                       )}

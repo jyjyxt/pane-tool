@@ -1810,12 +1810,12 @@ export function BurnDropView({
                         style={{ borderRadius: 'var(--pt-radius-input)' }}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] px-3.5 py-2">
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pt-ink-muted)]">
                             <MessageSquare className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                             <span>{copy.linkMsgPreviewLabel}</span>
                             {isLinkNoteCustom && (
                               <span
-                                className="border border-[var(--pt-accent)]/40 bg-[var(--pt-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pt-accent)]"
+                                className="border border-[var(--pt-accent)]/40 bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-semibold text-[var(--pt-accent)]"
                                 style={{ borderRadius: 'calc(var(--pt-radius-input) - 2px)' }}
                               >
                                 {copy.customTag}
@@ -1828,7 +1828,7 @@ export function BurnDropView({
                               <button
                                 type="button"
                                 onClick={() => setCustomLinkNote(null)}
-                                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                                className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
                               >
                                 <RotateCcw className="h-3 w-3" />
                                 <span>{copy.resetMsgBtn}</span>
@@ -1837,7 +1837,7 @@ export function BurnDropView({
                             <button
                               type="button"
                               onClick={() => setEditingLinkNote((v) => !v)}
-                              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-accent)] transition-opacity hover:opacity-80"
+                              className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--pt-accent)] transition-opacity hover:opacity-80"
                             >
                               {editingLinkNote ? (
                                 <>
@@ -1882,7 +1882,7 @@ export function BurnDropView({
                                             preset.id === 'standard' ? null : preset.text,
                                           )
                                         }
-                                        className={`cursor-pointer border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                        className={`cursor-pointer border px-2 py-0.5 text-xs font-medium transition-colors ${
                                           active
                                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
                                             : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
@@ -1896,7 +1896,7 @@ export function BurnDropView({
                                     )
                                   })}
                                 </div>
-                                <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                                <span className="text-xs text-[var(--pt-ink-muted)]">
                                   {copy.protectedLinkHint}
                                 </span>
                               </div>
@@ -1923,7 +1923,7 @@ export function BurnDropView({
                         {/* Locked encrypted URL footer */}
                         <div className="flex items-start gap-2 border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-3.5 py-2">
                           <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--pt-ink-muted)]" />
-                          <span className="break-all pt-mono text-[11px] text-[var(--pt-ink-soft)]">
+                          <span className="break-all pt-mono text-xs text-[var(--pt-ink-soft)]">
                             {createdEnvelope.shareUrl}
                           </span>
                         </div>
@@ -2021,11 +2021,11 @@ export function BurnDropView({
                                 style={{ borderRadius: 'calc(var(--pt-radius-input) - 1px)' }}
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] px-3 py-1.5">
-                                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pt-ink-muted)]">
                                     <span>{copy.pickupMsgPreviewLabel}</span>
                                     {isPickupNoteCustom && (
                                       <span
-                                        className="border border-[var(--pt-accent)]/40 bg-[var(--pt-surface-alt)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pt-accent)]"
+                                        className="border border-[var(--pt-accent)]/40 bg-[var(--pt-surface-alt)] px-1.5 py-0.5 text-[0.75rem] font-semibold text-[var(--pt-accent)]"
                                         style={{
                                           borderRadius: 'calc(var(--pt-radius-input) - 2px)',
                                         }}
@@ -2039,7 +2039,7 @@ export function BurnDropView({
                                       <button
                                         type="button"
                                         onClick={() => setCustomPickupNote(null)}
-                                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
+                                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--pt-ink-muted)] transition-colors hover:text-[var(--pt-ink)]"
                                       >
                                         <RotateCcw className="h-3 w-3" />
                                         <span>{copy.resetMsgBtn}</span>
@@ -2048,7 +2048,7 @@ export function BurnDropView({
                                     <button
                                       type="button"
                                       onClick={() => setEditingPickupNote((v) => !v)}
-                                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[var(--pt-accent)] transition-opacity hover:opacity-80"
+                                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--pt-accent)] transition-opacity hover:opacity-80"
                                     >
                                       {editingPickupNote ? (
                                         <>
@@ -2095,7 +2095,7 @@ export function BurnDropView({
                                                       : preset.text,
                                                   )
                                                 }
-                                                className={`cursor-pointer border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                                className={`cursor-pointer border px-2 py-0.5 text-xs font-medium transition-colors ${
                                                   active
                                                     ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
                                                     : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
@@ -2110,7 +2110,7 @@ export function BurnDropView({
                                             )
                                           })}
                                         </div>
-                                        <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                                        <span className="text-xs text-[var(--pt-ink-muted)]">
                                           {copy.protectedPickupHint}
                                         </span>
                                       </div>
@@ -2135,7 +2135,7 @@ export function BurnDropView({
                                 </div>
 
                                 {/* Protected current page link + pickup code footer */}
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                                   <span className="inline-flex items-center gap-1 break-all">
                                     <Link2 className="h-3 w-3 shrink-0" />
                                     <span>{dropPageUrl}</span>
@@ -2147,7 +2147,7 @@ export function BurnDropView({
                                 </div>
                               </div>
                               {!createdEnvelope.hasPassphrase && (
-                                <p className="text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                                <p className="text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                                   {copy.pickupSecurityTipNoPin}
                                 </p>
                               )}
@@ -2352,7 +2352,7 @@ export function BurnDropView({
                             <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                               {item.name}
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--pt-ink-muted)]">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--pt-ink-muted)]">
                               {item.processing ? (
                                 <span>{copy.processingLabel}</span>
                               ) : (
@@ -2387,7 +2387,7 @@ export function BurnDropView({
                               <button
                                 type="button"
                                 onClick={() => setRedactingUid(item.uid)}
-                                className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-xs font-semibold transition-colors ${
                                   item.redacted
                                     ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
                                     : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
@@ -2428,7 +2428,7 @@ export function BurnDropView({
                             }}
                             label={copy.watermarkToggle}
                           />
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--pt-success)]">
+                          <span className="inline-flex items-center gap-1 text-xs text-[var(--pt-success)]">
                             <ShieldCheck className="h-3.5 w-3.5" />
                             <span>{copy.photoExifStripped}</span>
                           </span>
@@ -2448,7 +2448,7 @@ export function BurnDropView({
                                   key={preset.label}
                                   type="button"
                                   onClick={() => setWatermarkText(preset.value)}
-                                  className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                                  className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1 text-xs font-medium text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
                                   style={{ borderRadius: 'var(--pt-radius-input)' }}
                                 >
                                   <Sparkles className="h-3 w-3" />
@@ -2459,7 +2459,7 @@ export function BurnDropView({
                                 type="button"
                                 aria-pressed={watermarkIncludeDate}
                                 onClick={() => setWatermarkIncludeDate((v) => !v)}
-                                className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 text-xs font-semibold transition-colors ${
                                   watermarkIncludeDate
                                     ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
                                     : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]'
@@ -2589,7 +2589,7 @@ export function BurnDropView({
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="pt-label">{copy.readsLabel}</span>
-                        <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="text-xs text-[var(--pt-ink-muted)]">
                           {copy.readsHint}
                         </span>
                       </div>
@@ -2631,7 +2631,7 @@ export function BurnDropView({
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="pt-label">{copy.ttlLabel}</span>
-                        <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="text-xs text-[var(--pt-ink-muted)]">
                           {rawCurlMode ? copy.ttlHintCurl : copy.ttlHint}
                         </span>
                       </div>
@@ -2676,7 +2676,7 @@ export function BurnDropView({
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="pt-label">{copy.passphraseLabel}</span>
-                        <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="text-xs text-[var(--pt-ink-muted)]">
                           {copy.passphraseHint}
                         </span>
                       </div>
@@ -3018,7 +3018,7 @@ export function BurnDropView({
                               style={{ borderRadius: 'var(--pt-radius-input)' }}
                             >
                               <div className="min-w-0">
-                                <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                                <div className="text-xs text-[var(--pt-ink-muted)]">
                                   {row.label}
                                 </div>
                                 <div className="truncate pt-mono text-xs font-semibold text-[var(--pt-ink)]">
@@ -3125,7 +3125,7 @@ export function BurnDropView({
                               <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                                 {img.name}
                               </div>
-                              <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                              <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                                 {formatBytes(img.size)}
                               </div>
                             </div>
@@ -3168,7 +3168,7 @@ export function BurnDropView({
                             <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                               {file.name}
                             </div>
-                            <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                               {formatBytes(file.size)}
                             </div>
                           </div>
@@ -3271,7 +3271,7 @@ export function BurnDropView({
         actions={
           <Link
             to="/airpane"
-            className="inline-flex items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)] transition-colors hover:border-[var(--pt-accent)]"
+            className="inline-flex items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] transition-colors hover:border-[var(--pt-accent)]"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             <span>{copy.airpaneLinkBtn}</span>
@@ -3287,7 +3287,7 @@ export function BurnDropView({
                 className="space-y-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="pt-mono text-[0.68rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                <div className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                   {spec.label}
                 </div>
                 <div className="text-xs font-semibold leading-snug text-[var(--pt-ink)]">

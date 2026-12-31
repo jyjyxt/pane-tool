@@ -863,7 +863,7 @@ export function ImageBgRemoverTool() {
                           alt={copy.sampleLabels[sample.id]}
                           className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                         />
-                        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1 py-0.5 text-[10px] font-semibold text-white">
+                        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1 py-0.5 text-[0.75rem] font-semibold text-white">
                           {copy.sampleLabels[sample.id]}
                         </span>
                       </button>
@@ -875,7 +875,7 @@ export function ImageBgRemoverTool() {
                   type="button"
                   disabled={loadingSample}
                   onClick={() => void handleUseDemoSample(activeSample)}
-                  className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
+                  className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>{loadingSample ? copy.loadingSample : copy.useSampleBtn}</span>
@@ -946,13 +946,13 @@ export function ImageBgRemoverTool() {
 
                   {/* Minimal floating Before / After pills */}
                   <span
-                    className="pointer-events-none absolute top-3.5 left-3.5 bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute top-3.5 left-3.5 bg-black/55 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoBefore}
                   </span>
                   <span
-                    className="pointer-events-none absolute top-3.5 right-3.5 bg-[var(--pt-accent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                    className="pointer-events-none absolute top-3.5 right-3.5 bg-[var(--pt-accent)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoAfter}
@@ -1081,7 +1081,7 @@ export function ImageBgRemoverTool() {
                   <button
                     type="button"
                     onClick={() => handleBgModeChange('transparent')}
-                    className="cursor-pointer text-[11px] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
+                    className="cursor-pointer text-xs font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
                   >
                     {copy.bgTransparent}
                   </button>
@@ -1161,7 +1161,7 @@ export function ImageBgRemoverTool() {
                 <span className="hidden sm:inline">{copy.clearImage}</span>
               </ToolButton>
 
-              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span
                   title={image.name}
                   className="max-w-[120px] truncate sm:max-w-[200px] md:max-w-[260px]"
@@ -1178,7 +1178,7 @@ export function ImageBgRemoverTool() {
 
               {relayedLoaded && (
                 <span
-                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)] sm:inline-block"
+                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] sm:inline-block"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.relayedBadge}
@@ -1288,13 +1288,13 @@ export function ImageBgRemoverTool() {
                       />
                     </div>
                     <span
-                      className="pointer-events-none absolute top-2.5 left-2.5 bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm"
+                      className="pointer-events-none absolute top-2.5 left-2.5 bg-black/55 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {copy.demoBefore}
                     </span>
                     <span
-                      className="pointer-events-none absolute top-2.5 right-2.5 bg-[var(--pt-accent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                      className="pointer-events-none absolute top-2.5 right-2.5 bg-[var(--pt-accent)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {copy.demoAfter}
@@ -1447,7 +1447,7 @@ export function ImageBgRemoverTool() {
                         className="h-6 w-7 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0"
                         style={{ borderRadius: 'var(--pt-radius-input)' }}
                       />
-                      <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">→</span>
+                      <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">→</span>
                       <input
                         type="color"
                         value={gradTo}
@@ -1530,7 +1530,7 @@ export function ImageBgRemoverTool() {
                   onChange={(e) => setSplitPos(Number(e.target.value))}
                   className="w-28 accent-[var(--pt-accent)] sm:w-36"
                 />
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-soft)]">
                   {splitPos}%
                 </span>
               </div>

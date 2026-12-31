@@ -489,11 +489,11 @@ export function PdfRedactTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <EyeOff className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   TRUE PIXEL REDACTION
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   AUTO-PII · BURN-IN
                 </span>
               </div>
@@ -515,7 +515,7 @@ export function PdfRedactTool() {
                     <span className="inline-block h-4 w-28 rounded-xs bg-[var(--pt-ink)]" />
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span className="truncate">{c.dropTitle}</span>
                   <span className="shrink-0 font-semibold text-[var(--pt-accent)]">{c.pickPdf} →</span>
                 </div>
@@ -526,7 +526,7 @@ export function PdfRedactTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <EyeOff className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold uppercase text-[var(--pt-ink-soft)]">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold uppercase text-[var(--pt-ink-soft)]">
                 DESTRUCTIVE
               </span>
             </div>
@@ -536,7 +536,7 @@ export function PdfRedactTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {c.autoFindTitle}
                 </span>
                 <p className="text-xs text-[var(--pt-ink-muted)]">{c.dropSub}</p>
@@ -557,7 +557,7 @@ export function PdfRedactTool() {
                   </button>
                 ))}
               </div>
-              <div className="border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 RASTER BURN-IN · XMP STRIP
               </div>
             </div>

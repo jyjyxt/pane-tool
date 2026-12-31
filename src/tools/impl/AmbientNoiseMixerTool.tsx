@@ -957,7 +957,7 @@ export function AmbientNoiseMixerTool() {
                     </div>
                     <ToolBadge tone={active ? 'accent' : 'neutral'}>{val}%</ToolBadge>
                   </div>
-                  <p className="mb-2.5 min-h-[28px] text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                  <p className="mb-2.5 min-h-[28px] text-xs leading-snug text-[var(--pt-ink-muted)]">
                     {meta.desc}
                   </p>
                   <input

@@ -493,7 +493,7 @@ export function ToolDraftPresetBar({
           {copy.presetsShort}
         </span>
         {presets.length > 0 && (
-          <span className="pt-mono text-[0.72rem] opacity-80">({presets.length})</span>
+          <span className="pt-mono text-[0.75rem] opacity-80">({presets.length})</span>
         )}
       </button>
 
@@ -637,7 +637,7 @@ export function ToolDraftPresetBar({
                         {preset.name}
                       </span>
                       {preset.isDefault && (
-                        <span className="shrink-0 bg-[var(--pt-accent)] px-1 py-0.5 pt-mono text-[0.72rem] font-bold text-[var(--pt-accent-ink)]">
+                        <span className="shrink-0 bg-[var(--pt-accent)] px-1 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent-ink)]">
                           {copy.defaultBadge}
                         </span>
                       )}
@@ -725,7 +725,7 @@ export function ToolDraftPresetBar({
           </div>
 
           {statusNotice && (
-            <div className="mt-1.5 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)]">
+            <div className="mt-1.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
               {statusNotice}
             </div>
           )}

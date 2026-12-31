@@ -357,11 +357,11 @@ export function VideoResizeCropTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Crop className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.previewEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {aspect === 'original' ? 'ORIG' : aspect} ·{' '}
                   {resPreset === 'original'
                     ? 'AUTO'
@@ -387,13 +387,13 @@ export function VideoResizeCropTool() {
                       <div key={idx} className="border border-white/50" />
                     ))}
                   </div>
-                  <span className="rounded bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white">
+                  <span className="rounded bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                     {aspect === 'original' ? 'ORIGINAL' : aspect}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{stage.stageCopy.dropHint}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadVideo} →
@@ -406,7 +406,7 @@ export function VideoResizeCropTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Crop className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {aspect === 'original' ? 'RESIZE' : aspect} → {format.toUpperCase()}
               </span>
             </div>
@@ -417,7 +417,7 @@ export function VideoResizeCropTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.aspectLabel}
                 </span>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -442,7 +442,7 @@ export function VideoResizeCropTool() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.resolutionLabel}
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -522,7 +522,7 @@ export function VideoResizeCropTool() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.formatLabel}
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">

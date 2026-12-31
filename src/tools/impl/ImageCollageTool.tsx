@@ -1295,11 +1295,11 @@ export function ImageCollageTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <ActiveModeIcon className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.stageEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {layout === 'template'
                     ? `${canvasAspect} · GAP ${gap}px`
                     : layout === 'grid' || layout === 'masonry'
@@ -1347,7 +1347,7 @@ export function ImageCollageTool() {
                             alt=""
                             className="h-full w-full object-cover"
                           />
-                          <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
+                          <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                             0{idx + 1}
                           </span>
                         </div>
@@ -1378,7 +1378,7 @@ export function ImageCollageTool() {
                           alt=""
                           className="h-full w-full object-cover"
                         />
-                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                           0{idx + 1}
                         </span>
                       </div>
@@ -1408,7 +1408,7 @@ export function ImageCollageTool() {
                           alt=""
                           className="h-full w-full object-cover"
                         />
-                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                           0{idx + 1}
                         </span>
                       </div>
@@ -1439,7 +1439,7 @@ export function ImageCollageTool() {
                           alt=""
                           className="h-full w-full object-cover"
                         />
-                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                           0{idx + 1}
                         </span>
                       </div>
@@ -1475,7 +1475,7 @@ export function ImageCollageTool() {
                             alt=""
                             className="h-full w-full object-cover"
                           />
-                          <span className="absolute right-1 bottom-1 rounded bg-black/55 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
+                          <span className="absolute right-1 bottom-1 rounded bg-black/55 px-1 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                             0{colIdx + 1}
                           </span>
                         </div>
@@ -1505,7 +1505,7 @@ export function ImageCollageTool() {
                         alt=""
                         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                       />
-                      <span className="relative z-10 rounded bg-black/65 px-2.5 py-0.5 pt-mono text-[10px] font-semibold text-white">
+                      <span className="relative z-10 rounded bg-black/65 px-2.5 py-0.5 pt-mono text-[0.75rem] font-semibold text-white">
                         “Frame 01 · Full Scene”
                       </span>
                     </div>
@@ -1519,7 +1519,7 @@ export function ImageCollageTool() {
                           alt=""
                           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom brightness-75"
                         />
-                        <span className="relative z-10 rounded bg-black/65 px-2 py-0.5 pt-mono text-[9px] font-semibold text-white">
+                        <span className="relative z-10 rounded bg-black/65 px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-white">
                           Subtitle Strip #{idx + 1}
                         </span>
                       </div>
@@ -1528,7 +1528,7 @@ export function ImageCollageTool() {
                 )}
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{copy.dropHint}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {copy.uploadPhotos} →
@@ -1541,7 +1541,7 @@ export function ImageCollageTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <ActiveModeIcon className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {activeModeMeta.label}
               </span>
             </div>
@@ -1828,7 +1828,7 @@ export function ImageCollageTool() {
                             type="button"
                             onClick={() => handleLayoutChange(m.id)}
                             className={cn(
-                              'flex cursor-pointer flex-col items-center justify-center gap-1 border px-2 py-2 text-[0.72rem] font-semibold transition-colors',
+                              'flex cursor-pointer flex-col items-center justify-center gap-1 border px-2 py-2 text-[0.75rem] font-semibold transition-colors',
                               active
                                 ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] text-[var(--pt-accent)]'
                                 : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)]',
@@ -1851,7 +1851,7 @@ export function ImageCollageTool() {
                             <button
                               type="button"
                               onClick={() => setShowAllTemplates((v) => !v)}
-                              className="cursor-pointer pt-mono text-[0.7rem] font-semibold text-[var(--pt-accent)] hover:underline"
+                              className="cursor-pointer pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] hover:underline"
                             >
                               {showAllTemplates
                                 ? copy.showMatchedTemplates
@@ -1887,7 +1887,7 @@ export function ImageCollageTool() {
                         </ToolField>
 
                         {items.length > activeTemplate.slots.length && (
-                          <div className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-[0.72rem] text-[var(--pt-ink-muted)]" style={{ borderRadius: 'var(--pt-radius-input)' }}>
+                          <div className="border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-[0.75rem] text-[var(--pt-ink-muted)]" style={{ borderRadius: 'var(--pt-radius-input)' }}>
                             {copy.templateSlotWarning(
                               activeTemplate.slots.length,
                               items.length,
@@ -1903,7 +1903,7 @@ export function ImageCollageTool() {
                                 type="button"
                                 onClick={() => setCanvasAspect(asp)}
                                 className={cn(
-                                  'cursor-pointer border px-2 py-1 pt-mono text-[0.72rem] font-semibold transition-colors',
+                                  'cursor-pointer border px-2 py-1 pt-mono text-[0.75rem] font-semibold transition-colors',
                                   canvasAspect === asp
                                     ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
                                     : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)]',
@@ -2099,7 +2099,7 @@ export function ImageCollageTool() {
                                 type="button"
                                 onClick={() => setOutputWidthDraft(String(preset))}
                                 className={cn(
-                                  'cursor-pointer border px-2 py-0.5 pt-mono text-[0.7rem] font-semibold',
+                                  'cursor-pointer border px-2 py-0.5 pt-mono text-[0.75rem] font-semibold',
                                   outputWidth === preset
                                     ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white'
                                     : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)]',
@@ -2469,7 +2469,7 @@ export function ImageCollageTool() {
                 }
               >
                 <div className="space-y-3">
-                  <div className="pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+                  <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     {dragMode === 'pan' ? copy.canvasHintPan : copy.canvasHintSwap}
                   </div>
 
@@ -2530,7 +2530,7 @@ export function ImageCollageTool() {
                                 }}
                               >
                                 {isSelected && (
-                                  <span className="pointer-events-none absolute top-1.5 left-1.5 rounded bg-[var(--pt-accent)] px-1.5 py-0.5 pt-mono text-[0.65rem] font-bold text-white shadow">
+                                  <span className="pointer-events-none absolute top-1.5 left-1.5 rounded bg-[var(--pt-accent)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white shadow">
                                     #{cell.itemIndex + 1}
                                   </span>
                                 )}
@@ -2553,7 +2553,7 @@ export function ImageCollageTool() {
                           <div className="truncate pt-mono text-xs font-bold text-[var(--pt-ink)]">
                             {copy.selectedTitle(selectedIndex, selectedItem.image.name)}
                           </div>
-                          <div className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                          <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {selectedItem.image.width} × {selectedItem.image.height} px
                             {selectedItem.rotation !== 0 ? ` · ${selectedItem.rotation}°` : ''}
                             {selectedItem.flipH ? ' · FlipH' : ''}
@@ -2632,7 +2632,7 @@ export function ImageCollageTool() {
                       <div className="grid gap-3 sm:grid-cols-2">
                         {isFramableMode && (
                           <label className="flex flex-col gap-1 text-xs text-[var(--pt-ink-soft)]">
-                            <span className="pt-mono text-[0.72rem]">
+                            <span className="pt-mono text-[0.75rem]">
                               {copy.zoomLabel(selectedItem.zoom)}
                             </span>
                             <input
@@ -2654,7 +2654,7 @@ export function ImageCollageTool() {
                         {(isStitchMode || layout === 'subtitle') && (
                           <>
                             <label className="flex flex-col gap-1 text-xs text-[var(--pt-ink-soft)]">
-                              <span className="flex items-center gap-1 pt-mono text-[0.72rem]">
+                              <span className="flex items-center gap-1 pt-mono text-[0.75rem]">
                                 <Scissors className="h-3 w-3" />
                                 {layout === 'horizontal'
                                   ? copy.trimStartHorizontal(selectedItem.trimStartPct)
@@ -2674,7 +2674,7 @@ export function ImageCollageTool() {
                               />
                             </label>
                             <label className="flex flex-col gap-1 text-xs text-[var(--pt-ink-soft)]">
-                              <span className="flex items-center gap-1 pt-mono text-[0.72rem]">
+                              <span className="flex items-center gap-1 pt-mono text-[0.75rem]">
                                 <Scissors className="h-3 w-3" />
                                 {layout === 'horizontal'
                                   ? copy.trimEndHorizontal(selectedItem.trimEndPct)
@@ -2719,7 +2719,7 @@ export function ImageCollageTool() {
                 eyebrow={copy.queueEyebrow}
                 title={copy.queueTitle(items.length)}
                 actions={
-                  <span className="pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     {copy.queueDragHint}
                   </span>
                 }
@@ -2757,17 +2757,17 @@ export function ImageCollageTool() {
                             draggable={false}
                             className="h-full w-full object-cover"
                           />
-                          <span className="absolute top-1 left-1 flex items-center gap-0.5 rounded bg-black/70 px-1.5 py-0.5 pt-mono text-[0.65rem] font-bold text-white">
+                          <span className="absolute top-1 left-1 flex items-center gap-0.5 rounded bg-black/70 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                             <GripVertical className="h-2.5 w-2.5 opacity-80" />
                             {idx + 1}
                           </span>
                         </div>
 
                         <div className="min-w-0">
-                          <div className="truncate pt-mono text-[0.7rem] font-semibold text-[var(--pt-ink)]">
+                          <div className="truncate pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink)]">
                             {it.image.name}
                           </div>
-                          <div className="pt-mono text-[0.65rem] text-[var(--pt-ink-muted)]">
+                          <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {it.image.width}×{it.image.height}
                           </div>
                         </div>

@@ -451,7 +451,7 @@ export function RandomPickerTool() {
                     >
                       {item.label}
                       {item.weight !== 1 && (
-                        <span className="ml-1 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="ml-1 pt-mono text-xs text-[var(--pt-ink-muted)]">
                           ×{item.weight}
                         </span>
                       )}

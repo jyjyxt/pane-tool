@@ -791,7 +791,7 @@ export function AlarmDialStage({
             )}
             <span
               className={cn(
-                'max-w-[155px] truncate text-[11px] font-bold uppercase tracking-[0.16em]',
+                'max-w-[155px] truncate text-xs font-bold uppercase tracking-[0.16em]',
                 ringingAlarm ? 'text-[var(--pt-danger)]' : 'text-[var(--pt-ink-muted)]',
               )}
             >
@@ -863,7 +863,7 @@ export function AlarmDialStage({
                 {copy.countdownPrefix(formatCompactDuration(activeCountdownMs))}
               </span>
               {smartContextTag && (
-                <span className="rounded-full bg-[var(--pt-accent-soft)] px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-[var(--pt-accent)]">
+                <span className="rounded-full bg-[var(--pt-accent-soft)] px-2.5 py-0.5 text-[0.75rem] font-bold tracking-wide text-[var(--pt-accent)]">
                   {smartContextTag}
                 </span>
               )}
@@ -876,7 +876,7 @@ export function AlarmDialStage({
       {!isFullscreen && !ringingAlarm && !fitViewport && (
         <p
           className={cn(
-            'pt-mono mt-2.5 text-center text-[11px] text-[var(--pt-ink-muted)] transition-opacity duration-200',
+            'pt-mono mt-2.5 text-center text-xs text-[var(--pt-ink-muted)] transition-opacity duration-200',
             isDragging ? 'opacity-50' : 'opacity-85',
           )}
         >
@@ -907,7 +907,7 @@ export function AlarmDialStage({
       {isFullscreen && (
         <div className="mt-6 grid w-full max-w-md grid-cols-3 gap-2.5 sm:gap-3">
           <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
+            <div className="text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
               {copy.cardNow}
             </div>
             <div className="pt-mono mt-1 text-sm font-bold tabular-nums text-[var(--pt-ink)] sm:text-base">
@@ -916,7 +916,7 @@ export function AlarmDialStage({
           </div>
 
           <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
+            <div className="text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
               {copy.cardNext}
             </div>
             <div
@@ -932,7 +932,7 @@ export function AlarmDialStage({
           </div>
 
           <div className="rounded-[var(--pt-radius-card)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-3 text-center">
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
+            <div className="text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[var(--pt-ink-muted)]">
               {copy.cardLeft}
             </div>
             <div

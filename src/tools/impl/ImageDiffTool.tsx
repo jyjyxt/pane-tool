@@ -517,7 +517,7 @@ export function ImageDiffTool() {
       style={{ borderRadius: 'var(--pt-radius-card)' }}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+        <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
           <span
             className={`h-2 w-2 rounded-full ${slot === 'a' ? 'bg-[var(--pt-accent)]' : 'bg-[var(--pt-accent-2)]'}`}
           />
@@ -527,7 +527,7 @@ export function ImageDiffTool() {
           <button
             type="button"
             onClick={onClearSlot}
-            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[10px] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
           >
             <X className="h-3 w-3" />
             <span>{copy.clear}</span>
@@ -553,12 +553,12 @@ export function ImageDiffTool() {
             <span className="pt-mono text-xs font-semibold text-[var(--pt-ink)]">
               {slot === 'a' ? copy.uploadA : copy.uploadB}
             </span>
-            <span className="text-[11px] text-[var(--pt-ink-muted)]">{copy.dropSlotHint}</span>
+            <span className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSlotHint}</span>
           </div>
         )}
       </button>
 
-      <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+      <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
         <span className="truncate">
           {img ? `${img.width}×${img.height} · ${img.name}` : 'PNG · JPEG · WEBP'}
         </span>
@@ -646,7 +646,7 @@ export function ImageDiffTool() {
                     key={id}
                     type="button"
                     onClick={() => setMode(id)}
-                    className={`cursor-pointer border px-2.5 py-1 text-center pt-mono text-[10px] font-bold tracking-wider uppercase transition-all ${
+                    className={`cursor-pointer border px-2.5 py-1 text-center pt-mono text-[0.75rem] font-bold tracking-wider uppercase transition-all ${
                       mode === id
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
@@ -984,7 +984,7 @@ export function ImageDiffTool() {
           </ToolPanel>
 
           {mode === 'split' && (
-            <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+            <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
               {copy.curtainHint}
             </p>
           )}

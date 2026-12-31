@@ -215,7 +215,7 @@ export function OfflinePacksManager() {
                         <div className="truncate text-xs font-bold text-[var(--pt-ink)]">
                           {localized.name}
                         </div>
-                        <div className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                        <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {copy.toolsCount(status.pack.toolCount)} · {formatPackBytes(status.packBytes)}
                         </div>
                       </div>
@@ -233,7 +233,7 @@ export function OfflinePacksManager() {
                     ) : null}
                   </div>
 
-                  <p className="mt-2 text-[0.72rem] leading-snug text-[var(--pt-ink-soft)]">
+                  <p className="mt-2 text-[0.75rem] leading-snug text-[var(--pt-ink-soft)]">
                     {status.partialOfflineTools.length > 0
                       ? copy.partialOfflineNote(status.partialOfflineTools.length)
                       : copy.fullOfflineNote}
@@ -247,7 +247,7 @@ export function OfflinePacksManager() {
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         {copy.downloading(
                           progress.completed,
                           progress.total,
@@ -258,7 +258,7 @@ export function OfflinePacksManager() {
                   )}
 
                   {errMsg && (
-                    <div className="mt-2 flex items-center gap-1 pt-mono text-[0.7rem] text-[var(--pt-danger)]">
+                    <div className="mt-2 flex items-center gap-1 pt-mono text-[0.75rem] text-[var(--pt-danger)]">
                       <AlertCircle className="h-3 w-3 shrink-0" />
                       <span className="truncate">{errMsg}</span>
                     </div>
@@ -298,7 +298,7 @@ export function OfflinePacksManager() {
                           <span>{copy.updateBtn(formatPackBytes(status.deltaBytes))}</span>
                         </ToolButton>
                       ) : (
-                        <span className="inline-flex items-center gap-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-success)]">
+                        <span className="inline-flex items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-success)]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>{copy.offlineReady}</span>
                         </span>

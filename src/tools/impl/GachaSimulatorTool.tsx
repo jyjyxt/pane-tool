@@ -542,7 +542,7 @@ export function GachaSimulatorTool() {
                   >
                     <span className="truncate text-xs font-bold">{item.name}</span>
                     {item.viaPity && (
-                      <span className="pt-mono text-[10px] font-bold uppercase tracking-wider">
+                      <span className="pt-mono text-[0.75rem] font-bold uppercase tracking-wider">
                         PITY
                       </span>
                     )}
@@ -555,7 +555,7 @@ export function GachaSimulatorTool() {
           {/* Slim Live Pity Bar */}
           {enablePity && (
             <div className="mt-3.5 w-full max-w-md space-y-1">
-              <div className="flex justify-between pt-mono text-[11px] font-semibold tabular-nums text-[var(--pt-ink-muted)]">
+              <div className="flex justify-between pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink-muted)]">
                 <span>
                   {copy.pityCounter} ({tiers[0]?.name ?? '#1'})
                 </span>

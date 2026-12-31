@@ -1513,7 +1513,7 @@ export function ChatScreenshotRedactTool() {
                   {t.browseBtn}
                 </ToolButton>
               </div>
-              <div className="mt-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-2.5 text-xs text-[var(--pt-ink-muted)]">
                 {t.pasteHint}
               </div>
             </div>
@@ -1594,7 +1594,7 @@ export function ChatScreenshotRedactTool() {
                     style={{ backgroundColor: card.shellBg }}
                   >
                     <div
-                      className="flex items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold"
+                      className="flex items-center justify-between px-2.5 py-1.5 text-[0.75rem] font-semibold"
                       style={{ backgroundColor: card.headerBg, color: card.headerInk }}
                     >
                       <span className="opacity-70">‹</span>
@@ -1660,7 +1660,7 @@ export function ChatScreenshotRedactTool() {
                         />
                         <span className="truncate">{card.title}</span>
                       </div>
-                      <div className="mt-0.5 truncate text-[11px] text-[var(--pt-ink-muted)]">
+                      <div className="mt-0.5 truncate text-xs text-[var(--pt-ink-muted)]">
                         {card.sub}
                       </div>
                     </div>
@@ -1820,7 +1820,7 @@ export function ChatScreenshotRedactTool() {
                 >
                   <span className={cn('h-2 w-2 rounded-full', pill.dot)} />
                   <span>{pill.label}</span>
-                  <span className="font-mono text-[11px] opacity-75">
+                  <span className="font-mono text-xs opacity-75">
                     {pill.stat.active}/{pill.stat.total}
                   </span>
                 </button>
@@ -1992,10 +1992,10 @@ export function ChatScreenshotRedactTool() {
                         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                       />
                       {/* Split Labels */}
-                      <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white backdrop-blur-sm">
+                      <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[0.75rem] font-bold tracking-wider text-white backdrop-blur-sm">
                         {t.splitOriginal}
                       </span>
-                      <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white shadow">
+                      <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-[var(--pt-accent)] px-2.5 py-0.5 text-[0.75rem] font-bold tracking-wider text-white shadow">
                         {t.splitMasked}
                       </span>
                       {/* Glowing Curtain Divider + Tactile Handle */}
@@ -2138,7 +2138,7 @@ export function ChatScreenshotRedactTool() {
                             )}
                           >
                             <span className="text-sm leading-none">{glyph}</span>
-                            <span className="truncate text-[11px]">{label}</span>
+                            <span className="truncate text-xs">{label}</span>
                           </button>
                         ))}
                       </div>
@@ -2270,7 +2270,7 @@ export function ChatScreenshotRedactTool() {
                       <div className="text-xs font-semibold text-[var(--pt-ink)]">
                         {t.speakersTitle}
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--pt-ink-muted)]">
+                      <p className="mt-0.5 text-xs leading-relaxed text-[var(--pt-ink-muted)]">
                         {t.speakersSub}
                       </p>
                     </div>
@@ -2308,7 +2308,7 @@ export function ChatScreenshotRedactTool() {
                                   <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                                     {sp.label}
                                   </div>
-                                  <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                                  <div className="text-xs text-[var(--pt-ink-muted)]">
                                     {t.messagesUnit(sp.count)}
                                   </div>
                                 </div>
@@ -2317,7 +2317,7 @@ export function ChatScreenshotRedactTool() {
                                 type="button"
                                 onClick={() => toggleSpeakerRegions(sp.id)}
                                 className={cn(
-                                  'rounded-full px-3 py-1 text-[11px] font-semibold transition-colors',
+                                  'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
                                   allMasked
                                     ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink,#fff)]'
                                     : 'bg-[var(--pt-surface)] text-[var(--pt-ink-soft)]',
@@ -2328,7 +2328,7 @@ export function ChatScreenshotRedactTool() {
                             </div>
                           )
                         })}
-                        <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                        <div className="text-xs text-[var(--pt-ink-muted)]">
                           💡 {t.cycleStickerHint}
                         </div>
                       </div>
@@ -2380,7 +2380,7 @@ export function ChatScreenshotRedactTool() {
                     <div className="border-t border-[var(--pt-border-subtle)] pt-3">
                       <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--pt-ink)]">
                         <span>{t.ocrListTitle}</span>
-                        <span className="font-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="font-mono text-xs text-[var(--pt-ink-muted)]">
                           {regions.length}
                         </span>
                       </div>
@@ -2413,14 +2413,14 @@ export function ChatScreenshotRedactTool() {
                               )}
                             >
                               <div className="flex min-w-0 items-center gap-2">
-                                <span className="shrink-0 rounded bg-[var(--pt-surface)] px-1.5 py-0.5 text-[10px] font-semibold">
+                                <span className="shrink-0 rounded bg-[var(--pt-surface)] px-1.5 py-0.5 text-[0.75rem] font-semibold">
                                   {t.kindLabels[r.kind]}
                                 </span>
                                 <span className="truncate">{r.label}</span>
                               </div>
                               <span
                                 className={cn(
-                                  'shrink-0 text-[10px] font-bold uppercase',
+                                  'shrink-0 text-[0.75rem] font-bold uppercase',
                                   r.redacted ? 'text-[var(--pt-accent)]' : 'text-[var(--pt-ink-muted)]',
                                 )}
                               >
@@ -2431,7 +2431,7 @@ export function ChatScreenshotRedactTool() {
                         </div>
                       )}
                       {!ocrCompleted && (
-                        <p className="mt-2 text-[11px] text-[var(--pt-ink-muted)]">
+                        <p className="mt-2 text-xs text-[var(--pt-ink-muted)]">
                           {t.ocrEmptyHint}
                         </p>
                       )}

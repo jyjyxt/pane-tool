@@ -2965,7 +2965,7 @@ export function AirPaneView({
                       title={modeCopy.sendPanelTitle}
                       actions={
                         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
-                          <span className="shrink-0 whitespace-nowrap pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+                          <span className="shrink-0 whitespace-nowrap pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {modeCopy.routeOnPeerInline}
                           </span>
                           <ToolSelect
@@ -3100,7 +3100,7 @@ export function AirPaneView({
                               <option value="airlock">{copy.intentAirlock}</option>
                             </ToolSelect>
                             <div className="ml-auto flex shrink-0 items-center gap-2.5">
-                              <span className="hidden pt-mono text-[0.72rem] text-[var(--pt-ink-muted)] sm:inline">
+                              <span className="hidden pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] sm:inline">
                                 {modeCopy.textShortcutShort}
                               </span>
                               <ToolButton
@@ -3251,7 +3251,7 @@ export function AirPaneView({
         actions={
           <Link
             to="/drop"
-            className="inline-flex items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)] transition-colors hover:border-[var(--pt-accent)]"
+            className="inline-flex items-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2.5 py-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] transition-colors hover:border-[var(--pt-accent)]"
             style={{ borderRadius: 'var(--pt-radius-pill)' }}
           >
             <span>{copy.dropLinkBtn}</span>

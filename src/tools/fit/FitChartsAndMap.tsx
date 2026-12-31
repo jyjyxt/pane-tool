@@ -421,7 +421,7 @@ export function FitRouteMap({
         className="block h-[290px] w-full cursor-crosshair sm:h-[320px]"
       />
       {colorMetric !== 'solid' && !(compareFiles && compareFiles.length > 1) && (
-        <div className="pointer-events-none absolute right-2.5 bottom-2.5 flex items-center gap-2 rounded bg-slate-900/85 px-2.5 py-1 text-[11px] text-slate-200 backdrop-blur-xs">
+        <div className="pointer-events-none absolute right-2.5 bottom-2.5 flex items-center gap-2 rounded bg-slate-900/85 px-2.5 py-1 text-xs text-slate-200 backdrop-blur-xs">
           <span className="pt-mono">{metricRange.min.toFixed(0)}</span>
           <span
             className="h-2 w-20 rounded-full"
@@ -438,7 +438,7 @@ export function FitRouteMap({
           {compareFiles.map((f, i) => (
             <span
               key={f.id}
-              className="inline-flex items-center gap-1.5 rounded bg-slate-900/85 px-2 py-0.5 pt-mono text-[11px] text-slate-100"
+              className="inline-flex items-center gap-1.5 rounded bg-slate-900/85 px-2 py-0.5 pt-mono text-xs text-slate-100"
             >
               <span
                 className="inline-block h-2 w-2 rounded-full"
@@ -450,7 +450,7 @@ export function FitRouteMap({
         </div>
       )}
       {showOsmTiles && (
-        <div className="pointer-events-none absolute bottom-1 left-2 text-[10px] text-slate-400">
+        <div className="pointer-events-none absolute bottom-1 left-2 text-[0.75rem] text-slate-400">
           © OpenStreetMap
         </div>
       )}
@@ -701,7 +701,7 @@ export function FitTelemetryChart({
 
       {/* Live hover telemetry strip */}
       {hoverRec && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-[11px] text-[var(--pt-ink)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-xs text-[var(--pt-ink)]">
           <span>t={formatDuration(hoverRec.elapsedSec)}</span>
           {hoverRec.distance !== undefined && (
             <span>{(hoverRec.distance / 1000).toFixed(2)} km</span>

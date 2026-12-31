@@ -792,7 +792,7 @@ function PasswordUnlockPrompt({
                 · {pending.lockedFileName}
               </span>
             </div>
-            <p className="mt-0.5 text-[11px] text-[var(--pt-ink-muted)]">
+            <p className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">
               {copy.passwordPromptHint}
             </p>
           </div>
@@ -833,7 +833,7 @@ function PasswordUnlockPrompt({
       </div>
 
       {pending.wrongPassword && (
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--pt-danger)]">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--pt-danger)]">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           <span>{copy.passwordWrongHint}</span>
         </div>
@@ -1872,7 +1872,7 @@ export function BankStatementToCsvTool() {
               }`}
             >
               {/* Miniature Ledger Chrome Preview */}
-              <div className="flex items-center justify-between border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-3.5 py-2 pt-mono text-[11px]">
+              <div className="flex items-center justify-between border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-3.5 py-2 pt-mono text-xs">
                 <div className="flex items-center gap-3 text-[var(--pt-ink-muted)]">
                   <span>{c.colDate}</span>
                   <span>{c.colDesc}</span>
@@ -2002,14 +2002,14 @@ export function BankStatementToCsvTool() {
 
                 <div className="flex items-start justify-between gap-2 border-b border-dashed border-[var(--pt-border-subtle)] pb-2">
                   <div>
-                    <div className="pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink)] uppercase">
+                    <div className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink)] uppercase">
                       {c.demoCardBank}
                     </div>
-                    <div className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <div className="text-xs text-[var(--pt-ink-muted)]">
                       {c.demoCardMeta}
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)]">
+                  <span className="inline-flex items-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
                     <GripVertical className="hidden h-3 w-3 sm:inline" />
                     <span className="hidden sm:inline">{c.emptySampleHintDrag}</span>
                     <span className="sm:hidden">{c.emptySampleHintTap}</span>
@@ -2017,7 +2017,7 @@ export function BankStatementToCsvTool() {
                 </div>
 
                 {/* Mini statement preview lines with subtle field highlight hints */}
-                <div className="mt-2 space-y-1 pt-mono text-[10px] leading-snug text-[var(--pt-ink-soft)]">
+                <div className="mt-2 space-y-1 pt-mono text-[0.75rem] leading-snug text-[var(--pt-ink-soft)]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-[2px] bg-[var(--pt-accent-soft)] px-1 text-[var(--pt-ink)]">
                       12/01
@@ -2040,7 +2040,7 @@ export function BankStatementToCsvTool() {
                 </div>
               </div>
 
-              <span className="text-center text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="text-center text-xs text-[var(--pt-ink-muted)]">
                 <span className="hidden sm:inline">{c.emptySampleCaptionDesktop}</span>
                 <span className="sm:hidden">{c.emptySampleCaptionMobile}</span>
               </span>
@@ -2097,7 +2097,7 @@ export function BankStatementToCsvTool() {
                           <div className="max-w-[150px] truncate font-semibold text-[var(--pt-ink)] sm:max-w-[220px]">
                             {src.fileName}
                           </div>
-                          <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {c.pagesUnit(src.pageCount)}
                           </div>
                         </div>
@@ -2338,7 +2338,7 @@ export function BankStatementToCsvTool() {
               <div className="pt-label">{c.statRows}</div>
               <div className="pt-stat-value pt-mono mt-1 flex items-baseline gap-1.5 text-base font-bold text-[var(--pt-ink)]">
                 <AnimatedMetricValue text={String(auditedSummary.rows.length)} />
-                <span className="text-[11px] font-normal text-[var(--pt-ink-muted)]">
+                <span className="text-xs font-normal text-[var(--pt-ink-muted)]">
                   · {c.pagesUnit(totalPages)}
                 </span>
               </div>
@@ -2495,7 +2495,7 @@ export function BankStatementToCsvTool() {
                       key={mode}
                       type="button"
                       onClick={() => setFilterMode(mode)}
-                      className={`cursor-pointer border px-2.5 py-1 pt-mono text-[11px] font-medium transition-colors ${
+                      className={`cursor-pointer border px-2.5 py-1 pt-mono text-xs font-medium transition-colors ${
                         filterMode === mode
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
@@ -2511,7 +2511,7 @@ export function BankStatementToCsvTool() {
                       onClick={() =>
                         setFilterMode((m) => (m === 'mismatch' ? 'all' : 'mismatch'))
                       }
-                      className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors ${
+                      className={`inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors ${
                         filterMode === 'mismatch'
                           ? 'border-amber-500 bg-amber-500 text-white'
                           : 'border-amber-500/70 bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300'
@@ -2526,7 +2526,7 @@ export function BankStatementToCsvTool() {
                     <button
                       type="button"
                       onClick={() => setIsRulesOpen(true)}
-                      className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                      className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-xs text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
                       title={c.openingBalanceLabel}
                     >
                       <span>{c.openingBalanceLabel}:</span>
@@ -2542,7 +2542,7 @@ export function BankStatementToCsvTool() {
                     <button
                       type="button"
                       onClick={performUndo}
-                      className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-1 pt-mono text-[11px] text-[var(--pt-ink)] hover:border-[var(--pt-accent)]"
+                      className="inline-flex cursor-pointer items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-1 pt-mono text-xs text-[var(--pt-ink)] hover:border-[var(--pt-accent)]"
                       title="Cmd/Ctrl + Z"
                     >
                       <Undo2 className="h-3 w-3" />
@@ -2592,7 +2592,7 @@ export function BankStatementToCsvTool() {
                   <div className="hidden overflow-x-auto border border-[var(--pt-border)] md:block">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-[11px] uppercase text-[var(--pt-ink-muted)]">
+                        <tr className="border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] pt-mono text-xs uppercase text-[var(--pt-ink-muted)]">
                           <th className="px-2.5 py-2">{c.colDate}</th>
                           <th className="min-w-[200px] px-2.5 py-2">{c.colDesc}</th>
                           <th className="px-2.5 py-2 text-right">{c.colDebit}</th>
@@ -2705,11 +2705,11 @@ export function BankStatementToCsvTool() {
                             className="flex w-full cursor-pointer flex-col gap-1.5 px-3 py-2.5 text-left"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                              <div className="flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                                 <span className="font-semibold text-[var(--pt-ink)]">
                                   {row.date || '—'}
                                 </span>
-                                <span className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1 py-0.5 text-[10px]">
+                                <span className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1 py-0.5 text-[0.75rem]">
                                   {row.sourceBox ? `P${row.page}` : c.manualRowLabel}
                                 </span>
                                 {row.balanceStatus === 'ok' ? (
@@ -2744,7 +2744,7 @@ export function BankStatementToCsvTool() {
                                 {row.description || c.mobileTapToEdit}
                               </span>
                               {row.balance !== null && (
-                                <span className="shrink-0 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                                <span className="shrink-0 pt-mono text-xs text-[var(--pt-ink-muted)]">
                                   {c.colBalance} {fmtMoney(row.balance, euro)}
                                 </span>
                               )}
@@ -2753,7 +2753,7 @@ export function BankStatementToCsvTool() {
 
                           {/* Mismatch Quick-Action Bar on Mobile */}
                           {isMismatch && row.expectedBalance !== null && (
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-800 dark:text-amber-200">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200">
                               <span className="pt-mono">
                                 {c.auditMismatchDetail(
                                   fmtMoney(row.expectedBalance, euro),
@@ -2908,7 +2908,7 @@ export function BankStatementToCsvTool() {
                         : c.dropAppendSlot}
                     </span>
                   </div>
-                  <span className="hidden text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+                  <span className="hidden text-xs text-[var(--pt-ink-muted)] sm:inline">
                     {c.dropReplaceHint}
                   </span>
                 </div>
@@ -3254,12 +3254,12 @@ function FragmentRow({
                 onInspectPdf()
               }}
               title={copy.verifyOnPdfBtn}
-              className="inline-flex cursor-pointer items-center gap-0.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[10px] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+              className="inline-flex cursor-pointer items-center gap-0.5 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
             >
               P{row.page}
             </button>
           ) : (
-            <span className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               {copy.manualRowLabel}
             </span>
           )}
@@ -3299,7 +3299,7 @@ function FragmentRow({
       {showMismatchBanner && row.expectedBalance !== null && (
         <tr className="bg-amber-500/12">
           <td colSpan={8} className="px-3 py-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-800 dark:text-amber-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
               <span className="inline-flex items-center gap-1.5 pt-mono">
                 <Wrench className="h-3 w-3 shrink-0" />
                 {copy.auditMismatchDetail(

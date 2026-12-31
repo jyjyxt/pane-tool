@@ -583,11 +583,11 @@ export function PdfLookScannedTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   FLATBED GLASS PREVIEW
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {options.dpi} DPI
                 </span>
               </div>
@@ -633,16 +633,16 @@ export function PdfLookScannedTool() {
                   </div>
 
                   {/* Split Labels */}
-                  <span className="absolute top-1.5 left-1.5 rounded bg-black/70 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white uppercase">
+                  <span className="absolute top-1.5 left-1.5 rounded bg-black/70 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white uppercase">
                     {c.originalLabel}
                   </span>
-                  <span className="absolute top-1.5 right-1.5 rounded bg-[var(--pt-accent)] px-1.5 py-0.5 pt-mono text-[9px] font-bold text-[var(--pt-accent-ink)] uppercase">
+                  <span className="absolute top-1.5 right-1.5 rounded bg-[var(--pt-accent)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent-ink)] uppercase">
                     {c.scannedLabel}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{c.dropTitle}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {c.pickBtn} →
@@ -655,7 +655,7 @@ export function PdfLookScannedTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <ArrowRight className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {options.dpi} DPI · {c.colorShort[options.colorMode]}
               </span>
             </div>
@@ -667,7 +667,7 @@ export function PdfLookScannedTool() {
             >
               {/* Presets 2x2 */}
               <div className="space-y-2">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {c.presetsLabel}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -696,7 +696,7 @@ export function PdfLookScannedTool() {
 
               {/* DPI Micro-Pills */}
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {c.dpiLabel}
                 </span>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -720,7 +720,7 @@ export function PdfLookScannedTool() {
 
               {/* Color Space Micro-Pills */}
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {c.colorMode}
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -742,7 +742,7 @@ export function PdfLookScannedTool() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>document-scanned.pdf</span>
                 <span>FLATTENED PDF</span>
               </div>
@@ -1174,10 +1174,10 @@ export function PdfLookScannedTool() {
                         className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--pt-accent)] shadow"
                         style={{ left: `${splitPct}%` }}
                       />
-                      <span className="pointer-events-none absolute top-2 left-2 bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-semibold text-white uppercase">
+                      <span className="pointer-events-none absolute top-2 left-2 bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-white uppercase">
                         {c.originalLabel}
                       </span>
-                      <span className="pointer-events-none absolute top-2 right-2 bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent-ink)] uppercase">
+                      <span className="pointer-events-none absolute top-2 right-2 bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent-ink)] uppercase">
                         {c.scannedLabel}
                       </span>
                     </>

@@ -991,7 +991,7 @@ export function ScoreboardTallyTool() {
                         {slotIdx < 9 && (
                           <kbd
                             title={`Shortcut: ${slotIdx + 1}`}
-                            className="shrink-0 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[11px] font-bold leading-none text-[var(--pt-ink-muted)]"
+                            className="shrink-0 rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-xs font-bold leading-none text-[var(--pt-ink-muted)]"
                           >
                             {slotIdx + 1}
                           </kbd>

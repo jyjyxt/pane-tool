@@ -572,7 +572,7 @@ export function VolvelleFormatWheel(props: VolvelleFormatWheelProps) {
       const tagText = createSvgEl('text', labelGroup, {
         class: 'pt-volvelle-tag',
         x: 0,
-        y: 12.5,
+        y: 13.5,
         'text-anchor': 'middle',
       })
       tagText.textContent = formatTags[fmt] ?? ''
@@ -948,12 +948,12 @@ export function VolvelleFormatWheel(props: VolvelleFormatWheelProps) {
           <Upload className="h-5 w-5 text-[var(--pt-accent)] sm:h-5 sm:w-5" />
         )}
 
-        <span className="mt-1.5 max-w-[92%] pt-mono text-[0.7rem] leading-snug font-bold text-[var(--pt-ink)] sm:text-xs">
+        <span className="mt-1.5 max-w-[92%] pt-mono text-[0.75rem] leading-snug font-bold text-[var(--pt-ink)] sm:text-xs">
           {centerPrompt}
         </span>
 
         <span
-          className="mt-1.5 inline-flex items-center gap-1 bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.66rem] font-bold text-[var(--pt-accent)] sm:text-[0.72rem]"
+          className="mt-1.5 inline-flex items-center gap-1 bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]"
           style={{ borderRadius: 'var(--pt-radius-pill)' }}
         >
           → {focusedFormatLabel}

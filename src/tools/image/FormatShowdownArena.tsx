@@ -446,13 +446,13 @@ export function FormatShowdownArena({
                     {cand.result?.usedWasm && (
                       <span
                         title={copy.wasmTag}
-                        className="inline-flex items-center gap-0.5 pt-mono text-[0.62rem] font-semibold text-[var(--pt-accent)]"
+                        className="inline-flex items-center gap-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]"
                       >
                         <Zap className="h-2.5 w-2.5" />
                       </span>
                     )}
                   </div>
-                  <span className="shrink-0 pt-mono text-[0.65rem] text-[var(--pt-ink-muted)]">
+                  <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     {fmtMeta.supportsAlpha && !baseOptions.flattenAlpha
                       ? copy.alphaKept
                       : copy.alphaFlattened}
@@ -491,7 +491,7 @@ export function FormatShowdownArena({
                       >
                         <span className="absolute top-1/2 left-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--pt-accent)]" />
                       </div>
-                      <span className="pointer-events-none absolute right-2 bottom-2 bg-black/70 px-1.5 py-0.5 pt-mono text-[0.65rem] font-semibold text-white">
+                      <span className="pointer-events-none absolute right-2 bottom-2 bg-black/70 px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold text-white">
                         {loupeZoom}× · {Math.round(focal.x * 100)}%,
                         {Math.round(focal.y * 100)}%
                       </span>

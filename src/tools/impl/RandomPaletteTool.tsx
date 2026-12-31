@@ -397,7 +397,7 @@ export function RandomPaletteTool() {
                 )
               }
               className={cn(
-                'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 pt-mono text-[11px] font-bold uppercase transition-opacity',
+                'inline-flex cursor-pointer items-center gap-1 rounded-[var(--pt-radius-pill)] border px-2.5 py-1 pt-mono text-xs font-bold uppercase transition-opacity',
                 swatch.locked
                   ? 'opacity-100'
                   : 'opacity-75 hover:opacity-100 sm:opacity-60 sm:group-hover:opacity-100',
@@ -436,7 +436,7 @@ export function RandomPaletteTool() {
                 )}
               </button>
 
-              <div className="hidden flex-col items-center gap-0.5 pt-mono text-[11px] opacity-80 sm:flex">
+              <div className="hidden flex-col items-center gap-0.5 pt-mono text-xs opacity-80 sm:flex">
                 <span>
                   {r}, {g}, {b}
                 </span>

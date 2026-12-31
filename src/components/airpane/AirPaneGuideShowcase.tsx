@@ -348,7 +348,7 @@ export function AirPaneGuideShowcase() {
                     {step.num}
                   </span>
                   <span
-                    className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2 py-0.5 pt-mono text-[0.68rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase"
+                    className="border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {step.tag}
@@ -385,7 +385,7 @@ export function AirPaneGuideShowcase() {
               style={{ borderRadius: 'var(--pt-radius-input)' }}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="pt-mono text-[0.68rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
                   {item.tag}
                 </span>
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-accent)]">

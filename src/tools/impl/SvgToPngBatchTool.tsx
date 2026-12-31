@@ -763,7 +763,7 @@ export function SvgToPngBatchTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <FileCode2 className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.uploadTitle}
                 </span>
@@ -808,20 +808,20 @@ export function SvgToPngBatchTool() {
                               height: `${34 + idx * 10}px`,
                             }}
                           >
-                            <span className="pt-mono text-[10px] font-bold text-white">SVG</span>
+                            <span className="pt-mono text-[0.75rem] font-bold text-white">SVG</span>
                           </div>
-                          <span className="rounded bg-white/10 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                             {badge}
                           </span>
                         </div>
                       ))}
                     </div>
-                    <span className="rounded-full bg-black/55 px-3 py-0.5 pt-mono text-[10px] font-semibold text-white">
+                    <span className="rounded-full bg-black/55 px-3 py-0.5 pt-mono text-[0.75rem] font-semibold text-white">
                       {copy.dropHint}
                     </span>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                  <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                     <span>SVG → {ext.toUpperCase()} · ZIP</span>
                     <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                       {copy.selectFiles} →
@@ -859,7 +859,7 @@ export function SvgToPngBatchTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <ImageDown className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {targetCount}× · {ext.toUpperCase()}
               </span>
             </div>

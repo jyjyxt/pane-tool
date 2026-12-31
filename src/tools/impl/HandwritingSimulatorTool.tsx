@@ -1247,7 +1247,7 @@ export function HandwritingSimulatorTool() {
                 </span>
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--pt-muted)] group-hover:text-[var(--pt-accent)]" />
               </div>
-              <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--pt-muted)]">
+              <span className="mt-1 line-clamp-2 text-xs leading-snug text-[var(--pt-muted)]">
                 {preset.description[locale] ?? preset.description.en}
               </span>
             </button>
@@ -1441,7 +1441,7 @@ export function HandwritingSimulatorTool() {
                       }}
                       className="absolute border-2 border-dashed border-sky-500 bg-sky-500/10 cursor-move"
                     >
-                      <div className="flex items-center justify-between bg-sky-600 px-1.5 py-0.5 text-[11px] font-bold text-white">
+                      <div className="flex items-center justify-between bg-sky-600 px-1.5 py-0.5 text-xs font-bold text-white">
                         <span>{r.label}</span>
                         <button
                           type="button"
@@ -1510,7 +1510,7 @@ export function HandwritingSimulatorTool() {
                           left: `${pt.x * 100}%`,
                           top: `${pt.y * 100}%`,
                         }}
-                        className="absolute -translate-x-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-[10px] font-bold text-white shadow-lg cursor-grab active:cursor-grabbing"
+                        className="absolute -translate-x-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-[0.75rem] font-bold text-white shadow-lg cursor-grab active:cursor-grabbing"
                       >
                         {['TL', 'TR', 'BR', 'BL'][idx]}
                       </div>
@@ -1634,7 +1634,7 @@ export function HandwritingSimulatorTool() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-md px-1.5 py-2 text-[11px] font-bold transition cursor-pointer ${
+                    className={`flex flex-col items-center justify-center gap-1 rounded-md px-1.5 py-2 text-xs font-bold transition cursor-pointer ${
                       active
                         ? 'bg-[var(--pt-accent)] text-white shadow-sm'
                         : 'text-[var(--pt-muted)] hover:text-[var(--pt-ink)]'
@@ -1739,7 +1739,7 @@ export function HandwritingSimulatorTool() {
                         </div>
                       </div>
                       {slot.error && (
-                        <div className="mt-1 text-[11px] text-rose-500">{slot.error}</div>
+                        <div className="mt-1 text-xs text-rose-500">{slot.error}</div>
                       )}
                       {slot.enabled && fonts.filter((f) => f.enabled).length > 1 && (
                         <div className="mt-2 pt-1.5 border-t border-[var(--pt-border)]/60">

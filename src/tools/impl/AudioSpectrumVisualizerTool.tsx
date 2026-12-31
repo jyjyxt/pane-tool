@@ -1293,7 +1293,7 @@ export function AudioSpectrumVisualizerTool() {
                     }}
                     className="flex-1 cursor-pointer accent-[var(--pt-accent)]"
                   />
-                  <span className="shrink-0 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] tabular-nums">
+                  <span className="shrink-0 pt-mono text-xs font-semibold text-[var(--pt-ink)] tabular-nums">
                     {formatClock(currentTime)} / {formatClock(duration)}
                   </span>
                 </div>
@@ -1383,7 +1383,7 @@ export function AudioSpectrumVisualizerTool() {
 
       {/* Hint Outside Primary Stage */}
       {!audioUrl && (
-        <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
           {c.noAudioYet}
         </p>
       )}

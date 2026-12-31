@@ -472,8 +472,8 @@ export function ImageOgPlaceholderTool() {
                         }`}
                         style={{ borderRadius: 'var(--pt-radius-input)' }}
                       >
-                        <span className="pt-mono text-[11px]">{preset.label}</span>
-                        <span className="text-[10px] opacity-80">{preset.note}</span>
+                        <span className="pt-mono text-xs">{preset.label}</span>
+                        <span className="text-[0.75rem] opacity-80">{preset.note}</span>
                       </button>
                     ))}
                   </div>
@@ -486,7 +486,7 @@ export function ImageOgPlaceholderTool() {
                         key={t.id}
                         type="button"
                         onClick={() => setThemeId(t.id)}
-                        className={`flex cursor-pointer items-center gap-1.5 border px-2 py-1.5 text-left text-[11px] font-semibold transition-all ${
+                        className={`flex cursor-pointer items-center gap-1.5 border px-2 py-1.5 text-left text-xs font-semibold transition-all ${
                           themeId === t.id
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
@@ -601,7 +601,7 @@ export function ImageOgPlaceholderTool() {
                         setPhWInput(String(w))
                         setPhHInput(String(h))
                       }}
-                      className={`cursor-pointer border px-1.5 py-1.5 text-center pt-mono text-[11px] font-semibold transition-all ${
+                      className={`cursor-pointer border px-1.5 py-1.5 text-center pt-mono text-xs font-semibold transition-all ${
                         clampedPhW === w && clampedPhH === h
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'

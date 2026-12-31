@@ -563,11 +563,11 @@ export function PdfToMarkdownTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   ANNOTATED LAYOUT ENGINE
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {options.enableXyCut ? 'XY-CUT' : 'LINEAR'}
                 </span>
               </div>
@@ -579,7 +579,7 @@ export function PdfToMarkdownTool() {
                 <div className="relative flex h-full w-[76%] flex-col justify-between rounded-[2px] border border-[var(--pt-border-strong)] bg-white p-2.5 shadow-md">
                   {/* Optional stripped header */}
                   <div
-                    className={`flex items-center justify-between pt-mono text-[7px] transition-opacity ${
+                    className={`flex items-center justify-between pt-mono text-[0.75rem] transition-opacity ${
                       options.stripHeadersFooters
                         ? 'text-slate-300 line-through opacity-50'
                         : 'text-slate-500'
@@ -591,7 +591,7 @@ export function PdfToMarkdownTool() {
 
                   {/* Heading Box */}
                   <div className="relative rounded-sm border border-[#d97706] bg-[#d97706]/10 px-1.5 py-1">
-                    <span className="absolute -top-2 -left-1 rounded-sm bg-[#d97706] px-1 pt-mono text-[7px] font-bold text-white">
+                    <span className="absolute -top-2 -left-1 rounded-sm bg-[#d97706] px-1 pt-mono text-[0.75rem] font-bold text-white">
                       1
                     </span>
                     <div className="h-1.5 w-2/3 rounded-sm bg-slate-800/80" />
@@ -601,7 +601,7 @@ export function PdfToMarkdownTool() {
                   <div className="grid flex-1 grid-cols-2 gap-1.5 py-1">
                     <div className="flex flex-col gap-1">
                       <div className="relative flex-1 rounded-sm border border-[#64748b] bg-[#64748b]/10 p-1">
-                        <span className="absolute -top-1.5 -left-1 rounded-sm bg-[#475569] px-1 pt-mono text-[7px] font-bold text-white">
+                        <span className="absolute -top-1.5 -left-1 rounded-sm bg-[#475569] px-1 pt-mono text-[0.75rem] font-bold text-white">
                           2
                         </span>
                         <div className="space-y-1">
@@ -611,7 +611,7 @@ export function PdfToMarkdownTool() {
                         </div>
                       </div>
                       <div className="relative rounded-sm border border-[#2563eb] bg-[#2563eb]/10 p-1">
-                        <span className="absolute -top-1.5 -left-1 rounded-sm bg-[#2563eb] px-1 pt-mono text-[7px] font-bold text-white">
+                        <span className="absolute -top-1.5 -left-1 rounded-sm bg-[#2563eb] px-1 pt-mono text-[0.75rem] font-bold text-white">
                           {options.enableXyCut ? '3' : '4'}
                         </span>
                         <div className="space-y-0.5">
@@ -630,7 +630,7 @@ export function PdfToMarkdownTool() {
                         }`}
                       >
                         <span
-                          className="absolute -top-1.5 -left-1 rounded-sm px-1 pt-mono text-[7px] font-bold text-white"
+                          className="absolute -top-1.5 -left-1 rounded-sm px-1 pt-mono text-[0.75rem] font-bold text-white"
                           style={{
                             backgroundColor: options.detectTables ? '#059669' : '#475569',
                           }}
@@ -647,7 +647,7 @@ export function PdfToMarkdownTool() {
 
                       {/* Hidden Prompt Injection Intercept Box */}
                       <div
-                        className={`rounded-sm border border-dashed px-1 py-0.5 pt-mono text-[7px] font-bold transition-opacity ${
+                        className={`truncate rounded-sm border border-dashed px-1 py-0.5 pt-mono text-[0.75rem] leading-none font-bold transition-opacity ${
                           options.filterHiddenText
                             ? 'border-[#dc2626] bg-[#dc2626]/15 text-[#dc2626]'
                             : 'border-slate-300 text-slate-300 opacity-50'
@@ -660,7 +660,7 @@ export function PdfToMarkdownTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{copy.dropTitle}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {copy.pickBtn} →
@@ -673,7 +673,7 @@ export function PdfToMarkdownTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <FileCode2 className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 → .MD · JSON
               </span>
             </div>
@@ -684,7 +684,7 @@ export function PdfToMarkdownTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-2">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.optionsTitle}
                 </span>
                 <div className="flex flex-col gap-2">
@@ -721,7 +721,7 @@ export function PdfToMarkdownTool() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>document.md · bbox.json</span>
                 <span>RULE ENGINE</span>
               </div>
@@ -883,7 +883,7 @@ export function PdfToMarkdownTool() {
                     {copy.securityAlertTitle(doc.totalHiddenFiltered)}
                   </span>
                   {doc.totalPromptInjectionAlerts > 0 && (
-                    <span className="ml-2 inline-block rounded bg-[var(--pt-danger)] px-1.5 py-0.5 pt-mono text-[0.7rem] font-bold text-white">
+                    <span className="ml-2 inline-block rounded bg-[var(--pt-danger)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                       {copy.securityPromptBadge} ×{doc.totalPromptInjectionAlerts}
                     </span>
                   )}
@@ -974,7 +974,7 @@ export function PdfToMarkdownTool() {
                         type="button"
                         onClick={() => setShowBoxes((v) => !v)}
                         data-active={showBoxes}
-                        className="pt-tab cursor-pointer px-2 py-1 text-[0.7rem]"
+                        className="pt-tab cursor-pointer px-2 py-1 text-[0.75rem]"
                       >
                         {copy.showBoxes}
                       </button>
@@ -982,7 +982,7 @@ export function PdfToMarkdownTool() {
                         type="button"
                         onClick={() => setShowOrder((v) => !v)}
                         data-active={showOrder}
-                        className="pt-tab cursor-pointer px-2 py-1 text-[0.7rem]"
+                        className="pt-tab cursor-pointer px-2 py-1 text-[0.75rem]"
                       >
                         {copy.showOrder}
                       </button>
@@ -990,7 +990,7 @@ export function PdfToMarkdownTool() {
                         type="button"
                         onClick={() => setShowHiddenOverlay((v) => !v)}
                         data-active={showHiddenOverlay}
-                        className="pt-tab cursor-pointer px-2 py-1 text-[0.7rem]"
+                        className="pt-tab cursor-pointer px-2 py-1 text-[0.75rem]"
                       >
                         {copy.showHidden}
                       </button>
@@ -998,7 +998,7 @@ export function PdfToMarkdownTool() {
                   </div>
 
                   {/* Color Legend */}
-                  <div className="flex flex-wrap items-center gap-3 pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                  <div className="flex flex-wrap items-center gap-3 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     <span className="inline-flex items-center gap-1">
                       <span className="h-2.5 w-2.5 rounded-sm bg-[#d97706]" />
                       {copy.legendHeading}
@@ -1129,7 +1129,7 @@ export function PdfToMarkdownTool() {
                           #{selectedElement.order} · {selectedElement.type.toUpperCase()}
                           {selectedElement.level ? ` (H${selectedElement.level})` : ''}
                         </span>
-                        <span className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {copy.bboxLabel}: [{selectedElement.bbox.join(', ')}]
                         </span>
                       </div>
@@ -1233,11 +1233,11 @@ export function PdfToMarkdownTool() {
                                   ? copy.securityPromptBadge
                                   : copy.securityHiddenBadge}
                               </ToolBadge>
-                              <span className="pt-mono text-[0.72rem] font-semibold text-[var(--pt-ink-muted)]">
+                              <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                                 Page {f.page} · {f.fontSize}pt · bbox [{f.bbox.join(', ')}]
                               </span>
                               {f.matchedRule && (
-                                <span className="pt-mono text-[0.72rem] font-bold text-[var(--pt-danger)]">
+                                <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-danger)]">
                                   · {f.matchedRule}
                                 </span>
                               )}
@@ -1246,7 +1246,7 @@ export function PdfToMarkdownTool() {
                               {f.reasons.map((r) => (
                                 <span
                                   key={r}
-                                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.7rem] text-[var(--pt-ink-soft)]"
+                                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-soft)]"
                                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                                 >
                                   {copy.reasonLabels[r]}
@@ -1300,7 +1300,7 @@ export function PdfToMarkdownTool() {
 
                 {/* 1-Click Local AI Pipeline Relay */}
                 <div className="border-t border-[var(--pt-border-subtle)] pt-3.5">
-                  <div className="mb-2 pt-mono text-[0.72rem] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+                  <div className="mb-2 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.relayLabel}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

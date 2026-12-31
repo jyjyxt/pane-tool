@@ -1188,7 +1188,7 @@ export function AudioToneGeneratorTool() {
         className="block h-full w-full"
         aria-hidden="true"
       />
-      <span className="pt-mono pointer-events-none absolute top-1.5 left-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--pt-ink-muted)] opacity-80">
+      <span className="pt-mono pointer-events-none absolute top-1.5 left-2.5 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-[var(--pt-ink-muted)] opacity-80">
         {isPlaying ? copy.scopeLive : copy.scopePreview}
       </span>
     </div>
@@ -1582,7 +1582,7 @@ export function AudioToneGeneratorTool() {
           <div className="mt-3 flex w-full max-w-xl flex-col items-center gap-2.5">
             <div className="flex flex-wrap items-center justify-center gap-2">
               <label className="flex items-center gap-1.5">
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                   {copy.sweepStart}
                 </span>
                 <ClampedNumberInput
@@ -1599,7 +1599,7 @@ export function AudioToneGeneratorTool() {
               <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">→</span>
 
               <label className="flex items-center gap-1.5">
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                   {copy.sweepEnd}
                 </span>
                 <ClampedNumberInput
@@ -1614,7 +1614,7 @@ export function AudioToneGeneratorTool() {
               </label>
 
               <label className="flex items-center gap-1.5">
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                   {copy.sweepDuration}
                 </span>
                 <ClampedNumberInput
@@ -1713,7 +1713,7 @@ export function AudioToneGeneratorTool() {
 
             <div className="flex flex-wrap items-center justify-center gap-3">
               <label className="flex items-center gap-1.5">
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                   {copy.binauralBase}
                 </span>
                 <ClampedNumberInput
@@ -1727,7 +1727,7 @@ export function AudioToneGeneratorTool() {
                 />
               </label>
               <label className="flex items-center gap-1.5">
-                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-muted)]">
                   {copy.binauralBeat}
                 </span>
                 <ClampedNumberInput

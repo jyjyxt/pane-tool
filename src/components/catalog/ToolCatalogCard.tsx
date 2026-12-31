@@ -110,10 +110,10 @@ export function ToolCatalogCard({
             )}
           >
             {showCategoryMeta && (
-              <div className="mb-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[0.7rem] font-bold tracking-[0.1em] uppercase">
+              <div className="mb-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.1em] uppercase">
                 {isNew && (
                   <span
-                    className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.625rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
+                    className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.75rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     NEW
@@ -140,7 +140,7 @@ export function ToolCatalogCard({
               </Link>
               {!showCategoryMeta && isNew && (
                 <span
-                  className="ml-1.5 inline-flex items-center align-middle bg-[var(--pt-accent)] px-1.5 py-0.25 pt-mono text-[0.625rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)] uppercase"
+                  className="ml-1.5 inline-flex items-center align-middle bg-[var(--pt-accent)] px-1.5 py-0.25 pt-mono text-[0.75rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)] uppercase"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   NEW
@@ -153,7 +153,7 @@ export function ToolCatalogCard({
         <div className="flex shrink-0 items-center gap-1">
           <span
             aria-hidden="true"
-            className="pt-card-code-flip pt-mono text-[0.7rem] font-bold tracking-[0.08em] uppercase"
+            className="pt-card-code-flip pt-mono text-[0.75rem] font-bold tracking-[0.08em] uppercase"
           >
             <span className="pt-card-code-face">{tool.code}</span>
             <span className="pt-card-launch-face">

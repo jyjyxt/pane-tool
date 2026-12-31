@@ -706,7 +706,7 @@ export function VoiceRecorderStudioTool() {
                   style={{ width: `${levelPercent}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between pt-mono text-[10px] text-[var(--pt-ink-muted)] tabular-nums">
+              <div className="flex items-center justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] tabular-nums">
                 <span>-60 dB</span>
                 <span>-24 dB</span>
                 <span>-12 dB</span>

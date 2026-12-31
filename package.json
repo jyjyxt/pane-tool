@@ -13,6 +13,7 @@
     "build:extension": "node scripts/build-extension.mjs",
     "build:offline-packs": "node scripts/build-offline-packs.mjs",
     "validate:catalog": "node scripts/validate-catalog.mjs",
+    "check:typography": "node scripts/check-typography.mjs",
     "check:seo": "node scripts/check-seo.mjs",
     "feedback:inbox": "node scripts/feedback-inbox.mjs",
     "benchmark:5k": "node scripts/benchmark-5k.mjs",

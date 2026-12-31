@@ -1151,7 +1151,7 @@ export function AutoRedactImageTool() {
 
   const renderPreviewMask = (active: boolean, text: string) => {
     if (!active) {
-      return <span className="pt-mono text-[10px] font-semibold text-slate-800">{text}</span>
+      return <span className="pt-mono text-[0.75rem] font-semibold text-slate-800">{text}</span>
     }
     if (style === 'hide-text') {
       return (
@@ -1172,7 +1172,7 @@ export function AutoRedactImageTool() {
     }
     if (style === 'blur') {
       return (
-        <span className="pt-mono text-[10px] font-semibold text-slate-700 blur-[3px] select-none">
+        <span className="pt-mono text-[0.75rem] font-semibold text-slate-700 blur-[3px] select-none">
           {text}
         </span>
       )
@@ -1228,11 +1228,11 @@ export function AutoRedactImageTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <ScanSearch className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {t.controlsEyebrow}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1 rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   <ShieldCheck className="h-3 w-3 text-emerald-500" />
                   EXIF OFF
                 </span>
@@ -1243,7 +1243,7 @@ export function AutoRedactImageTool() {
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                  <span className="text-[11px] font-bold text-slate-900">Order #ORD-882940</span>
+                  <span className="text-xs font-bold text-slate-900">Order #ORD-882940</span>
                   <span
                     className={cn(
                       'flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-slate-800',
@@ -1277,27 +1277,27 @@ export function AutoRedactImageTool() {
 
                 <div className="space-y-1.5 py-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold text-slate-500">{t.rulePhone}</span>
+                    <span className="text-[0.75rem] font-semibold text-slate-500">{t.rulePhone}</span>
                     {renderPreviewMask(rules.phone, '+1 415-890-4421')}
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold text-slate-500">{t.ruleEmail}</span>
+                    <span className="text-[0.75rem] font-semibold text-slate-500">{t.ruleEmail}</span>
                     {renderPreviewMask(rules.email, 'alex@acme-demo.io')}
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold text-slate-500">{t.ruleCard}</span>
+                    <span className="text-[0.75rem] font-semibold text-slate-500">{t.ruleCard}</span>
                     {renderPreviewMask(rules.card, '4532 0151 1283')}
                   </div>
                 </div>
 
                 <div className="flex justify-center">
-                  <span className="rounded-full bg-slate-900/75 px-3 py-0.5 pt-mono text-[10px] font-semibold text-white">
+                  <span className="rounded-full bg-slate-900/75 px-3 py-0.5 pt-mono text-[0.75rem] font-semibold text-white">
                     {stage.stageCopy.dropOrPasteHint}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{t.dropSub}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -1310,7 +1310,7 @@ export function AutoRedactImageTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <ScanSearch className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {activeRuleCount} RULES · {style.toUpperCase()}
               </span>
             </div>

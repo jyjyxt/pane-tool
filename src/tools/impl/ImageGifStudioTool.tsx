@@ -528,11 +528,11 @@ export function ImageGifStudioTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Film className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {tab === 'make' ? copy.tabMake : copy.tabSplit}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {tab === 'make'
                     ? `${(1000 / Math.max(20, delayMs)).toFixed(1)} FPS`
                     : `${speedMult.toFixed(2)}×`}
@@ -549,24 +549,24 @@ export function ImageGifStudioTool() {
                       key={f}
                       className="flex aspect-square flex-col justify-between rounded border border-white/15 bg-gradient-to-br from-white/12 to-white/4 p-2"
                     >
-                      <span className="pt-mono text-[9px] font-bold text-[var(--pt-accent)]">
+                      <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
                         F{f}
                       </span>
                       <div className="mx-auto h-5 w-5 rounded-full bg-white/20" />
-                      <span className="pt-mono text-[8px] text-white/50">
+                      <span className="pt-mono text-[0.75rem] text-white/50">
                         {tab === 'make' ? `${delayMs}ms` : 'PNG'}
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className="mt-2.5 flex items-center justify-between pt-mono text-[10px] text-white/60">
+                <div className="mt-2.5 flex items-center justify-between pt-mono text-[0.75rem] text-white/60">
                   <span className="truncate">
                     {tab === 'make' ? copy.makeDropTitle : copy.splitDropTitle}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">
                   {tab === 'make' ? 'PNG · JPEG · WEBP → GIF' : 'GIF → PNG ZIP / COMPRESS'}
                 </span>
@@ -581,7 +581,7 @@ export function ImageGifStudioTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Film className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {tab === 'make' ? 'IMG → GIF' : 'GIF → ZIP'}
               </span>
             </div>

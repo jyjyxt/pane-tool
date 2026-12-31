@@ -1322,7 +1322,7 @@ export function ImageWatermarkTool() {
                   <Sparkles className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   <span>{copy.satPresetsTitle}</span>
                 </div>
-                <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
                   {copy.satPresetsHint}
                 </p>
 
@@ -1336,7 +1336,7 @@ export function ImageWatermarkTool() {
                         aria-pressed={active}
                         onClick={() => applyPreset(pid)}
                         className={cn(
-                          'cursor-pointer border px-2 py-1 text-[11px] font-semibold transition-colors',
+                          'cursor-pointer border px-2 py-1 text-xs font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1353,7 +1353,7 @@ export function ImageWatermarkTool() {
                   type="button"
                   disabled={loadingSample}
                   onClick={() => void handleLoadSample()}
-                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
+                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>{loadingSample ? copy.loadingSample : copy.trySampleBtn}</span>
@@ -1455,13 +1455,13 @@ export function ImageWatermarkTool() {
 
                   {/* Top Corner Status Pills */}
                   <span
-                    className="pointer-events-none absolute top-3 left-3 bg-black/60 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute top-3 left-3 bg-black/60 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {tiled ? copy.demoModeBadgeTiled : copy.demoModeBadgeSingle}
                   </span>
                   <span
-                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.opacityShort} {opacity}% · {angle}°
@@ -1503,7 +1503,7 @@ export function ImageWatermarkTool() {
                     aria-pressed={!tiled}
                     onClick={() => handleToggleTiled(false)}
                     className={cn(
-                      'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                       !tiled
                         ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1517,7 +1517,7 @@ export function ImageWatermarkTool() {
                     aria-pressed={tiled}
                     onClick={() => handleToggleTiled(true)}
                     className={cn(
-                      'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                       tiled
                         ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1542,7 +1542,7 @@ export function ImageWatermarkTool() {
                           setOpacity(op)
                         }}
                         className={cn(
-                          'cursor-pointer border px-1.5 py-1 pt-mono text-[10.5px] font-semibold transition-colors',
+                          'cursor-pointer border px-1.5 py-1 pt-mono text-[0.75rem] font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1633,7 +1633,7 @@ export function ImageWatermarkTool() {
                 <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
 
-              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span
                   title={source.name}
                   className="hidden max-w-[140px] truncate md:inline lg:max-w-[220px]"
@@ -1647,7 +1647,7 @@ export function ImageWatermarkTool() {
 
               {outBlob && (
                 <span
-                  className="shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[11px] font-bold text-[var(--pt-accent)]"
+                  className="shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-xs font-bold text-[var(--pt-accent)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {getImageFormatLabel(format)} · {formatBytes(outBlob.size)}
@@ -1656,7 +1656,7 @@ export function ImageWatermarkTool() {
 
               {relayedLoaded && (
                 <span
-                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)] lg:inline-block"
+                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] lg:inline-block"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.relayedBadge}
@@ -1750,7 +1750,7 @@ export function ImageWatermarkTool() {
                   {/* Subtle Status Pill */}
                   {comparing ? (
                     <span
-                      className="pointer-events-none absolute top-2.5 left-2.5 bg-black/65 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                      className="pointer-events-none absolute top-2.5 left-2.5 bg-black/65 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {copy.comparingOriginal}
@@ -1758,7 +1758,7 @@ export function ImageWatermarkTool() {
                   ) : !tiled ? (
                     <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                       <span
-                        className="pointer-events-none inline-flex items-center gap-1 bg-black/60 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                        className="pointer-events-none inline-flex items-center gap-1 bg-black/60 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         <Move className="h-3 w-3" />
@@ -1768,7 +1768,7 @@ export function ImageWatermarkTool() {
                         <button
                           type="button"
                           onClick={() => setCustomPos(null)}
-                          className="inline-flex cursor-pointer items-center gap-1 bg-[var(--pt-surface-elevated)] px-2 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent)] shadow-sm"
+                          className="inline-flex cursor-pointer items-center gap-1 bg-[var(--pt-surface-elevated)] px-2 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent)] shadow-sm"
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           <RotateCcw className="h-3 w-3" />
@@ -1798,7 +1798,7 @@ export function ImageWatermarkTool() {
                       aria-checked={mode === 'text'}
                       onClick={() => setMode('text')}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-[11px] font-semibold transition-colors sm:px-2.5',
+                        'inline-flex cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-xs font-semibold transition-colors sm:px-2.5',
                         mode === 'text'
                           ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                           : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1814,7 +1814,7 @@ export function ImageWatermarkTool() {
                       aria-checked={mode === 'logo'}
                       onClick={() => setMode('logo')}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-[11px] font-semibold transition-colors sm:px-2.5',
+                        'inline-flex cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-xs font-semibold transition-colors sm:px-2.5',
                         mode === 'logo'
                           ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                           : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1875,7 +1875,7 @@ export function ImageWatermarkTool() {
                       aria-checked={!tiled}
                       onClick={() => handleToggleTiled(false)}
                       className={cn(
-                        'cursor-pointer px-2 py-1 pt-mono text-[11px] font-semibold transition-colors sm:px-2.5',
+                        'cursor-pointer px-2 py-1 pt-mono text-xs font-semibold transition-colors sm:px-2.5',
                         !tiled
                           ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                           : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1890,7 +1890,7 @@ export function ImageWatermarkTool() {
                       aria-checked={tiled}
                       onClick={() => handleToggleTiled(true)}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-[11px] font-semibold transition-colors sm:px-2.5',
+                        'inline-flex cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-xs font-semibold transition-colors sm:px-2.5',
                         tiled
                           ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                           : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1905,7 +1905,7 @@ export function ImageWatermarkTool() {
                   {/* Inline Opacity Slider */}
                   {!optionsOpen && (
                     <div className="hidden items-center gap-1.5 px-1 md:flex">
-                      <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
+                      <span className="pt-mono text-xs font-semibold text-[var(--pt-ink-soft)]">
                         {opacity}%
                       </span>
                       <input
@@ -1978,7 +1978,7 @@ export function ImageWatermarkTool() {
                           aria-selected={active}
                           onClick={() => setDrawerTab(id)}
                           className={cn(
-                            'flex-1 cursor-pointer px-2 py-1 text-center text-[11px] font-semibold transition-colors',
+                            'flex-1 cursor-pointer px-2 py-1 text-center text-xs font-semibold transition-colors',
                             active
                               ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                               : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -2009,7 +2009,7 @@ export function ImageWatermarkTool() {
                       type="button"
                       data-active={activePreset === pid}
                       onClick={() => applyPreset(pid)}
-                      className="pt-tab cursor-pointer px-2 py-1 text-[11px]"
+                      className="pt-tab cursor-pointer px-2 py-1 text-xs"
                     >
                       {copy.presets[pid]}
                     </button>
@@ -2208,7 +2208,7 @@ export function ImageWatermarkTool() {
                               />
                             </ToolField>
                           </div>
-                          <p className="text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                          <p className="text-xs leading-snug text-[var(--pt-ink-muted)]">
                             {copy.dragHint}
                           </p>
                         </div>
@@ -2234,7 +2234,7 @@ export function ImageWatermarkTool() {
                           type="button"
                           data-active={angle === deg}
                           onClick={() => setAngle(deg)}
-                          className="pt-tab flex-1 cursor-pointer px-1.5 py-0.5 pt-mono text-[11px]"
+                          className="pt-tab flex-1 cursor-pointer px-1.5 py-0.5 pt-mono text-xs"
                         >
                           {deg}°
                         </button>

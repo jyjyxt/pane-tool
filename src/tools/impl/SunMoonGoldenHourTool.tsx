@@ -701,7 +701,7 @@ export function SunMoonGoldenHourTool() {
             <button
               type="button"
               onClick={() => setSettingsOpen((o) => !o)}
-              className="pt-mono hidden cursor-pointer items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-[11px] tabular-nums text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)] xl:inline-flex"
+              className="pt-mono hidden cursor-pointer items-center rounded-[var(--pt-radius-pill)] border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs tabular-nums text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)] xl:inline-flex"
             >
               {formatCoord(lat, lon, tzOffset)}
             </button>
@@ -1228,7 +1228,7 @@ export function SunMoonGoldenHourTool() {
                   {formatMinutes(solar.sunrise)} – {formatMinutes(solar.sunset)}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-center justify-between gap-2 pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+              <div className="mt-1.5 flex items-center justify-between gap-2 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
                 <span>
                   {copy.dayLength} {formatDuration(solar.dayLengthMin)}
                 </span>
@@ -1302,12 +1302,12 @@ export function SunMoonGoldenHourTool() {
                 <div className="truncate text-xs font-bold text-[var(--pt-ink)]">
                   {moonNames[moon.phaseKey]}
                 </div>
-                <div className="mt-0.5 pt-mono text-[11px] font-semibold tabular-nums text-[var(--pt-ink-soft)]">
+                <div className="mt-0.5 pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink-soft)]">
                   {copy.illumination} {moon.illumination.toFixed(0)}% · {copy.lunarAge}{' '}
                   {moon.ageDays.toFixed(1)}
                   {copy.daysShort}
                 </div>
-                <div className="mt-0.5 pt-mono text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                <div className="mt-0.5 pt-mono text-xs tabular-nums text-[var(--pt-ink-muted)]">
                   {copy.nextFull} {moon.daysToFull}
                   {copy.daysShort} · {copy.nextNew} {moon.daysToNew}
                   {copy.daysShort}

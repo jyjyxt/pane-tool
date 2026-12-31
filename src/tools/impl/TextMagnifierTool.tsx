@@ -1330,7 +1330,7 @@ export function TextMagnifierTool() {
                     onClick={() => handleSelectPalette(p)}
                     style={{ backgroundColor: p.bg, color: p.fg }}
                     className={cn(
-                      'flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border text-[10px] font-black transition-transform hover:scale-110',
+                      'flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border text-[0.75rem] font-black transition-transform hover:scale-110',
                       active
                         ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)] ring-offset-1 ring-offset-[var(--pt-surface)]'
                         : 'border-[var(--pt-border-strong)]/60',
@@ -1483,7 +1483,7 @@ export function TextMagnifierTool() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="pt-label mr-0.5 text-[11px]">{copy.presetsLabel}</span>
+            <span className="pt-label mr-0.5 text-xs">{copy.presetsLabel}</span>
             {presets.map((preset) => (
               <button
                 key={preset.id}

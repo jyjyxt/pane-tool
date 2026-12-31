@@ -928,7 +928,7 @@ export function ImagePdfTool() {
                   <Sparkles className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   <span>{copy.satPaperTitle}</span>
                 </div>
-                <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
                   {copy.satPaperHint}
                 </p>
 
@@ -945,7 +945,7 @@ export function ImagePdfTool() {
                           setTab('img2pdf')
                         }}
                         className={cn(
-                          'cursor-pointer border px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                          'cursor-pointer border px-2.5 py-1 pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -973,7 +973,7 @@ export function ImagePdfTool() {
                           aria-pressed={active}
                           onClick={() => setMargin(m.pt)}
                           className={cn(
-                            'cursor-pointer border px-1.5 py-1 pt-mono text-[10.5px] font-semibold transition-colors',
+                            'cursor-pointer border px-1.5 py-1 pt-mono text-[0.75rem] font-semibold transition-colors',
                             active
                               ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                               : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -991,7 +991,7 @@ export function ImagePdfTool() {
                   type="button"
                   disabled={loadingSample}
                   onClick={() => void handleLoadSample(tab)}
-                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
+                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>
@@ -1031,7 +1031,7 @@ export function ImagePdfTool() {
 
                   {/* Top Status Pills */}
                   <span
-                    className="pointer-events-none absolute top-3 left-3 bg-black/65 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute top-3 left-3 bg-black/65 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {tab === 'img2pdf'
@@ -1039,7 +1039,7 @@ export function ImagePdfTool() {
                       : `${copy.tabPdf2Img} · ${pdfScale}× ${FORMAT_META[imgFormat].label}`}
                   </span>
                   <span
-                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {tab === 'img2pdf'
@@ -1074,7 +1074,7 @@ export function ImagePdfTool() {
                             draggable={false}
                             className="h-full w-full object-cover"
                           />
-                          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/65 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
+                          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/65 px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                             JPG / PNG
                           </span>
                         </div>
@@ -1123,7 +1123,7 @@ export function ImagePdfTool() {
                               className="h-full w-full object-cover"
                             />
                           </div>
-                          <div className="mt-1 flex items-center justify-between px-0.5 pt-mono text-[8.5px] font-bold text-neutral-500">
+                          <div className="mt-1 flex items-center justify-between px-0.5 pt-mono text-[0.75rem] font-bold text-neutral-500">
                             <span>PDF · P1</span>
                             <span>{pageSizeShortLabel(pageSize)}</span>
                           </div>
@@ -1160,7 +1160,7 @@ export function ImagePdfTool() {
                   <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   <span>{copy.satModeTitle}</span>
                 </div>
-                <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
                   {copy.satModeHint}
                 </p>
 
@@ -1180,7 +1180,7 @@ export function ImagePdfTool() {
                         aria-pressed={active}
                         onClick={() => setTab(id)}
                         className={cn(
-                          'cursor-pointer border px-2.5 py-1.5 text-left pt-mono text-[11px] font-semibold transition-colors',
+                          'cursor-pointer border px-2.5 py-1.5 text-left pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1209,7 +1209,7 @@ export function ImagePdfTool() {
                           setTab('pdf2img')
                         }}
                         className={cn(
-                          'cursor-pointer border px-1.5 py-1 pt-mono text-[10.5px] font-semibold transition-colors disabled:opacity-40',
+                          'cursor-pointer border px-1.5 py-1 pt-mono text-[0.75rem] font-semibold transition-colors disabled:opacity-40',
                           active
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1293,12 +1293,12 @@ export function ImagePdfTool() {
                 <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
 
-              <span className="shrink-0 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
+              <span className="shrink-0 pt-mono text-xs font-semibold text-[var(--pt-ink-soft)]">
                 {copy.pagesQueued(queue.length)}
               </span>
 
               <span
-                className="hidden shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[11px] font-bold text-[var(--pt-accent)] sm:inline-block"
+                className="hidden shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-xs font-bold text-[var(--pt-accent)] sm:inline-block"
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
                 {pageSize === 'fit'
@@ -1308,7 +1308,7 @@ export function ImagePdfTool() {
 
               {relayedLoaded && (
                 <span
-                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)] lg:inline-block"
+                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] lg:inline-block"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.relayedBadge}
@@ -1380,7 +1380,7 @@ export function ImagePdfTool() {
                         </div>
 
                         <span
-                          className="pointer-events-none absolute top-1.5 left-1.5 bg-black/65 px-2 py-0.5 pt-mono text-[10px] font-bold text-white backdrop-blur-sm"
+                          className="pointer-events-none absolute top-1.5 left-1.5 bg-black/65 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white backdrop-blur-sm"
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           P{idx + 1}
@@ -1392,11 +1392,11 @@ export function ImagePdfTool() {
                         <div className="min-w-0 flex-1">
                           <div
                             title={item.image.name}
-                            className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]"
+                            className="truncate pt-mono text-xs font-semibold text-[var(--pt-ink)]"
                           >
                             {item.image.name}
                           </div>
-                          <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                          <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                             {item.image.width}×{item.image.height} · {formatBytes(item.image.size)}
                           </div>
                         </div>
@@ -1470,7 +1470,7 @@ export function ImagePdfTool() {
                         aria-checked={active}
                         onClick={() => setPageSize(sz)}
                         className={cn(
-                          'cursor-pointer px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                          'cursor-pointer px-2.5 py-1 pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                             : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1582,7 +1582,7 @@ export function ImagePdfTool() {
                 <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
 
-              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span
                   title={pdfName}
                   className="hidden max-w-[160px] truncate md:inline lg:max-w-[260px]"
@@ -1597,7 +1597,7 @@ export function ImagePdfTool() {
               </div>
 
               <span
-                className="shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[11px] font-bold text-[var(--pt-accent)]"
+                className="shrink-0 bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-xs font-bold text-[var(--pt-accent)]"
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
                 {renderProgress
@@ -1663,14 +1663,14 @@ export function ImagePdfTool() {
                           className="h-full w-full object-contain"
                         />
                         <span
-                          className="pointer-events-none absolute top-1.5 left-1.5 bg-black/65 px-2 py-0.5 pt-mono text-[10px] font-bold text-white backdrop-blur-sm"
+                          className="pointer-events-none absolute top-1.5 left-1.5 bg-black/65 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white backdrop-blur-sm"
                           style={{ borderRadius: 'var(--pt-radius-pill)' }}
                         >
                           P{p.pageNumber}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="truncate pt-mono text-[10.5px] text-[var(--pt-ink-muted)]">
+                        <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {p.width}×{p.height} · {formatBytes(p.blob.size)}
                         </span>
                         <button
@@ -1711,7 +1711,7 @@ export function ImagePdfTool() {
                         aria-checked={active}
                         onClick={() => setPdfScale(sc)}
                         className={cn(
-                          'cursor-pointer px-2 py-1 pt-mono text-[11px] font-semibold transition-colors sm:px-2.5',
+                          'cursor-pointer px-2 py-1 pt-mono text-xs font-semibold transition-colors sm:px-2.5',
                           active
                             ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                             : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',
@@ -1746,7 +1746,7 @@ export function ImagePdfTool() {
                         title={unavailable ? copy.unsupportedWebp : undefined}
                         onClick={() => setImgFormat(fmt)}
                         className={cn(
-                          'cursor-pointer px-2 py-1 pt-mono text-[11px] font-semibold transition-colors disabled:opacity-40 sm:px-2.5',
+                          'cursor-pointer px-2 py-1 pt-mono text-xs font-semibold transition-colors disabled:opacity-40 sm:px-2.5',
                           active
                             ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                             : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',

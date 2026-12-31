@@ -1079,7 +1079,7 @@ export function MarketHoursClockTool() {
                       }}
                     />
                     <span className="pt-mono">{item.spec.shortCode}</span>
-                    <span className="pt-mono text-[11px] tabular-nums opacity-75">
+                    <span className="pt-mono text-xs tabular-nums opacity-75">
                       {formatCompactCountdown(item.countdownSec)}
                     </span>
                   </button>
@@ -1347,7 +1347,7 @@ export function MarketHoursClockTool() {
               {/* Right Column: Vertical Market Radar List */}
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2 xl:hidden">
-                  <span className="pt-mono text-[11px] font-semibold tabular-nums text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-xs font-semibold tabular-nums text-[var(--pt-ink-muted)]">
                     {copy.peakWindow} {peakRange} ({displayParts.shortTz})
                   </span>
                 </div>
@@ -1403,7 +1403,7 @@ export function MarketHoursClockTool() {
                               {item.spec.city[locale]} · {item.local.timeStr.slice(0, 5)}
                             </span>
                           </div>
-                          <div className="pt-mono mt-1 truncate text-[11px] tabular-nums text-[var(--pt-ink-soft)]">
+                          <div className="pt-mono mt-1 truncate text-xs tabular-nums text-[var(--pt-ink-soft)]">
                             {item.regularDisplayLabel} ({displayParts.shortTz})
                           </div>
                         </div>
@@ -1411,7 +1411,7 @@ export function MarketHoursClockTool() {
                         <div className="flex shrink-0 flex-col items-end gap-0.5">
                           <span
                             className={cn(
-                              'pt-mono text-[10px] font-bold uppercase tracking-wide',
+                              'pt-mono text-[0.75rem] font-bold uppercase tracking-wide',
                               item.status === 'open'
                                 ? 'text-[var(--pt-success)]'
                                 : item.status === 'pre'
@@ -1473,7 +1473,7 @@ export function MarketHoursClockTool() {
                 <div className="overflow-x-auto">
                   <div className="min-w-[540px] space-y-2">
                     <div className="grid grid-cols-[110px_1fr] items-center gap-3">
-                      <div className="pt-mono flex items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono flex items-center gap-1 text-xs font-semibold text-[var(--pt-ink-muted)]">
                         <Globe2 className="h-3 w-3" /> {displayParts.shortTz}
                       </div>
                       <div
@@ -1506,7 +1506,7 @@ export function MarketHoursClockTool() {
                           <span
                             key={h}
                             style={{ left: `${(h / 24) * 100}%` }}
-                            className="pt-mono pointer-events-none absolute -translate-x-1/2 text-[11px] text-[var(--pt-ink-muted)]"
+                            className="pt-mono pointer-events-none absolute -translate-x-1/2 text-xs text-[var(--pt-ink-muted)]"
                           >
                             {pad2(h)}
                           </span>
@@ -1623,7 +1623,7 @@ export function MarketHoursClockTool() {
 
                     {/* Compact Overlap Histogram */}
                     <div className="grid grid-cols-[110px_1fr] items-center gap-3 pt-1">
-                      <div className="pt-mono flex items-center gap-1 text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                      <div className="pt-mono flex items-center gap-1 text-xs font-semibold text-[var(--pt-ink-muted)]">
                         <Activity className="h-3 w-3 text-[var(--pt-accent)]" />
                         {copy.overlapLegend}
                       </div>

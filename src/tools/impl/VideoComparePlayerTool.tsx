@@ -1097,10 +1097,10 @@ export function VideoComparePlayerTool() {
                 />
                 {viewMode !== 'diff' && (
                   <>
-                    <span className="pointer-events-none absolute top-2.5 left-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[11px] font-bold text-white">
+                    <span className="pointer-events-none absolute top-2.5 left-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-xs font-bold text-white">
                       {c.labelA} · {metaA.width ? `${metaA.width}×${metaA.height}` : '—'}
                     </span>
-                    <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-[11px] font-bold text-white">
+                    <span className="pointer-events-none absolute top-2.5 right-2.5 rounded bg-black/70 px-2 py-0.5 pt-mono text-xs font-bold text-white">
                       {c.labelB} · {metaB.width ? `${metaB.width}×${metaB.height}` : '—'}
                     </span>
                   </>
@@ -1127,7 +1127,7 @@ export function VideoComparePlayerTool() {
                     onChange={(e) => seekBoth(Number(e.target.value))}
                     className="flex-1 accent-[var(--pt-accent)]"
                   />
-                  <span className="shrink-0 pt-mono text-[11px] font-semibold text-[var(--pt-ink)] tabular-nums">
+                  <span className="shrink-0 pt-mono text-xs font-semibold text-[var(--pt-ink)] tabular-nums">
                     {formatTimecode(currentTime, fps)} / {formatTimecode(maxDuration, fps)}
                   </span>
                 </div>
@@ -1158,7 +1158,7 @@ export function VideoComparePlayerTool() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {viewMode === 'curtain' && (
-                      <label className="hidden items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)] sm:flex">
+                      <label className="hidden items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)] sm:flex">
                         <span>{Math.round(splitPct)}%</span>
                         <input
                           type="range"
@@ -1184,7 +1184,7 @@ export function VideoComparePlayerTool() {
 
       {/* Hint Below Primary Stage */}
       {hasBothVideos && viewMode === 'curtain' && (
-        <p className="px-1 text-center pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+        <p className="px-1 text-center pt-mono text-xs text-[var(--pt-ink-muted)]">
           {c.curtainHint}
         </p>
       )}

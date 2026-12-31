@@ -1267,7 +1267,7 @@ export function ImageMetadataTool() {
                   <ShieldCheck className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   <span>{copy.satScrubTitle}</span>
                 </div>
-                <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
                   {copy.satScrubHint}
                 </p>
 
@@ -1277,7 +1277,7 @@ export function ImageMetadataTool() {
                     aria-pressed={preserveIcc}
                     onClick={() => setPreserveIcc((v) => !v)}
                     className={cn(
-                      'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                       preserveIcc
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1291,7 +1291,7 @@ export function ImageMetadataTool() {
                     aria-pressed={bakeRotatedJpeg}
                     onClick={() => setBakeRotatedJpeg((v) => !v)}
                     className={cn(
-                      'cursor-pointer border px-2 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                      'cursor-pointer border px-2 py-1 pt-mono text-xs font-semibold transition-colors',
                       bakeRotatedJpeg
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1306,7 +1306,7 @@ export function ImageMetadataTool() {
                   type="button"
                   disabled={loadingSample}
                   onClick={() => void handleLoadSample()}
-                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
+                  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink-soft)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)] disabled:opacity-50"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>{loadingSample ? copy.loadingSample : copy.trySampleBtn}</span>
@@ -1356,7 +1356,7 @@ export function ImageMetadataTool() {
                   />
 
                   {/* Subtle clean confirmation chip on right side */}
-                  <div className="pointer-events-none absolute right-3 bottom-10 hidden items-center gap-1.5 bg-black/65 px-2.5 py-1 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm sm:inline-flex"
+                  <div className="pointer-events-none absolute right-3 bottom-10 hidden items-center gap-1.5 bg-black/65 px-2.5 py-1 pt-mono text-xs font-semibold text-white backdrop-blur-sm sm:inline-flex"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
@@ -1379,20 +1379,20 @@ export function ImageMetadataTool() {
                     {/* Exposed Metadata Callout Chips on Left Side */}
                     <div className="absolute bottom-10 left-3 flex max-w-[85%] flex-col items-start gap-1.5">
                       <span
-                        className="inline-flex items-center gap-1.5 border border-rose-400/50 bg-rose-600/85 px-2.5 py-1 pt-mono text-[10.5px] font-bold text-white shadow-md backdrop-blur-sm sm:text-[11px]"
+                        className="inline-flex items-center gap-1.5 border border-rose-400/50 bg-rose-600/85 px-2.5 py-1 pt-mono text-[0.75rem] font-bold text-white shadow-md backdrop-blur-sm sm:text-xs"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         <MapPin className="h-3 w-3 shrink-0" />
                         <span>{copy.demoGpsTag}</span>
                       </span>
                       <span
-                        className="inline-flex items-center gap-1.5 bg-black/70 px-2.5 py-0.5 pt-mono text-[10.5px] font-semibold text-white/95 backdrop-blur-sm sm:text-[11px]"
+                        className="inline-flex items-center gap-1.5 bg-black/70 px-2.5 py-0.5 pt-mono text-[0.75rem] font-semibold text-white/95 backdrop-blur-sm sm:text-xs"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         <span>{copy.demoCameraTag}</span>
                       </span>
                       <span
-                        className="hidden items-center gap-1.5 bg-black/60 px-2.5 py-0.5 pt-mono text-[10.5px] font-medium text-white/85 backdrop-blur-sm sm:inline-flex"
+                        className="hidden items-center gap-1.5 bg-black/60 px-2.5 py-0.5 pt-mono text-[0.75rem] font-medium text-white/85 backdrop-blur-sm sm:inline-flex"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         <span>{copy.demoDateTag}</span>
@@ -1402,13 +1402,13 @@ export function ImageMetadataTool() {
 
                   {/* Top Corner Status Pills */}
                   <span
-                    className="pointer-events-none absolute top-3 left-3 bg-black/65 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                    className="pointer-events-none absolute top-3 left-3 bg-black/65 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoRawBadge}
                   </span>
                   <span
-                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-accent-ink)] shadow-sm"
+                    className="pointer-events-none absolute top-3 right-3 bg-[var(--pt-accent)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-accent-ink)] shadow-sm"
                     style={{ borderRadius: 'var(--pt-radius-pill)' }}
                   >
                     {copy.demoCleanBadge}
@@ -1452,7 +1452,7 @@ export function ImageMetadataTool() {
                   <ScanSearch className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   <span>{copy.satInspectTitle}</span>
                 </div>
-                <p className="mb-2.5 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="mb-2.5 text-xs text-[var(--pt-ink-muted)]">
                   {copy.satInspectHint}
                 </p>
 
@@ -1472,7 +1472,7 @@ export function ImageMetadataTool() {
                         aria-pressed={active}
                         onClick={() => setInspectorTab(id)}
                         className={cn(
-                          'cursor-pointer border px-2.5 py-1.5 text-left pt-mono text-[11px] font-semibold transition-colors',
+                          'cursor-pointer border px-2.5 py-1.5 text-left pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'border-[var(--pt-ink)] bg-[var(--pt-ink)] text-[var(--pt-bg)]'
                             : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-accent)]',
@@ -1559,7 +1559,7 @@ export function ImageMetadataTool() {
                 <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
 
-              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex min-w-0 items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span
                   title={source.name}
                   className="hidden max-w-[140px] truncate md:inline lg:max-w-[220px]"
@@ -1574,7 +1574,7 @@ export function ImageMetadataTool() {
               {report && (
                 <span
                   className={cn(
-                    'shrink-0 px-2 py-0.5 pt-mono text-[11px] font-bold',
+                    'shrink-0 px-2 py-0.5 pt-mono text-xs font-bold',
                     strippedInfo
                       ? 'bg-[var(--pt-success)]/15 text-[var(--pt-success)]'
                       : report.hasGps
@@ -1597,7 +1597,7 @@ export function ImageMetadataTool() {
 
               {relayedLoaded && (
                 <span
-                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-accent)] lg:inline-block"
+                  className="hidden shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] lg:inline-block"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {copy.relayedBadge}
@@ -1638,7 +1638,7 @@ export function ImageMetadataTool() {
                     {/* Top-Left Format & Resolution Pill */}
                     {report && (
                       <span
-                        className="pointer-events-none absolute top-2.5 left-2.5 bg-black/65 px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-sm"
+                        className="pointer-events-none absolute top-2.5 left-2.5 bg-black/65 px-2.5 py-0.5 pt-mono text-xs font-semibold text-white backdrop-blur-sm"
                         style={{ borderRadius: 'var(--pt-radius-pill)' }}
                       >
                         {report.format} · {aspectStr} ·{' '}
@@ -1651,7 +1651,7 @@ export function ImageMetadataTool() {
                     {report && (
                       <span
                         className={cn(
-                          'pointer-events-none absolute top-2.5 right-2.5 px-2.5 py-0.5 pt-mono text-[11px] font-semibold shadow-sm backdrop-blur-sm',
+                          'pointer-events-none absolute top-2.5 right-2.5 px-2.5 py-0.5 pt-mono text-xs font-semibold shadow-sm backdrop-blur-sm',
                           strippedInfo
                             ? 'bg-emerald-600 text-white'
                             : report.hasGps
@@ -1685,7 +1685,7 @@ export function ImageMetadataTool() {
                           <div className="font-semibold text-[var(--pt-ink)]">
                             {copy.stripMethods[strippedInfo.method]}
                           </div>
-                          <div className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                          <div className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                             {formatBytes(source.size)} → {formatBytes(strippedInfo.blob.size)} (
                             {formatDelta(strippedInfo.deltaBytes)})
                           </div>
@@ -1746,7 +1746,7 @@ export function ImageMetadataTool() {
                         </span>
                         {report.hasIcc && (
                           <span
-                            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]"
+                            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]"
                             style={{ borderRadius: 'var(--pt-radius-pill)' }}
                           >
                             ICC Profile
@@ -1827,7 +1827,7 @@ export function ImageMetadataTool() {
                         <span className="pt-label">
                           {copy.binarySegmentsHeading} ({report.segments.length})
                         </span>
-                        <div className="flex items-center gap-3 text-[11px] text-[var(--pt-ink-muted)]">
+                        <div className="flex items-center gap-3 text-xs text-[var(--pt-ink-muted)]">
                           <span className="inline-flex items-center gap-1">
                             <span className="h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
                             <span>{copy.segmentLegendStripped}</span>
@@ -1846,7 +1846,7 @@ export function ImageMetadataTool() {
                             <span
                               key={`${seg}-${i}`}
                               className={cn(
-                                'px-2.5 py-1 pt-mono text-[11px] font-semibold',
+                                'px-2.5 py-1 pt-mono text-xs font-semibold',
                                 highlighted
                                   ? 'border border-[var(--pt-accent)]/50 bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                                   : 'pt-chip',
@@ -1861,7 +1861,7 @@ export function ImageMetadataTool() {
                           <button
                             type="button"
                             onClick={() => setShowAllSegments((s) => !s)}
-                            className="pt-chip cursor-pointer border-[var(--pt-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pt-accent)]"
+                            className="pt-chip cursor-pointer border-[var(--pt-accent)] px-2.5 py-1 text-xs font-semibold text-[var(--pt-accent)]"
                           >
                             {showAllSegments
                               ? copy.showFewerSegments
@@ -1894,7 +1894,7 @@ export function ImageMetadataTool() {
                             </button>
                           ))}
                         </div>
-                        <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                           {generatingDataUri
                             ? copy.generatingDataUri
                             : dataUri
@@ -1975,7 +1975,7 @@ export function ImageMetadataTool() {
                         aria-selected={active}
                         onClick={() => setInspectorTab(id)}
                         className={cn(
-                          'inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 pt-mono text-[11px] font-semibold transition-colors',
+                          'inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 pt-mono text-xs font-semibold transition-colors',
                           active
                             ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                             : 'text-[var(--pt-ink-soft)] hover:text-[var(--pt-ink)]',

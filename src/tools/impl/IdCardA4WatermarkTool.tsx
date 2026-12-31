@@ -771,11 +771,11 @@ export function IdCardA4WatermarkTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Printer className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   A4 1:1 PRINT SHEET
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {activeCardSpec.mmW} × {activeCardSpec.mmH} mm
                 </span>
               </div>
@@ -812,7 +812,7 @@ export function IdCardA4WatermarkTool() {
                             : 'h-11 w-16'
                         }`}
                       >
-                        <span className="pt-mono text-[7px] font-bold text-slate-500">
+                        <span className="pt-mono text-[0.75rem] font-bold text-slate-500">
                           {idx === 0 ? 'FRONT' : 'BACK'}
                         </span>
                         <div className="space-y-0.5 opacity-60">
@@ -825,7 +825,7 @@ export function IdCardA4WatermarkTool() {
                             style={{ opacity: Math.max(0.22, wmOpacity) }}
                           >
                             <span
-                              className="max-w-[92%] truncate text-[7px] font-bold"
+                              className="max-w-[92%] truncate text-[0.75rem] font-bold"
                               style={{ color: wmColor, transform: `rotate(${wmAngle}deg)` }}
                             >
                               {watermarkText}
@@ -844,7 +844,7 @@ export function IdCardA4WatermarkTool() {
                       {[0, 1, 2, 3, 4, 5].map((i) => (
                         <span
                           key={i}
-                          className="max-w-[90%] truncate text-[7px] font-bold"
+                          className="max-w-[90%] truncate text-[0.75rem] font-bold"
                           style={{ color: wmColor, transform: `rotate(${wmAngle}deg)` }}
                         >
                           {watermarkText}
@@ -855,7 +855,7 @@ export function IdCardA4WatermarkTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{copy.uploadsTitle}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {copy.pickFront} →
@@ -868,7 +868,7 @@ export function IdCardA4WatermarkTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Printer className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {copy.realScaleBadge}
               </span>
             </div>
@@ -880,7 +880,7 @@ export function IdCardA4WatermarkTool() {
             >
               <div className="space-y-2.5">
                 <div className="space-y-1.5">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.cardFormat}
                   </span>
                   <div className="flex flex-col gap-1.5">
@@ -926,7 +926,7 @@ export function IdCardA4WatermarkTool() {
                       key={opt.id}
                       type="button"
                       onClick={() => setColorFilter(opt.id)}
-                      className={`cursor-pointer border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                      className={`cursor-pointer border px-2 py-1.5 text-xs font-semibold transition-colors ${
                         colorFilter === opt.id
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
@@ -955,7 +955,7 @@ export function IdCardA4WatermarkTool() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>panetool-id-a4.pdf</span>
                 <span>210 × 297 MM</span>
               </div>

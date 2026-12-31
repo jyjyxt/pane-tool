@@ -858,11 +858,11 @@ export function PdfPageOrganizerTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <FileText className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   MULTI-FILE WORKBENCH
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   MIX · SPLIT · BLANKS
                 </span>
               </div>
@@ -885,7 +885,7 @@ export function PdfPageOrganizerTool() {
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface)]'
                       }`}
                     >
-                      <div className="flex items-center justify-between pt-mono text-[9px] font-bold">
+                      <div className="flex items-center justify-between pt-mono text-[0.75rem] font-bold">
                         <span className="text-[var(--pt-accent)]">{card.out}</span>
                         <span className="text-[var(--pt-ink-muted)]">{card.orig}</span>
                       </div>
@@ -895,7 +895,7 @@ export function PdfPageOrganizerTool() {
                           style={{ transform: `rotate(${card.rot}deg)` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between pt-mono text-[9px] text-[var(--pt-ink-muted)]">
+                      <div className="flex items-center justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         <span>{card.rot ? `${card.rot}°` : '0°'}</span>
                         <span>⇄</span>
                       </div>
@@ -903,7 +903,7 @@ export function PdfPageOrganizerTool() {
                   ))}
                 </div>
 
-                <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                   <span className="truncate">{copy.dropTitle}</span>
                   <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                     {copy.pickPdf} →
@@ -916,7 +916,7 @@ export function PdfPageOrganizerTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <RotateCw className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 MULTI-TOOL
               </span>
             </div>
@@ -926,7 +926,7 @@ export function PdfPageOrganizerTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.toolbarTitle}
                 </span>
                 <p className="text-xs text-[var(--pt-ink-muted)]">{copy.dropSub}</p>
@@ -950,7 +950,7 @@ export function PdfPageOrganizerTool() {
                 ))}
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>PDF / ZIP</span>
                 <span>UNDO · REDO</span>
               </div>
@@ -1203,7 +1203,7 @@ export function PdfPageOrganizerTool() {
                     {page.isBlank ? (
                       <div className="flex h-28 w-20 flex-col items-center justify-center rounded border border-dashed border-[var(--pt-border-strong)] bg-white text-slate-500">
                         <Plus className="h-5 w-5 opacity-40" />
-                        <span className="pt-mono mt-1 text-[10px] font-semibold">
+                        <span className="pt-mono mt-1 text-[0.75rem] font-semibold">
                           {copy.blankBadge}
                         </span>
                       </div>
@@ -1224,7 +1224,7 @@ export function PdfPageOrganizerTool() {
                         <span className="pt-mono mt-1 text-xs font-bold">
                           P{page.originalNumber}
                         </span>
-                        <span className="pt-mono text-[0.7rem] opacity-60">
+                        <span className="pt-mono text-[0.75rem] opacity-60">
                           {page.widthPt}×{page.heightPt}
                         </span>
                       </div>
@@ -1232,13 +1232,13 @@ export function PdfPageOrganizerTool() {
                   </div>
 
                   {sources.length > 1 && !page.isBlank && (
-                    <div className="mt-1.5 truncate pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                    <div className="mt-1.5 truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {page.sourceFileName}
                     </div>
                   )}
 
                   {page.splitAfter && idx < pages.length - 1 && (
-                    <div className="mt-1.5 flex items-center justify-center gap-1 rounded-md bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[10px] font-bold text-[var(--pt-accent)]">
+                    <div className="mt-1.5 flex items-center justify-center gap-1 rounded-md bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
                       <Scissors className="h-3 w-3" />
                       <span>{copy.splitMarkerLabel(segmentIndices[idx] + 1)}</span>
                     </div>

@@ -643,7 +643,7 @@ export function ConverterRotaryDial({
             <span className="pt-mono text-xs font-extrabold text-[var(--pt-ink)]">
               {copy.cloudTitle(ALL_CONVERTER_FORMATS.length)}
             </span>
-            <span className="pt-mono text-[0.66rem] text-[var(--pt-ink-muted)]">
+            <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
               {magickStatus.phase === 'ready'
                 ? copy.wasmReadyTip
                 : copy.wasmOnDemandTip}
@@ -684,7 +684,7 @@ export function ConverterRotaryDial({
                 type="button"
                 data-active={cloudFilter === 'all'}
                 onClick={() => setCloudFilter('all')}
-                className="pt-tab shrink-0 cursor-pointer px-2 py-1 pt-mono text-[0.68rem] font-semibold"
+                className="pt-tab shrink-0 cursor-pointer px-2 py-1 pt-mono text-[0.75rem] font-semibold"
               >
                 {copy.cloudFilterAll(ALL_CONVERTER_FORMATS.length)}
               </button>
@@ -694,7 +694,7 @@ export function ConverterRotaryDial({
                   type="button"
                   data-active={cloudFilter === cat}
                   onClick={() => setCloudFilter(cat)}
-                  className="pt-tab inline-flex shrink-0 cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-[0.68rem] font-semibold"
+                  className="pt-tab inline-flex shrink-0 cursor-pointer items-center gap-1 px-2 py-1 pt-mono text-[0.75rem] font-semibold"
                 >
                   <span
                     className="inline-block h-1.5 w-1.5 rounded-full"
@@ -778,7 +778,7 @@ export function ConverterRotaryDial({
                               backgroundColor: isHovered ? '#FFFFFF' : dotColor,
                             }}
                           />
-                          <span className="truncate pt-mono text-[0.72rem] font-extrabold tracking-tight">
+                          <span className="truncate pt-mono text-[0.75rem] font-extrabold tracking-tight">
                             .{fmtMeta.ext.toUpperCase()}
                           </span>
                           {isWasm && (
@@ -794,7 +794,7 @@ export function ConverterRotaryDial({
                           )}
                         </div>
                         <span
-                          className={`mt-0.5 w-full truncate text-[0.62rem] leading-tight ${
+                          className={`mt-0.5 w-full truncate text-[0.75rem] leading-tight ${
                             isHovered
                               ? 'text-white/90'
                               : 'text-[var(--pt-ink-muted)]'
@@ -866,7 +866,7 @@ export function ConverterRotaryDial({
           )}
         </div>
 
-        <p className="hidden text-[0.68rem] text-[var(--pt-ink-muted)] sm:block">
+        <p className="hidden text-[0.75rem] text-[var(--pt-ink-muted)] sm:block">
           {copy.cloudDragTip}
         </p>
       </div>
@@ -878,11 +878,11 @@ export function ConverterRotaryDial({
       className="flex flex-col gap-2 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2.5 sm:flex-row sm:items-center sm:gap-3"
       style={{ borderRadius: 'var(--pt-radius-input)' }}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 text-[0.72rem]">
+      <div className="flex shrink-0 items-center justify-between gap-2 text-[0.75rem]">
         <span className="font-bold text-[var(--pt-ink)]">
           {copy.inputUniverseHeading}
         </span>
-        <span className="pt-mono text-[0.66rem] text-[var(--pt-accent)] sm:hidden">
+        <span className="pt-mono text-[0.75rem] text-[var(--pt-accent)] sm:hidden">
           {copy.inputUniverseSub}
         </span>
       </div>
@@ -894,7 +894,7 @@ export function ConverterRotaryDial({
             return (
               <span
                 key={pill}
-                className={`inline-flex shrink-0 items-center px-2 py-0.5 pt-mono text-[0.66rem] font-semibold ${
+                className={`inline-flex shrink-0 items-center px-2 py-0.5 pt-mono text-[0.75rem] font-semibold ${
                   isMoreBadge
                     ? 'bg-[var(--pt-accent)] text-white'
                     : 'border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink-soft)]'
@@ -1178,7 +1178,7 @@ export function ConverterRotaryDial({
               />
               <span className="pt-mono">{copy.showdownTarget}</span>
               <span
-                className={`text-[0.68rem] ${
+                className={`text-[0.75rem] ${
                   hoveringShowdown ? 'text-white/90' : 'text-[var(--pt-ink-muted)]'
                 }`}
               >
@@ -1187,7 +1187,7 @@ export function ConverterRotaryDial({
             </button>
           </div>
 
-          <p className="mt-2 text-center text-[0.72rem] text-[var(--pt-ink-muted)]">
+          <p className="mt-2 text-center text-[0.75rem] text-[var(--pt-ink-muted)]">
             {copy.dropPrompt}
           </p>
         </div>
@@ -1210,7 +1210,7 @@ export function ConverterRotaryDial({
           <span className="font-semibold text-[var(--pt-ink-soft)]">
             {copy.demoHeading}
           </span>
-          <span className="hidden pt-mono text-[0.7rem] text-[var(--pt-accent)] sm:inline">
+          <span className="hidden pt-mono text-[0.75rem] text-[var(--pt-accent)] sm:inline">
             {copy.demoDragTip}
           </span>
         </div>
@@ -1264,16 +1264,16 @@ export function ConverterRotaryDial({
                       {info.title}
                     </span>
                     <span
-                      className="shrink-0 bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.62rem] font-semibold text-[var(--pt-accent)]"
+                      className="shrink-0 bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {info.badge}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate pt-mono text-[0.68rem] text-[var(--pt-ink-muted)]">
+                  <div className="mt-0.5 truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                     {info.filename}
                   </div>
-                  <div className="mt-0.5 truncate text-[0.7rem] text-[var(--pt-ink-soft)]">
+                  <div className="mt-0.5 truncate text-[0.75rem] text-[var(--pt-ink-soft)]">
                     {info.desc}
                   </div>
                 </div>

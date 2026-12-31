@@ -1096,11 +1096,11 @@ export function HookBinView() {
                             #{ev.seq}
                           </span>
                         </div>
-                        <span className="pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                           {new Date(ev.receivedAt).toLocaleTimeString()}
                         </span>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-2 pt-mono text-[0.7rem] text-[var(--pt-ink-muted)]">
+                      <div className="mt-1.5 flex items-center justify-between gap-2 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                         <span className="truncate">
                           {ev.contentType.split(';')[0] || 'no content-type'}
                         </span>

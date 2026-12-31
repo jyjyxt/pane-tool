@@ -404,11 +404,11 @@ export function ImageHeicTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <FileImage className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.settingsTitle}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   .HEIC · .HEIF
                 </span>
               </div>
@@ -421,18 +421,18 @@ export function ImageHeicTool() {
                   <div className="h-14 w-12 -rotate-6 rounded-md border border-[var(--pt-border-strong)] bg-[var(--pt-surface)] shadow-xs" />
                   <div className="absolute flex h-14 w-12 rotate-3 flex-col items-center justify-center rounded-md border border-[var(--pt-accent)] bg-[var(--pt-surface)] shadow-sm">
                     <FileImage className="h-5 w-5 text-[var(--pt-accent)]" />
-                    <span className="mt-0.5 pt-mono text-[8px] font-bold text-[var(--pt-ink-muted)]">
+                    <span className="mt-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
                       HEIC
                     </span>
                   </div>
                 </div>
                 <div className="text-xs font-bold text-[var(--pt-ink)]">{copy.dropTitle}</div>
-                <div className="max-w-[260px] pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                <div className="max-w-[260px] pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                   {copy.dropSub}
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>
                   BATCH · {getImageFormatLabel(format)}
                   {format !== 'image/png' ? ` ${quality}%` : ''}
@@ -448,7 +448,7 @@ export function ImageHeicTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <FileImage className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 HEIC → {getImageFormatLabel(format)}
               </span>
             </div>
@@ -469,7 +469,7 @@ export function ImageHeicTool() {
 
               {format !== 'image/png' ? (
                 <div className="space-y-2">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.qualityLabel(quality)}
                   </span>
                   <div className="flex gap-1.5">

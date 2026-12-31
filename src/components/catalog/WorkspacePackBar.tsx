@@ -386,13 +386,13 @@ export function WorkspacePackBar({
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2">
                       {dlProgress ? (
                         <>
-                          <span className="pt-mono text-[0.72rem] text-[var(--pt-ink-soft)]">
+                          <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-soft)]">
                             {copy.cachingProgress(dlProgress.completed, dlProgress.total)}
                           </span>
                           <button
                             type="button"
                             onClick={() => cancelDownload(builtinId)}
-                            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
                           >
                             <X className="h-3 w-3" />
                             <span>{copy.cancelCache}</span>
@@ -403,7 +403,7 @@ export function WorkspacePackBar({
                           type="button"
                           disabled={!isOnline}
                           onClick={() => void installPack(builtinId)}
-                          className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)] hover:underline disabled:cursor-not-allowed disabled:opacity-45"
+                          className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] hover:underline disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <Download className="h-3 w-3" />
                           <span>
@@ -423,7 +423,7 @@ export function WorkspacePackBar({
                               type="button"
                               disabled={!isOnline}
                               onClick={() => void installPack(builtinId)}
-                              className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-accent)] hover:underline disabled:cursor-not-allowed disabled:opacity-45"
+                              className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)] hover:underline disabled:cursor-not-allowed disabled:opacity-45"
                             >
                               <RefreshCw className="h-3 w-3" />
                               <span>
@@ -431,7 +431,7 @@ export function WorkspacePackBar({
                               </span>
                             </button>
                           ) : (
-                            <span className="inline-flex items-center gap-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-success)]">
+                            <span className="inline-flex items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-success)]">
                               <CheckCircle2 className="h-3 w-3" />
                               <span>{copy.offlineReady}</span>
                             </span>
@@ -439,7 +439,7 @@ export function WorkspacePackBar({
                           <button
                             type="button"
                             onClick={() => void removePack(builtinId)}
-                            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.72rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
+                            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-danger)]"
                           >
                             <Trash2 className="h-3 w-3" />
                             <span>{copy.removeOffline}</span>

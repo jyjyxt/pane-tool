@@ -297,7 +297,7 @@ export function AirPaneIdentityBar() {
           <span className="hidden text-[var(--pt-ink-muted)] sm:inline">{copy.youAreLabel}:</span>
           <span className="pt-mono font-bold text-[var(--pt-ink)]">{localAlias}</span>
           {localInfo.deviceModel && (
-            <span className="hidden pt-mono text-[0.72rem] text-[var(--pt-ink-muted)] md:inline">
+            <span className="hidden pt-mono text-[0.75rem] text-[var(--pt-ink-muted)] md:inline">
               · {localInfo.deviceModel}
             </span>
           )}
@@ -416,7 +416,7 @@ export function AirPaneIncomingInviteBanner() {
           )}
         </div>
         <div>
-          <div className="pt-mono text-[0.72rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
+          <div className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
             {copy.inviteEyebrow}
           </div>
           <div className="text-sm font-bold text-[var(--pt-ink)]">
@@ -552,12 +552,12 @@ export function AirPaneNearbyRadar({
               </div>
             </div>
             {nearbyError && (
-              <p className="border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.72rem] font-semibold leading-relaxed text-[var(--pt-accent)]">
+              <p className="border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.75rem] font-semibold leading-relaxed text-[var(--pt-accent)]">
                 {copy.radarErrorHint}
               </p>
             )}
             {showSlowScanHint && (
-              <p className="border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.72rem] leading-relaxed text-[var(--pt-ink-muted)]">
+              <p className="border-t border-dashed border-[var(--pt-border)] pt-2 text-[0.75rem] leading-relaxed text-[var(--pt-ink-muted)]">
                 {copy.radarSlowHint}
               </p>
             )}
@@ -634,7 +634,7 @@ export function AirPaneNearbyRadar({
                             : copy.peerInviteBadge}
                       </ToolBadge>
                     </div>
-                    <div className="mt-1 truncate text-[0.72rem] text-[var(--pt-ink-muted)]">
+                    <div className="mt-1 truncate text-[0.75rem] text-[var(--pt-ink-muted)]">
                       {copy.peerClickHint}
                     </div>
                   </div>
@@ -671,7 +671,7 @@ export function AirPaneIncomingOffersCard() {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="pt-mono text-[0.72rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
+          <div className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent)] uppercase">
             {copy.offerEyebrow}
           </div>
           <h3 className="pt-display mt-0.5 text-lg font-bold text-[var(--pt-ink)]">
@@ -714,7 +714,7 @@ export function AirPaneIncomingOffersCard() {
               <span className="truncate pt-mono font-semibold text-[var(--pt-ink)]">
                 {offer.relativePath || offer.name}
               </span>
-              <span className="shrink-0 pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+              <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
                 {formatBytes(offer.size)}
               </span>
             </div>

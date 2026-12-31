@@ -1200,7 +1200,7 @@ export function VideoCompressorTool() {
           <div className="relative mx-auto max-w-[1160px]">
             {/* ---- DESKTOP TOP TELEMETRY RAIL ---- */}
             <div className="mb-4 hidden items-center justify-between gap-4 px-1 lg:flex">
-              <div className="inline-flex items-center gap-2 pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+              <div className="inline-flex items-center gap-2 pt-mono text-xs font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
                 <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
                 <span>{copy.deckStandbyLabel}</span>
               </div>
@@ -1233,7 +1233,7 @@ export function VideoCompressorTool() {
                           type="button"
                           onClick={() => setDemoClipIdx(idx)}
                           className={cn(
-                            'cursor-pointer px-2.5 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                            'cursor-pointer px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold transition-colors',
                             active
                               ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                               : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1274,7 +1274,7 @@ export function VideoCompressorTool() {
 
                   {/* Top HUD Readout */}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)]">
+                    <span className="inline-flex items-center gap-1.5 pt-mono text-xs font-bold tracking-wider text-[var(--pt-surface-dark-ink)]">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
                       <span>.{activeDemo.ext}</span>
                       <span className="text-[var(--pt-surface-dark-muted)]">·</span>
@@ -1282,7 +1282,7 @@ export function VideoCompressorTool() {
                         {activeDemo.meta}
                       </span>
                     </span>
-                    <span className="pt-mono text-[11px] tabular-nums text-[var(--pt-surface-dark-muted)]">
+                    <span className="pt-mono text-xs tabular-nums text-[var(--pt-surface-dark-muted)]">
                       {activeDemo.durationTc}
                     </span>
                   </div>
@@ -1299,7 +1299,7 @@ export function VideoCompressorTool() {
                     </div>
 
                     <div
-                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-[11px] font-bold tracking-wider text-[var(--pt-surface-dark-ink)] transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
+                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-xs font-bold tracking-wider text-[var(--pt-surface-dark-ink)] transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       <Upload className="h-3.5 w-3.5" />
@@ -1327,7 +1327,7 @@ export function VideoCompressorTool() {
                         style={{ left: `${activeDemo.playheadPct}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between pt-mono text-[10px] tabular-nums text-[var(--pt-surface-dark-muted)]">
+                    <div className="flex items-center justify-between pt-mono text-[0.75rem] tabular-nums text-[var(--pt-surface-dark-muted)]">
                       <span>TC {activeDemo.timecode}</span>
                       <span>{activeDemo.ext}</span>
                     </div>
@@ -1335,7 +1335,7 @@ export function VideoCompressorTool() {
                 </button>
 
                 {/* Accepted Formats Strip */}
-                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[10px] tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[0.75rem] tracking-wider text-[var(--pt-ink-muted)] uppercase">
                   <span>MP4 · MOV · MKV · WEBM · AVI · FLV</span>
                   <Film className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 </div>
@@ -1344,7 +1344,7 @@ export function VideoCompressorTool() {
               {/* Center Compression Bus */}
               <div className="flex flex-col items-center justify-center gap-3 text-center">
                 <div
-                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider tabular-nums text-[var(--pt-ink-muted)] uppercase"
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider tabular-nums text-[var(--pt-ink-muted)] uppercase"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   {demoCapMb
@@ -1364,7 +1364,7 @@ export function VideoCompressorTool() {
                 </div>
 
                 <div
-                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-[11px] font-bold tabular-nums text-[var(--pt-ink)]"
+                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-xs font-bold tabular-nums text-[var(--pt-ink)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <Zap className="h-3 w-3 text-[var(--pt-accent)]" />
@@ -1375,7 +1375,7 @@ export function VideoCompressorTool() {
                   </span>
                 </div>
 
-                <p className="min-h-[2.6em] px-1 text-[11px] leading-snug text-[var(--pt-ink-muted)]">
+                <p className="min-h-[2.6em] px-1 text-xs leading-snug text-[var(--pt-ink-muted)]">
                   {activePlatformPreset
                     ? copy.quickPresetHint(
                         activePlatformPreset.capMb,
@@ -1395,7 +1395,7 @@ export function VideoCompressorTool() {
                 <div>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="pt-label">OUT · {copy.deckTargetLabel}</span>
-                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-accent)]">
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-accent)]">
                       {demoCapMb ? `≤ ${demoCapMb} MB` : copy.deckFreeCapLabel}
                     </span>
                   </div>
@@ -1432,7 +1432,7 @@ export function VideoCompressorTool() {
                           </div>
                           <span
                             className={cn(
-                              'mt-0.5 text-[10.5px]',
+                              'mt-0.5 text-[0.75rem]',
                               active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                             )}
                           >
@@ -1470,7 +1470,7 @@ export function VideoCompressorTool() {
                       </div>
                       <span
                         className={cn(
-                          'mt-0.5 text-[10.5px]',
+                          'mt-0.5 text-[0.75rem]',
                           activePresetId === null && !targetMb
                             ? 'opacity-90'
                             : 'text-[var(--pt-ink-muted)]',
@@ -1491,7 +1491,7 @@ export function VideoCompressorTool() {
                     )}
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
-                    <span className="shrink-0 pt-mono text-[11px] font-bold text-[var(--pt-ink-soft)]">
+                    <span className="shrink-0 pt-mono text-xs font-bold text-[var(--pt-ink-soft)]">
                       {copy.deckCustomTargetLabel}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -1512,14 +1512,14 @@ export function VideoCompressorTool() {
                         }}
                         onBlur={handleTargetMbBlur}
                       />
-                      <span className="pt-mono text-[11px] font-bold text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono text-xs font-bold text-[var(--pt-ink-muted)]">
                         MB
                       </span>
                       {targetMb && (
                         <button
                           type="button"
                           onClick={clearTargetPreset}
-                          className="cursor-pointer px-1.5 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
+                          className="cursor-pointer px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
                         >
                           {copy.clear}
                         </button>
@@ -1532,7 +1532,7 @@ export function VideoCompressorTool() {
                 <div className="mt-3 space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                      <span className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                         {copy.deckResShort}
                       </span>
                       <div
@@ -1548,7 +1548,7 @@ export function VideoCompressorTool() {
                               aria-pressed={active}
                               onClick={() => setMaxHeight(opt.value)}
                               className={cn(
-                                'cursor-pointer px-2 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                                'cursor-pointer px-2 py-0.5 pt-mono text-[0.75rem] font-bold transition-colors',
                                 active
                                   ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                                   : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1567,7 +1567,7 @@ export function VideoCompressorTool() {
                       aria-pressed={mute}
                       onClick={() => setMute((v) => !v)}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[10px] font-bold transition-colors',
+                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[0.75rem] font-bold transition-colors',
                         mute
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border)] hover:text-[var(--pt-ink)]',
@@ -1583,10 +1583,10 @@ export function VideoCompressorTool() {
                     className="flex items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
-                    <span className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                    <span className="truncate pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                       {demoOutputName}
                     </span>
-                    <span className="shrink-0 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                    <span className="shrink-0 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                       {maxHeight > 0 ? `${maxHeight}p` : 'Orig'}
                       {fps > 0 ? ` · ${fps}fps` : ''}
                     </span>
@@ -1639,7 +1639,7 @@ export function VideoCompressorTool() {
                       <span className="pt-mono text-xs font-bold">{p.label[locale]}</span>
                       <span
                         className={cn(
-                          'mt-0.5 text-[10.5px]',
+                          'mt-0.5 text-[0.75rem]',
                           active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                         )}
                       >

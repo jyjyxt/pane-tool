@@ -189,7 +189,7 @@ export function OdometerReadout({
       {isSprint && running && !finished && (
         <span
           className={cn(
-            'pt-mono rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wider',
+            'pt-mono rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wider',
             isSecondary
               ? 'border-[var(--pt-accent-2)]/40 bg-[var(--pt-surface-alt)] text-[var(--pt-accent-2)]'
               : 'border-[var(--pt-accent)]/40 bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]',

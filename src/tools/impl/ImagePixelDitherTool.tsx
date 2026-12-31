@@ -569,11 +569,11 @@ export function ImagePixelDitherTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Palette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.controlsEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {activePresetId
                     ? (copy.presetNames[activePresetId] ?? activePresetId)
                     : `${options.targetGridLongEdge}PX`}
@@ -598,12 +598,12 @@ export function ImagePixelDitherTool() {
                     )
                   })}
                 </div>
-                <span className="relative z-10 rounded-full bg-black/65 px-3 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                <span className="relative z-10 rounded-full bg-black/65 px-3 py-1 pt-mono text-[0.75rem] font-semibold text-white backdrop-blur-xs">
                   {stage.stageCopy.dropOrPasteHint}
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>
                   {options.targetGridLongEdge}PX ·{' '}
                   {options.algorithm === 'none' ? 'FLAT' : options.algorithm.toUpperCase()}
@@ -619,7 +619,7 @@ export function ImagePixelDitherTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Grid3x3 className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {options.targetGridLongEdge}PX · PNG/SVG
               </span>
             </div>
@@ -639,7 +639,7 @@ export function ImagePixelDitherTool() {
                         type="button"
                         onClick={() => applyPreset(preset.id)}
                         className={cn(
-                          'flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2 py-1.5 text-left text-[11px] font-semibold transition',
+                          'flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2 py-1.5 text-left text-xs font-semibold transition',
                           isActive
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
@@ -785,7 +785,7 @@ export function ImagePixelDitherTool() {
                     type="button"
                     onClick={() => applyPreset(preset.id)}
                     className={cn(
-                      'flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2.5 py-2 text-left text-[11px] font-semibold transition',
+                      'flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-input)] border px-2.5 py-2 text-left text-xs font-semibold transition',
                       isActive
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)] hover:text-[var(--pt-ink)]',
@@ -826,7 +826,7 @@ export function ImagePixelDitherTool() {
                       type="button"
                       onClick={() => updateOption('targetGridLongEdge', r)}
                       className={cn(
-                        'cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold transition',
+                        'cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold transition',
                         options.targetGridLongEdge === r
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                           : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)] hover:border-[var(--pt-border-strong)]',
@@ -883,7 +883,7 @@ export function ImagePixelDitherTool() {
                         type="button"
                         onClick={() => updateOption('cleanOrphans', lvl)}
                         className={cn(
-                          'cursor-pointer rounded-full border py-1 text-[11px] font-semibold transition',
+                          'cursor-pointer rounded-full border py-1 text-xs font-semibold transition',
                           options.cleanOrphans === lvl
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-soft)]',
@@ -1195,10 +1195,10 @@ export function ImagePixelDitherTool() {
                           <Columns2 className="h-3.5 w-3.5" />
                         </div>
                       </div>
-                      <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[0.75rem] font-semibold text-white">
                         {copy.originalLabel}
                       </span>
-                      <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[0.75rem] font-semibold text-white">
                         {copy.pixelArtLabel}
                       </span>
                     </>

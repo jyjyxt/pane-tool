@@ -521,7 +521,7 @@ export function MetronomeDialStage({
 
         {/* Centered BPM Hero Readout */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-5 text-center">
-          <span className="pt-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--pt-ink-muted)]">
+          <span className="pt-mono text-[0.75rem] font-bold uppercase tracking-[0.2em] text-[var(--pt-ink-muted)]">
             {marking}
           </span>
 
@@ -618,7 +618,7 @@ export function MetronomeDialStage({
               </span>
               <span className="mt-1 flex items-center gap-0.5">
                 {isMutedBeat ? (
-                  <span className="text-[9px] leading-none">×</span>
+                  <span className="text-[0.75rem] leading-none">×</span>
                 ) : (
                   <span
                     className={cn(
@@ -661,7 +661,7 @@ export function MetronomeDialStage({
 
       {/* Subtle drag hint in normal mode (omitted when tool renders hint outside panel) */}
       {!isFullscreen && dragHint && (
-        <p className="pt-mono mt-2.5 text-center text-[11px] text-[var(--pt-ink-muted)] opacity-85">
+        <p className="pt-mono mt-2.5 text-center text-xs text-[var(--pt-ink-muted)] opacity-85">
           {dragHint}
         </p>
       )}

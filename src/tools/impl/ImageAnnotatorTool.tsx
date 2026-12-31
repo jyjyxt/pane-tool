@@ -493,11 +493,11 @@ export function ImageAnnotatorTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <PenTool className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.controlsEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {activeToolLabel}
                 </span>
               </div>
@@ -513,7 +513,7 @@ export function ImageAnnotatorTool() {
                     <div className="h-2.5 w-40 rounded bg-white/12" />
                   </div>
                   <div
-                    className="relative rounded px-3 py-1.5 pt-mono text-[11px] font-bold text-white/90"
+                    className="relative rounded px-3 py-1.5 pt-mono text-xs font-bold text-white/90"
                     style={{
                       border: `2px solid ${color}`,
                       backgroundColor: 'rgba(255,255,255,0.06)',
@@ -521,7 +521,7 @@ export function ImageAnnotatorTool() {
                   >
                     ACTION
                     <span
-                      className="absolute -top-2.5 -right-2.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white text-[10px] font-extrabold"
+                      className="absolute -top-2.5 -right-2.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white text-[0.75rem] font-extrabold"
                       style={{
                         backgroundColor: color,
                         color: color === '#ffffff' ? '#111827' : '#ffffff',
@@ -533,17 +533,17 @@ export function ImageAnnotatorTool() {
                 </div>
 
                 <div className="relative flex h-9 items-center justify-center rounded border border-dashed border-[var(--pt-accent)]/70 bg-white/5 px-3">
-                  <span className="pt-mono text-[11px] font-semibold text-white/85">
+                  <span className="pt-mono text-xs font-semibold text-white/85">
                     {stage.stageCopy.dropOrPasteHint}
                   </span>
                 </div>
 
-                <div className="truncate pt-mono text-[10px] text-white/55">
+                <div className="truncate pt-mono text-[0.75rem] text-white/55">
                   {copy.stageHint}
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>PNG · JPEG · WEBP</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -556,7 +556,7 @@ export function ImageAnnotatorTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <PenTool className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {tool} · {getImageFormatLabel(format)}
               </span>
             </div>

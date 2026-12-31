@@ -574,11 +574,11 @@ export function ShippingLabelCropperTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Crop className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   VECTOR LABEL CROPPER
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {c.vectorModeVal}
                 </span>
               </div>
@@ -592,10 +592,10 @@ export function ShippingLabelCropperTool() {
                   {/* Top half mock shipping label */}
                   <div className="flex h-[46%] flex-col justify-between rounded-sm border border-slate-800/70 p-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="pt-mono text-[7px] font-extrabold text-slate-900">
+                      <span className="pt-mono text-[0.75rem] font-extrabold text-slate-900">
                         PRIORITY MAIL
                       </span>
-                      <span className="rounded-sm bg-slate-900 px-1 pt-mono text-[6px] font-bold text-white">
+                      <span className="rounded-sm bg-slate-900 px-1 pt-mono text-[0.75rem] font-bold text-white">
                         P
                       </span>
                     </div>
@@ -660,7 +660,7 @@ export function ShippingLabelCropperTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{isAnalyzing ? c.analyzing : c.dropTitle}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {c.pickBtn} →
@@ -673,7 +673,7 @@ export function ShippingLabelCropperTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Crop className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 → {paperShortLabel[paper]}
               </span>
             </div>
@@ -686,7 +686,7 @@ export function ShippingLabelCropperTool() {
               <div className="space-y-2.5">
                 {/* Thermal Paper 4 Flat Keycaps */}
                 <div className="space-y-1.5">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {c.paperLabel}
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -695,7 +695,7 @@ export function ShippingLabelCropperTool() {
                         key={pid}
                         type="button"
                         onClick={() => setPaper(pid)}
-                        className={`cursor-pointer border px-1.5 py-1.5 pt-mono text-[11px] font-bold transition-all ${
+                        className={`cursor-pointer border px-1.5 py-1.5 pt-mono text-xs font-bold transition-all ${
                           paper === pid
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] shadow-sm'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
@@ -710,7 +710,7 @@ export function ShippingLabelCropperTool() {
 
                 {/* Crop Region 6 Flat Keycaps */}
                 <div className="space-y-1.5">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {c.presetLabel}
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -719,7 +719,7 @@ export function ShippingLabelCropperTool() {
                         key={k}
                         type="button"
                         onClick={() => setPreset(k)}
-                        className={`cursor-pointer border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                        className={`cursor-pointer border px-2 py-1.5 text-xs font-semibold transition-colors ${
                           preset === k
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
@@ -741,7 +741,7 @@ export function ShippingLabelCropperTool() {
                         ] as const
                       ).map(([edge, label, minPct, maxPct]) => (
                         <label key={edge} className="flex flex-col gap-0.5">
-                          <span className="pt-mono text-[9px] font-semibold text-[var(--pt-ink-muted)]">
+                          <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                             {label}
                           </span>
                           <input
@@ -753,7 +753,7 @@ export function ShippingLabelCropperTool() {
                               const n = Number.parseInt(e.target.value, 10)
                               if (Number.isFinite(n)) updateCustomEdge(edge, n)
                             }}
-                            className="w-full rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-1 pt-mono text-[11px] text-[var(--pt-ink)]"
+                            className="w-full rounded border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-1 pt-mono text-xs text-[var(--pt-ink)]"
                           />
                         </label>
                       ))}
@@ -763,7 +763,7 @@ export function ShippingLabelCropperTool() {
 
                 {/* Rotation 5 Flat Keycaps */}
                 <div className="space-y-1.5">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {c.rotationLabel}
                   </span>
                   <div className="grid grid-cols-5 gap-1.5">
@@ -772,7 +772,7 @@ export function ShippingLabelCropperTool() {
                         key={rot}
                         type="button"
                         onClick={() => setRotation(rot)}
-                        className={`cursor-pointer border py-1.5 pt-mono text-[11px] font-bold transition-colors ${
+                        className={`cursor-pointer border py-1.5 pt-mono text-xs font-bold transition-colors ${
                           rotation === rot
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)] hover:border-[var(--pt-border-strong)]'
@@ -786,7 +786,7 @@ export function ShippingLabelCropperTool() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>thermal-labels.pdf</span>
                 <span>{c.vectorBadge}</span>
               </div>
@@ -1085,7 +1085,7 @@ export function ShippingLabelCropperTool() {
                           <div className="truncate text-xs font-semibold text-[var(--pt-ink)]">
                             #{idx + 1} · {p.fileName}
                           </div>
-                          <div className="mt-0.5 flex items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                          <div className="mt-0.5 flex items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                             <span>P.{p.pageIndex + 1}</span>
                             <span>
                               {Math.round(p.widthPt)}×{Math.round(p.heightPt)}pt
@@ -1164,7 +1164,7 @@ export function ShippingLabelCropperTool() {
                         height: `${(activeCropBox.bottom - activeCropBox.top) * 100}%`,
                       }}
                     >
-                      <span className="absolute -top-5 left-0 bg-[var(--pt-accent)] px-1.5 py-0.5 pt-mono text-[10px] font-bold text-[var(--pt-accent-ink)]">
+                      <span className="absolute -top-5 left-0 bg-[var(--pt-accent)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent-ink)]">
                         {paper.toUpperCase()} VECTOR CROP
                       </span>
                     </div>

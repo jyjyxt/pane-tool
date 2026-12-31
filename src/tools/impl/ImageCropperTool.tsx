@@ -396,11 +396,11 @@ export function ImageCropperTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Crop className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.frameEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {aspect === 'free' ? copy.aspectFree : aspect}
                 </span>
               </div>
@@ -433,13 +433,13 @@ export function ImageCropperTool() {
                       <div key={idx} className="border border-white/50" />
                     ))}
                   </div>
-                  <span className="z-10 rounded bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white">
+                  <span className="z-10 rounded bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
                     {circleMask ? '1:1 ●' : aspect === 'free' ? copy.aspectFree : aspect}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{stage.stageCopy.dropOrPasteHint}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -452,7 +452,7 @@ export function ImageCropperTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Crop className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {circleMask ? 'CIRCLE' : aspect} · {getImageFormatLabel(format)}
               </span>
             </div>
@@ -463,7 +463,7 @@ export function ImageCropperTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-2">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.selectionEyebrow}
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">

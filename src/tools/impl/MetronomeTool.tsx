@@ -1002,7 +1002,7 @@ export function MetronomeTool() {
                         onChange={(e) => setVolume(Number(e.target.value))}
                         className="w-28 accent-[var(--pt-accent)]"
                       />
-                      <span className="pt-mono w-8 text-right text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                      <span className="pt-mono w-8 text-right text-xs tabular-nums text-[var(--pt-ink-muted)]">
                         {Math.round(volume * 100)}%
                       </span>
                     </div>

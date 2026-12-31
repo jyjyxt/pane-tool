@@ -323,7 +323,7 @@ export function VideoToGifTool() {
         <div className="relative overflow-x-clip py-2 sm:py-4 lg:my-auto">
           <div className="relative mx-auto max-w-[1160px]">
             <div className="mb-4 hidden items-center justify-between gap-4 px-1 lg:flex">
-              <div className="inline-flex items-center gap-2 pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+              <div className="inline-flex items-center gap-2 pt-mono text-xs font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
                 <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-accent)]" />
                 <span>{copy.deckStandbyLabel}</span>
               </div>
@@ -342,7 +342,7 @@ export function VideoToGifTool() {
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <span className="pt-label">IN · {copy.deckSourceLabel}</span>
-                  <span className="pt-mono text-[10px] font-bold text-[var(--pt-ink-muted)]">
+                  <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
                     MP4 · MOV · WEBM
                   </span>
                 </div>
@@ -358,7 +358,7 @@ export function VideoToGifTool() {
                   <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 border-white/25 group-hover/screen:border-[var(--pt-accent)]" />
                   <span aria-hidden="true" className="pointer-events-none absolute right-2.5 bottom-2.5 h-3.5 w-3.5 border-r-2 border-b-2 border-white/25 group-hover/screen:border-[var(--pt-accent)]" />
 
-                  <div className="flex items-center justify-between gap-2 pt-mono text-[11px]">
+                  <div className="flex items-center justify-between gap-2 pt-mono text-xs">
                     <span className="inline-flex items-center gap-1.5 font-bold">
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
                       CLIP SEGMENT
@@ -376,7 +376,7 @@ export function VideoToGifTool() {
                       </div>
                     </div>
                     <div
-                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-[11px] font-bold tracking-wider transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
+                      className="flex shrink-0 items-center gap-2 border border-white/15 bg-white/8 px-3 py-2 pt-mono text-xs font-bold tracking-wider transition-all group-hover/screen:border-[var(--pt-accent)] group-hover/screen:bg-[var(--pt-accent)] group-hover/screen:text-[var(--pt-accent-ink)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       <Upload className="h-3.5 w-3.5" />
@@ -391,14 +391,14 @@ export function VideoToGifTool() {
                         className="absolute inset-y-0 left-[18%] right-[32%] border-x-2 border-[var(--pt-accent)] bg-[var(--pt-accent)]/30"
                       />
                     </div>
-                    <div className="flex justify-between pt-mono text-[10px] text-[var(--pt-surface-dark-muted)]">
+                    <div className="flex justify-between pt-mono text-[0.75rem] text-[var(--pt-surface-dark-muted)]">
                       <span>IN 00:01.2</span>
                       <span>OUT 00:07.2</span>
                     </div>
                   </div>
                 </button>
 
-                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[10px] tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                <div className="mt-3 flex items-center justify-between gap-2 px-1 pt-mono text-[0.75rem] tracking-wider text-[var(--pt-ink-muted)] uppercase">
                   <span>MP4 · MOV · MKV · WEBM · AVI · FLV</span>
                   <Film className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 </div>
@@ -407,7 +407,7 @@ export function VideoToGifTool() {
               {/* Center Bus */}
               <div className="flex flex-col items-center justify-center gap-3 text-center">
                 <div
-                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-widest text-[var(--pt-ink-muted)] uppercase"
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-widest text-[var(--pt-ink-muted)] uppercase"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   VIDEO → GIF
@@ -423,14 +423,14 @@ export function VideoToGifTool() {
                   <div className="h-px flex-1 border-t border-dashed border-[var(--pt-border-strong)]" />
                 </div>
                 <div
-                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-[11px] font-bold text-[var(--pt-ink)]"
+                  className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-3 py-1 pt-mono text-xs font-bold text-[var(--pt-ink)]"
                   style={{ borderRadius: 'var(--pt-radius-pill)' }}
                 >
                   <span>
                     {width}px · {fps} FPS
                   </span>
                 </div>
-                <p className="px-1 text-[11px] text-[var(--pt-ink-muted)]">
+                <p className="px-1 text-xs text-[var(--pt-ink-muted)]">
                   {maxColors} colors · {loop ? copy.loopForever : '1×'}
                 </p>
               </div>
@@ -443,7 +443,7 @@ export function VideoToGifTool() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="pt-label">OUT · {copy.deckTargetLabel}</span>
-                    <span className="pt-mono text-[11px] font-bold text-[var(--pt-accent)]">
+                    <span className="pt-mono text-xs font-bold text-[var(--pt-accent)]">
                       {width}px · {fps} FPS
                     </span>
                   </div>
@@ -469,7 +469,7 @@ export function VideoToGifTool() {
                           <span className="pt-mono text-sm font-black">{p.label}</span>
                           <span
                             className={cn(
-                              'mt-0.5 text-[10.5px]',
+                              'mt-0.5 text-[0.75rem]',
                               active ? 'opacity-90' : 'text-[var(--pt-ink-muted)]',
                             )}
                           >
@@ -482,7 +482,7 @@ export function VideoToGifTool() {
 
                   {/* Inline FPS Slider */}
                   <div className="space-y-1 pt-1">
-                    <div className="flex items-center justify-between pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
+                    <div className="flex items-center justify-between pt-mono text-xs font-semibold text-[var(--pt-ink-soft)]">
                       <span>{copy.fpsLabel(fps)}</span>
                     </div>
                     <input
@@ -501,7 +501,7 @@ export function VideoToGifTool() {
                 <div className="mt-3 space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
+                      <span className="pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-muted)] uppercase">
                         {copy.deckColorsShort}
                       </span>
                       <div
@@ -515,7 +515,7 @@ export function VideoToGifTool() {
                             aria-pressed={maxColors === c}
                             onClick={() => setMaxColors(c)}
                             className={cn(
-                              'cursor-pointer px-2 py-0.5 pt-mono text-[10px] font-bold transition-colors',
+                              'cursor-pointer px-2 py-0.5 pt-mono text-[0.75rem] font-bold transition-colors',
                               maxColors === c
                                 ? 'bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] shadow-xs'
                                 : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -533,7 +533,7 @@ export function VideoToGifTool() {
                       aria-pressed={loop}
                       onClick={() => setLoop((v) => !v)}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[10px] font-bold transition-colors',
+                        'inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 pt-mono text-[0.75rem] font-bold transition-colors',
                         loop
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
@@ -549,10 +549,10 @@ export function VideoToGifTool() {
                     className="flex items-center justify-between gap-2 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
-                    <span className="truncate pt-mono text-[11px] font-semibold text-[var(--pt-ink)]">
+                    <span className="truncate pt-mono text-xs font-semibold text-[var(--pt-ink)]">
                       clip-{width}px-{fps}fps.gif
                     </span>
-                    <span className="shrink-0 pt-mono text-[10px] font-bold text-[var(--pt-ink-muted)] uppercase">
+                    <span className="shrink-0 pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)] uppercase">
                       {maxColors}C
                     </span>
                   </div>

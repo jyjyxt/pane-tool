@@ -483,7 +483,7 @@ export function AudioFrequencyDial({
 
         {/* Centered Frequency & Musical Pitch Readout */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-2 text-center">
-          <span className="pt-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--pt-accent)]">
+          <span className="pt-mono text-[0.75rem] font-bold uppercase tracking-[0.18em] text-[var(--pt-accent)]">
             {pitchLabel}
           </span>
 
@@ -559,7 +559,7 @@ export function AudioFrequencyDial({
           </div>
 
           {subBadge && (
-            <span className="pt-mono mt-1.5 text-[11px] font-semibold tabular-nums text-[var(--pt-ink-muted)]">
+            <span className="pt-mono mt-1.5 text-xs font-semibold tabular-nums text-[var(--pt-ink-muted)]">
               {subBadge}
             </span>
           )}
@@ -567,7 +567,7 @@ export function AudioFrequencyDial({
       </div>
 
       {!isFullscreen && dragHint && (
-        <p className="pt-mono mt-1 text-center text-[11px] text-[var(--pt-ink-muted)] opacity-85">
+        <p className="pt-mono mt-1 text-center text-xs text-[var(--pt-ink-muted)] opacity-85">
           {dragHint}
         </p>
       )}

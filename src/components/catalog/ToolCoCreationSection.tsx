@@ -438,7 +438,7 @@ function CreditRow({
     >
       <div className="flex min-w-0 items-start gap-2.5">
         <span
-          className="mt-0.5 inline-flex shrink-0 items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.7rem] font-semibold text-[var(--pt-accent)]"
+          className="mt-0.5 inline-flex shrink-0 items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]"
           style={{ borderRadius: 'var(--pt-radius-pill)' }}
         >
           <KindIcon kind={credit.kind} className="h-3 w-3" />
@@ -460,7 +460,7 @@ function CreditRow({
           >
             <span className="truncate">{displayName}</span>
             {hostLabel && (
-              <span className="shrink-0 pt-mono text-[0.7rem] font-normal text-[var(--pt-ink-muted)]">
+              <span className="shrink-0 pt-mono text-[0.75rem] font-normal text-[var(--pt-ink-muted)]">
                 · {hostLabel}
               </span>
             )}
@@ -469,7 +469,7 @@ function CreditRow({
         ) : (
           <span className="font-semibold text-[var(--pt-ink)]">{displayName}</span>
         )}
-        <span className="pt-mono text-[0.72rem] text-[var(--pt-ink-muted)]">
+        <span className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
           {credit.date}
         </span>
       </div>
@@ -770,7 +770,7 @@ export function ToolCoCreationSection({
           >
             <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
               <span
-                className="inline-flex shrink-0 items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[0.7rem] font-bold text-[var(--pt-accent)]"
+                className="inline-flex shrink-0 items-center gap-1 border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]"
                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
               >
                 <Award className="h-3 w-3" />
@@ -932,7 +932,7 @@ export function ToolCoCreationSection({
                     className="text-xs"
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[0.72rem] text-[var(--pt-ink-muted)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-[var(--pt-ink-muted)]">
                   <span className="inline-flex items-center gap-1.5">
                     <HeartHandshake className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
                     <span>{copy.optionalHint}</span>

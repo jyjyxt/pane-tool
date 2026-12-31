@@ -345,11 +345,11 @@ export function ImageMemeTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Type className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.previewEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {style}
                 </span>
               </div>
@@ -384,7 +384,7 @@ export function ImageMemeTool() {
                     <span />
                   )}
 
-                  <span className="relative z-10 rounded-full bg-black/55 px-3 py-1 pt-mono text-[10px] text-white/90 backdrop-blur-xs">
+                  <span className="relative z-10 rounded-full bg-black/55 px-3 py-1 pt-mono text-[0.75rem] text-white/90 backdrop-blur-xs">
                     {stage.stageCopy.dropOrPasteHint}
                   </span>
 
@@ -411,7 +411,7 @@ export function ImageMemeTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>PNG · JPEG · WEBP</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -424,7 +424,7 @@ export function ImageMemeTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Type className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {getImageFormatLabel(format)}
               </span>
             </div>
@@ -435,7 +435,7 @@ export function ImageMemeTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.styleLabel}
                 </span>
                 <div className="flex flex-col gap-1.5">

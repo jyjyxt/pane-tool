@@ -727,7 +727,7 @@ export function IntervalTimerTool() {
           {formatDurationMs(Math.ceil(remainingMs / 1000) * 1000)}
         </span>
 
-        <span className="mt-2.5 max-w-[85%] truncate rounded-full border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2.5 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink-soft)]">
+        <span className="mt-2.5 max-w-[85%] truncate rounded-full border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-elevated)] px-2.5 py-0.5 pt-mono text-xs font-semibold text-[var(--pt-ink-soft)]">
           {finished
             ? copy.finishedMsg
             : nextSeg

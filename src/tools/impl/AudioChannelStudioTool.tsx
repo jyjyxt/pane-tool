@@ -1074,11 +1074,11 @@ export function AudioChannelStudioTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Headphones className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {t.deckEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {t.modeShort[mode]}
                 </span>
               </div>
@@ -1090,7 +1090,7 @@ export function AudioChannelStudioTool() {
                 {/* Simulated Dual-Channel L/R Waveform Bars */}
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="w-4 pt-mono text-[10px] font-bold text-[var(--pt-accent)]">
+                    <span className="w-4 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
                       {t.leftChannel}
                     </span>
                     <div className="flex h-8 flex-1 items-center gap-[3px]">
@@ -1114,7 +1114,7 @@ export function AudioChannelStudioTool() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="w-4 pt-mono text-[10px] font-bold text-sky-400">
+                    <span className="w-4 pt-mono text-[0.75rem] font-bold text-sky-400">
                       {t.rightChannel}
                     </span>
                     <div className="flex h-8 flex-1 items-center gap-[3px]">
@@ -1142,13 +1142,13 @@ export function AudioChannelStudioTool() {
                 </div>
 
                 <div className="flex h-9 items-center justify-center rounded border border-dashed border-[var(--pt-accent)]/70 bg-white/5 px-3">
-                  <span className="pt-mono text-[11px] font-semibold text-white/85">
+                  <span className="pt-mono text-xs font-semibold text-white/85">
                     {stage.stageCopy.dropHint}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>MP3 · WAV · FLAC · M4A · OGG</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadAudio} →
@@ -1161,7 +1161,7 @@ export function AudioChannelStudioTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Sliders className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {t.modeShort[mode]} · WAV
               </span>
             </div>

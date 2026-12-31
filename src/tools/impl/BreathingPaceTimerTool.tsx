@@ -932,7 +932,7 @@ export function BreathingPaceTimerTool() {
                 {copy.phases[key]}
               </span>
             </div>
-            <span className="pt-mono mt-0.5 text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+            <span className="pt-mono mt-0.5 text-xs tabular-nums text-[var(--pt-ink-muted)]">
               {dur > 0 ? `${formatNum(dur)}${copy.secondsShort}` : '—'}
             </span>
           </div>

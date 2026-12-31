@@ -456,7 +456,7 @@ export function StatementSourceViewer({
           <div
             role="group"
             aria-label={copy.zoomLabel}
-            className="inline-flex items-center border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5 pt-mono text-[10px]"
+            className="inline-flex items-center border border-[var(--pt-border)] bg-[var(--pt-surface)] p-0.5 pt-mono text-[0.75rem]"
           >
             {ZOOM_LEVELS.map((lvl) => (
               <button
@@ -477,7 +477,7 @@ export function StatementSourceViewer({
 
           {/* Page Stepper */}
           {activeSource.pageCount > 1 && (
-            <div className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1 py-0.5 pt-mono text-[11px]">
+            <div className="inline-flex items-center gap-1 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1 py-0.5 pt-mono text-xs">
               <button
                 type="button"
                 disabled={clampedPage <= 1}
@@ -516,7 +516,7 @@ export function StatementSourceViewer({
       </div>
 
       {/* Column Divider Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] px-3 py-2 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] px-3 py-2 text-xs">
         <ToolButton
           variant={showDividers ? 'primary' : 'secondary'}
           size="sm"
@@ -530,7 +530,7 @@ export function StatementSourceViewer({
           <button
             type="button"
             onClick={onResetSplits}
-            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-[11px] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+            className="inline-flex cursor-pointer items-center gap-1 pt-mono text-xs text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
           >
             <RotateCcw className="h-3 w-3" />
             {copy.resetDividers}
@@ -543,7 +543,7 @@ export function StatementSourceViewer({
       {/* Column Zone Legend (visible when manual dividers are active) */}
       {showDividers && (
         <div className="border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)]/60 px-3 py-1.5">
-          <div className="relative h-5 w-full overflow-hidden border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] pt-mono text-[10px] font-semibold">
+          <div className="relative h-5 w-full overflow-hidden border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] pt-mono text-[0.75rem] font-semibold">
             <span
               className="absolute inset-y-0 flex items-center justify-center truncate bg-blue-500/15 px-1 text-blue-600 dark:text-blue-300"
               style={{ left: '0%', width: `${safeSplits.dateEnd}%` }}
@@ -587,7 +587,7 @@ export function StatementSourceViewer({
               {copy.colBalance}
             </span>
           </div>
-          <div className="mt-1 text-[10px] text-[var(--pt-ink-muted)]">{copy.dragHint}</div>
+          <div className="mt-1 text-[0.75rem] text-[var(--pt-ink-muted)]">{copy.dragHint}</div>
         </div>
       )}
 
@@ -612,7 +612,7 @@ export function StatementSourceViewer({
 
           {isRendering && renderedUrl && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/50">
-              <span className="border border-neutral-300 bg-white px-2.5 py-1 pt-mono text-[11px] text-neutral-700 shadow-sm">
+              <span className="border border-neutral-300 bg-white px-2.5 py-1 pt-mono text-xs text-neutral-700 shadow-sm">
                 {copy.loadingPage}
               </span>
             </div>
@@ -713,7 +713,7 @@ export function StatementSourceViewer({
                   />
                   {/* Tactile grab handle at top */}
                   <div
-                    className={`absolute top-1.5 flex items-center justify-center rounded-full px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white shadow-md transition-transform ${
+                    className={`absolute top-1.5 flex items-center justify-center rounded-full px-1.5 py-0.5 pt-mono text-[0.75rem] font-bold text-white shadow-md transition-transform ${
                       isDraggingThis
                         ? 'scale-110 ring-2 ring-white'
                         : 'group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-white'

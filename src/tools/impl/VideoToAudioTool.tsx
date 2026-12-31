@@ -160,11 +160,11 @@ export function VideoToAudioTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Music className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.eyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {audioFormat === 'wav' ? '16-BIT PCM' : `${bitrateKbps} KBPS`}
                 </span>
               </div>
@@ -173,7 +173,7 @@ export function VideoToAudioTool() {
                 className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="flex items-center justify-between pt-mono text-[10px] text-white/55">
+                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/55">
                   <span>STEREO TRACK</span>
                   <span>48 kHz</span>
                 </div>
@@ -191,13 +191,13 @@ export function VideoToAudioTool() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-mono text-[10px] text-white/60">
+                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/60">
                   <span>{stage.stageCopy.dropHint}</span>
                   <span className="text-[var(--pt-accent)]">.{audioFormat.toUpperCase()}</span>
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>MP4 · WEBM · MOV · MKV</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadVideo} →
@@ -210,7 +210,7 @@ export function VideoToAudioTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Music className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 VIDEO → {audioFormat.toUpperCase()}
               </span>
             </div>
@@ -221,7 +221,7 @@ export function VideoToAudioTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-2">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.formatLabel}
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -245,7 +245,7 @@ export function VideoToAudioTool() {
 
               {audioFormat !== 'wav' && (
                 <div className="space-y-1.5">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.bitrateLabel}
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -268,7 +268,7 @@ export function VideoToAudioTool() {
                 </div>
               )}
 
-              <p className="border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <p className="border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 {audioFormat === 'wav' ? copy.losslessNote : copy.mp3Note}
               </p>
             </div>

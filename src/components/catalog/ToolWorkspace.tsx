@@ -659,7 +659,7 @@ export function ToolWorkspace({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="pt-mono shrink-0 text-[0.72rem] font-semibold text-[var(--pt-accent)]">
+                          <span className="pt-mono shrink-0 text-[0.75rem] font-semibold text-[var(--pt-accent)]">
                             {rel.code}
                           </span>
                           <span className="truncate text-xs font-semibold text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">

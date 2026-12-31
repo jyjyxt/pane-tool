@@ -1455,7 +1455,7 @@ export function AlarmClockTool() {
                   className="pt-mono inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-pill)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1 text-xs font-bold tabular-nums text-[var(--pt-ink)] transition-colors hover:border-[var(--pt-border-strong)]"
                 >
                   <span>{now ? formatLiveClock(now, use12h) : '--:--:--'}</span>
-                  <span className="text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                  <span className="text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                     {use12h ? copy.toggle12hLabel : copy.toggle24hLabel}
                   </span>
                 </button>
@@ -1485,7 +1485,7 @@ export function AlarmClockTool() {
                     {copy.settingsBtn}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="hidden text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+                    <span className="hidden text-xs text-[var(--pt-ink-muted)] sm:inline">
                       {copy.soundHint}
                     </span>
                     <button
@@ -1537,7 +1537,7 @@ export function AlarmClockTool() {
                       onChange={(e) => setVolume(Number(e.target.value) / 100)}
                       className="w-full max-w-[160px] accent-[var(--pt-accent)]"
                     />
-                    <span className="pt-mono w-8 text-[11px] tabular-nums text-[var(--pt-ink-muted)]">
+                    <span className="pt-mono w-8 text-xs tabular-nums text-[var(--pt-ink-muted)]">
                       {Math.round(volume * 100)}%
                     </span>
                   </div>
@@ -1549,7 +1549,7 @@ export function AlarmClockTool() {
                       title={copy.gentleWakeTitle}
                       onClick={() => setGentleWake((v) => !v)}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors',
                         gentleWake
                           ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1571,7 +1571,7 @@ export function AlarmClockTool() {
                       }
                       onClick={() => setKeepAwake((v) => !v)}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors',
                         keepAwake
                           ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1602,7 +1602,7 @@ export function AlarmClockTool() {
                       }
                       onClick={() => void handleToggleNotify()}
                       className={cn(
-                        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors',
                         enableNotify
                           ? 'border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)]'
                           : 'border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]',
@@ -1779,7 +1779,7 @@ export function AlarmClockTool() {
                                 </ToolBadge>
                               )}
                             </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                               <span>{copy.soundOptions[alarm.sound]}</span>
                               {alarm.enabled && nextMs !== null && (
                                 <>

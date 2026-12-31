@@ -328,11 +328,11 @@ export function VideoTrimmerTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Film className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   IN / OUT TIMELINE
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)]">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
                   {exactCut ? 'EXACT' : 'LOSSLESS'}
                 </span>
               </div>
@@ -342,7 +342,7 @@ export function VideoTrimmerTool() {
                 className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#111318] p-4"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="flex items-center justify-between pt-mono text-[10px] text-white/55">
+                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/55">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
                     CLIP PREVIEW
@@ -362,7 +362,7 @@ export function VideoTrimmerTool() {
 
                 {/* Visual IN / OUT Trim Bracket */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between pt-mono text-[10px] text-white/60">
+                  <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/60">
                     <span>IN 00:02.40</span>
                     <span>OUT 00:14.80</span>
                   </div>
@@ -379,7 +379,7 @@ export function VideoTrimmerTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>MP4 · WEBM · MOV · MKV</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {copy.uploadBtn} →
@@ -392,7 +392,7 @@ export function VideoTrimmerTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Scissors className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {exactCut ? 'EXACT' : 'COPY'} → {format.toUpperCase()}
               </span>
             </div>
@@ -405,10 +405,10 @@ export function VideoTrimmerTool() {
               {/* Cut Mode Selector */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.cutModeLabel}
                   </span>
-                  <span className="pt-mono text-[10px] font-semibold text-[var(--pt-accent)]">
+                  <span className="pt-mono text-[0.75rem] font-semibold text-[var(--pt-accent)]">
                     {exactCut ? 'H.264 / VP9' : 'STREAM COPY'}
                   </span>
                 </div>
@@ -425,7 +425,7 @@ export function VideoTrimmerTool() {
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
                     <span className="text-xs font-bold">{copy.cutModeFastShort}</span>
-                    <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="text-xs text-[var(--pt-ink-muted)]">
                       {copy.cutModeFastDesc}
                     </span>
                   </button>
@@ -440,7 +440,7 @@ export function VideoTrimmerTool() {
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
                     <span className="text-xs font-bold">{copy.cutModeExactShort}</span>
-                    <span className="text-[11px] text-[var(--pt-ink-muted)]">
+                    <span className="text-xs text-[var(--pt-ink-muted)]">
                       {copy.cutModeExactDesc}
                     </span>
                   </button>
@@ -449,7 +449,7 @@ export function VideoTrimmerTool() {
 
               {/* Output Format 2x2 Keycaps */}
               <div className="space-y-2">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.formatLabel}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -469,7 +469,7 @@ export function VideoTrimmerTool() {
                       >
                         <span className="pt-mono text-xs font-extrabold">{opt.label}</span>
                         <span
-                          className={`pt-mono text-[10px] ${
+                          className={`pt-mono text-[0.75rem] ${
                             active ? 'opacity-85' : 'text-[var(--pt-ink-muted)]'
                           }`}
                         >
@@ -482,7 +482,7 @@ export function VideoTrimmerTool() {
               </div>
 
               {/* Output Filename Preview */}
-              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">clip-trimmed.{format}</span>
                 <span>{exactCut ? 'HIGH QUALITY' : 'NO RE-ENCODE'}</span>
               </div>
@@ -502,7 +502,7 @@ export function VideoTrimmerTool() {
             >
               <Scissors className="h-7 w-7 text-[var(--pt-accent)]" />
               <span className="text-sm font-bold text-[var(--pt-ink)]">{copy.deckTapHint}</span>
-              <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <span className="pt-mono text-xs text-[var(--pt-ink-muted)]">
                 MP4 · WebM · MOV · MKV
               </span>
             </button>

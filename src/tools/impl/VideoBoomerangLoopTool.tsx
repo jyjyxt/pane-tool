@@ -1791,11 +1791,11 @@ export function VideoBoomerangLoopTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Film className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.sourceEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   {maxSide > 0 ? `≤${maxSide}px` : copy.sizeOriginal} · {fps} FPS
                 </span>
               </div>
@@ -1804,7 +1804,7 @@ export function VideoBoomerangLoopTool() {
                 className="flex aspect-[16/10] w-full flex-col items-center justify-between border border-white/10 bg-[#12151e] p-4"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="flex w-full items-center justify-between pt-mono text-[10px] text-white/55">
+                <div className="flex w-full items-center justify-between pt-mono text-[0.75rem] text-white/55">
                   <span>{activeModeMeta.label}</span>
                   <span>GIF · WEBM · STRIP</span>
                 </div>
@@ -1816,7 +1816,7 @@ export function VideoBoomerangLoopTool() {
                   <span className="pt-mono text-xs font-bold text-white">
                     {activeModeMeta.desc}
                   </span>
-                  <span className="pt-mono text-[10px] text-white/60">
+                  <span className="pt-mono text-[0.75rem] text-white/60">
                     {stage.stageCopy.dropHint}
                   </span>
                 </div>
@@ -1840,7 +1840,7 @@ export function VideoBoomerangLoopTool() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>MP4 · WEBM · MOV</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {copy.chooseVideoBtn} →
@@ -1853,7 +1853,7 @@ export function VideoBoomerangLoopTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Repeat className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {loopMode}
               </span>
             </div>

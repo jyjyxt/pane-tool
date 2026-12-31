@@ -286,11 +286,11 @@ export function ImageChromaTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <Pipette className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {copy.controlsEyebrow}
                 </span>
-                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   TOL {tolerance} · {mode === 'transparent' ? 'ALPHA' : replaceHex.toUpperCase()}
                 </span>
               </div>
@@ -317,16 +317,16 @@ export function ImageChromaTool() {
                   <div className="h-9 w-9 rotate-45 rounded-md bg-[var(--pt-accent)]" />
                 </div>
                 {contiguous && (
-                  <span className="absolute top-3 left-3 flex h-4 w-4 items-center justify-center rounded-full border border-[var(--pt-accent)] bg-white/90 pt-mono text-[10px] font-bold text-[var(--pt-accent)]">
+                  <span className="absolute top-3 left-3 flex h-4 w-4 items-center justify-center rounded-full border border-[var(--pt-accent)] bg-white/90 pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
                     +
                   </span>
                 )}
-                <span className="pointer-events-none absolute bottom-2.5 z-10 rounded-full bg-black/60 px-3 py-1 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                <span className="pointer-events-none absolute bottom-2.5 z-10 rounded-full bg-black/60 px-3 py-1 pt-mono text-[0.75rem] font-semibold text-white backdrop-blur-xs">
                   {stage.stageCopy.dropOrPasteHint}
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center justify-between pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>{copy.controlsTitle}</span>
                 <span className="font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -339,7 +339,7 @@ export function ImageChromaTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <Pipette className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {mode === 'transparent' ? 'CUTOUT → PNG' : 'REPLACE → PNG'}
               </span>
             </div>
@@ -350,7 +350,7 @@ export function ImageChromaTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.actionLabel}
                 </span>
                 <div className="grid grid-cols-1 gap-1.5">
@@ -381,7 +381,7 @@ export function ImageChromaTool() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.matchModeLabel}
                 </span>
                 <div className="grid grid-cols-1 gap-1.5">
@@ -412,7 +412,7 @@ export function ImageChromaTool() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.toleranceLabel(tolerance)}
                 </span>
                 <div className="flex gap-1.5">
@@ -439,7 +439,7 @@ export function ImageChromaTool() {
 
               {mode === 'replace' && (
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                  <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.replaceColorLabel}
                   </span>
                   <div className="flex items-center gap-2">

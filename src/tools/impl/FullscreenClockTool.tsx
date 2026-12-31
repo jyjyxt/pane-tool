@@ -804,7 +804,7 @@ function FlipUnit({
       />
       <span className="relative z-0 leading-none">{value}</span>
       {subLabel && (
-        <span className="absolute top-1.5 left-1.5 z-20 pt-mono text-[10px] leading-none font-bold tracking-widest text-[var(--pt-accent)] sm:top-2 sm:left-2.5 sm:text-xs">
+        <span className="absolute top-1.5 left-1.5 z-20 pt-mono text-[0.75rem] leading-none font-bold tracking-widest text-[var(--pt-accent)] sm:top-2 sm:left-2.5 sm:text-xs">
           {subLabel}
         </span>
       )}
@@ -2043,7 +2043,7 @@ export function FullscreenClockTool() {
               )}
 
               {!isFullBleedStyle && showTimezone && tzInfo.tz && (
-                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 pt-mono text-[11px] tracking-[0.06em] text-[var(--pt-ink-muted)] opacity-75 sm:text-xs">
+                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 pt-mono text-xs tracking-[0.06em] text-[var(--pt-ink-muted)] opacity-75">
                   <span>{tzInfo.tz}</span>
                   <span aria-hidden="true">·</span>
                   <span>{tzInfo.summary}</span>

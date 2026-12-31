@@ -1008,11 +1008,11 @@ export function AutoBlurFacesTool() {
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 pt-mono text-[10px] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   <ScanFace className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
                   {t.controlsEyebrow}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[10px] font-semibold text-[var(--pt-ink-muted)] uppercase">
+                <span className="inline-flex items-center gap-1 rounded bg-[var(--pt-surface-alt)] px-2 py-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)] uppercase">
                   <ShieldCheck className="h-3 w-3 text-emerald-500" />
                   EXIF OFF
                 </span>
@@ -1037,7 +1037,7 @@ export function AutoBlurFacesTool() {
                     className="pointer-events-none absolute flex items-center justify-center border-2 border-emerald-400/90"
                     style={{ left: p.left, top: p.top, width: p.width, height: p.height }}
                   >
-                    <span className="absolute -top-3.5 left-0 rounded-xs bg-emerald-500 px-1 pt-mono text-[8px] font-bold text-white">
+                    <span className="absolute -top-3.5 left-0 rounded-xs bg-emerald-500 px-1 pt-mono text-[0.75rem] font-bold text-white">
                       #{idx + 1}
                     </span>
                     {effect === 'mosaic' && (
@@ -1078,12 +1078,12 @@ export function AutoBlurFacesTool() {
                   </div>
                 ))}
 
-                <span className="absolute bottom-2.5 rounded-full bg-black/60 px-3 py-0.5 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+                <span className="absolute bottom-2.5 rounded-full bg-black/60 px-3 py-0.5 pt-mono text-[0.75rem] font-semibold text-white backdrop-blur-xs">
                   {stage.stageCopy.dropOrPasteHint}
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+              <div className="mt-3 flex items-center justify-between gap-2 pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{t.dropSub}</span>
                 <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
                   {stage.stageCopy.uploadImage} →
@@ -1096,7 +1096,7 @@ export function AutoBlurFacesTool() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-accent)] shadow-sm">
                 <ScanFace className="h-4 w-4" />
               </div>
-              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[10px] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
+              <span className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-ink-soft)] uppercase">
                 {effect === 'emoji' ? `EMOJI ${activeEmoji}` : effect.toUpperCase()} ·{' '}
                 {getImageFormatLabel(format)}
               </span>
