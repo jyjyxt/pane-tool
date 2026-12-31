@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Bookmark, Sparkles, Upload } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Sparkles, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
@@ -21,7 +21,6 @@ const NEW_RELEASES_COPY: Record<
     badgeCount: (n: number) => string
     newTag: string
     dropToOpen: string
-    tryNow: string
   }
 > = {
   en: {
@@ -30,7 +29,6 @@ const NEW_RELEASES_COPY: Record<
     badgeCount: (n) => `${n} NEW`,
     newTag: 'NEW',
     dropToOpen: 'Drop to open here',
-    tryNow: 'Try Now',
   },
   'zh-CN': {
     eyebrow: '近期上新 · 最新发布的纯本地工具',
@@ -38,7 +36,6 @@ const NEW_RELEASES_COPY: Record<
     badgeCount: (n) => `最新 ${n} 款`,
     newTag: 'NEW',
     dropToOpen: '松手直接用此工具打开',
-    tryNow: '立即试用',
   },
   ja: {
     eyebrow: '新着リリース · 最新のローカルツール',
@@ -46,7 +43,6 @@ const NEW_RELEASES_COPY: Record<
     badgeCount: (n) => `新着 ${n} 件`,
     newTag: 'NEW',
     dropToOpen: 'ドロップしてすぐ開く',
-    tryNow: '今すぐ試す',
   },
 }
 
@@ -156,14 +152,14 @@ export function NewReleasesSection({
                   navigate,
                 })
               }}
-              className={`pt-tool-card group relative flex w-[280px] shrink-0 snap-start flex-col justify-between overflow-hidden p-3.5 transition-all sm:w-auto sm:shrink sm:p-4 ${
+              className={`pt-tool-card group relative flex w-[280px] shrink-0 snap-start flex-col overflow-hidden p-3.5 transition-all sm:w-auto sm:shrink sm:p-4 ${
                 isDragOver
                   ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
                   : ''
               }`}
             >
               {isDragOver && (
-                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
+                <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
                   <div
                     className="inline-flex items-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-3 py-1.5 pt-mono text-xs font-bold text-[var(--pt-accent)]"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
@@ -174,76 +170,78 @@ export function NewReleasesSection({
                 </div>
               )}
 
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <Link
-                    to="/tools/$toolId"
-                    params={{ toolId: tool.id }}
-                    className="flex min-w-0 flex-1 items-start gap-2.5"
-                  >
-                    <div className="pt-icon-box flex h-9 w-9 shrink-0 items-center justify-center transition-colors group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
-                      <ToolIcon
-                        name={tool.iconName}
-                        className="h-4.5 w-4.5 stroke-[1.7]"
-                      />
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <div className="pt-icon-box flex h-9 w-9 shrink-0 items-center justify-center transition-all duration-200 group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
+                    <ToolIcon
+                      name={tool.iconName}
+                      className="h-4.5 w-4.5 stroke-[1.7] transition-transform duration-200 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-mono text-[0.7rem] font-bold tracking-[0.1em] uppercase">
+                      <span
+                        className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.625rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        {copy.newTag}
+                      </span>
+                      <span className="truncate text-[var(--pt-ink-muted)]">
+                        {catCopy.shortName || cat.shortName}
+                      </span>
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5 pt-mono text-[0.7rem] font-bold tracking-[0.1em] uppercase">
-                        <span
-                          className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.65rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
-                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
-                        >
-                          {copy.newTag}
-                        </span>
-                        <span className="text-[var(--pt-accent)]">{tool.code}</span>
-                        <span className="text-[var(--pt-ink-muted)]">·</span>
-                        <span className="truncate text-[var(--pt-ink-muted)]">
-                          {catCopy.shortName || cat.shortName}
-                        </span>
-                      </div>
-                      <h3 className="pt-display mt-1 text-base font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
+                    <h3 className="pt-display mt-0.5 text-base font-bold leading-snug text-[var(--pt-ink)] transition-colors group-hover:text-[var(--pt-accent)]">
+                      <Link
+                        to="/tools/$toolId"
+                        params={{ toolId: tool.id }}
+                        className="pt-card-link after:absolute after:inset-0 after:z-[1] after:content-[''] focus:outline-none"
+                      >
                         {toolCopy?.name ?? tool.name}
-                      </h3>
-                    </div>
-                  </Link>
+                      </Link>
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <span
+                    aria-hidden="true"
+                    className="pt-card-code-flip pt-mono text-[0.7rem] font-bold tracking-[0.08em] uppercase"
+                  >
+                    <span className="pt-card-code-face">{tool.code}</span>
+                    <span className="pt-card-launch-face">
+                      <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.2]" />
+                    </span>
+                  </span>
 
                   <button
                     type="button"
                     onClick={() => toggleFavorite(tool.id)}
+                    aria-label={
+                      fav
+                        ? messages.common.removeBookmark
+                        : messages.common.saveTool
+                    }
+                    aria-pressed={fav}
                     title={
                       fav
                         ? messages.common.removeBookmark
                         : messages.common.saveTool
                     }
-                    className={`pt-bookmark-btn cursor-pointer p-1 transition-colors ${
+                    className={`pt-bookmark-btn relative z-10 flex h-7 w-7 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pt-accent)] ${
                       fav
                         ? 'text-[var(--pt-accent)]'
                         : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
                     }`}
+                    style={{ borderRadius: 'var(--pt-radius-btn)' }}
                   >
                     <Bookmark className={`h-3.5 w-3.5 ${fav ? 'fill-current' : ''}`} />
                   </button>
                 </div>
-
-                <Link
-                  to="/tools/$toolId"
-                  params={{ toolId: tool.id }}
-                  className="mt-2.5 block"
-                >
-                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                    {toolCopy?.description ?? tool.description}
-                  </p>
-                </Link>
               </div>
 
-              <Link
-                to="/tools/$toolId"
-                params={{ toolId: tool.id }}
-                className="mt-3 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2 pt-mono text-[0.72rem] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-accent)]"
-              >
-                <span>{copy.tryNow}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </Link>
+              <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                {toolCopy?.description ?? tool.description}
+              </p>
             </div>
           )
         })}

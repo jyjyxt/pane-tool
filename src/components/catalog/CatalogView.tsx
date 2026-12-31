@@ -1,6 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
-  ArrowRight,
   ArrowUpRight,
   Bookmark,
   ChevronLeft,
@@ -526,12 +525,16 @@ export function CatalogView({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {pageData.items.map((tool) => {
                 const catCopy = getCategoryCopy(tool.category)
                 const toolCopy = getToolCopy(tool)
                 const fav = isFavorite(tool.id)
                 const isDragOver = hoveredCardId === tool.id
+                const showCategoryMeta =
+                  selectedCategory === 'all' || selectedCategory === 'favorites'
+                const isNew = isNewReleaseTool(tool.id)
+
                 return (
                   <div
                     key={tool.id}
@@ -559,14 +562,14 @@ export function CatalogView({
                         navigate,
                       })
                     }}
-                    className={`pt-tool-card group relative flex flex-col justify-between overflow-hidden p-3.5 transition-all sm:p-4 ${
+                    className={`pt-tool-card group relative flex flex-col overflow-hidden p-3.5 transition-all sm:p-4 ${
                       isDragOver
                         ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
                         : ''
                     }`}
                   >
                     {isDragOver && (
-                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
+                      <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[var(--pt-surface-elevated)]/92 backdrop-blur-[1px]">
                         <div
                           className="inline-flex items-center gap-2 border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface)] px-3 py-1.5 pt-mono text-xs font-bold text-[var(--pt-accent)]"
                           style={{ borderRadius: 'var(--pt-radius-input)' }}
@@ -576,71 +579,93 @@ export function CatalogView({
                         </div>
                       </div>
                     )}
-                    <div className="flex items-start justify-between gap-3">
-                      <Link
-                        to="/tools/$toolId"
-                        params={{ toolId: tool.id }}
-                        className="flex min-w-0 flex-1 items-start gap-3"
-                      >
-                        <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center transition-colors group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
+
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center transition-all duration-200 group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
                           <ToolIcon
                             name={tool.iconName}
-                            className="h-5 w-5 stroke-[1.6]"
+                            className="h-5 w-5 stroke-[1.6] transition-transform duration-200 group-hover:scale-105"
                           />
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5 pt-mono text-[0.75rem] font-bold tracking-[0.12em] text-[var(--pt-accent)] uppercase">
-                            {isNewReleaseTool(tool.id) && (
+
+                        <div className="flex min-h-10 min-w-0 flex-1 flex-col justify-center">
+                          {showCategoryMeta && (
+                            <div className="mb-0.5 flex flex-wrap items-center gap-1.5 pt-mono text-[0.7rem] font-bold tracking-[0.1em] uppercase">
+                              {isNew && (
+                                <span
+                                  className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.625rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
+                                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                                >
+                                  NEW
+                                </span>
+                              )}
+                              <span className="truncate text-[var(--pt-ink-muted)]">
+                                {catCopy.shortName}
+                              </span>
+                            </div>
+                          )}
+
+                          <CardHeading className="pt-display text-[1.03rem] font-bold leading-snug text-[var(--pt-ink)] transition-colors group-hover:text-[var(--pt-accent)] sm:text-[1.06rem]">
+                            <Link
+                              to="/tools/$toolId"
+                              params={{ toolId: tool.id }}
+                              className="pt-card-link after:absolute after:inset-0 after:z-[1] after:content-[''] focus:outline-none"
+                            >
+                              {toolCopy?.name ?? tool.name}
+                            </Link>
+                            {!showCategoryMeta && isNew && (
                               <span
-                                className="inline-flex items-center bg-[var(--pt-accent)] px-1.5 py-0.25 text-[0.65rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)]"
+                                className="ml-1.5 inline-flex items-center align-middle bg-[var(--pt-accent)] px-1.5 py-0.25 pt-mono text-[0.625rem] font-extrabold tracking-[0.14em] text-[var(--pt-accent-ink)] uppercase"
                                 style={{ borderRadius: 'var(--pt-radius-pill)' }}
                               >
                                 NEW
                               </span>
                             )}
-                            <span>{tool.code}</span>
-                            <span className="text-[var(--pt-ink-muted)]">·</span>
-                            <span className="text-[var(--pt-ink-muted)]">
-                              {catCopy.shortName}
-                            </span>
-                          </div>
-                          <CardHeading className="pt-display mt-0.5 text-lg font-bold leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)]">
-                            {toolCopy?.name ?? tool.name}
                           </CardHeading>
                         </div>
-                      </Link>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleFavorite(tool.id)}
-                        title={
-                          fav
-                            ? messages.common.removeBookmark
-                            : messages.common.saveTool
-                        }
-                        className={`pt-bookmark-btn cursor-pointer p-1.5 transition-colors ${
-                          fav
-                            ? 'text-[var(--pt-accent)]'
-                            : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
-                        }`}
-                      >
-                        <Bookmark className={`h-4 w-4 ${fav ? 'fill-current' : ''}`} />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span
+                          aria-hidden="true"
+                          className="pt-card-code-flip pt-mono text-[0.7rem] font-bold tracking-[0.08em] uppercase"
+                        >
+                          <span className="pt-card-code-face">{tool.code}</span>
+                          <span className="pt-card-launch-face">
+                            <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.2]" />
+                          </span>
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(tool.id)}
+                          aria-label={
+                            fav
+                              ? messages.common.removeBookmark
+                              : messages.common.saveTool
+                          }
+                          aria-pressed={fav}
+                          title={
+                            fav
+                              ? messages.common.removeBookmark
+                              : messages.common.saveTool
+                          }
+                          className={`pt-bookmark-btn relative z-10 flex h-7 w-7 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pt-accent)] ${
+                            fav
+                              ? 'text-[var(--pt-accent)]'
+                              : 'text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]'
+                          }`}
+                          style={{ borderRadius: 'var(--pt-radius-btn)' }}
+                        >
+                          <Bookmark className={`h-4 w-4 ${fav ? 'fill-current' : ''}`} />
+                        </button>
+                      </div>
                     </div>
 
-                    <Link
-                      to="/tools/$toolId"
-                      params={{ toolId: tool.id }}
-                      className="mt-3 block"
-                    >
-                      <p className="text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-                        {toolCopy?.description ?? tool.description}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between border-t border-[var(--pt-border-subtle)] pt-2.5 pt-mono text-[0.75rem] font-semibold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase group-hover:text-[var(--pt-ink)]">
-                        <span>{messages.common.openTool}</span>
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                      </div>
-                    </Link>
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
+                      {toolCopy?.description ?? tool.description}
+                    </p>
                   </div>
                 )
               })}

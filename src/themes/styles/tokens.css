@@ -1018,6 +1018,67 @@
   border-color: var(--pt-accent);
 }
 
+.pt-tool-card:has(.pt-card-link:focus-visible) {
+  border-color: var(--pt-accent);
+  box-shadow: 0 0 0 2px var(--pt-accent-soft);
+}
+
+.pt-card-code-flip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.5rem;
+  min-width: 2.55rem;
+  padding: 0 0.42rem;
+  overflow: hidden;
+  pointer-events: none;
+  border: 1px solid var(--pt-border-subtle);
+  border-radius: var(--pt-radius-pill);
+  background-color: var(--pt-surface-alt);
+  color: var(--pt-ink-muted);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.pt-card-code-face,
+.pt-card-launch-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 210ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    opacity 150ms ease;
+}
+
+.pt-card-launch-face {
+  position: absolute;
+  inset: 0;
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.pt-tool-card:hover .pt-card-code-flip,
+.pt-tool-card:has(.pt-card-link:focus-visible) .pt-card-code-flip {
+  border-color: var(--pt-accent);
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-ink);
+}
+
+.pt-tool-card:hover .pt-card-code-face,
+.pt-tool-card:has(.pt-card-link:focus-visible) .pt-card-code-face {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.pt-tool-card:hover .pt-card-launch-face,
+.pt-tool-card:has(.pt-card-link:focus-visible) .pt-card-launch-face {
+  transform: translateY(0);
+  opacity: 1;
+}
+
 .pt-input,
 .pt-textarea,
 .pt-select {
@@ -1364,7 +1425,10 @@
   .pt-clock-needle,
   .pt-clock-colon,
   .pt-clock-tick,
-  .pt-odometer-strip {
+  .pt-odometer-strip,
+  .pt-card-code-flip,
+  .pt-card-code-face,
+  .pt-card-launch-face {
     transition-duration: 0.01ms !important;
   }
 }

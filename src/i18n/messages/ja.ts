@@ -26,7 +26,6 @@ export const JA_MESSAGES: Messages = {
     light: 'ライト',
     dark: 'ダーク',
     backToCatalog: 'カタログへ戻る',
-    openTool: 'ツールを開く',
     saveTool: '保存する',
     saved: '保存済み',
     removeBookmark: 'ブックマークを解除',

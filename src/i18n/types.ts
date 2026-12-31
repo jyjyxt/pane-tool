@@ -55,7 +55,6 @@ export interface Messages {
     light: string
     dark: string
     backToCatalog: string
-    openTool: string
     saveTool: string
     saved: string
     removeBookmark: string

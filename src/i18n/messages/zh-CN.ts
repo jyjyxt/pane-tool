@@ -26,7 +26,6 @@ export const ZH_CN_MESSAGES: Messages = {
     light: '浅色',
     dark: '深色',
     backToCatalog: '返回工具目录',
-    openTool: '打开工具',
     saveTool: '收藏工具',
     saved: '已收藏',
     removeBookmark: '取消收藏',

@@ -26,7 +26,6 @@ export const EN_MESSAGES: Messages = {
     light: 'Light',
     dark: 'Dark',
     backToCatalog: 'Return to Catalog',
-    openTool: 'Open Tool',
     saveTool: 'Save Tool',
     saved: 'Saved',
     removeBookmark: 'Remove bookmark',
