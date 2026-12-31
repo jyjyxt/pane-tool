@@ -2,7 +2,6 @@ import type { Messages } from '../types'
 
 export const EN_MESSAGES: Messages = {
   brand: {
-    subtitle: 'EVERYDAY TOOLBOX',
     localBadge: 'LOCAL',
   },
   nav: {

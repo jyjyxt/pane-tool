@@ -31,7 +31,6 @@ export interface LocalizedTheme {
 
 export interface Messages {
   brand: {
-    subtitle: string
     localBadge: string
   }
   nav: {

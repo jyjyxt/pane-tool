@@ -93,24 +93,37 @@
     0 12px 30px rgba(0, 0, 0, 0.32);
 }
 
-/* Sidebar Rail & Brand Masthead */
-[data-theme='nudge'] .pt-sidebar {
-  border-right-color: var(--pt-border-subtle);
+/* Top Navigation Bar & Brand Mark */
+[data-theme='nudge'] .pt-topbar {
+  border-bottom-color: var(--pt-border-subtle);
 }
 
-[data-theme='nudge'] .pt-brand-header {
-  margin: 0.75rem 0.65rem 0.25rem;
-  padding: 0.85rem 0.85rem 0.75rem;
-  border-radius: var(--pt-radius-card);
-  background-color: var(--pt-surface);
-  border: 1px solid var(--pt-border);
-  box-shadow: inset 0 1px 0 var(--pt-nudge-rim);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+[data-theme='nudge'] .pt-topbar-btn {
+  border-radius: var(--pt-radius-btn);
+  text-transform: none;
+  font-weight: 600;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-[data-theme='nudge'] .pt-brand-header:hover {
-  background-color: var(--pt-surface-elevated);
-  border-color: var(--pt-border-strong);
+[data-theme='nudge'] .pt-topbar-btn:active {
+  transform: scale(0.97);
+}
+
+[data-theme='nudge'] .pt-topbar-btn[data-active='true'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 var(--pt-accent-lip),
+    0 3px 10px var(--pt-accent-soft);
+}
+
+[data-theme='nudge'] .pt-topbar-popover {
+  box-shadow:
+    inset 0 1px 0 var(--pt-nudge-rim),
+    0 16px 36px rgba(0, 0, 0, 0.22);
 }
 
 [data-theme='nudge'] .pt-brand-mark {
@@ -610,11 +623,11 @@
   [data-theme='nudge'] .pt-btn-ghost,
   [data-theme='nudge'] .pt-tool-card,
   [data-theme='nudge'] .pt-nav-item,
+  [data-theme='nudge'] .pt-topbar-btn,
   [data-theme='nudge'] .pt-tab,
   [data-theme='nudge'] .pt-chip,
   [data-theme='nudge'] .pt-toggle-thumb,
-  [data-theme='nudge'] .pt-stamp-circle,
-  [data-theme='nudge'] .pt-brand-header {
+  [data-theme='nudge'] .pt-stamp-circle {
     transition-duration: 0.01ms !important;
     transform: none !important;
   }

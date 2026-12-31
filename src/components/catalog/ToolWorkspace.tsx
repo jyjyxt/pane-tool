@@ -185,7 +185,7 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'maze-puzzle-generator',
 ])
 
-const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-11rem)]'
+const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-14rem)]'
 
 const WORKSPACE_ENHANCE_COPY: Record<
   LocaleId,

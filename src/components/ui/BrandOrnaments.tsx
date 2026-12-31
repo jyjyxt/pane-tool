@@ -69,19 +69,17 @@ export function BrandCrest({ className = 'h-7 w-7' }: { className?: string }) {
   )
 }
 
-export function SidebarStampCluster() {
+export function ColophonStampCluster() {
   const { messages } = useI18n()
   return (
-    <div className="flex flex-col items-start gap-2.5 select-none">
-      <div className="flex items-center gap-2.5">
-        <div className="pt-stamp-rect">版工坊印</div>
-        <div className="pt-stamp-circle">
-          <span>
-            版元
-            <br />
-            工匠
-          </span>
-        </div>
+    <div className="flex flex-wrap items-center gap-2.5 select-none">
+      <div className="pt-stamp-rect">版工坊印</div>
+      <div className="pt-stamp-circle">
+        <span>
+          版元
+          <br />
+          工匠
+        </span>
       </div>
       <div className="pt-stamp-pill inline-flex items-center gap-1.5 px-2 py-0.5 text-[0.75rem] font-bold tracking-widest opacity-85">
         <span>極印</span>

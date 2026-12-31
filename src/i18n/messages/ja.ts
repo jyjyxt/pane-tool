@@ -2,7 +2,6 @@ import type { Messages } from '../types'
 
 export const JA_MESSAGES: Messages = {
   brand: {
-    subtitle: '実用ツール箱',
     localBadge: 'ローカル',
   },
   nav: {

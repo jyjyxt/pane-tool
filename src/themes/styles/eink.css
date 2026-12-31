@@ -154,35 +154,36 @@
     4px 4px 0 1.4px var(--pt-border-strong);
 }
 
-/* Sidebar Rail & Hand-Pasted Notebook Cover Brand Tile */
-[data-theme='eink'] .pt-sidebar {
+/* Top Navigation Bar & Hand-Drawn Notebook Paper Rule */
+[data-theme='eink'] .pt-topbar {
   isolation: isolate;
-  border-right: 1.5px solid var(--pt-border);
+  border-bottom: 1.5px solid var(--pt-border);
   background-image: radial-gradient(var(--pt-eink-dot-grid) 0.9px, transparent 0.9px);
   background-size: 20px 20px;
 }
 
-[data-theme='eink'] .pt-brand-header {
-  position: relative;
-  margin: 0.8rem 0.7rem 0.35rem;
-  padding: 0.85rem 0.85rem 0.75rem;
-  border-radius: var(--pt-eink-r-card);
-  background-color: var(--pt-surface);
-  border: 1.6px solid var(--pt-border);
-  box-shadow:
-    inset 1.5px -1px 0 var(--pt-eink-sketch-double),
-    3px 3px 0 var(--pt-eink-hatch-strong);
-  transform: rotate(-0.45deg);
-  transition: background-color 140ms ease, border-color 140ms ease, transform 180ms ease, box-shadow 140ms ease;
+[data-theme='eink'] .pt-topbar-btn {
+  border-radius: var(--pt-eink-r-pill);
+  text-transform: none;
+  border: 1.25px solid transparent;
 }
 
-[data-theme='eink'] .pt-brand-header:hover {
-  background-color: var(--pt-surface-elevated);
-  border-color: var(--pt-border-strong);
-  transform: rotate(0deg) translate(-1px, -1px);
+[data-theme='eink'] .pt-topbar-btn:hover {
+  border: 1.25px dashed var(--pt-border-subtle);
+}
+
+[data-theme='eink'] .pt-topbar-btn[data-active='true'] {
+  border: 1.4px solid var(--pt-border-strong);
   box-shadow:
-    inset 1.5px -1px 0 var(--pt-eink-sketch-double),
-    4px 4px 0 var(--pt-eink-hatch-strong);
+    2px 2px 0 0 var(--pt-sidebar-bg),
+    2px 2px 0 1.2px var(--pt-border);
+}
+
+[data-theme='eink'] .pt-topbar-popover {
+  border-radius: var(--pt-eink-r-card);
+  box-shadow:
+    3px 3px 0 0 var(--pt-bg),
+    3px 3px 0 1.4px var(--pt-border-strong);
 }
 
 [data-theme='eink'] .pt-brand-mark {
@@ -743,11 +744,11 @@
   [data-theme='eink'] .pt-tool-card,
   [data-theme='eink'] .pt-tool-card::after,
   [data-theme='eink'] .pt-nav-item,
+  [data-theme='eink'] .pt-topbar-btn,
   [data-theme='eink'] .pt-tab,
   [data-theme='eink'] .pt-chip,
   [data-theme='eink'] .pt-toggle-thumb,
-  [data-theme='eink'] .pt-stamp-circle,
-  [data-theme='eink'] .pt-brand-header {
+  [data-theme='eink'] .pt-stamp-circle {
     transition-duration: 0.01ms !important;
     transform: none !important;
   }

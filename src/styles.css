@@ -66,11 +66,10 @@ select,
   }
 }
 
-/* Prevent horizontal clipping in split-pane & narrow desktop windows:
-   When two tools sit side-by-side in Split Pane mode (or when the 252px sidebar
-   squeezes <main> on 1024px–1180px viewports), viewport breakpoints like lg:grid-cols-*
-   still fire even though each pane is only ~470px–780px wide. Container queries collapse
-   multi-column tool workspaces cleanly to a single column until the pane has room. */
+/* Prevent horizontal clipping in split-pane mode:
+   When two tools sit side-by-side in Split Pane mode, viewport breakpoints like
+   lg:grid-cols-* still fire even though each pane is narrower. Container queries
+   collapse multi-column tool workspaces cleanly until the pane has room. */
 .pt-main-canvas .grid > * {
   min-width: 0;
 }
@@ -113,13 +112,6 @@ select,
 
   [data-pt-split-stage='true'] .grid[class*='md:grid-cols-2'],
   [data-pt-primary-stage='true'] .grid[class*='md:grid-cols-2'] {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-}
-
-@media (min-width: 1024px) and (max-width: 1180px) {
-  .pt-main-canvas [data-pt-primary-stage='true'] .grid[class*='lg:grid-cols-'],
-  .pt-main-canvas [data-pt-primary-stage='true'] .grid[class*='xl:grid-cols-'] {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }

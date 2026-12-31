@@ -2,7 +2,6 @@ import type { Messages } from '../types'
 
 export const ZH_CN_MESSAGES: Messages = {
   brand: {
-    subtitle: '实用工具箱',
     localBadge: '本地运行',
   },
   nav: {
