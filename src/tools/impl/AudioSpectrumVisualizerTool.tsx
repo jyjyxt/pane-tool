@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl, downloadObjectUrl } from '#/lib/download'
 import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 type VizStyle = 'bars' | 'mirror' | 'radial' | 'wave'
@@ -983,10 +984,8 @@ export function AudioSpectrumVisualizerTool() {
     } else {
       drawFrame()
     }
-    const link = document.createElement('a')
-    link.download = `${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.png`
-    link.href = canvas.toDataURL('image/png')
-    link.click()
+    const filename = `${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.png`
+    downloadDataUrl(canvas.toDataURL('image/png'), filename)
   }
 
   const statusText = isRecording
@@ -1346,14 +1345,19 @@ export function AudioSpectrumVisualizerTool() {
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   {recordedUrl && (
-                    <a
-                      href={recordedUrl}
-                      download={`${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.${recordedExt}`}
-                      className="pt-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                    <ToolButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() =>
+                        downloadObjectUrl(
+                          recordedUrl,
+                          `${(trackTitle || 'audiogram').replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}.${recordedExt}`,
+                        )
+                      }
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>{c.downloadVideo}</span>
-                    </a>
+                    </ToolButton>
                   )}
                   <ToolButton variant="secondary" size="sm" onClick={handleSnapshotPng}>
                     <Camera className="h-3.5 w-3.5" />

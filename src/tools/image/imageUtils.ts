@@ -1,4 +1,6 @@
-import { trackToolOutput } from '#/lib/analytics'
+import { downloadBlob } from '#/lib/download'
+
+export { downloadBlob }
 
 export interface LoadedImage {
   file: File
@@ -75,18 +77,6 @@ export function replaceExtension(filename: string, ext: string): string {
   const cleanExt = ext.replace(/^\./, '')
   const base = filename.replace(/\.[^/.]+$/, '') || 'image'
   return `${base}.${cleanExt}`
-}
-
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  trackToolOutput('download')
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function loadImageFromFile(file: File): Promise<LoadedImage> {

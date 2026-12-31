@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 
 type Mode = 'decode' | 'encode'
 
@@ -241,12 +242,7 @@ export function Base64FileInspectorTool() {
   const handleDownloadRestored = () => {
     if (!decoded || decoded.error || !decoded.sniff) return
     const blob = new Blob([decoded.bytes.slice()], { type: decoded.sniff.mime })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `restored.${decoded.sniff.ext}`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadBlob(blob, `restored.${decoded.sniff.ext}`, { brand: true })
   }
 
   const handleEncodeFile = (file: File) => {

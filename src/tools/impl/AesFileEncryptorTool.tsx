@@ -24,6 +24,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 
 const MAGIC = new Uint8Array([0x50, 0x54, 0x45, 0x4e, 0x43, 0x31]) // "PTENC1"
 const HEADER_LEN = 6 + 4 + 16 + 12 // 38 bytes
@@ -46,17 +47,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
 }
 
 function inspectEnvelope(bytes: Uint8Array): EnvelopeInfo | null {
@@ -455,7 +445,7 @@ export function AesFileEncryptorTool() {
         }
         const dec = await decryptFilePayload(fileBytes, password)
         const blob = new Blob([dec.fileBytes.buffer as ArrayBuffer], { type: dec.mimeType })
-        downloadBlob(blob, dec.fileName)
+        downloadBlob(blob, dec.fileName, { unique: false })
         const summary = [
           `Status:       VERIFIED (AES-256-GCM 128-bit Auth Tag OK)`,
           `Restored:     ${dec.fileName}`,
@@ -578,6 +568,7 @@ export function AesFileEncryptorTool() {
                   downloadBlob(
                     new Blob([lastResult.bytes.buffer as ArrayBuffer], { type: lastResult.mime }),
                     lastResult.name,
+                    lastResult.wasEncrypt ? undefined : { unique: false },
                   )
                 }
               >

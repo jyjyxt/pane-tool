@@ -13,6 +13,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 interface ParsedColumn {
   name: string
@@ -717,13 +718,9 @@ export function SqlDdlToErdTool() {
 
   const handleDownloadSvg = () => {
     if (!svgMarkup || typeof window === 'undefined') return
-    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'panetool-er-diagram.svg'
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(svgMarkup, 'panetool-er-diagram.svg', 'image/svg+xml;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

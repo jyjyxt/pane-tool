@@ -20,6 +20,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 interface FpsPreset {
   id: string
@@ -384,13 +385,12 @@ export function SmpteTimecodeCalculatorTool() {
         (r, i) => `${i + 1},"${r.name.replaceAll('"', '""')}",${r.recIn},${r.recOut},${r.normDur},${r.durFrames}`,
       ),
     ]
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `timecode-sequence-${fpsId}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      lines.join('\n'),
+      `timecode-sequence-${fpsId}.csv`,
+      'text/csv;charset=utf-8',
+      { brand: true },
+    )
   }
 
   return (

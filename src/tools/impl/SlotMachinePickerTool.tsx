@@ -26,6 +26,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type SlotMode = 'raffle' | 'combo'
@@ -1293,15 +1294,12 @@ export function SlotMachinePickerTool() {
       row.detail,
     ])
     const csv = [header, ...rows].map((r) => r.map(escapeCsvCell).join(',')).join('\r\n')
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `slot-machine-history-${mode}.csv`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(
+      `\uFEFF${csv}`,
+      `slot-machine-history-${mode}.csv`,
+      'text/csv;charset=utf-8;',
+      { brand: true },
+    )
   }
 
   useEffect(() => {

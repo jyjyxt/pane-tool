@@ -45,6 +45,7 @@ import {
   cn,
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import { downloadDataUrl } from '#/lib/download'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
 import type { LocaleId } from '#/i18n/types'
 import {
@@ -1215,10 +1216,11 @@ export function TextMagnifierTool() {
       })
       ctx.restore()
 
-      const link = document.createElement('a')
-      link.download = `panetool-large-text-${width}x${height}.png`
-      link.href = canvas.toDataURL('image/png')
-      link.click()
+      downloadDataUrl(
+        canvas.toDataURL('image/png'),
+        `panetool-large-text-${width}x${height}.png`,
+        { brand: true },
+      )
     },
     [
       text,

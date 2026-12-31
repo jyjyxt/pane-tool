@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 const KM_PER_MILE = 1.609344
 
@@ -450,15 +451,12 @@ export function RunningPaceSplitsTool() {
         (s) => `"${s.label}","${formatPace(s.segPace)}","${formatClock(s.cumSec)}",${s.deltaSec}`,
       ),
     ]
-    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `race-pace-band-${core.safeKm.toFixed(1)}km.csv`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1500)
+    downloadText(
+      `\uFEFF${lines.join('\n')}`,
+      `race-pace-band-${core.safeKm.toFixed(1)}km.csv`,
+      'text/csv;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const strategyDesc =

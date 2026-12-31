@@ -24,6 +24,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type InputMode = 'auto' | 'coord' | 'geohash' | 'pluscode'
 type InputDatum = 'wgs84' | 'gcj02' | 'bd09'
@@ -1075,16 +1076,10 @@ export function GeohashCoordCodecTool() {
   }
 
   const handleDownloadCsv = () => {
-    if (!batchResult.csv || typeof window === 'undefined') return
-    const blob = new Blob([batchResult.csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'panetool-geohash-coords.csv'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    if (!batchResult.csv) return
+    downloadText(batchResult.csv, 'panetool-geohash-coords.csv', 'text/csv;charset=utf-8', {
+      brand: true,
+    })
   }
 
   const detectedBadgeLabel = parsed

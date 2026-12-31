@@ -881,7 +881,9 @@ export function ImageIdPhotoTool() {
     renderSinglePhoto(clean, false)
     const rawBlob = await canvasToBlob(clean, 'image/jpeg', 0.96)
     const blob = await setJpegDpi(rawBlob, 300)
-    downloadBlob(blob, `id-photo-${preset.id}-${preset.pxW}x${preset.pxH}-300dpi.jpg`)
+    downloadBlob(blob, `id-photo-${preset.id}-${preset.pxW}x${preset.pxH}-300dpi.jpg`, {
+      brand: true,
+    })
   }
 
   const handleDownloadSheet = async () => {
@@ -889,7 +891,9 @@ export function ImageIdPhotoTool() {
     const rawBlob = await canvasToBlob(sheetCanvasRef.current, 'image/jpeg', 0.96)
     const blob = await setJpegDpi(rawBlob, 300)
     const paperSlug = sheetFormat.id === '4x6' ? '4x6in' : 'jp-Lsize'
-    downloadBlob(blob, `passport-sheet-${paperSlug}-${preset.id}-print-100pct.jpg`)
+    downloadBlob(blob, `passport-sheet-${paperSlug}-${preset.id}-print-100pct.jpg`, {
+      brand: true,
+    })
   }
 
   const previewGrid = computeOptimalSheetGrid(

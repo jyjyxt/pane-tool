@@ -10,6 +10,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 const SAMPLE_MD = `## PaneTool Markdown Studio
@@ -292,16 +293,6 @@ function markdownToHtml(md: string): string {
   return html.join('\n')
 }
 
-function downloadTextFile(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
 export function MarkdownEditorTool() {
   const copy = useLocalizedCopy(COPY)
   const [markdown, setMarkdown] = useState('')
@@ -342,7 +333,7 @@ export function MarkdownEditorTool() {
             <ToolButton
               size="sm"
               variant="secondary"
-              onClick={() => downloadTextFile('document.md', markdown, 'text/markdown;charset=utf-8')}
+              onClick={() => downloadText(markdown, 'document.md', 'text/markdown;charset=utf-8', { brand: true })}
             >
               <Download className="h-3.5 w-3.5" />
               <span>{copy.downloadMd}</span>
@@ -351,10 +342,11 @@ export function MarkdownEditorTool() {
               size="sm"
               variant="secondary"
               onClick={() =>
-                downloadTextFile(
-                  'document.html',
+                downloadText(
                   `<!doctype html><html><head><meta charset="utf-8"><title>Markdown Export</title><style>body{max-width:760px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.7}pre{background:#f4f4f5;padding:1rem;overflow:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d4d4d8;padding:.4rem .6rem}</style></head><body>${renderedHtml}</body></html>`,
+                  'document.html',
                   'text/html;charset=utf-8',
+                  { brand: true },
                 )
               }
             >

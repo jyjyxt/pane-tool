@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 type PaperTemplate =
   | 'dot-grid'
@@ -386,17 +387,6 @@ function buildSvgMarkup(geom: PageGeometry, colorHex: string): string {
   return parts.join('\n')
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
-}
-
 const COPY: Record<
   LocaleId,
   {
@@ -700,7 +690,7 @@ export function PrintableGridPaperPdfTool() {
 
       const bytes = await doc.save()
       const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' })
-      downloadBlob(blob, `${template}-${paperSize}-${orientation}.pdf`)
+      downloadBlob(blob, `${template}-${paperSize}-${orientation}.pdf`, { brand: true })
     } finally {
       setExporting(false)
     }
@@ -708,8 +698,12 @@ export function PrintableGridPaperPdfTool() {
 
   const handleDownloadSvg = () => {
     const svg = buildSvgMarkup(geometry, colorHex)
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-    downloadBlob(blob, `${template}-${paperSize}-${orientation}.svg`)
+    downloadText(
+      svg,
+      `${template}-${paperSize}-${orientation}.svg`,
+      'image/svg+xml;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const handlePrint = () => {

@@ -20,6 +20,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type LogFormat = 'auto' | 'nginx' | 'logfmt' | 'json' | 'syslog' | 'custom'
 type Severity = 'error' | 'warn' | 'info' | 'debug'
@@ -496,16 +497,6 @@ export function LogParserAnalyzerTool() {
     return [head, ...body].join('\n')
   }, [filteredRows])
 
-  const downloadFile = (content: string, filename: string, mime: string) => {
-    const blob = new Blob([content], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
   const exportCsv = () => {
     const lines = [
       'Line,Timestamp,Level,Source,Status,Message',
@@ -514,11 +505,11 @@ export function LogParserAnalyzerTool() {
           `${r.lineNo},"${r.timestamp.replaceAll('"', '""')}",${r.level},"${r.source.replaceAll('"', '""')}","${r.statusOrCode.replaceAll('"', '""')}","${r.message.replaceAll('"', '""')}"`,
       ),
     ]
-    downloadFile(lines.join('\n'), 'parsed-logs.csv', 'text/csv;charset=utf-8')
+    downloadText(lines.join('\n'), 'parsed-logs.csv', 'text/csv;charset=utf-8', { brand: true })
   }
 
   const exportJson = () => {
-    downloadFile(
+    downloadText(
       JSON.stringify(
         filteredRows.map(({ lineNo, timestamp, level, source, statusOrCode, message, fields }) => ({
           lineNo,
@@ -534,6 +525,7 @@ export function LogParserAnalyzerTool() {
       ),
       'parsed-logs.json',
       'application/json;charset=utf-8',
+      { brand: true },
     )
   }
 

@@ -30,6 +30,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 type ExportFormat = 'youtube' | 'vtt' | 'ffmetadata' | 'podlove'
 
@@ -150,15 +151,6 @@ function parseImportedChapters(raw: string): ChapterItem[] {
     }
   }
   return out.sort((a, b) => a.timeSec - b.timeSec)
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 const DEFAULT_CHAPTERS: Record<LocaleId, ChapterItem[]> = {
@@ -716,7 +708,7 @@ export function VideoChapterMarkerTool() {
       podlove: { filename: 'chapters.json', mime: 'application/json;charset=utf-8' },
     }
     const target = meta[exportFormat]
-    downloadBlob(new Blob([exportText], { type: target.mime }), target.filename)
+    downloadText(exportText, target.filename, target.mime, { unique: false })
   }
 
   const exportStoryboardPng = async () => {
@@ -830,7 +822,7 @@ export function VideoChapterMarkerTool() {
     })
 
     canvas.toBlob((blob) => {
-      if (blob) downloadBlob(blob, 'video-chapters-storyboard.png')
+      if (blob) downloadBlob(blob, 'video-chapters-storyboard.png', { brand: true })
     }, 'image/png')
   }
 

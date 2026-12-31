@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type MergeMode = 'speaker' | 'gap' | 'paragraph' | 'lines'
 type OutputFormat = 'text' | 'markdown'
@@ -482,13 +483,7 @@ export function TranscriptCleanerTool() {
   const handleDownload = () => {
     const ext = outputFormat === 'markdown' ? 'md' : 'txt'
     const mime = outputFormat === 'markdown' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8'
-    const blob = new Blob([cleanedOutput], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `cleaned-transcript.${ext}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(cleanedOutput, `cleaned-transcript.${ext}`, mime, { brand: true })
   }
 
   return (

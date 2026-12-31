@@ -14,7 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { trackToolOutput } from '#/lib/analytics'
+import { downloadText } from '#/lib/download'
 import {
   JsonSyntaxError,
   getErrorExcerpt,
@@ -236,16 +236,12 @@ export function JsonFormatter() {
 
   const handleDownload = () => {
     if (!formatted.output) return
-    const blob = new Blob([formatted.output], {
-      type: 'application/json;charset=utf-8',
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = indent === '0' ? 'minified.json' : 'formatted.json'
-    link.click()
-    trackToolOutput('download')
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(
+      formatted.output,
+      indent === '0' ? 'minified.json' : 'formatted.json',
+      'application/json;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const hasPreservationNotices =

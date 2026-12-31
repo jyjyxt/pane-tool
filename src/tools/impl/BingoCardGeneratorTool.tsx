@@ -12,6 +12,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl } from '#/lib/download'
 
 type GridSize = 3 | 4 | 5
 type ModeId = 'custom' | 'classic75'
@@ -527,10 +528,7 @@ export function BingoCardGeneratorTool() {
       mode === 'classic75',
     )
     if (!dataUrl) return
-    const a = document.createElement('a')
-    a.href = dataUrl
-    a.download = `bingo-card-${cardIdx + 1}.png`
-    a.click()
+    downloadDataUrl(dataUrl, `bingo-card-${cardIdx + 1}.png`, { brand: true })
   }
 
   return (

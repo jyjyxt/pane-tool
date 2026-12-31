@@ -29,6 +29,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
+import { downloadText } from '#/lib/download'
 import { stageTextRelay, useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 import {
   type HiddenReason,
@@ -58,18 +59,6 @@ const DEFAULT_OPTIONS: PdfParseOptions = {
   keepOcrInvisibleLayer: false,
   includePageBreaks: true,
   maxPages: 80,
-}
-
-function downloadText(content: string, filename: string, mime: string) {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
 }
 
 function sanitizeStem(fileName: string): string {
@@ -480,7 +469,6 @@ export function PdfToMarkdownTool() {
     } else {
       downloadText(doc.markdown, `${stem}.md`, 'text/markdown; charset=utf-8')
     }
-    trackToolOutput('download', 'pdf-to-markdown')
   }
 
   const handleRelay = (target: 'rag-chunk-visualizer' | 'llm-token-counter' | 'airlock') => {

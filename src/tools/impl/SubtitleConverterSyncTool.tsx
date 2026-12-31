@@ -26,6 +26,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type SubtitleFormat = 'srt' | 'vtt' | 'ass' | 'sbv' | 'lrc' | 'txt'
 type DetectedFormat = SubtitleFormat | 'unknown'
@@ -561,13 +562,7 @@ export function SubtitleConverterSyncTool() {
       lrc: 'text/plain;charset=utf-8',
       txt: 'text/plain;charset=utf-8',
     }
-    const blob = new Blob([output], { type: mimeMap[targetFormat] })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${fileName}.${targetFormat}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(output, `${fileName}.${targetFormat}`, mimeMap[targetFormat])
   }
 
   return (

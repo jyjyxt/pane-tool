@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type PointerSkin = 'bottle' | 'compass' | 'arrow' | 'pen'
@@ -534,13 +535,9 @@ export function SpinTheBottlePickerTool() {
   }, [history])
 
   const handleExportCsv = () => {
-    const blob = new Blob([csvOutput], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'spin-the-bottle-history.csv'
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(csvOutput, 'spin-the-bottle-history.csv', 'text/csv;charset=utf-8', {
+      brand: true,
+    })
   }
 
   const handleShuffleSeats = () => {

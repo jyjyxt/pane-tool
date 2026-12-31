@@ -13,6 +13,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 interface MatchEntry {
   path: string
@@ -713,13 +714,9 @@ export function JsonPathPlaygroundTool() {
   const handleDownload = () => {
     if (!formattedOutput) return
     const ext = view === 'csv' ? 'csv' : view === 'jsonl' ? 'jsonl' : 'json'
-    const blob = new Blob([formattedOutput], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `jsonpath-result.${ext}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(formattedOutput, `jsonpath-result.${ext}`, 'text/plain;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

@@ -37,6 +37,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 /* ============================================================================
    TYPES
@@ -2799,15 +2800,7 @@ export function CsvTableDiffComparatorTool() {
       },
     }[exportFormat]
 
-    const blob = new Blob([exportContent], { type: meta.mime })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = meta.name
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(exportContent, meta.name, meta.mime, { brand: true })
   }, [exportContent, exportFormat])
 
   const hasData = leftTable.columns.length > 0 || rightTable.columns.length > 0

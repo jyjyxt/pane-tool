@@ -21,6 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import {
   DEFAULT_DETECTOR_RULES,
   redactPiiText,
@@ -249,13 +250,7 @@ export function PiiTextRedactorTool() {
   )
 
   const downloadSanitized = () => {
-    const blob = new Blob([result.sanitized], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'redacted-text.txt'
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(result.sanitized, 'redacted-text.txt', 'text/plain;charset=utf-8', { brand: true })
   }
 
   const coreDetectors: ReadonlyArray<readonly [DetectorId, string]> = [

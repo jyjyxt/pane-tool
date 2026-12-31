@@ -20,6 +20,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import { isTypingTarget } from '#/tools/time/timeFormat'
 
 type PoolMode = 'finite' | 'weighted'
@@ -514,13 +515,9 @@ export function CapsuleGachaponPickerTool() {
           `${r.id},${r.rarity},"${r.label.replaceAll('"', '""')}",${r.time}`,
       ),
     ]
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'gachapon-results.csv'
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(lines.join('\n'), 'gachapon-results.csv', 'text/csv;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

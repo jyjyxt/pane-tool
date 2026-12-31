@@ -12,6 +12,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl } from '#/lib/download'
 
 type LanguageId =
   | 'typescript'
@@ -1071,10 +1072,9 @@ export function CodeToImageTool() {
     const canvas = canvasRef.current
     if (!canvas) return
     const safeName = (windowTitle.trim() || `code-${language}`).replace(/[^a-zA-Z0-9._-]+/g, '-')
-    const link = document.createElement('a')
-    link.download = `${safeName}-${scale}x.png`
-    link.href = canvas.toDataURL('image/png')
-    link.click()
+    downloadDataUrl(canvas.toDataURL('image/png'), `${safeName}-${scale}x.png`, {
+      brand: true,
+    })
   }, [language, scale, windowTitle])
 
   const handleCopyImage = useCallback(async () => {

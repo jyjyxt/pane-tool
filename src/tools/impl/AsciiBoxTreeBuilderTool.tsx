@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type BuilderMode = 'tree' | 'box' | 'table'
 type TreeStyle = 'unicode' | 'ascii' | 'rounded' | 'markdown'
@@ -938,14 +939,8 @@ export function AsciiBoxTreeBuilderTool() {
   }
 
   const downloadOutput = () => {
-    if (!output || typeof window === 'undefined') return
-    const blob = new Blob([output], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `ascii-${mode}.txt`
-    a.click()
-    URL.revokeObjectURL(url)
+    if (!output) return
+    downloadText(output, `ascii-${mode}.txt`, 'text/plain;charset=utf-8', { brand: true })
   }
 
   return (

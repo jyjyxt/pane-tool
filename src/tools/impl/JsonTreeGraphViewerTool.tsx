@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type ViewMode = 'graph' | 'tree'
 
@@ -600,13 +601,7 @@ export function JsonTreeGraphViewerTool() {
     if (!src.includes('xmlns="http://www.w3.org/2000/svg"')) {
       src = src.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
     }
-    const blob = new Blob([src], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'panetool-json-graph.svg'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(src, 'panetool-json-graph.svg', 'image/svg+xml;charset=utf-8', { brand: true })
   }
 
   const selection = useMemo(() => {

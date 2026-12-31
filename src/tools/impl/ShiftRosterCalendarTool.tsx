@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type ShiftKind = 'day' | 'evening' | 'night' | 'off' | 'oncall'
 
@@ -367,13 +368,12 @@ export function ShiftRosterCalendarTool() {
       )
     }
     lines.push('END:VCALENDAR')
-    const blob = new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/calendar;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `shift-roster-${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.ics`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      `${lines.join('\r\n')}\r\n`,
+      `shift-roster-${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.ics`,
+      'text/calendar;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const exportCsv = () => {
@@ -385,13 +385,12 @@ export function ShiftRosterCalendarTool() {
         return `${item.iso},"${def.label[locale]}",${def.hours},"${def.start ? `${def.start}-${def.end}` : 'OFF'}"`
       }),
     ]
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `shift-roster-${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      rows.join('\n'),
+      `shift-roster-${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.csv`,
+      'text/csv;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const monthHeading = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(

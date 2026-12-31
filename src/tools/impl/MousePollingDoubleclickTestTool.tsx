@@ -26,6 +26,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type MouseButtonId = 0 | 2 | 1 | 3 | 4
 type ButtonHealth = 'idle' | 'pass' | 'suspect' | 'fault'
@@ -1671,17 +1672,7 @@ export function MousePollingDoubleclickTestTool() {
     if (typeof window === 'undefined') return
     const ext = exportFormat === 'json' ? 'json' : 'md'
     const mime = exportFormat === 'json' ? 'application/json' : 'text/markdown;charset=utf-8'
-    const blob = new Blob([reportText], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const now = new Date()
-    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `mouse-diagnostic-report-${stamp}.${ext}`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(reportText, `mouse-diagnostic-report.${ext}`, mime, { brand: true })
   }, [exportFormat, reportText])
 
   const totalBucketCount = polling.buckets.reduce((s, n) => s + n, 0)

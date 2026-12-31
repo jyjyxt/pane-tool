@@ -34,6 +34,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 
 /* ============================================================================
    TYPES
@@ -1077,19 +1078,8 @@ function buildSudokuPrintSvg(
   return { svg, width: totalW, height: totalH }
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 function exportSvgFile(svg: string, filename: string): void {
-  downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename)
+  downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename, { brand: true })
 }
 
 function exportPngFromSvg(svg: string, width: number, height: number, filename: string): void {
@@ -1108,7 +1098,7 @@ function exportPngFromSvg(svg: string, width: number, height: number, filename: 
       ctx.scale(scale, scale)
       ctx.drawImage(img, 0, 0, width, height)
       canvas.toBlob((pngBlob) => {
-        if (pngBlob) downloadBlob(pngBlob, filename)
+        if (pngBlob) downloadBlob(pngBlob, filename, { brand: true })
       }, 'image/png')
     }
     URL.revokeObjectURL(url)

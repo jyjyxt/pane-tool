@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import {
@@ -245,17 +246,6 @@ async function rasterizeSvgToBlob(
   } finally {
     URL.revokeObjectURL(url)
   }
-}
-
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function stripExt(name: string): string {
@@ -679,7 +669,7 @@ export function SvgToPngBatchTool() {
         bgColor,
         paddingPx,
       )
-      triggerDownload(blob, `${stripExt(item.name)}${target.suffix}.${ext}`)
+      downloadBlob(blob, `${stripExt(item.name)}${target.suffix}.${ext}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -720,7 +710,7 @@ export function SvgToPngBatchTool() {
         }
       }
       const zipBlob = await createStoreZip(entries)
-      triggerDownload(zipBlob, `svg-batch-export-${entries.length}-files.zip`)
+      downloadBlob(zipBlob, `svg-batch-export-${entries.length}-files.zip`, { brand: true })
       setStatus(`${copy.exportedMsg} (${entries.length})`)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

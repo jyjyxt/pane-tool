@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type Mode = 'wake-at' | 'sleep-at' | 'nap-caffeine'
 
@@ -139,15 +140,12 @@ function downloadBedtimeIcs(
     'END:VCALENDAR',
   ].join('\r\n')
 
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = isWakeEvent ? `wakeup-${cycles}cycles.ics` : `bedtime-${cycles}cycles.ics`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
+  downloadText(
+    ics,
+    isWakeEvent ? `wakeup-${cycles}cycles.ics` : `bedtime-${cycles}cycles.ics`,
+    'text/calendar;charset=utf-8',
+    { brand: true },
+  )
 }
 
 interface CopyBundle {

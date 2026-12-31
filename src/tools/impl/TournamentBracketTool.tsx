@@ -590,7 +590,7 @@ export function TournamentBracketTool() {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-    downloadBlob(blob, `${slug || 'bracket'}.svg`)
+    downloadBlob(blob, `${slug || 'bracket'}.svg`, { brand: true })
   }
 
   return (

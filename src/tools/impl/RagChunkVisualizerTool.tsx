@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type SplitStrategy = 'recursive' | 'fixed' | 'sentence' | 'markdown'
 
@@ -216,18 +217,6 @@ function buildHighlightSegments(text: string, chunks: TextChunk[]): HighlightSeg
     })
   }
   return segments
-}
-
-function downloadText(content: string, filename: string, mime = 'application/json;charset=utf-8') {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 const SAMPLES: Record<string, { label: string; text: string }> = {
@@ -707,7 +696,11 @@ export function RagChunkVisualizerTool() {
               size="sm"
               variant="secondary"
               disabled={chunks.length === 0}
-              onClick={() => downloadText(jsonlOutput, 'rag-chunks.jsonl')}
+              onClick={() =>
+                downloadText(jsonlOutput, 'rag-chunks.jsonl', 'application/json;charset=utf-8', {
+                  brand: true,
+                })
+              }
             >
               <Download className="h-3.5 w-3.5" />
               {copy.downloadJsonl}

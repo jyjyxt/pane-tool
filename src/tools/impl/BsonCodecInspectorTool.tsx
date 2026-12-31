@@ -28,6 +28,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 // ============================================================================
 // Types
@@ -245,19 +246,6 @@ function parseDecodeInput(
     return { bytes: hexToBytesStrict(trimmed), detected: 'hex' }
   }
   return { bytes: base64ToBytes(trimmed), detected: 'base64' }
-}
-
-function downloadBlob(data: BlobPart, filename: string, mime: string) {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return
-  const blob = new Blob([data], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 function formatByteDelta(bsonBytes: number, jsonBytes: number): string {
@@ -2190,9 +2178,11 @@ export function BsonCodecInspectorTool() {
                   disabled={encodeResult.bytes.byteLength === 0}
                   onClick={() =>
                     downloadBlob(
-                      encodeResult.bytes.slice().buffer,
+                      new Blob([encodeResult.bytes.slice().buffer], {
+                        type: 'application/octet-stream',
+                      }),
                       encodeResult.docCount > 1 ? 'stream.bson' : 'document.bson',
-                      'application/octet-stream',
+                      { brand: true },
                     )
                   }
                 >
@@ -2360,12 +2350,13 @@ export function BsonCodecInspectorTool() {
                     size="sm"
                     disabled={!decodeResult.outputText}
                     onClick={() =>
-                      downloadBlob(
+                      downloadText(
                         decodeResult.outputText,
                         outputMode === 'ndjson' ? 'decoded.ndjson' : 'decoded.json',
                         outputMode === 'ndjson'
-                          ? 'application/x-ndjson'
-                          : 'application/json',
+                          ? 'application/x-ndjson;charset=utf-8'
+                          : 'application/json;charset=utf-8',
+                        { brand: true },
                       )
                     }
                   >

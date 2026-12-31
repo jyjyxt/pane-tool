@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type DatasetFormat = 'openai' | 'sharegpt' | 'alpaca'
 
@@ -219,18 +220,6 @@ function serializeCanonical(turns: CanonicalTurn[], target: DatasetFormat): stri
   }
   if (sys) out.system = sys
   return JSON.stringify(out)
-}
-
-function downloadText(content: string, filename: string) {
-  const blob = new Blob([content], { type: 'application/x-ndjson;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 const SAMPLE_OPENAI = [
@@ -544,7 +533,14 @@ export function FinetuneJsonlValidatorTool() {
                 size="sm"
                 variant="secondary"
                 disabled={!convertedJsonl}
-                onClick={() => downloadText(convertedJsonl, `finetune-${targetFormat}.jsonl`)}
+                onClick={() =>
+                  downloadText(
+                    convertedJsonl,
+                    `finetune-${targetFormat}.jsonl`,
+                    'application/x-ndjson;charset=utf-8',
+                    { brand: true },
+                  )
+                }
               >
                 <Download className="h-3.5 w-3.5" />
                 {copy.downloadBtn}

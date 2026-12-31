@@ -18,6 +18,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl, downloadText } from '#/lib/download'
 
 type ModelKind = 'linear' | 'quadratic' | 'cubic' | 'exponential' | 'logarithmic' | 'power'
 
@@ -825,13 +826,12 @@ export function RegressionCorrelationLabTool() {
     const svg = svgRef.current
     if (!svg) return
     const { serialized } = buildExportSvg(svg)
-    const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `regression-${activeModel?.kind ?? 'plot'}.svg`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      serialized,
+      `regression-${activeModel?.kind ?? 'plot'}.svg`,
+      'image/svg+xml;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const handleDownloadPng = () => {
@@ -850,11 +850,15 @@ export function RegressionCorrelationLabTool() {
         ctx.fillStyle = backgroundColor
         ctx.fillRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-        const a = document.createElement('a')
-        a.href = canvas.toDataURL('image/png')
-        a.download = `regression-${activeModel?.kind ?? 'plot'}.png`
-        a.click()
+        downloadDataUrl(
+          canvas.toDataURL('image/png'),
+          `regression-${activeModel?.kind ?? 'plot'}.png`,
+          { brand: true },
+        )
       }
+      URL.revokeObjectURL(url)
+    }
+    img.onerror = () => {
       URL.revokeObjectURL(url)
     }
     img.src = url

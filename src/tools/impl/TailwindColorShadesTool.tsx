@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type ExportFormat = 'tailwind-v4' | 'tailwind-v3' | 'css-vars' | 'json'
 
@@ -655,13 +656,9 @@ export function TailwindColorShadesTool() {
 
   const handleDownloadSvg = () => {
     const svg = buildSvgStrip(tokenName, shades)
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${tokenName}-tailwind-scale.svg`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(svg, `${tokenName}-tailwind-scale.svg`, 'image/svg+xml;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

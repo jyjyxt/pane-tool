@@ -18,6 +18,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 type BadgeStyle = 'flat' | 'flat-square' | 'plastic' | 'for-the-badge'
 
@@ -362,19 +363,13 @@ export function SvgBadgeGeneratorTool() {
           : rowHtml
 
   const downloadSvg = () => {
-    const blob = new Blob([built.svg], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
     const slug = `${label}-${message}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-    a.href = url
-    a.download = `badge-${slug || 'shield'}.svg`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1600)
+    downloadText(built.svg, `badge-${slug || 'shield'}.svg`, 'image/svg+xml;charset=utf-8', {
+      brand: true,
+    })
   }
 
   const downloadPng = () => {
@@ -390,14 +385,11 @@ export function SvgBadgeGeneratorTool() {
       ctx.drawImage(img, 0, 0)
       canvas.toBlob((blob) => {
         if (!blob) return
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `badge-${(label || 'shield').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
-        document.body.appendChild(a)
-        a.click()
-        a.remove()
-        setTimeout(() => URL.revokeObjectURL(url), 1600)
+        downloadBlob(
+          blob,
+          `badge-${(label || 'shield').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`,
+          { brand: true },
+        )
       }, 'image/png')
     }
     img.src = dataUri

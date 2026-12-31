@@ -49,7 +49,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { trackToolOutput } from '#/lib/analytics'
+import { downloadText } from '#/lib/download'
 import {
   WAVEFORM_BUCKETS,
   extractPeaksFromAudioBuffer,
@@ -677,22 +677,6 @@ function TimestampInput({
       )}
     />
   )
-}
-
-/* ============================================================================
-   DOWNLOAD HELPER
-   ============================================================================ */
-
-function downloadTextFile(content: string, filename: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1600)
 }
 
 /* ============================================================================
@@ -2756,8 +2740,7 @@ export function LrcLyricsSyncEditorTool() {
                           sanitizeExportBasename(meta.title),
                         )
                       : sanitizeExportBasename(meta.title)
-                  downloadTextFile(exportOutput, `${base}.${exportFormat}`)
-                  trackToolOutput('download')
+                  downloadText(exportOutput, `${base}.${exportFormat}`)
                 }}
               >
                 <Download className="h-3.5 w-3.5" />

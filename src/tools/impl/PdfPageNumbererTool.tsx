@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 
 type StampPosition =
@@ -507,15 +508,8 @@ export function PdfPageNumbererTool() {
 
       const outBytes = await doc.save()
       const blob = new Blob([outBytes.buffer as ArrayBuffer], { type: 'application/pdf' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
       const base = fileName.replace(/\.pdf$/i, '') || 'document'
-      a.href = url
-      a.download = `${base}-numbered.pdf`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+      downloadBlob(blob, `${base}-numbered.pdf`)
     } catch {
       setError(t.stampError)
     } finally {

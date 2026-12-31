@@ -30,6 +30,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl, downloadText } from '#/lib/download'
 
 type OtpAlgorithm = 'SHA1' | 'SHA256' | 'SHA512' | 'MD5'
 type OtpType = 'TOTP' | 'HOTP'
@@ -601,25 +602,6 @@ async function scanQrFromImageFile(file: File): Promise<string> {
   }
 }
 
-function downloadBlob(content: string, filename: string, mime: string): void {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
-}
-
-function downloadDataUrl(dataUrl: string, filename: string): void {
-  const a = document.createElement('a')
-  a.href = dataUrl
-  a.download = filename
-  a.click()
-}
-
 function escapeCsvCell(value: string): string {
   if (/[",\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`
@@ -1085,10 +1067,11 @@ export function OtpauthMigrationLabTool() {
       secret: acc.secretBase32,
       otpauthUri: buildOtpauthUri(acc),
     }))
-    downloadBlob(
+    downloadText(
       JSON.stringify(data, null, 2),
       'otpauth-migration-export.json',
       'application/json;charset=utf-8',
+      { brand: true },
     )
   }, [decodedResult.payload])
 
@@ -1118,10 +1101,11 @@ export function OtpauthMigrationLabTool() {
         .map(escapeCsvCell)
         .join(','),
     )
-    downloadBlob(
+    downloadText(
       [header, ...rows].join('\n'),
       'otpauth-migration-export.csv',
       'text/csv;charset=utf-8',
+      { brand: true },
     )
   }, [decodedResult.payload])
 
@@ -1479,7 +1463,7 @@ export function OtpauthMigrationLabTool() {
                                 .toLowerCase()
                                 .replace(/[^a-z0-9-_]+/g, '-')
                                 .slice(0, 48)
-                              downloadDataUrl(qrDataUrl, `otp-${safeName}.png`)
+                              downloadDataUrl(qrDataUrl, `otp-${safeName}.png`, { brand: true })
                             }}
                           >
                             <Download className="h-3.5 w-3.5" />
@@ -1737,7 +1721,7 @@ export function OtpauthMigrationLabTool() {
                   disabled={!builderQrUrl}
                   onClick={() => {
                     if (!builderQrUrl) return
-                    downloadDataUrl(builderQrUrl, 'google-authenticator-migration.png')
+                    downloadDataUrl(builderQrUrl, 'google-authenticator-migration.png', { brand: true })
                   }}
                 >
                   <Download className="h-3.5 w-3.5" />

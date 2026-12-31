@@ -21,7 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { trackToolOutput } from '#/lib/analytics'
+import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
 import {
   type LabelCropPreset,
@@ -38,20 +38,6 @@ import {
   getPresetCropBox,
   resolveAutoRotation,
 } from '#/tools/pdf/shippingLabelEngine'
-
-function downloadPdf(bytes: Uint8Array, filename: string) {
-  const copy = new Uint8Array(bytes.byteLength)
-  copy.set(bytes)
-  const blob = new Blob([copy.buffer], { type: 'application/pdf' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
-}
 
 const COPY: Record<
   LocaleId,
@@ -462,8 +448,13 @@ export function ShippingLabelCropperTool() {
       }
       const { bytes } = await buildThermalLabelsPdf(sourceFiles, pages, exportOpts)
       const paperTag = paper.replace(/[^a-z0-9]+/gi, '')
-      downloadPdf(bytes, `thermal-labels-${paperTag}-${selectedCount}p.pdf`)
-      trackToolOutput('download')
+      const copyBytes = new Uint8Array(bytes.byteLength)
+      copyBytes.set(bytes)
+      downloadBlob(
+        new Blob([copyBytes.buffer], { type: 'application/pdf' }),
+        `thermal-labels-${paperTag}-${selectedCount}p.pdf`,
+        { brand: true },
+      )
     } catch {
       setError(c.errPdf)
     } finally {

@@ -33,6 +33,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type SourceType = 'journal' | 'book' | 'conference' | 'website' | 'thesis'
 type ThesisLevel = 'phd' | 'masters'
@@ -1444,19 +1445,6 @@ function createEmptyRecord(sourceType: SourceType = 'journal'): CitationRecord {
   }
 }
 
-function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8'): void {
-  if (typeof window === 'undefined') return
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
-}
-
 async function copyRichHtml(html: string, plain: string): Promise<boolean> {
   if (typeof navigator === 'undefined' || !navigator.clipboard) return false
   try {
@@ -2291,10 +2279,17 @@ export function CitationBibliographyGenTool() {
     if (sortedBibliography.length === 0) return
     if (ext === 'bib') {
       const content = sortedBibliography.map((r) => formatBibtex(r)).join('\n\n') + '\n'
-      downloadTextFile('references.bib', content, 'application/x-bibtex;charset=utf-8')
+      downloadText(content, 'references.bib', 'application/x-bibtex;charset=utf-8', {
+        brand: true,
+      })
     } else if (ext === 'ris') {
       const content = sortedBibliography.map((r) => formatRis(r)).join('\n\n') + '\n'
-      downloadTextFile('references.ris', content, 'application/x-research-info-systems;charset=utf-8')
+      downloadText(
+        content,
+        'references.ris',
+        'application/x-research-info-systems;charset=utf-8',
+        { brand: true },
+      )
     } else if (ext === 'md') {
       const header = `# References (${copy.formatLabels[bibStyle]})\n\n`
       const body =
@@ -2303,9 +2298,13 @@ export function CitationBibliographyGenTool() {
           : renderedBibliography
               .map((item) => `- ${item.rendered.markdown}`)
               .join('\n') + '\n'
-      downloadTextFile('references.md', header + body, 'text/markdown;charset=utf-8')
+      downloadText(header + body, 'references.md', 'text/markdown;charset=utf-8', {
+        brand: true,
+      })
     } else {
-      downloadTextFile('references.txt', `${batchCopyText}\n`, 'text/plain;charset=utf-8')
+      downloadText(`${batchCopyText}\n`, 'references.txt', 'text/plain;charset=utf-8', {
+        brand: true,
+      })
     }
   }
 
@@ -3010,10 +3009,11 @@ export function CitationBibliographyGenTool() {
                           variant="ghost"
                           size="sm"
                           onClick={() =>
-                            downloadTextFile(
-                              `${computedKey}.bib`,
+                            downloadText(
                               `${outputs.bibtex}\n`,
+                              `${computedKey}.bib`,
                               'application/x-bibtex;charset=utf-8',
+                              { brand: true },
                             )
                           }
                         >
@@ -3052,10 +3052,11 @@ export function CitationBibliographyGenTool() {
                           variant="ghost"
                           size="sm"
                           onClick={() =>
-                            downloadTextFile(
-                              `${computedKey}.ris`,
+                            downloadText(
                               `${outputs.ris}\n`,
+                              `${computedKey}.ris`,
                               'application/x-research-info-systems;charset=utf-8',
+                              { brand: true },
                             )
                           }
                         >

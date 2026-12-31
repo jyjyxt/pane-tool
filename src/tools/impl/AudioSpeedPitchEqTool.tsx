@@ -21,6 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 const EQ_BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const
@@ -448,17 +449,6 @@ function synthesizeDemoBuffer(ctx: AudioContext): AudioBuffer {
   }
 
   return buf
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
 }
 
 export function AudioSpeedPitchEqTool() {

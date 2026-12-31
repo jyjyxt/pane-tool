@@ -12,6 +12,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type VisionMode = 'normal' | 'deuteranopia' | 'protanopia' | 'tritanopia' | 'achromatopsia'
 type ExportFormat = 'css' | 'tailwind' | 'json' | 'python'
@@ -182,15 +183,7 @@ function downloadSvg(colors: string[], name: string) {
     )
     .join('')
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="156" viewBox="0 0 ${w} 156"><rect width="${w}" height="156" fill="#fff"/>${rects}</svg>`
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${name}.svg`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
+  downloadText(svg, `${name}.svg`, 'image/svg+xml;charset=utf-8', { brand: true })
 }
 
 const COPY: Record<

@@ -426,7 +426,7 @@ export function ImageDiffTool() {
   const handleExportDiff = async () => {
     if (!diffCanvasRef.current) return
     const blob = await canvasToBlob(diffCanvasRef.current, 'image/png', 1)
-    downloadBlob(blob, 'image-diff-map.png')
+    downloadBlob(blob, 'image-diff-map.png', { brand: true })
   }
 
   const handleLoadSamplePair = async () => {

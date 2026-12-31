@@ -327,7 +327,7 @@ export function ImageFaviconTool() {
       fontStyle,
     })
     const blob = await canvasToBlob(canvas, 'image/png', 1)
-    downloadBlob(blob, filename)
+    downloadBlob(blob, filename, { unique: false })
   }
 
   const htmlSnippet = useMemo(
@@ -520,7 +520,7 @@ export function ImageFaviconTool() {
                 variant="primary"
                 size="sm"
                 disabled={!icoBlob}
-                onClick={() => icoBlob && downloadBlob(icoBlob, 'favicon.ico')}
+                onClick={() => icoBlob && downloadBlob(icoBlob, 'favicon.ico', { unique: false })}
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>

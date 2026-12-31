@@ -20,6 +20,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 
 type BencodeValue =
   | number
@@ -594,12 +595,7 @@ export function BencodeTorrentInspectorTool() {
   const downloadBencode = () => {
     const bytes = UTF8_ENCODER.encode(bencodeText)
     const blob = new Blob([bytes], { type: 'application/x-bittorrent' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'encoded.bencode'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(blob, 'encoded.bencode', { brand: true })
   }
 
   return (

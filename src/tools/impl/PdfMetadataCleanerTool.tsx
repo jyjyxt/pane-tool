@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 
 interface PdfMetaFields {
@@ -106,17 +107,6 @@ function classifyPageSize(w: number, h: number): string {
   if (near(minD, 420) && near(maxD, 595)) return `A5 ${orient}`
   if (near(minD, 842) && near(maxD, 1191)) return `A3 ${orient}`
   return `${Math.round(w)}×${Math.round(h)} pt`
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
 }
 
 const COPY: Record<

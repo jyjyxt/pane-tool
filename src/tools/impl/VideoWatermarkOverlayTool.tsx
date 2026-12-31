@@ -30,6 +30,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl, downloadObjectUrl } from '#/lib/download'
 import { useVideoStageInput } from '#/tools/video/useVideoStageInput'
 
 type AnchorPosition =
@@ -842,11 +843,11 @@ export function VideoWatermarkOverlayTool() {
     const canvas = canvasRef.current
     if (!canvas) return
     drawFrame(currentTime, true)
-    const dataUrl = canvas.toDataURL('image/png')
-    const a = document.createElement('a')
-    a.href = dataUrl
-    a.download = `panetool-frame-${Math.round(currentTime * 1000)}ms.png`
-    a.click()
+    downloadDataUrl(
+      canvas.toDataURL('image/png'),
+      `panetool-frame-${Math.round(currentTime * 1000)}ms.png`,
+      { brand: true },
+    )
   }
 
   const startRecording = async (fromStart: boolean) => {
@@ -1114,14 +1115,20 @@ export function VideoWatermarkOverlayTool() {
               </ToolButton>
             )}
             {exportUrl && (
-              <a
-                href={exportUrl}
-                download={`watermarked-${Date.now()}.${exportMime.includes('mp4') ? 'mp4' : 'webm'}`}
-                className="pt-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              <ToolButton
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  downloadObjectUrl(
+                    exportUrl,
+                    `watermarked.${exportMime.includes('mp4') ? 'mp4' : 'webm'}`,
+                    { brand: true },
+                  )
+                }
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>{formatBytes(exportSize)}</span>
-              </a>
+              </ToolButton>
             )}
           </div>
         </div>

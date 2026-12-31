@@ -1065,7 +1065,7 @@ export function ImageSpriteTool() {
                         onClick={async () => {
                           if (!packCanvasRef.current) return
                           const blob = await canvasToBlob(packCanvasRef.current, 'image/png', 1)
-                          downloadBlob(blob, 'sprite.png')
+                          downloadBlob(blob, 'sprite.png', { brand: true })
                         }}
                       >
                         <Download className="h-4 w-4" />

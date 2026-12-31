@@ -774,12 +774,12 @@ export function AsciiTextArtTool() {
 
   const handleDownloadTxt = () => {
     const blob = new Blob([plainOutput], { type: 'text/plain;charset=utf-8' })
-    downloadBlob(blob, 'ascii-banner.txt')
+    downloadBlob(blob, 'ascii-banner.txt', { brand: true })
   }
 
   const handleDownloadSvg = () => {
     const blob = new Blob([svgOutput], { type: 'image/svg+xml;charset=utf-8' })
-    downloadBlob(blob, 'ascii-banner.svg')
+    downloadBlob(blob, 'ascii-banner.svg', { brand: true })
   }
 
   const handleExportPng = async () => {
@@ -793,7 +793,7 @@ export function AsciiTextArtTool() {
       pixelRatio: 2,
     })
     const blob = await canvasToBlob(canvas, 'image/png', 1)
-    downloadBlob(blob, 'ascii-banner.png')
+    downloadBlob(blob, 'ascii-banner.png', { brand: true })
   }
 
   const handleExportGif = async () => {
@@ -810,7 +810,7 @@ export function AsciiTextArtTool() {
         title: `panetool — ${style}`,
         onProgress: (p) => setGifProgress(Math.max(5, Math.round(p * 100))),
       })
-      downloadBlob(blob, 'ascii-banner.gif')
+      downloadBlob(blob, 'ascii-banner.gif', { brand: true })
     } finally {
       setGifProgress(null)
     }

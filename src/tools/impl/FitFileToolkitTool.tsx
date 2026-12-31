@@ -33,7 +33,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { trackToolOutput } from '#/lib/analytics'
+import { downloadBlob, downloadText } from '#/lib/download'
 import {
   type ChartSeriesVisibility,
   FitRouteMap,
@@ -59,23 +59,6 @@ import {
 } from '#/tools/fit/fitEngine'
 import type { FitEditConfig, MultiFileMode, ParsedFitFile } from '#/tools/fit/fitTypes'
 import { stageTextRelay, useRelayedFiles, useToolRelayScope } from '#/tools/omni/payloadRelay'
-
-function downloadBlob(data: Uint8Array | string, filename: string, mime: string) {
-  const blob =
-    typeof data === 'string'
-      ? new Blob([data], { type: mime })
-      : new Blob([data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer], {
-          type: mime,
-        })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
-}
 
 function baseFileName(name: string): string {
   return name.replace(/\.(fit|zip)$/i, '') || 'activity'
@@ -574,18 +557,23 @@ export function FitFileToolkitTool() {
   const handleExport = (format: 'fit' | 'gpx' | 'tcx' | 'csv' | 'geojson') => {
     if (!processed || !primaryFile) return
     const stem = `${baseFileName(primaryFile.fileName)}-edited`
-    trackToolOutput('download')
     if (format === 'fit') {
       const bin = encodeFitBinary(processed)
-      downloadBlob(bin, `${stem}.fit`, 'application/octet-stream')
+      downloadBlob(
+        new Blob(
+          [bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength) as ArrayBuffer],
+          { type: 'application/octet-stream' },
+        ),
+        `${stem}.fit`,
+      )
     } else if (format === 'gpx') {
-      downloadBlob(exportToGpx(processed, stem), `${stem}.gpx`, 'application/gpx+xml')
+      downloadText(exportToGpx(processed, stem), `${stem}.gpx`, 'application/gpx+xml')
     } else if (format === 'tcx') {
-      downloadBlob(exportToTcx(processed), `${stem}.tcx`, 'application/vnd.garmin.tcx+xml')
+      downloadText(exportToTcx(processed), `${stem}.tcx`, 'application/vnd.garmin.tcx+xml')
     } else if (format === 'csv') {
-      downloadBlob(exportToCsv(processed, true), `${stem}.csv`, 'text/csv;charset=utf-8')
+      downloadText(exportToCsv(processed, true), `${stem}.csv`, 'text/csv;charset=utf-8')
     } else if (format === 'geojson') {
-      downloadBlob(exportToGeoJson(processed, stem), `${stem}.geojson`, 'application/geo+json')
+      downloadText(exportToGeoJson(processed, stem), `${stem}.geojson`, 'application/geo+json')
     }
   }
 

@@ -33,6 +33,7 @@ import {
   cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
+import { downloadText } from '#/lib/download'
 import type { LocaleId } from '#/i18n/types'
 
 type InputMode = 'three-way' | 'git-conflict'
@@ -1643,17 +1644,8 @@ export function ThreeWayMergeResolverTool() {
   }, [unresolvedConflicts, jumpCursor, filterMode])
 
   const handleDownload = useCallback(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return
     const safeName = filename.trim() || 'merged.txt'
-    const blob = new Blob([mergedText], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = safeName
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    downloadText(mergedText, safeName, 'text/plain;charset=utf-8')
   }, [filename, mergedText])
 
   const applyExtension = useCallback((ext: string) => {

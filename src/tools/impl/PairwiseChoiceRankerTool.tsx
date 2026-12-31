@@ -38,6 +38,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 type RankingMode = 'merge' | 'elo' | 'knockout'
 type AppPhase = 'setup' | 'arena' | 'results'
@@ -1698,17 +1699,6 @@ function buildPodiumSvgString(
 </svg>`
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1919,7 +1909,7 @@ function exportPodiumPng2x(
   ctx.textAlign = 'left'
 
   canvas.toBlob((blob) => {
-    if (blob) downloadBlob(blob, 'pairwise-choice-podium-2x.png')
+    if (blob) downloadBlob(blob, 'pairwise-choice-podium-2x.png', { brand: true })
   }, 'image/png')
 }
 
@@ -2499,10 +2489,7 @@ export function PairwiseChoiceRankerTool() {
       session.mode,
       copy,
     )
-    downloadBlob(
-      new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
-      'pairwise-choice-podium.svg',
-    )
+    downloadText(svg, 'pairwise-choice-podium.svg', 'image/svg+xml;charset=utf-8', { brand: true })
   }
 
   const handleExportPng = () => {
@@ -2528,10 +2515,7 @@ export function PairwiseChoiceRankerTool() {
       textExportFormat === 'csv'
         ? 'text/csv;charset=utf-8'
         : 'text/plain;charset=utf-8'
-    downloadBlob(
-      new Blob([textExportContent], { type: mime }),
-      `pairwise-choice-ranking.${ext}`,
-    )
+    downloadText(textExportContent, `pairwise-choice-ranking.${ext}`, mime, { brand: true })
   }
 
   // ============================================================================

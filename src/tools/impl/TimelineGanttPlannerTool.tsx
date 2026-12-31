@@ -36,6 +36,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 /* ============================================================================
    TYPES
@@ -1820,17 +1821,6 @@ function buildIcsCalendar(
   return lines.join('\r\n') + '\r\n'
 }
 
-function triggerFileDownload(blob: Blob, filename: string): void {
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000)
-}
-
 function makeNextTaskId(tasks: readonly GanttTask[]): string {
   let maxNum = tasks.length
   for (const t of tasks) {
@@ -2557,8 +2547,12 @@ export function TimelineGanttPlannerTool() {
       criticalLegend: copy.criticalLegend,
       milestoneLegend: copy.milestoneLegend,
     })
-    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' })
-    triggerFileDownload(blob, `${slugifyFileName(projectTitle)}-gantt.svg`)
+    downloadText(
+      svgString,
+      `${slugifyFileName(projectTitle)}-gantt.svg`,
+      'image/svg+xml;charset=utf-8',
+      { brand: true },
+    )
   }, [
     projectTitle,
     summary,
@@ -2624,9 +2618,10 @@ export function TimelineGanttPlannerTool() {
               setStatusMessage({ tone: 'danger', text: copy.pngError })
               return
             }
-            triggerFileDownload(
+            downloadBlob(
               pngBlob,
               `${slugifyFileName(projectTitle)}-gantt${scale >= 1.99 ? '-2x' : ''}.png`,
+              { brand: true },
             )
           },
           'image/png',
@@ -2665,8 +2660,9 @@ export function TimelineGanttPlannerTool() {
       .replace(/[-:]/g, '')
       .replace(/\.\d{3}Z$/, 'Z')
     const ics = buildIcsCalendar(projectTitle, summary, dtStamp)
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
-    triggerFileDownload(blob, `${slugifyFileName(projectTitle)}.ics`)
+    downloadText(ics, `${slugifyFileName(projectTitle)}.ics`, 'text/calendar;charset=utf-8', {
+      brand: true,
+    })
   }, [projectTitle, summary])
 
   const handleSaveJson = useCallback(() => {
@@ -2680,10 +2676,12 @@ export function TimelineGanttPlannerTool() {
       zoom,
       tasks,
     }
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json;charset=utf-8',
-    })
-    triggerFileDownload(blob, `${slugifyFileName(projectTitle)}.json`)
+    downloadText(
+      JSON.stringify(payload, null, 2),
+      `${slugifyFileName(projectTitle)}.json`,
+      'application/json;charset=utf-8',
+      { brand: true },
+    )
   }, [
     projectTitle,
     workdayMode,
@@ -2804,8 +2802,12 @@ export function TimelineGanttPlannerTool() {
     const isMd = exportTextTab === 'markdown'
     const content = isMd ? markdownOutput : mermaidOutput
     const ext = isMd ? 'md' : 'mmd'
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-    triggerFileDownload(blob, `${slugifyFileName(projectTitle)}-gantt.${ext}`)
+    downloadText(
+      content,
+      `${slugifyFileName(projectTitle)}-gantt.${ext}`,
+      'text/plain;charset=utf-8',
+      { brand: true },
+    )
   }, [exportTextTab, markdownOutput, mermaidOutput, projectTitle])
 
   const spanSub = useMemo(() => {

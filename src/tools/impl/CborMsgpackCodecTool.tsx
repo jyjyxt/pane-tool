@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 
 type CodecFormat = 'msgpack' | 'cbor'
 type Direction = 'encode' | 'decode'
@@ -63,18 +64,6 @@ function base64ToBytes(raw: string): Uint8Array {
   const out = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
   return out
-}
-
-function downloadBytes(bytes: Uint8Array, filename: string) {
-  const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/octet-stream' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 // ---------- MessagePack Encoder & Annotated Decoder ----------
@@ -997,9 +986,12 @@ export function CborMsgpackCodecTool() {
                     size="sm"
                     disabled={computed.bytes.byteLength === 0}
                     onClick={() =>
-                      downloadBytes(
-                        computed.bytes,
+                      downloadBlob(
+                        new Blob([computed.bytes.buffer as ArrayBuffer], {
+                          type: 'application/octet-stream',
+                        }),
                         `payload.${format === 'msgpack' ? 'msgpack' : 'cbor'}`,
+                        { brand: true },
                       )
                     }
                   >

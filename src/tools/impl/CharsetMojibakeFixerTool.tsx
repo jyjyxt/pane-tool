@@ -13,6 +13,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type Mode = 'file' | 'mojibake'
 
@@ -493,18 +494,10 @@ export function CharsetMojibakeFixerTool() {
   const handleDownloadUtf8 = () => {
     if (!activeDecoded) return
     const content = includeBom ? `\uFEFF${activeDecoded.text}` : activeDecoded.text
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
     const base = fileName.replace(/(\.[^.]+)?$/, '')
     const extMatch = fileName.match(/(\.[^.]+)$/)
     const ext = extMatch ? extMatch[1] : '.txt'
-    a.href = url
-    a.download = `${base}-utf8${ext}`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    downloadText(content, `${base}-utf8${ext}`, 'text/plain;charset=utf-8')
   }
 
   return (

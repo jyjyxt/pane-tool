@@ -22,7 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { trackToolOutput } from '#/lib/analytics'
+import { downloadBlob } from '#/lib/download'
 import { stageFileRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
 import {
   SCANNER_PRESETS,
@@ -40,20 +40,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-}
-
-function downloadBytes(bytes: Uint8Array, filename: string) {
-  const copy = new Uint8Array(bytes.byteLength)
-  copy.set(bytes)
-  const blob = new Blob([copy.buffer], { type: 'application/pdf' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
 }
 
 const COPY: Record<
@@ -488,8 +474,10 @@ export function PdfLookScannedTool() {
         setExportProgress({ cur, total })
       })
       setLastOutputBytes(result.bytes)
-      downloadBytes(result.bytes, outputFileName)
-      trackToolOutput('download')
+      downloadBlob(
+        new Blob([new Uint8Array(result.bytes)], { type: 'application/pdf' }),
+        outputFileName,
+      )
     } catch {
       setError(c.errPdf)
     } finally {
@@ -1086,7 +1074,12 @@ export function PdfLookScannedTool() {
                         variant="ghost"
                         size="sm"
                         className="mt-1.5"
-                        onClick={() => downloadBytes(lastOutputBytes, outputFileName)}
+                        onClick={() =>
+                          downloadBlob(
+                            new Blob([new Uint8Array(lastOutputBytes)], { type: 'application/pdf' }),
+                            outputFileName,
+                          )
+                        }
                       >
                         <Download className="h-3.5 w-3.5" />
                         {c.downloadAgain} ({formatBytes(lastOutputBytes.byteLength)})

@@ -21,6 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 type ProcessMode = 'stereo-ms' | 'vocal-remove' | 'vocal-isolate' | 'mono-downmix'
@@ -554,7 +555,6 @@ export function AudioChannelStudioTool() {
   const playStartCtxTimeRef = useRef(0)
   const playStartOffsetRef = useRef(0)
   const isPlayingRef = useRef(false)
-  const objectUrlsRef = useRef<string[]>([])
 
   const stopAudioNodeOnly = useCallback(() => {
     if (rafRef.current !== null && typeof window !== 'undefined') {
@@ -594,12 +594,6 @@ export function AudioChannelStudioTool() {
       if (audioCtxRef.current) {
         void audioCtxRef.current.close()
         audioCtxRef.current = null
-      }
-      if (typeof URL !== 'undefined') {
-        for (const url of objectUrlsRef.current) {
-          URL.revokeObjectURL(url)
-        }
-        objectUrlsRef.current = []
       }
     }
   }, [stopAudioNodeOnly])
@@ -1014,19 +1008,10 @@ export function AudioChannelStudioTool() {
   }
 
   const triggerWavDownload = (channels: Float32Array[], suffix: string) => {
-    if (!processed || !source || typeof document === 'undefined' || typeof URL === 'undefined') return
+    if (!processed || !source) return
     const blob = encodeWavPcm16(channels, processed.sampleRate)
-    const url = URL.createObjectURL(blob)
-    objectUrlsRef.current.push(url)
     const base = source.fileName.replace(/\.[^.]+$/, '') || 'audio'
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${base}-${suffix}.wav`
-    a.click()
-    window.setTimeout(() => {
-      URL.revokeObjectURL(url)
-      objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== url)
-    }, 3000)
+    downloadBlob(blob, `${base}-${suffix}.wav`)
   }
 
   const phaseStatus = useMemo(() => {

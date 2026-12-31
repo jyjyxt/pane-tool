@@ -12,6 +12,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 
 interface StatsSummary {
   n: number
@@ -438,14 +439,7 @@ export function StatisticsDescriptiveCalcTool() {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
         canvas.toBlob((png) => {
           if (!png) return
-          const a = document.createElement('a')
-          const dlUrl = URL.createObjectURL(png)
-          a.href = dlUrl
-          a.download = 'descriptive-statistics-chart.png'
-          document.body.appendChild(a)
-          a.click()
-          a.remove()
-          setTimeout(() => URL.revokeObjectURL(dlUrl), 1000)
+          downloadBlob(png, 'descriptive-statistics-chart.png', { brand: true })
         }, 'image/png')
       }
       URL.revokeObjectURL(url)

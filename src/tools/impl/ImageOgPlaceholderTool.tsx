@@ -366,7 +366,7 @@ export function ImageOgPlaceholderTool() {
     setExportError(null)
     try {
       const blob = await canvasToBlob(ogCanvasRef.current, format, 0.94)
-      downloadBlob(blob, `og-card-${ogSize}.${FORMAT_META[format].ext}`)
+      downloadBlob(blob, `og-card-${ogSize}.${FORMAT_META[format].ext}`, { brand: true })
     } catch (err) {
       setExportError(err instanceof Error ? err.message : copy.exportError)
     }
@@ -377,7 +377,7 @@ export function ImageOgPlaceholderTool() {
     setExportError(null)
     try {
       const blob = await canvasToBlob(phCanvasRef.current, 'image/png', 1)
-      downloadBlob(blob, `placeholder-${clampedPhW}x${clampedPhH}.png`)
+      downloadBlob(blob, `placeholder-${clampedPhW}x${clampedPhH}.png`, { brand: true })
     } catch (err) {
       setExportError(err instanceof Error ? err.message : copy.exportError)
     }
@@ -439,6 +439,7 @@ export function ImageOgPlaceholderTool() {
                     downloadBlob(
                       new Blob([placeholderSvg], { type: 'image/svg+xml' }),
                       `placeholder-${clampedPhW}x${clampedPhH}.svg`,
+                      { brand: true },
                     )
                   }
                 >

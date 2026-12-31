@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadObjectUrl } from '#/lib/download'
 
 type ResolutionId = '720p' | '1080p' | '480p' | 'square'
 
@@ -878,14 +879,16 @@ export function WebcamRecorderTool() {
                           {`#${clips.length - idx} · ${formatDuration(clip.durationSec)} · ${formatBytes(clip.sizeBytes)} · ${clip.createdAt}`}
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <a
-                            href={clip.url}
-                            download={`webcam-${clip.id}.${ext}`}
-                            className="pt-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                          <ToolButton
+                            variant="primary"
+                            size="sm"
+                            onClick={() =>
+                              downloadObjectUrl(clip.url, `webcam.${ext}`, { brand: true })
+                            }
                           >
                             <Download className="h-3.5 w-3.5" />
                             <span>{`${copy.downloadVideo} (.${ext})`}</span>
-                          </a>
+                          </ToolButton>
                           <ToolButton
                             variant="ghost"
                             size="sm"
@@ -923,14 +926,16 @@ export function WebcamRecorderTool() {
                         {`${photo.width}×${photo.height}`}
                       </span>
                       <div className="flex items-center gap-1">
-                        <a
-                          href={photo.url}
-                          download={`snapshot-${photo.id}.png`}
-                          className="pt-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-xs"
+                        <ToolButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            downloadObjectUrl(photo.url, 'webcam-snapshot.png', { brand: true })
+                          }
                         >
                           <Download className="h-3 w-3" />
                           <span>{copy.downloadPhoto}</span>
-                        </a>
+                        </ToolButton>
                         <ToolButton
                           variant="ghost"
                           size="sm"

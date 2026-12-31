@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 interface AudioSegment {
@@ -477,15 +478,8 @@ export function AudioSilenceRemoverTool() {
   const downloadTrimmedWav = () => {
     if (!buffer || !analysis || analysis.keptSegments.length === 0) return
     const blob = encodeWavFromSegments(buffer, analysis.keptSegments)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
     const base = fileName.replace(/\.[^.]+$/, '') || 'audio'
-    a.href = url
-    a.download = `${base}-trimmed.wav`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1800)
+    downloadBlob(blob, `${base}-trimmed.wav`)
   }
 
   const audacityLabels = useMemo(() => {

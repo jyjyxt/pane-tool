@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type HeadingStyle = 'atx' | 'setext'
 type BulletMarker = '-' | '*' | '+'
@@ -484,13 +485,7 @@ export function HtmlToMarkdownTool() {
 
   const handleDownload = () => {
     if (!markdown) return
-    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'converted.md'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(markdown, 'converted.md', 'text/markdown;charset=utf-8', { brand: true })
   }
 
   return (

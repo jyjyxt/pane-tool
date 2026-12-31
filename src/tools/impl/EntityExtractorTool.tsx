@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type EntityKind = 'email' | 'url' | 'ipv4' | 'phone' | 'domain' | 'hexColor' | 'hashtag'
 type ExportStyle = 'lines' | 'csv' | 'json'
@@ -194,13 +195,9 @@ export function EntityExtractorTool() {
   const handleDownload = () => {
     if (!extracted.formatted) return
     const ext = exportStyle === 'json' ? 'json' : exportStyle === 'csv' ? 'csv' : 'txt'
-    const blob = new Blob([extracted.formatted], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `extracted-${kind}.${ext}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(extracted.formatted, `extracted-${kind}.${ext}`, 'text/plain;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

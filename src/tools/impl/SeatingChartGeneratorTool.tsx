@@ -21,6 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type LayoutMode = 'classroom' | 'tables'
 
@@ -588,15 +589,12 @@ export function SeatingChartGeneratorTool() {
         }
       }
     }
-    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `seating-chart-${layout}.csv`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1500)
+    downloadText(
+      `\uFEFF${lines.join('\n')}`,
+      `seating-chart-${layout}.csv`,
+      'text/csv;charset=utf-8',
+      { brand: true },
+    )
   }
 
   return (

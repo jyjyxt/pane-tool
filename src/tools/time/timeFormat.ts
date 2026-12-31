@@ -1,3 +1,5 @@
+import { downloadBlob } from '#/lib/download'
+
 export function pad2(value: number): string {
   return String(Math.max(0, Math.floor(value))).padStart(2, '0')
 }
@@ -115,13 +117,9 @@ export function exportCsvFile(
     return str
   }
   const csv = rows.map((row) => row.map(escapeCell).join(',')).join('\n')
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), filename, {
+    brand: true,
+  })
 }
 
 export function isTypingTarget(target: EventTarget | null): boolean {

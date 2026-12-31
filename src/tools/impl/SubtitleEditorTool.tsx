@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 interface SubtitleCue {
   id: string
@@ -134,18 +135,6 @@ function serializeVtt(cues: SubtitleCue[]): string {
     )
     .join('\n\n')
   return `WEBVTT\n\n${body}`
-}
-
-function downloadText(content: string, filename: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 const DEMO_CUES: SubtitleCue[] = [
@@ -788,7 +777,11 @@ export function SubtitleEditorTool() {
             <ToolButton
               size="sm"
               variant="secondary"
-              onClick={() => downloadText(srtOutput, 'subtitles.srt')}
+              onClick={() =>
+                downloadText(srtOutput, 'subtitles.srt', 'text/plain;charset=utf-8', {
+                  brand: true,
+                })
+              }
             >
               <Download className="h-3.5 w-3.5" />
               {copy.exportSrt}
@@ -796,7 +789,11 @@ export function SubtitleEditorTool() {
             <ToolButton
               size="sm"
               variant="secondary"
-              onClick={() => downloadText(vttOutput, 'subtitles.vtt', 'text/vtt;charset=utf-8')}
+              onClick={() =>
+                downloadText(vttOutput, 'subtitles.vtt', 'text/vtt;charset=utf-8', {
+                  brand: true,
+                })
+              }
             >
               <Download className="h-3.5 w-3.5" />
               {copy.exportVtt}

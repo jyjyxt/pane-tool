@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type Freq = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
 type WeekdayCode = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'
@@ -621,18 +622,13 @@ export function IcalRruleGeneratorTool() {
   }, [summary, startDate, startTime, endDate, endTime, allDay, description, location, tz, rruleString])
 
   const handleDownloadIcs = () => {
-    if (typeof window === 'undefined') return
-    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
     const slug = (summary || 'event')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${slug || 'event'}.ics`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(icsContent, `${slug || 'event'}.ics`, 'text/calendar;charset=utf-8', {
+      brand: true,
+    })
   }
 
   const toggleWeekday = (code: WeekdayCode) => {

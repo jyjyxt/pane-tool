@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 interface IsoWeekInfo {
   isoYear: number
@@ -235,13 +236,9 @@ export function IsoWeekCalendarTool() {
       const r = isoWeekToRange(displayYear, w)
       rows.push(`${displayYear}-W${String(w).padStart(2, '0')},${r.monday},${r.sunday}`)
     }
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `iso-weeks-${displayYear}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(rows.join('\n'), `iso-weeks-${displayYear}.csv`, 'text/csv;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

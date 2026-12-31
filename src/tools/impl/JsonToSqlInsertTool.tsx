@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'mssql'
 type InputMode = 'auto' | 'json' | 'csv'
@@ -397,13 +398,12 @@ export function JsonToSqlInsertTool() {
 
   const handleDownload = () => {
     if (!result.sql) return
-    const blob = new Blob([result.sql + '\n'], { type: 'application/sql;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${(tableName || 'table').replace(/[^a-zA-Z0-9_-]/g, '_')}.sql`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      result.sql + '\n',
+      `${(tableName || 'table').replace(/[^a-zA-Z0-9_-]/g, '_')}.sql`,
+      'application/sql;charset=utf-8',
+      { brand: true },
+    )
   }
 
   return (

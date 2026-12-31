@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import {
   type AmbiguousKeyWarning,
   type ArrayMode,
@@ -454,13 +455,9 @@ export function JsonFlattenUnflattenTool() {
           : exportFormat === 'csv'
             ? 'csv'
             : 'ts'
-    const blob = new Blob([result.text], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `panetool-${direction}.${ext}`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(result.text, `panetool-${direction}.${ext}`, 'text/plain;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

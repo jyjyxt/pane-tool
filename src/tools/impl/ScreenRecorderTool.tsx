@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadObjectUrl } from '#/lib/download'
 
 type RecordingState = 'idle' | 'recording' | 'paused'
 
@@ -610,12 +611,7 @@ export function ScreenRecorderTool() {
   }
 
   const handleDownloadClip = (clip: RecordedClip) => {
-    const a = document.createElement('a')
-    a.href = clip.url
-    a.download = clip.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+    downloadObjectUrl(clip.url, clip.name, { brand: true })
   }
 
   const handleRemoveClip = (id: string) => {

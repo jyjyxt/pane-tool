@@ -37,6 +37,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 type ChartType =
   | 'bar'
@@ -2752,17 +2753,6 @@ function serializeChartSceneToSvg(scene: ChartScene): string {
   return parts.join('\n')
 }
 
-function triggerBlobDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 function makeSlugFilename(title: string, ext: string): string {
   const base = title
     .trim()
@@ -3053,15 +3043,23 @@ export function ChartMakerQuickTool() {
   }
 
   const handleDownloadSvg = () => {
-    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' })
-    triggerBlobDownload(blob, makeSlugFilename(config.title, 'svg'))
+    downloadText(
+      svgMarkup,
+      makeSlugFilename(config.title, 'svg'),
+      'image/svg+xml;charset=utf-8',
+      { brand: true },
+    )
     setExportStatus({ tone: 'success', text: copy.svgSaved })
   }
 
   const handleDownloadCsv = () => {
     const csvContent = serializeTableToCsv(table, copy.categoryCol)
-    const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8' })
-    triggerBlobDownload(blob, makeSlugFilename(config.title, 'csv'))
+    downloadText(
+      `\uFEFF${csvContent}`,
+      makeSlugFilename(config.title, 'csv'),
+      'text/csv;charset=utf-8',
+      { brand: true },
+    )
     setExportStatus({ tone: 'success', text: copy.csvSaved })
   }
 
@@ -3091,7 +3089,7 @@ export function ChartMakerQuickTool() {
               setExportStatus({ tone: 'danger', text: copy.pngError })
               return
             }
-            triggerBlobDownload(pngBlob, makeSlugFilename(config.title, 'png'))
+            downloadBlob(pngBlob, makeSlugFilename(config.title, 'png'), { brand: true })
             setExportStatus({ tone: 'success', text: copy.pngSaved })
           },
           'image/png',

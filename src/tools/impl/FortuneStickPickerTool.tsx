@@ -21,6 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type PickerMode = 'custom' | 'fortune'
 
@@ -578,13 +579,7 @@ export function FortuneStickPickerTool() {
     const csv = rows
       .map((cols) => cols.map((v) => `"${v.replaceAll('"', '""')}"`).join(','))
       .join('\n')
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `fortune-sticks-${Date.now()}.csv`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(`\uFEFF${csv}`, 'fortune-sticks.csv', 'text/csv;charset=utf-8', { brand: true })
   }
 
   const lastStickStr =

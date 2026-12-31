@@ -52,6 +52,7 @@ import {
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
+import { downloadText } from '#/lib/download'
 import { stageTextRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
 import { AnimatedMetricValue } from '#/tools/pdf/AnimatedMetricValue'
 import {
@@ -101,18 +102,6 @@ interface PendingEncryptedBatch {
   lockedFileName: string
   passwordDraft: string
   wrongPassword: boolean
-}
-
-function downloadText(content: string, filename: string, mime: string) {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 function fmtMoney(v: number | null, decimalCommaEuropean = false): string {
@@ -1789,7 +1778,6 @@ export function BankStatementToCsvTool() {
         includeBom ? `${stem}-excel.csv` : `${stem}.csv`,
         'text/csv;charset=utf-8',
       )
-      trackToolOutput('download')
     },
     [auditedSummary.rows, stem],
   )
@@ -1797,7 +1785,6 @@ export function BankStatementToCsvTool() {
   const handleDownloadJson = useCallback(() => {
     const json = serializeTransactionsToJson(auditedSummary.rows)
     downloadText(json, `${stem}.json`, 'application/json;charset=utf-8')
-    trackToolOutput('download')
   }, [auditedSummary.rows, stem])
 
   const getLazyTsvText = useCallback(

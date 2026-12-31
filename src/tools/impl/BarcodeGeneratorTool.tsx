@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl, downloadText } from '#/lib/download'
 
 type BarcodeFormat = 'CODE128' | 'EAN13' | 'UPCA' | 'CODE39'
 
@@ -279,13 +280,12 @@ export function BarcodeGeneratorTool() {
 
   const handleDownloadSvg = () => {
     if (!svgMarkup) return
-    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `barcode-${format.toLowerCase()}.svg`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      svgMarkup,
+      `barcode-${format.toLowerCase()}.svg`,
+      'image/svg+xml;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const handleDownloadPng = () => {
@@ -302,10 +302,11 @@ export function BarcodeGeneratorTool() {
       if (ctx) {
         ctx.scale(scale, scale)
         ctx.drawImage(img, 0, 0)
-        const a = document.createElement('a')
-        a.href = canvas.toDataURL('image/png')
-        a.download = `barcode-${format.toLowerCase()}.png`
-        a.click()
+        downloadDataUrl(
+          canvas.toDataURL('image/png'),
+          `barcode-${format.toLowerCase()}.png`,
+          { brand: true },
+        )
       }
       URL.revokeObjectURL(url)
     }

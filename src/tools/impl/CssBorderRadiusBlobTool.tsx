@@ -306,7 +306,11 @@ export function CssBorderRadiusBlobTool() {
   }
 
   const handleDownloadSvg = () => {
-    downloadBlob(new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' }), `blob-seed-${seed}.svg`)
+    downloadBlob(
+      new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' }),
+      `blob-seed-${seed}.svg`,
+      { brand: true },
+    )
   }
 
   const handleDownloadPng = () => {
@@ -321,7 +325,7 @@ export function CssBorderRadiusBlobTool() {
       if (ctx) {
         ctx.drawImage(img, 0, 0, 800, 800)
         canvas.toBlob((png) => {
-          if (png) downloadBlob(png, `blob-seed-${seed}-800px.png`)
+          if (png) downloadBlob(png, `blob-seed-${seed}-800px.png`, { brand: true })
         }, 'image/png')
       }
       setTimeout(() => URL.revokeObjectURL(url), 1000)

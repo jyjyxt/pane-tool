@@ -21,7 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { trackToolOutput } from '#/lib/analytics'
+import { downloadBlob } from '#/lib/download'
 import { useTheme } from '#/themes/ThemeProvider'
 import { AudioFrequencyDial } from '#/tools/audio/AudioFrequencyDial'
 import { isTypingTarget } from '#/tools/time/timeFormat'
@@ -1061,20 +1061,13 @@ export function AudioToneGeneratorTool() {
     }
 
     const blob = encodeStereoWav(left, right, sampleRate)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download =
+    const filename =
       mode === 'tone'
         ? `tone-${Math.round(frequency)}hz-${wave}.wav`
         : mode === 'sweep'
           ? `sweep-${Math.round(sweepStart)}to${Math.round(sweepEnd)}hz.wav`
           : `binaural-${Math.round(binauralBase)}hz-beat${binauralBeat}hz.wav`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    trackToolOutput('download', 'audio-tone-generator')
-    setTimeout(() => URL.revokeObjectURL(url), 1800)
+    downloadBlob(blob, filename, { brand: true })
   }
 
   const cycleStereo = () => {

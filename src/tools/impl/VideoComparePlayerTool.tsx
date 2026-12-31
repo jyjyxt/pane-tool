@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl } from '#/lib/download'
 
 type CompareView = 'curtain' | 'side-by-side' | 'diff'
 type AudioSource = 'none' | 'a' | 'b'
@@ -730,10 +731,11 @@ export function VideoComparePlayerTool() {
   const exportSnapshot = () => {
     const canvas = stageCanvasRef.current
     if (!canvas) return
-    const link = document.createElement('a')
-    link.download = `video-compare-${viewMode}-${currentTime.toFixed(2)}s.png`
-    link.href = canvas.toDataURL('image/png')
-    link.click()
+    downloadDataUrl(
+      canvas.toDataURL('image/png'),
+      `video-compare-${viewMode}-${currentTime.toFixed(2)}s.png`,
+      { brand: true },
+    )
   }
 
   const sizeDeltaLabel = useMemo(() => {

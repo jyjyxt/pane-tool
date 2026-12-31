@@ -12,6 +12,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type DataFormat = 'csv' | 'json'
 
@@ -91,18 +92,6 @@ function renderTemplate(
     },
   )
   return { text, missing }
-}
-
-function downloadFile(content: string, filename: string, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
 const SAMPLES = {
@@ -436,7 +425,11 @@ export function PromptTemplateBatchTool() {
               size="sm"
               variant="secondary"
               disabled={expanded.length === 0}
-              onClick={() => downloadFile(jsonlContent, 'expanded-prompts.jsonl', 'application/x-ndjson')}
+              onClick={() =>
+                downloadText(jsonlContent, 'expanded-prompts.jsonl', 'application/x-ndjson', {
+                  brand: true,
+                })
+              }
             >
               <Download className="h-3.5 w-3.5" />
               {copy.exportJsonl}
@@ -445,7 +438,9 @@ export function PromptTemplateBatchTool() {
               size="sm"
               variant="secondary"
               disabled={expanded.length === 0}
-              onClick={() => downloadFile(allCombined, 'expanded-prompts.md', 'text/markdown')}
+              onClick={() =>
+                downloadText(allCombined, 'expanded-prompts.md', 'text/markdown', { brand: true })
+              }
             >
               <Download className="h-3.5 w-3.5" />
               {copy.exportMd}

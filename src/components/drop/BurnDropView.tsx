@@ -1586,7 +1586,9 @@ export function BurnDropView({
       .replace(/[^a-zA-Z0-9._-]/g, '_')
       .slice(0, 48)
     const fileName = safeName.includes('.') ? safeName : `${safeName}.txt`
-    downloadBlob(new Blob([revealed.text], { type: 'text/plain;charset=utf-8' }), fileName)
+    downloadBlob(new Blob([revealed.text], { type: 'text/plain;charset=utf-8' }), fileName, {
+      unique: false,
+    })
   }
 
   const activeTtlKey =
@@ -3138,7 +3140,7 @@ export function BurnDropView({
                               <ToolButton
                                 variant="secondary"
                                 size="sm"
-                                onClick={() => downloadBlob(img.blob, img.name)}
+                                onClick={() => downloadBlob(img.blob, img.name, { unique: false })}
                               >
                                 <Download className="h-3.5 w-3.5" />
                                 <span>{copy.saveImageBtn}</span>
@@ -3174,7 +3176,7 @@ export function BurnDropView({
                         <ToolButton
                           variant="primary"
                           size="sm"
-                          onClick={() => downloadBlob(file.blob, file.name)}
+                          onClick={() => downloadBlob(file.blob, file.name, { unique: false })}
                         >
                           <Download className="h-3.5 w-3.5" />
                           <span>{copy.downloadFileBtn}</span>

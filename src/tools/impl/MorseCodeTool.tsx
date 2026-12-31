@@ -20,6 +20,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 
 const CHAR_TO_MORSE: Record<string, string> = {
   A: '.-',
@@ -469,12 +470,7 @@ export function MorseCodeTool() {
   const handleDownloadWav = () => {
     if (typeof window === 'undefined' || timeline.length === 0) return
     const blob = encodeWavFromTimeline(timeline, wpm, freqHz, 0.55)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `panetool-morse-${wpm}wpm-${freqHz}hz.wav`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadBlob(blob, `panetool-morse-${wpm}wpm-${freqHz}hz.wav`, { brand: true })
   }
 
   const handleSwap = () => {

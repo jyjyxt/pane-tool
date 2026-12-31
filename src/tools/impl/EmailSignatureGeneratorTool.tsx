@@ -13,6 +13,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type SigTemplate = 'classic-split' | 'modern-accent' | 'compact-inline' | 'banner-card'
 
@@ -432,13 +433,7 @@ export function EmailSignatureGeneratorTool() {
 
   const downloadHtmlFile = () => {
     const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Email Signature</title></head><body>${html}</body></html>`
-    const blob = new Blob([doc], { type: 'text/html;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'email-signature.html'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(doc, 'email-signature.html', 'text/html;charset=utf-8', { brand: true })
   }
 
   return (

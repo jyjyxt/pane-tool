@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type DelimiterMode = 'whitespace' | 'comma' | 'tab' | 'pipe' | 'colon' | 'regex'
 type OutputMode = 'join' | 'template' | 'markdown' | 'sql-in' | 'sql-values' | 'json'
@@ -381,13 +382,7 @@ export function TextColumnExtractorTool() {
   const downloadOutput = () => {
     if (!output) return
     const ext = outputMode === 'json' ? 'json' : outputMode === 'markdown' ? 'md' : outputMode.startsWith('sql') ? 'sql' : 'txt'
-    const blob = new Blob([output], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `panetool-columns.${ext}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(output, `panetool-columns.${ext}`, 'text/plain;charset=utf-8', { brand: true })
   }
 
   return (

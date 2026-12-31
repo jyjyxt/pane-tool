@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type DelimiterOption = 'auto' | ',' | '\t' | ';' | '|'
@@ -639,13 +640,7 @@ export function CsvTableEditorTool() {
       markdown: { ext: 'md', mime: 'text/markdown;charset=utf-8' },
     }
     const { ext, mime } = extMap[exportFormat]
-    const blob = new Blob([exportedOutput], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `cleaned-table.${ext}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(exportedOutput, `cleaned-table.${ext}`, mime, { brand: true })
   }
 
   return (

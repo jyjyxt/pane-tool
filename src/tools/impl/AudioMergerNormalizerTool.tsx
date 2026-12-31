@@ -23,6 +23,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob } from '#/lib/download'
 import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 interface AudioClip {
@@ -947,14 +948,11 @@ export function AudioMergerNormalizerTool() {
   const handleExportWav = () => {
     if (!merged) return
     const blob = encodePcmWav(merged.channelData, merged.sampleRate, bitDepth)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `merged-${loudnessTarget === 'none' ? 'raw' : loudnessTarget + 'lufs'}-${bitDepth}bit.wav`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1800)
+    downloadBlob(
+      blob,
+      `merged-${loudnessTarget === 'none' ? 'raw' : loudnessTarget + 'lufs'}-${bitDepth}bit.wav`,
+      { brand: true },
+    )
   }
 
   const moveClip = (idx: number, dir: -1 | 1) => {

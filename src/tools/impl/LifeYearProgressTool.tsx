@@ -27,6 +27,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 import { pad2, safeLoadStorage, safeSaveStorage } from '#/tools/time/timeFormat'
 
 // ============================================================================
@@ -2754,24 +2755,22 @@ export function LifeYearProgressTool() {
     renderPosterToCanvas(ctx, posterDims.w, posterDims.h, posterConfig)
     offscreen.toBlob((blob) => {
       if (!blob) return
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `panetool-${posterKind}-progress-${posterRatio.replace(':', 'x')}-${posterTheme}.png`
-      link.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(
+        blob,
+        `panetool-${posterKind}-progress-${posterRatio.replace(':', 'x')}-${posterTheme}.png`,
+        { brand: true },
+      )
     }, 'image/png')
   }
 
   const handleExportSvg = () => {
     const svgText = buildPosterSvg(posterDims.w, posterDims.h, posterConfig)
-    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `panetool-${posterKind}-progress-${posterRatio.replace(':', 'x')}-${posterTheme}.svg`
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      svgText,
+      `panetool-${posterKind}-progress-${posterRatio.replace(':', 'x')}-${posterTheme}.svg`,
+      'image/svg+xml;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const activeWeekInspector = hoveredWeek ?? pinnedWeek

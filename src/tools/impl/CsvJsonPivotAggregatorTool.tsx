@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type AggFn = 'sum' | 'count' | 'avg' | 'min' | 'max' | 'median' | 'distinct'
 type SortDir = 'desc' | 'asc' | 'alpha'
@@ -574,13 +575,7 @@ export function CsvJsonPivotAggregatorTool() {
           .join(','),
       ),
     ]
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'pivot-summary.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(lines.join('\n'), 'pivot-summary.csv', 'text/csv;charset=utf-8', { brand: true })
   }
 
   const handleFileUpload = (file: File | undefined) => {

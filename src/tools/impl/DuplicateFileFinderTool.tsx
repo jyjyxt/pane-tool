@@ -19,6 +19,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 interface ScannedFile {
   id: string
@@ -186,18 +187,6 @@ const COPY: Record<
     readErrorNote: (count) =>
       `読み取れない項目を ${count} 件スキップしました（ドロップされたフォルダや権限不足ファイル等）。フォルダ全体のスキャンは「フォルダを選択」をご利用ください。`,
   },
-}
-
-function downloadText(content: string, filename: string, mime: string) {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function DuplicateFileFinderTool() {
@@ -370,7 +359,9 @@ export function DuplicateFileFinderTool() {
       (d) =>
         `${d.hash},${d.size},"${d.keepPath.replace(/"/g, '""')}","${d.removePath.replace(/"/g, '""')}"`,
     )
-    downloadText([header, ...rows].join('\n'), 'duplicate-files-report.csv', 'text/csv;charset=utf-8')
+    downloadText([header, ...rows].join('\n'), 'duplicate-files-report.csv', 'text/csv;charset=utf-8', {
+      brand: true,
+    })
   }
 
   const exportJson = () => {
@@ -388,6 +379,7 @@ export function DuplicateFileFinderTool() {
       ),
       'duplicate-files-report.json',
       'application/json;charset=utf-8',
+      { brand: true },
     )
   }
 

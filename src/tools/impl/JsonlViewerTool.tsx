@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 import { useRelayedText } from '#/tools/omni/payloadRelay'
 
 type ExportFormat = 'json' | 'csv' | 'jsonl'
@@ -210,13 +211,9 @@ export function JsonlViewerTool() {
 
   const handleDownload = () => {
     if (!exportedText) return
-    const blob = new Blob([exportedText + '\n'], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `filtered.${exportFmt}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(exportedText + '\n', `filtered.${exportFmt}`, 'text/plain;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

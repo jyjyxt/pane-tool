@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadDataUrl, downloadText } from '#/lib/download'
 
 type WheelMode = 'rgb' | 'ryb'
 type HarmonyId =
@@ -1007,15 +1008,12 @@ export function ColorWheelTool() {
             return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${rects}</svg>`
           })()
 
-    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `color-wheel-${harmony}-${primarySwatch.hex.slice(1).toLowerCase()}.svg`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(
+      svgText,
+      `color-wheel-${harmony}-${primarySwatch.hex.slice(1).toLowerCase()}.svg`,
+      'image/svg+xml;charset=utf-8',
+      { brand: true },
+    )
   }
 
   const handleDownloadPng = () => {
@@ -1069,11 +1067,11 @@ export function ColorWheelTool() {
       ctx.fillText(`RGB ${sw.rgb.r}, ${sw.rgb.g}, ${sw.rgb.b}`, x + 18, topY + cardH - 26)
     })
 
-    const url = canvas.toDataURL('image/png')
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `color-wheel-${harmony}-${primarySwatch.hex.slice(1).toLowerCase()}.png`
-    a.click()
+    downloadDataUrl(
+      canvas.toDataURL('image/png'),
+      `color-wheel-${harmony}-${primarySwatch.hex.slice(1).toLowerCase()}.png`,
+      { brand: true },
+    )
   }
 
   // Live UI Preview role mapping (can be rotated by user)

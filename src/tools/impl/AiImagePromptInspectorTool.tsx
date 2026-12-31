@@ -11,6 +11,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadText } from '#/lib/download'
 
 interface RawChunkMeta {
   chunkType: string
@@ -553,17 +554,6 @@ async function generateSampleAiPng(): Promise<Uint8Array> {
   return out
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
-}
-
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
@@ -1069,11 +1059,11 @@ export function AiImagePromptInspectorTool() {
                     size="sm"
                     variant="secondary"
                     onClick={() =>
-                      downloadBlob(
-                        new Blob([info.comfyWorkflowJson ?? info.comfyPromptJson ?? '{}'], {
-                          type: 'application/json',
-                        }),
+                      downloadText(
+                        info.comfyWorkflowJson ?? info.comfyPromptJson ?? '{}',
                         'comfyui-workflow.json',
+                        'application/json',
+                        { brand: true },
                       )
                     }
                   >

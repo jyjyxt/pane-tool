@@ -1117,7 +1117,7 @@ export function ImageCollageTool() {
     setErrorMsg(null)
     try {
       const { blob, ext } = await buildExportBlob()
-      downloadBlob(blob, `collage-${layout}-${items.length}img.${ext}`)
+      downloadBlob(blob, `collage-${layout}-${items.length}img.${ext}`, { brand: true })
     } catch {
       setErrorMsg(copy.exportError)
     }

@@ -985,7 +985,7 @@ export function HandwritingSimulatorTool() {
       try {
         const blob = await renderFullPageBlob(safePageIndex, format)
         const ext = format === 'jpeg' ? 'jpg' : 'png'
-        downloadBlob(blob, `handwriting-page-${safePageIndex + 1}.${ext}`)
+        downloadBlob(blob, `handwriting-page-${safePageIndex + 1}.${ext}`, { brand: true })
         trackToolOutput('download', 'handwriting-simulator')
       } finally {
         setExporting(false)
@@ -1033,7 +1033,7 @@ export function HandwritingSimulatorTool() {
         })
       }
       const zipBlob = await createStoreZip(entries)
-      downloadBlob(zipBlob, `handwriting-${pages.length}pages.zip`)
+      downloadBlob(zipBlob, `handwriting-${pages.length}pages.zip`, { brand: true })
       trackToolOutput('download', 'handwriting-simulator')
     } finally {
       setExporting(false)
@@ -1059,7 +1059,7 @@ export function HandwritingSimulatorTool() {
 
       const pdfBytes = await pdfDoc.save()
       const pdfBlob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' })
-      downloadBlob(pdfBlob, `handwriting-${pages.length}pages.pdf`)
+      downloadBlob(pdfBlob, `handwriting-${pages.length}pages.pdf`, { brand: true })
       trackToolOutput('download', 'handwriting-simulator')
     } finally {
       setExporting(false)

@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type PrizeTone = 'grand' | 'rare' | 'standard' | 'blank'
 type FoilTheme = 'gold' | 'silver' | 'rose' | 'obsidian'
@@ -725,15 +726,12 @@ export function ScratchCardRaffleTool() {
           `${idx + 1},#${item.cardIndex},"${item.emoji}","${item.label.replace(/"/g, '""')}","${copy.tones[item.tone]}","${item.revealedAt ?? ''}"`,
       ),
     ]
-    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'scratch-card-results.csv'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1500)
+    downloadText(
+      `\uFEFF${lines.join('\n')}`,
+      'scratch-card-results.csv',
+      'text/csv;charset=utf-8',
+      { brand: true },
+    )
   }
 
   return (

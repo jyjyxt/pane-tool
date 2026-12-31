@@ -32,6 +32,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 /* ============================================================================
    TYPES
@@ -1977,23 +1978,6 @@ function decodeBrailleToText(input: string): { output: string; cells: BrailleCel
 const BRAILLE_DECODE_SAMPLE = encodeTextToBraille('Hello World 2026!', true).output
 
 /* ============================================================================
-   HELPER: DOWNLOAD TEXT FILE (CLIENT-ONLY EVENT HANDLER)
-   ============================================================================ */
-
-function downloadTextFile(filename: string, content: string) {
-  if (typeof window === 'undefined' || !content) return
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
-}
-
-/* ============================================================================
    SMALL VISUAL SUB-COMPONENTS
    ============================================================================ */
 
@@ -2335,7 +2319,9 @@ export function ClassicalCipherPhoneticCodecTool() {
 
   const handleDownload = () => {
     if (!activeOutput) return
-    downloadTextFile(`panetool-${activeTab}-output.txt`, activeOutput)
+    downloadText(activeOutput, `panetool-${activeTab}-output.txt`, 'text/plain;charset=utf-8', {
+      brand: true,
+    })
   }
 
   const activeModeBadgeText = useMemo(() => {

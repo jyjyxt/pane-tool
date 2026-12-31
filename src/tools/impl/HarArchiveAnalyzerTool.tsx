@@ -24,6 +24,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 interface HarHeader {
   name: string
@@ -635,13 +636,9 @@ export function HarArchiveAnalyzerTool() {
         Math.round(e.timings.wait),
       ].join(','),
     )
-    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'har-report.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText([header, ...rows].join('\n'), 'har-report.csv', 'text/csv;charset=utf-8', {
+      brand: true,
+    })
   }
 
   return (

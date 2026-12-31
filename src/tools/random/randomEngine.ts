@@ -1,3 +1,5 @@
+import { downloadText } from '#/lib/download'
+
 /**
  * Cryptographically uniform randomness utilities built on Web Crypto CSPRNG.
  * Uses rejection sampling for unbiased integer ranges and Box-Muller for normal distributions.
@@ -262,14 +264,5 @@ export function rollDiceExpression(rawExpression: string): DiceExpressionResult 
 }
 
 export function exportTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8'): void {
-  if (typeof window === 'undefined') return
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadText(content, filename, mime, { brand: true })
 }

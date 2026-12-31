@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type SplitUnit = 'chars' | 'tokens' | 'words'
 type NumberingStyle = 'none' | 'suffix-slash' | 'prefix-bracket'
@@ -341,13 +342,7 @@ export function TextSplitterChunksTool() {
   const downloadTxt = () => {
     if (chunks.length === 0) return
     const content = chunks.map((c, i) => `--- ${copy.chunkLabel} ${i + 1}/${chunks.length} ---\n${c}`).join('\n\n')
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'panetool-chunks.txt'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(content, 'panetool-chunks.txt', 'text/plain;charset=utf-8', { brand: true })
   }
 
   return (

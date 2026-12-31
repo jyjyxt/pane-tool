@@ -37,6 +37,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadBlob, downloadDataUrl } from '#/lib/download'
 import { stageFileRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
 import {
   SCANNER_PRESETS,
@@ -139,17 +140,6 @@ function getTodayIsoDate(): string {
   return `${y}-${m}-${d}`
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1800)
-}
-
 function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   const commaIdx = dataUrl.indexOf(',')
   const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl
@@ -159,13 +149,6 @@ function dataUrlToUint8Array(dataUrl: string): Uint8Array {
     out[i] = binary.charCodeAt(i)
   }
   return out
-}
-
-function downloadPngDataUrl(dataUrl: string, filename: string) {
-  const bytes = dataUrlToUint8Array(dataUrl)
-  const copyBuf = new Uint8Array(bytes.byteLength)
-  copyBuf.set(bytes)
-  downloadBlob(new Blob([copyBuf], { type: 'image/png' }), filename)
 }
 
 function trimCanvasToPng(
@@ -1513,7 +1496,7 @@ export function PdfSignatureTool() {
     setErrorMsg(null)
     const res = exportDrawnPng()
     if (!res) return
-    downloadPngDataUrl(res.dataUrl, 'signature.png')
+    downloadDataUrl(res.dataUrl, 'signature.png', { brand: true })
   }
 
   const handleSaveTypedToTray = () => {
@@ -1553,7 +1536,7 @@ export function PdfSignatureTool() {
     const trimmed = trimCanvasToPng(canvas, 10)
     if (!trimmed) return
     const safeName = resolvedTypeText.replace(/[^a-zA-Z0-9\u4e00-\u9fff\u3040-\u30ff-]+/g, '-').slice(0, 24) || 'stamp'
-    downloadPngDataUrl(trimmed.dataUrl, `${safeName}.png`)
+    downloadDataUrl(trimmed.dataUrl, `${safeName}.png`, { brand: true })
   }
 
   const handleUploadImageFile = (file: File) => {
@@ -2609,7 +2592,7 @@ export function PdfSignatureTool() {
                           size="sm"
                           variant="secondary"
                           onClick={() =>
-                            downloadPngDataUrl(
+                            downloadDataUrl(
                               uploadProcessed.dataUrl,
                               `${uploadedName.replace(/\.[^.]+$/, '') || 'stamp'}-transparent.png`,
                             )
@@ -2682,7 +2665,13 @@ export function PdfSignatureTool() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => downloadPngDataUrl(asset.pngDataUrl, `${asset.label}.png`)}
+                            onClick={() =>
+                              downloadDataUrl(
+                                asset.pngDataUrl,
+                                `${asset.label}.png`,
+                                asset.kind === 'upload' ? undefined : { brand: true },
+                              )
+                            }
                             title={copy.downloadPngBtn}
                             className="cursor-pointer rounded p-1 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
                           >

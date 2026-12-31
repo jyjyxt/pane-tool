@@ -24,6 +24,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadObjectUrl } from '#/lib/download'
 
 interface MarkerItem {
   timeSec: number
@@ -556,12 +557,11 @@ export function VoiceRecorderStudioTool() {
   }
 
   const downloadTake = (take: RecordedTake) => {
-    const a = document.createElement('a')
-    a.href = take.wavUrl
-    a.download = `${take.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.wav`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+    downloadObjectUrl(
+      take.wavUrl,
+      `${take.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.wav`,
+      { brand: true },
+    )
   }
 
   const levelPercent = Math.max(0, Math.min(100, ((levelDb + 60) / 60) * 100))

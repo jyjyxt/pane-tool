@@ -1674,14 +1674,14 @@ export function CursedQrCodeTool() {
     return null
   }
 
+  const buildExportFilename = (ext: string): string =>
+    isArtMode ? `cursed-qr-${mode}-${activeArtSeed}.${ext}` : `cursed-qr-${mode}.${ext}`
+
   const handleDownloadPng = async () => {
     const out = buildExportCanvas()
     if (!out) return
     const blob = await canvasToBlob(out, 'image/png', 1)
-    downloadBlob(
-      blob,
-      isArtMode ? `cursed-qr-${mode}-${activeArtSeed}.png` : `cursed-qr-${mode}.png`,
-    )
+    downloadBlob(blob, buildExportFilename('png'), { brand: true })
   }
 
   const handleCopyPng = async () => {
@@ -1698,10 +1698,10 @@ export function CursedQrCodeTool() {
         return
       }
       const blob = await blobPromise
-      downloadBlob(blob, `cursed-qr-${mode}.png`)
+      downloadBlob(blob, buildExportFilename('png'), { brand: true })
     } catch {
       const blob = await canvasToBlob(out, 'image/png', 1)
-      downloadBlob(blob, `cursed-qr-${mode}.png`)
+      downloadBlob(blob, buildExportFilename('png'), { brand: true })
     }
   }
 
@@ -1715,7 +1715,8 @@ export function CursedQrCodeTool() {
       })
       downloadBlob(
         new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
-        'cursed-qr-dual.svg',
+        buildExportFilename('svg'),
+        { brand: true },
       )
       return
     }
@@ -1723,7 +1724,8 @@ export function CursedQrCodeTool() {
       const svg = buildDoodleQrSvg(activeArt, fgColor, bgColor, 1600)
       downloadBlob(
         new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
-        `cursed-qr-${mode}-${activeArtSeed}.svg`,
+        buildExportFilename('svg'),
+        { brand: true },
       )
       return
     }
@@ -1731,7 +1733,8 @@ export function CursedQrCodeTool() {
       const svg = buildMatrixSvg(paddingArtModel, fgColor, bgColor)
       downloadBlob(
         new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
-        'cursed-qr-padding-art.svg',
+        buildExportFilename('svg'),
+        { brand: true },
       )
     }
   }
@@ -1765,7 +1768,7 @@ export function CursedQrCodeTool() {
         setVideoExport({ busy: false, progress: 0, error: copy.videoUnsupported })
         return
       }
-      downloadBlob(res.blob, `cursed-qr-${mode}-${activeArtSeed}.${res.ext}`)
+      downloadBlob(res.blob, buildExportFilename(res.ext), { brand: true })
       setVideoExport({ busy: false, progress: 100, error: null })
     } catch {
       if (runId === videoRunIdRef.current) {

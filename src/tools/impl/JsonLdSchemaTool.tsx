@@ -14,6 +14,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { downloadText } from '#/lib/download'
 
 type SchemaType =
   | 'Article'
@@ -561,13 +562,12 @@ export function JsonLdSchemaTool() {
   }, [payload, minify, wrapScript])
 
   const handleDownload = () => {
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/ld+json' })
-    const href = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = href
-    a.download = `${schemaType.toLowerCase()}.jsonld`
-    a.click()
-    URL.revokeObjectURL(href)
+    downloadText(
+      JSON.stringify(payload, null, 2),
+      `${schemaType.toLowerCase()}.jsonld`,
+      'application/ld+json',
+      { brand: true },
+    )
   }
 
   const serpTitle =
