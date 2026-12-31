@@ -302,6 +302,7 @@ export function ImagePaletteTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(source),
+    sampleUrl: '/demo/tools/upscaler-kingfisher.webp',
   })
 
   const demoSwatches = [
@@ -536,6 +537,7 @@ export function ImagePaletteTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/demo/tools/upscaler-kingfisher.webp"
             currentImage={source}
             onClear={() => {
               setSource((prev) => {

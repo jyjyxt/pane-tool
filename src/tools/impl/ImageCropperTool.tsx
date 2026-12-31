@@ -351,6 +351,7 @@ export function ImageCropperTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(source),
+    sampleUrl: '/demo/tools/resizer-studio.webp',
   })
 
   const previewAspectRatio = ASPECT_MAP[aspect] ?? 4 / 3
@@ -408,28 +409,30 @@ export function ImageCropperTool() {
                 className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-white/10 bg-[#141720] p-4"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
+                <img
+                  src="/demo/tools/resizer-studio.webp"
+                  alt=""
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+                />
                 {/* Live morphing rule-of-thirds frame */}
                 <div
-                  className="relative flex max-h-full max-w-full items-center justify-center border-2 border-[var(--pt-accent)] bg-gradient-to-br from-white/15 to-white/5 transition-all duration-200"
+                  className="relative flex max-h-full max-w-full items-center justify-center overflow-hidden border-2 border-[var(--pt-accent)] shadow-[0_0_0_9999px_rgba(12,15,22,0.42)] transition-all duration-200"
                   style={{
                     aspectRatio: `${previewAspectRatio}`,
                     height: previewAspectRatio >= 1 ? '76%' : '88%',
                     borderRadius: circleMask ? '9999px' : '2px',
                   }}
                 >
-                  <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-35">
+                  <img
+                    src="/demo/tools/resizer-studio.webp"
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-45">
                     {Array.from({ length: 9 }).map((_, idx) => (
                       <div key={idx} className="border border-white/50" />
                     ))}
                   </div>
-                  {!circleMask && (
-                    <>
-                      <span className="absolute -top-1.5 -left-1.5 h-3 w-3 border border-white bg-[var(--pt-accent)]" />
-                      <span className="absolute -top-1.5 -right-1.5 h-3 w-3 border border-white bg-[var(--pt-accent)]" />
-                      <span className="absolute -bottom-1.5 -left-1.5 h-3 w-3 border border-white bg-[var(--pt-accent)]" />
-                      <span className="absolute -bottom-1.5 -right-1.5 h-3 w-3 border border-white bg-[var(--pt-accent)]" />
-                    </>
-                  )}
                   <span className="z-10 rounded bg-black/70 px-2 py-0.5 pt-mono text-[10px] font-bold text-white">
                     {circleMask ? '1:1 ●' : aspect === 'free' ? copy.aspectFree : aspect}
                   </span>
@@ -572,6 +575,7 @@ export function ImageCropperTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/demo/tools/resizer-studio.webp"
             currentImage={source}
             onClear={() => {
               setSource((prev) => {

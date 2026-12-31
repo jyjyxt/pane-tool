@@ -57,11 +57,13 @@ export function useImageStageInput({
   onFiles,
   hasImage,
   sampleVariant = 'scene',
+  sampleUrl,
   enablePasteWhenLoaded = false,
 }: {
   onFiles: (files: File[]) => void | Promise<void>
   hasImage: boolean
   sampleVariant?: 'scene' | 'emblem'
+  sampleUrl?: string
   enablePasteWhenLoaded?: boolean
 }) {
   const stageCopy = useLocalizedCopy(STAGE_INPUT_COPY)
@@ -134,13 +136,13 @@ export function useImageStageInput({
     setLoadingSample(true)
     try {
       clearRecentFileRelayMeta(relayTargetId)
-      const sample = await createSampleImageFile(sampleVariant)
+      const sample = await createSampleImageFile(sampleVariant, sampleUrl)
       if (!mountedRef.current) return
       await onFilesRef.current([sample])
     } finally {
       if (mountedRef.current) setLoadingSample(false)
     }
-  }, [loadingSample, relayTargetId, sampleVariant])
+  }, [loadingSample, relayTargetId, sampleUrl, sampleVariant])
 
   const rootDragProps = {
     onDragEnter: (e: DragEvent) => {

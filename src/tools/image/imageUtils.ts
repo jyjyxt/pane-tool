@@ -341,13 +341,48 @@ export async function canvasToBlob(
   return blob
 }
 
+const DEFAULT_SCENE_SAMPLE_URL = '/demo/tools/exif-frame-harbor.webp'
+
 /**
- * Generates an editorial Ukiyo-e / geometric sample image locally so users can
- * test any image tool with one click without uploading a file first.
+ * Fetches a bundled static demo asset from `/demo/...` or `/qr-gallery/...`
+ * as a `File`. Returns `null` if unavailable (e.g. offline/SSR) so callers can
+ * fall back cleanly.
+ */
+export async function fetchDemoImageFile(
+  url: string,
+  filename?: string,
+): Promise<File | null> {
+  if (typeof fetch !== 'function') return null
+  try {
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const blob = await res.blob()
+    if (!blob.size) return null
+    const inferredName =
+      filename ?? (url.split('/').pop()?.split('?')[0] || 'sample-photo.webp')
+    const mime = blob.type || guessMimeFromName(inferredName)
+    return new File([blob], inferredName, { type: mime })
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Loads a real editorial sample photograph for `'scene'` (or a custom `sampleUrl`)
+ * so users can test image tools with realistic photography in one click.
+ * Uses a flat geometric emblem for `'emblem'` (chroma key / vector trace / favicon),
+ * and falls back to a local procedural canvas only if the static asset cannot be fetched.
  */
 export async function createSampleImageFile(
   variant: 'scene' | 'emblem' = 'scene',
+  sampleUrl?: string,
 ): Promise<File> {
+  const targetUrl = sampleUrl ?? (variant === 'scene' ? DEFAULT_SCENE_SAMPLE_URL : undefined)
+  if (targetUrl) {
+    const fetched = await fetchDemoImageFile(targetUrl)
+    if (fetched) return fetched
+  }
+
   const canvas = document.createElement('canvas')
   if (variant === 'emblem') {
     canvas.width = 512

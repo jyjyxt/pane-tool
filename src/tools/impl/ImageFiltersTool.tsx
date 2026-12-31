@@ -698,6 +698,7 @@ export function ImageFiltersTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(source),
+    sampleUrl: '/demo/tools/metadata-tokyo.webp',
   })
 
   const activePresetId =
@@ -758,24 +759,16 @@ export function ImageFiltersTool() {
               </div>
 
               <div
-                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)]"
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#141720]"
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                {/* Live filtered scenic card */}
-                <div
-                  className="absolute inset-0 transition-all duration-200"
-                  style={{
-                    filter: buildCssFilter(filters),
-                    background:
-                      'linear-gradient(180deg, #1d3557 0%, #e07a5f 52%, #f4a261 74%, #264653 74%, #1b2838 100%)',
-                  }}
-                >
-                  <div className="absolute top-[22%] right-[22%] h-14 w-14 rounded-full bg-[#fef3c7]/95 shadow-lg" />
-                  <div
-                    className="absolute bottom-[26%] left-0 right-0 h-20 bg-[#2a3f54]"
-                    style={{ clipPath: 'polygon(0 100%, 26% 24%, 52% 82%, 78% 12%, 100% 100%)' }}
-                  />
-                </div>
+                {/* Live filtered real editorial photograph */}
+                <img
+                  src="/demo/tools/metadata-tokyo.webp"
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover transition-all duration-200"
+                  style={{ filter: buildCssFilter(filters) }}
+                />
                 {filters.vignette > 0 && (
                   <div
                     className="pointer-events-none absolute inset-0"
@@ -911,6 +904,7 @@ export function ImageFiltersTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/demo/tools/metadata-tokyo.webp"
             currentImage={source}
             onClear={() => {
               setSource((prev) => {

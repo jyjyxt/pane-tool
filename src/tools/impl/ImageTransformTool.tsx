@@ -272,6 +272,7 @@ export function ImageTransformTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(source),
+    sampleUrl: '/demo/tools/compressor-coast.webp',
   })
 
   const hasTransform =
@@ -356,16 +357,14 @@ export function ImageTransformTool() {
                   style={{
                     borderRadius: `${radiusPct}%`,
                     transform: `scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1}) rotate(${angle}deg)`,
-                    background:
-                      'linear-gradient(135deg, #1d3557 0%, #457b9d 50%, #e07a5f 100%)',
                   }}
                 >
-                  <div className="absolute top-3 left-3 h-5 w-5 rounded-full bg-[#fef3c7]/95" />
-                  <div
-                    className="absolute right-0 bottom-0 left-0 h-1/2 bg-[#1b2838]/75"
-                    style={{ clipPath: 'polygon(0 100%, 30% 28%, 58% 76%, 82% 18%, 100% 100%)' }}
+                  <img
+                    src="/demo/tools/compressor-coast.webp"
+                    alt=""
+                    className="h-full w-full object-cover"
                   />
-                  <span className="absolute right-2.5 bottom-2 pt-mono text-[9px] font-bold tracking-widest text-white/85">
+                  <span className="absolute right-2 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold tracking-widest text-white/90">
                     TOP→
                   </span>
                 </div>
@@ -572,6 +571,7 @@ export function ImageTransformTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/demo/tools/compressor-coast.webp"
             currentImage={source}
             onClear={() => {
               setSource((prev) => {

@@ -487,24 +487,40 @@ async function generateSampleAiPng(): Promise<Uint8Array> {
   canvas.width = 512
   canvas.height = 512
   const ctx = canvas.getContext('2d')!
-  const grad = ctx.createLinearGradient(0, 0, 512, 512)
-  grad.addColorStop(0, '#0f172a')
-  grad.addColorStop(0.5, '#6d28d9')
-  grad.addColorStop(1, '#f43f5e')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, 512, 512)
 
-  ctx.fillStyle = 'rgba(255,255,255,0.14)'
-  ctx.beginPath()
-  ctx.arc(360, 150, 96, 0, Math.PI * 2)
-  ctx.fill()
+  let drewPhoto = false
+  if (typeof fetch === 'function') {
+    try {
+      const res = await fetch('/qr-gallery/kyoto-sakura.jpg')
+      if (res.ok) {
+        const srcBlob = await res.blob()
+        const objUrl = URL.createObjectURL(srcBlob)
+        try {
+          const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const el = new Image()
+            el.onload = () => resolve(el)
+            el.onerror = () => reject(new Error('decode'))
+            el.src = objUrl
+          })
+          ctx.drawImage(img, 0, 0, 512, 512)
+          drewPhoto = true
+        } finally {
+          URL.revokeObjectURL(objUrl)
+        }
+      }
+    } catch {
+      // Fallback to gradient below
+    }
+  }
 
-  ctx.fillStyle = '#ffffff'
-  ctx.font = 'bold 28px sans-serif'
-  ctx.fillText('AI Sample Artwork', 42, 420)
-  ctx.font = '15px monospace'
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'
-  ctx.fillText('Embedded A1111 + ComfyUI PNG Chunks', 42, 452)
+  if (!drewPhoto) {
+    const grad = ctx.createLinearGradient(0, 0, 512, 512)
+    grad.addColorStop(0, '#0f172a')
+    grad.addColorStop(0.5, '#6d28d9')
+    grad.addColorStop(1, '#f43f5e')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 512, 512)
+  }
 
   const blob = await new Promise<Blob>((resolve) =>
     canvas.toBlob((b) => resolve(b!), 'image/png'),
@@ -512,7 +528,7 @@ async function generateSampleAiPng(): Promise<Uint8Array> {
   const raw = new Uint8Array(await blob.arrayBuffer())
 
   const a1111Text =
-    'cinematic cyberpunk tea house at twilight, neon rain reflections on wet cobblestones, volumetric fog, ultra detailed 8k photography, shot on 35mm lens\nNegative prompt: lowres, bad anatomy, worst quality, blurry, watermark, text signature\nSteps: 28, Sampler: DPM++ 2M Karras, CFG scale: 6.5, Seed: 3849201442, Size: 512x512, Model: juggernautXL_v9Rundiffusion, Model hash: 9a4f31bc2e, Clip skip: 2'
+    'vermilion torii gate on a stone shrine path in Kyoto under blooming cherry blossoms, sunlit morning mist, stone lanterns, painterly anime background illustration, ultra detailed\nNegative prompt: lowres, bad anatomy, worst quality, blurry, watermark, text signature\nSteps: 28, Sampler: DPM++ 2M Karras, CFG scale: 6.5, Seed: 3849201442, Size: 512x512, Model: juggernautXL_v9Rundiffusion, Model hash: 9a4f31bc2e, Clip skip: 2'
   const comfyPrompt = JSON.stringify({
     '3': {
       class_type: 'KSampler',
@@ -532,7 +548,7 @@ async function generateSampleAiPng(): Promise<Uint8Array> {
     '6': {
       class_type: 'CLIPTextEncode',
       inputs: {
-        text: 'cinematic cyberpunk tea house at twilight, neon rain reflections on wet cobblestones, volumetric fog',
+        text: 'vermilion torii gate on a stone shrine path in Kyoto under blooming cherry blossoms, sunlit morning mist, stone lanterns',
       },
     },
     '7': {

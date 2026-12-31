@@ -94,6 +94,7 @@ export function ImageDropzone({
   title,
   subtitle,
   sampleVariant = 'scene',
+  sampleUrl,
   compact = false,
   currentImage,
   onClear,
@@ -107,6 +108,7 @@ export function ImageDropzone({
   title?: string
   subtitle?: string
   sampleVariant?: 'scene' | 'emblem'
+  sampleUrl?: string
   compact?: boolean
   currentImage?: LoadedImage | null
   onClear?: () => void
@@ -201,7 +203,7 @@ export function ImageDropzone({
     try {
       clearRecentFileRelayMeta(relayTargetId)
       setRelayedCount(null)
-      const sample = await createSampleImageFile(sampleVariant)
+      const sample = await createSampleImageFile(sampleVariant, sampleUrl)
       onFiles([sample])
     } finally {
       setLoadingSample(false)

@@ -2174,6 +2174,62 @@ export async function generateConverterDemoFile(
     return new File([blob], 'studio-badge.svg', { type: 'image/svg+xml' })
   }
 
+  if (kind === 'fake-jpg') {
+    // Real editorial studio WebP photo intentionally named `.jpg` so Fake-Extension X-Ray
+    // immediately catches the RIFF WEBP signature behind a `.jpg` extension.
+    if (typeof fetch === 'function') {
+      try {
+        const res = await fetch('/demo/tools/resizer-studio.webp')
+        if (res.ok) {
+          const blob = await res.blob()
+          if (blob.size > 0) {
+            return new File([blob], 'product-disguised.jpg', { type: 'image/jpeg' })
+          }
+        }
+      } catch {
+        // Fallback to procedural canvas below
+      }
+    }
+  }
+
+  if (kind === 'photo-detail' && typeof fetch === 'function') {
+    // Real high-detail golden-hour photograph re-encoded as crisp lossless PNG
+    // so the 4-format AVIF / WebP / JPG loupe shows authentic textures & sky gradients.
+    try {
+      const res = await fetch('/demo/tools/exif-frame-harbor.webp')
+      if (res.ok) {
+        const srcBlob = await res.blob()
+        const objUrl = URL.createObjectURL(srcBlob)
+        try {
+          const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const el = new Image()
+            el.onload = () => resolve(el)
+            el.onerror = () => reject(new Error('decode'))
+            el.src = objUrl
+          })
+          const c = document.createElement('canvas')
+          c.width = img.naturalWidth
+          c.height = img.naturalHeight
+          const cctx = c.getContext('2d')
+          if (cctx) {
+            cctx.drawImage(img, 0, 0)
+            const pngBlob = await new Promise<Blob>((resolve, reject) => {
+              c.toBlob(
+                (b) => (b ? resolve(b) : reject(new Error('Demo PNG encode failed'))),
+                'image/png',
+              )
+            })
+            return new File([pngBlob], 'editorial-sunset.png', { type: 'image/png' })
+          }
+        } finally {
+          URL.revokeObjectURL(objUrl)
+        }
+      }
+    } catch {
+      // Fallback to procedural canvas below
+    }
+  }
+
   const canvas = document.createElement('canvas')
   const width = kind === 'photo-detail' ? 1200 : 960
   const height = kind === 'photo-detail' ? 800 : 720

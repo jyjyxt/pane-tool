@@ -511,6 +511,7 @@ export function ImagePixelDitherTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(image),
+    sampleUrl: '/qr-gallery/cyber-cat.jpg',
   })
 
   const activeSwatches = result?.paletteHex ??
@@ -745,6 +746,7 @@ export function ImagePixelDitherTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/qr-gallery/cyber-cat.jpg"
             currentImage={image}
             onClear={handleClear}
           />

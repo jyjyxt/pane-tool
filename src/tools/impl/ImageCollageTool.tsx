@@ -1245,13 +1245,13 @@ export function ImageCollageTool() {
         ? 'tight'
         : 'editorial'
 
-  const previewTones = [
-    'linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)',
-    'linear-gradient(135deg, #f472b6 0%, #db2777 100%)',
-    'linear-gradient(135deg, #fbbf24 0%, #ea580c 100%)',
-    'linear-gradient(135deg, #34d399 0%, #059669 100%)',
-    'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)',
-    'linear-gradient(135deg, #fb7185 0%, #e11d48 100%)',
+  const previewPhotos = [
+    '/demo/tools/exif-frame-harbor.webp',
+    '/demo/tools/metadata-tokyo.webp',
+    '/demo/tools/watermark-ceramics.webp',
+    '/demo/tools/compressor-coast.webp',
+    '/demo/tools/resizer-studio.webp',
+    '/demo/tools/upscaler-kingfisher.webp',
   ] as const
 
   return (
@@ -1333,17 +1333,21 @@ export function ImageCollageTool() {
                       {activeTemplate.slots.map((slot, idx) => (
                         <div
                           key={idx}
-                          className="absolute flex items-center justify-center shadow-sm transition-all"
+                          className="absolute flex items-center justify-center overflow-hidden bg-[#1e2430] shadow-sm transition-all"
                           style={{
                             left: `calc(${slot.x * 100}% + ${slot.x > 0.001 ? previewGapPx / 2 : 0}px)`,
                             top: `calc(${slot.y * 100}% + ${slot.y > 0.001 ? previewGapPx / 2 : 0}px)`,
                             width: `calc(${slot.w * 100}% - ${(slot.x > 0.001 ? previewGapPx / 2 : 0) + (slot.x + slot.w < 0.999 ? previewGapPx / 2 : 0)}px)`,
                             height: `calc(${slot.h * 100}% - ${(slot.y > 0.001 ? previewGapPx / 2 : 0) + (slot.y + slot.h < 0.999 ? previewGapPx / 2 : 0)}px)`,
-                            background: previewTones[idx % previewTones.length],
                             borderRadius: `${previewRadiusPx}px`,
                           }}
                         >
-                          <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                          <img
+                            src={previewPhotos[idx % previewPhotos.length]}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
                             0{idx + 1}
                           </span>
                         </div>
@@ -1364,13 +1368,17 @@ export function ImageCollageTool() {
                     {[0, 1, 2].map((idx) => (
                       <div
                         key={idx}
-                        className="flex flex-1 items-center justify-center"
+                        className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#1e2430]"
                         style={{
-                          background: previewTones[idx],
                           borderRadius: `${previewRadiusPx}px`,
                         }}
                       >
-                        <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                        <img
+                          src={previewPhotos[idx]}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
                           0{idx + 1}
                         </span>
                       </div>
@@ -1390,13 +1398,17 @@ export function ImageCollageTool() {
                     {[0, 1, 2].map((idx) => (
                       <div
                         key={idx}
-                        className="flex flex-1 items-center justify-center"
+                        className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#1e2430]"
                         style={{
-                          background: previewTones[idx],
                           borderRadius: `${previewRadiusPx}px`,
                         }}
                       >
-                        <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                        <img
+                          src={previewPhotos[idx]}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
                           0{idx + 1}
                         </span>
                       </div>
@@ -1417,13 +1429,17 @@ export function ImageCollageTool() {
                     {Array.from({ length: Math.min(8, Math.min(4, columns) * 2) }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-center"
+                        className="relative flex items-center justify-center overflow-hidden bg-[#1e2430]"
                         style={{
-                          background: previewTones[idx % previewTones.length],
                           borderRadius: `${previewRadiusPx}px`,
                         }}
                       >
-                        <span className="rounded bg-black/35 px-1.5 py-0.5 pt-mono text-[10px] font-bold text-white">
+                        <img
+                          src={previewPhotos[idx % previewPhotos.length]}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-black/55 px-1.5 py-0.5 pt-mono text-[9px] font-bold text-white">
                           0{idx + 1}
                         </span>
                       </div>
@@ -1448,25 +1464,34 @@ export function ImageCollageTool() {
                         style={{ gap: `${previewGapPx}px` }}
                       >
                         <div
-                          className="flex items-center justify-center"
+                          className="relative flex items-center justify-center overflow-hidden bg-[#1e2430]"
                           style={{
                             flex: colIdx % 2 === 0 ? 1.45 : 0.85,
-                            background: previewTones[colIdx % previewTones.length],
                             borderRadius: `${previewRadiusPx}px`,
                           }}
                         >
-                          <span className="rounded bg-black/35 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
+                          <img
+                            src={previewPhotos[colIdx % previewPhotos.length]}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute right-1 bottom-1 rounded bg-black/55 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
                             0{colIdx + 1}
                           </span>
                         </div>
                         <div
-                          className="flex items-center justify-center"
+                          className="relative flex items-center justify-center overflow-hidden bg-[#1e2430]"
                           style={{
                             flex: colIdx % 2 === 0 ? 0.85 : 1.45,
-                            background: previewTones[(colIdx + 3) % previewTones.length],
                             borderRadius: `${previewRadiusPx}px`,
                           }}
-                        />
+                        >
+                          <img
+                            src={previewPhotos[(colIdx + 3) % previewPhotos.length]}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1474,21 +1499,27 @@ export function ImageCollageTool() {
 
                 {layout === 'subtitle' && (
                   <div className="flex h-full w-[76%] flex-col overflow-hidden rounded border border-white/20 bg-black shadow-inner">
-                    <div
-                      className="relative flex flex-[2.4] items-end justify-center pb-2"
-                      style={{ background: previewTones[0] }}
-                    >
-                      <span className="rounded bg-black/65 px-2.5 py-0.5 pt-mono text-[10px] font-semibold text-white">
+                    <div className="relative flex flex-[2.4] items-end justify-center overflow-hidden pb-2">
+                      <img
+                        src={previewPhotos[0]}
+                        alt=""
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                      />
+                      <span className="relative z-10 rounded bg-black/65 px-2.5 py-0.5 pt-mono text-[10px] font-semibold text-white">
                         “Frame 01 · Full Scene”
                       </span>
                     </div>
                     {[1, 2, 3].map((idx) => (
                       <div
                         key={idx}
-                        className="flex flex-1 items-center justify-center border-t border-white/25"
-                        style={{ background: previewTones[idx] }}
+                        className="relative flex flex-1 items-center justify-center overflow-hidden border-t border-white/25"
                       >
-                        <span className="rounded bg-black/65 px-2 py-0.5 pt-mono text-[9px] font-semibold text-white">
+                        <img
+                          src={previewPhotos[0]}
+                          alt=""
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom brightness-75"
+                        />
+                        <span className="relative z-10 rounded bg-black/65 px-2 py-0.5 pt-mono text-[9px] font-semibold text-white">
                           Subtitle Strip #{idx + 1}
                         </span>
                       </div>

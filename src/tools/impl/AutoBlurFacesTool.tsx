@@ -40,6 +40,7 @@ import {
   canvasToBlob,
   detectWebpSupport,
   downloadBlob,
+  fetchDemoImageFile,
   loadImageFromFile,
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
@@ -466,7 +467,12 @@ function detectFacesHeuristic(
     .map(({ x, y, w: rw, h: rh }) => ({ x, y, w: rw, h: rh }))
 }
 
+const DEMO_GROUP_PHOTO_URL = '/demo/tools/blur-faces-group.webp'
+
 async function generateDemoGroupPhotoFile(): Promise<File> {
+  const realPhoto = await fetchDemoImageFile(DEMO_GROUP_PHOTO_URL, 'demo-group-photo.webp')
+  if (realPhoto) return realPhoto
+
   const w = 1000
   const h = 620
   const canvas = document.createElement('canvas')
@@ -1013,73 +1019,64 @@ export function AutoBlurFacesTool() {
               </div>
 
               <div
-                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)]"
-                style={{
-                  borderRadius: 'var(--pt-radius-input)',
-                  background:
-                    'linear-gradient(180deg, #0ea5e9 0%, #38bdf8 56%, #15803d 56%, #166534 100%)',
-                }}
+                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#141720]"
+                style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
-                <div className="flex items-end justify-center gap-6 pb-4">
-                  {[
-                    { skin: '#e7b692', shirt: '#3b82f6', emoji: EMOJI_PRESETS[0], size: 'h-12 w-10' },
-                    { skin: '#c68b63', shirt: '#7c3aed', emoji: EMOJI_PRESETS[1], size: 'h-14 w-12' },
-                    { skin: '#f1c7a8', shirt: '#0f766e', emoji: EMOJI_PRESETS[2], size: 'h-12 w-10' },
-                  ].map((p, idx) => (
-                    <div key={idx} className="relative flex flex-col items-center">
-                      <div
-                        className={cn(
-                          'relative flex items-center justify-center rounded-full border-2 border-emerald-400/90 shadow-sm',
-                          p.size,
-                        )}
-                        style={{ backgroundColor: p.skin }}
-                      >
-                        <span className="absolute -top-3.5 left-0 rounded-xs bg-emerald-500 px-1 pt-mono text-[8px] font-bold text-white">
-                          #{idx + 1}
-                        </span>
-                        {effect === 'mosaic' && (
-                          <span
-                            className={cn('absolute inset-0.5', maskRadiusClass)}
-                            style={{
-                              backgroundImage:
-                                'repeating-conic-gradient(#d4a373 0% 25%, #a98467 0% 50%)',
-                              backgroundSize: '8px 8px',
-                            }}
-                          />
-                        )}
-                        {effect === 'blur' && (
-                          <span
-                            className={cn(
-                              'absolute inset-0.5 bg-white/45 backdrop-blur-sm',
-                              maskRadiusClass,
-                            )}
-                          />
-                        )}
-                        {effect === 'solid' && (
-                          <span
-                            className={cn('absolute inset-0.5', maskRadiusClass)}
-                            style={{ backgroundColor: solidColor }}
-                          />
-                        )}
-                        {effect === 'eye-bar' && (
-                          <span
-                            className="absolute inset-x-0.5 top-[34%] h-2.5 rounded-xs"
-                            style={{ backgroundColor: solidColor }}
-                          />
-                        )}
-                        {effect === 'emoji' && (
-                          <span className="text-2xl leading-none">
-                            {cycleEmoji ? p.emoji : activeEmoji}
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        className="-mt-1 h-7 w-14 rounded-t-full"
-                        style={{ backgroundColor: p.shirt }}
+                <img
+                  src={DEMO_GROUP_PHOTO_URL}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                {[
+                  { left: '17%', top: '31%', width: '13%', height: '29%', emoji: EMOJI_PRESETS[0] },
+                  { left: '44%', top: '23%', width: '12%', height: '27%', emoji: EMOJI_PRESETS[1] },
+                  { left: '71%', top: '25%', width: '15%', height: '35%', emoji: EMOJI_PRESETS[2] },
+                ].map((p, idx) => (
+                  <div
+                    key={idx}
+                    className="pointer-events-none absolute flex items-center justify-center border-2 border-emerald-400/90"
+                    style={{ left: p.left, top: p.top, width: p.width, height: p.height }}
+                  >
+                    <span className="absolute -top-3.5 left-0 rounded-xs bg-emerald-500 px-1 pt-mono text-[8px] font-bold text-white">
+                      #{idx + 1}
+                    </span>
+                    {effect === 'mosaic' && (
+                      <span
+                        className={cn('absolute inset-0.5', maskRadiusClass)}
+                        style={{
+                          backgroundImage:
+                            'repeating-conic-gradient(rgba(212,163,115,0.92) 0% 25%, rgba(138,101,74,0.92) 0% 50%)',
+                          backgroundSize: '8px 8px',
+                        }}
                       />
-                    </div>
-                  ))}
-                </div>
+                    )}
+                    {effect === 'blur' && (
+                      <span
+                        className={cn(
+                          'absolute inset-0.5 bg-white/25 backdrop-blur-md',
+                          maskRadiusClass,
+                        )}
+                      />
+                    )}
+                    {effect === 'solid' && (
+                      <span
+                        className={cn('absolute inset-0.5', maskRadiusClass)}
+                        style={{ backgroundColor: solidColor }}
+                      />
+                    )}
+                    {effect === 'eye-bar' && (
+                      <span
+                        className="absolute inset-x-0.5 top-[28%] h-2.5 rounded-xs"
+                        style={{ backgroundColor: solidColor }}
+                      />
+                    )}
+                    {effect === 'emoji' && (
+                      <span className="text-2xl leading-none">
+                        {cycleEmoji ? p.emoji : activeEmoji}
+                      </span>
+                    )}
+                  </div>
+                ))}
 
                 <span className="absolute bottom-2.5 rounded-full bg-black/60 px-3 py-0.5 pt-mono text-[10px] font-semibold text-white backdrop-blur-xs">
                   {stage.stageCopy.dropOrPasteHint}

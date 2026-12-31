@@ -299,6 +299,7 @@ export function ImageMemeTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(image),
+    sampleUrl: '/qr-gallery/cyber-cat.jpg',
   })
 
   const previewTop = (uppercase ? topText.toUpperCase() : topText).trim() || 'TOP CAPTION'
@@ -363,10 +364,15 @@ export function ImageMemeTool() {
                   </div>
                 )}
 
-                <div className="relative flex flex-1 flex-col items-center justify-between p-3">
+                <div className="relative flex flex-1 flex-col items-center justify-between overflow-hidden p-3">
+                  <img
+                    src="/qr-gallery/cyber-cat.jpg"
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
                   {style === 'classic' ? (
                     <span
-                      className="text-center text-sm font-black tracking-wide"
+                      className="relative z-10 text-center text-sm font-black tracking-wide"
                       style={{
                         color: textColor,
                         textShadow: `1px 1px 0 ${strokeColor}, -1px -1px 0 ${strokeColor}, 1px -1px 0 ${strokeColor}, -1px 1px 0 ${strokeColor}`,
@@ -378,13 +384,13 @@ export function ImageMemeTool() {
                     <span />
                   )}
 
-                  <span className="rounded-full bg-black/45 px-3 py-1 pt-mono text-[10px] text-white/80">
+                  <span className="relative z-10 rounded-full bg-black/55 px-3 py-1 pt-mono text-[10px] text-white/90 backdrop-blur-xs">
                     {stage.stageCopy.dropOrPasteHint}
                   </span>
 
                   {style === 'classic' && (
                     <span
-                      className="text-center text-sm font-black tracking-wide"
+                      className="relative z-10 text-center text-sm font-black tracking-wide"
                       style={{
                         color: textColor,
                         textShadow: `1px 1px 0 ${strokeColor}, -1px -1px 0 ${strokeColor}, 1px -1px 0 ${strokeColor}, -1px 1px 0 ${strokeColor}`,
@@ -396,7 +402,7 @@ export function ImageMemeTool() {
 
                   {style === 'subtitle' && (
                     <div
-                      className="w-full rounded bg-black/75 px-3 py-1.5 text-center text-xs font-semibold"
+                      className="relative z-10 w-full rounded bg-black/75 px-3 py-1.5 text-center text-xs font-semibold"
                       style={{ color: textColor }}
                     >
                       {previewBottom}
@@ -546,6 +552,7 @@ export function ImageMemeTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/qr-gallery/cyber-cat.jpg"
             currentImage={image}
             onClear={() => {
               revokeLoadedImage(image)

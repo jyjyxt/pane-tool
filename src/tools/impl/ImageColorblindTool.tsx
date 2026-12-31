@@ -246,6 +246,7 @@ export function ImageColorblindTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(image),
+    sampleUrl: '/demo/tools/upscaler-kingfisher.webp',
   })
 
   return (
@@ -511,6 +512,7 @@ export function ImageColorblindTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/demo/tools/upscaler-kingfisher.webp"
             currentImage={image}
             onClear={() => {
               setImage((prev) => {

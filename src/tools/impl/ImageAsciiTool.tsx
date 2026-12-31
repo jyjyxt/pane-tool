@@ -389,6 +389,7 @@ export function ImageAsciiTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(image),
+    sampleUrl: '/qr-gallery/cyber-cat.jpg',
   })
 
   const modeOptions: ReadonlyArray<{ id: AsciiCharsetMode; label: string }> = [
@@ -640,6 +641,7 @@ export function ImageAsciiTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/qr-gallery/cyber-cat.jpg"
             currentImage={image}
             onClear={() => {
               revokeLoadedImage(image)

@@ -908,6 +908,7 @@ export function ImageIdPhotoTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(image),
+    sampleUrl: '/demo/tools/id-photo-portrait.webp',
   })
 
   return (
@@ -971,10 +972,15 @@ export function ImageIdPhotoTool() {
                       backgroundColor: bgColor,
                     }}
                   >
-                    {/* Subtle head & shoulders silhouette + compliance oval */}
-                    <div className="h-6 w-6 -translate-y-2 rounded-full bg-slate-500/45" />
-                    <div className="absolute bottom-0 h-5 w-11 rounded-t-full bg-slate-600/45" />
-                    <div className="pointer-events-none absolute inset-2 rounded-full border border-dashed border-slate-700/60" />
+                    <img
+                      src="/demo/tools/id-photo-portrait.webp"
+                      alt=""
+                      className="h-full w-full object-cover object-top"
+                      style={{
+                        mixBlendMode: bgColor.toLowerCase() === '#ffffff' ? 'normal' : 'multiply',
+                      }}
+                    />
+                    <div className="pointer-events-none absolute inset-2 rounded-full border border-dashed border-white/60" />
                   </div>
                   <span className="pt-mono text-[10px] text-white/75">
                     {preset.mmW}×{preset.mmH} mm
@@ -997,13 +1003,23 @@ export function ImageIdPhotoTool() {
                         key={idx}
                         className={
                           cutGuideStyle === 'dashed'
-                            ? 'border border-dashed border-slate-400'
+                            ? 'overflow-hidden border border-dashed border-slate-400'
                             : cutGuideStyle === 'solid'
-                              ? 'border border-slate-400'
-                              : ''
+                              ? 'overflow-hidden border border-slate-400'
+                              : 'overflow-hidden'
                         }
                         style={{ backgroundColor: bgColor }}
-                      />
+                      >
+                        <img
+                          src="/demo/tools/id-photo-portrait.webp"
+                          alt=""
+                          className="h-full w-full object-cover object-top"
+                          style={{
+                            mixBlendMode:
+                              bgColor.toLowerCase() === '#ffffff' ? 'normal' : 'multiply',
+                          }}
+                        />
+                      </div>
                     ))}
                   </div>
                   <span className="pt-mono text-[10px] text-white/75">
@@ -1228,6 +1244,7 @@ export function ImageIdPhotoTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/demo/tools/id-photo-portrait.webp"
             currentImage={image}
             onClear={() => {
               cutoutJobIdRef.current += 1

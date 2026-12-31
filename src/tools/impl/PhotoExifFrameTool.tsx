@@ -152,54 +152,16 @@ function parseJpegExif(buffer: ArrayBuffer): Partial<ExifInfo> {
   return {}
 }
 
-function createDemoPhotoCanvas(): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = 1200
-  c.height = 800
-  const ctx = c.getContext('2d')!
-  const sky = ctx.createLinearGradient(0, 0, 0, 520)
-  sky.addColorStop(0, '#1e3a5f')
-  sky.addColorStop(0.55, '#c97b63')
-  sky.addColorStop(1, '#f3c68f')
-  ctx.fillStyle = sky
-  ctx.fillRect(0, 0, 1200, 800)
+const DEMO_PHOTO_URL = '/demo/tools/exif-frame-harbor.webp'
 
-  // Sun glow
-  const sun = ctx.createRadialGradient(840, 390, 10, 840, 390, 220)
-  sun.addColorStop(0, 'rgba(255, 248, 220, 0.95)')
-  sun.addColorStop(0.35, 'rgba(255, 212, 148, 0.45)')
-  sun.addColorStop(1, 'rgba(255, 212, 148, 0)')
-  ctx.fillStyle = sun
-  ctx.fillRect(580, 150, 520, 480)
-
-  // Distant mountain silhouette
-  ctx.fillStyle = '#334155'
-  ctx.beginPath()
-  ctx.moveTo(0, 520)
-  ctx.lineTo(220, 410)
-  ctx.lineTo(440, 475)
-  ctx.lineTo(680, 385)
-  ctx.lineTo(960, 465)
-  ctx.lineTo(1200, 420)
-  ctx.lineTo(1200, 540)
-  ctx.lineTo(0, 540)
-  ctx.closePath()
-  ctx.fill()
-
-  // Sea reflection
-  const sea = ctx.createLinearGradient(0, 520, 0, 800)
-  sea.addColorStop(0, '#475569')
-  sea.addColorStop(1, '#0f172a')
-  ctx.fillStyle = sea
-  ctx.fillRect(0, 520, 1200, 280)
-
-  // Subtle sun shimmer
-  ctx.fillStyle = 'rgba(253, 224, 168, 0.35)'
-  for (let i = 0; i < 18; i++) {
-    const w = 130 - i * 4
-    ctx.fillRect(840 - w / 2 + Math.sin(i) * 14, 535 + i * 13, w, 4)
-  }
-  return c
+function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const el = new Image()
+    el.decoding = 'async'
+    el.onload = () => resolve(el)
+    el.onerror = () => reject(new Error('decode'))
+    el.src = src
+  })
 }
 
 const COPY: Record<
@@ -664,9 +626,9 @@ export function PhotoExifFrameTool() {
   const copy = useLocalizedCopy(COPY)
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const landingCanvasRef = useRef<HTMLCanvasElement | null>(null)
-  const demoCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const loadGenRef = useRef(0)
 
+  const [demoImg, setDemoImg] = useState<HTMLImageElement | null>(null)
   const [sourceImg, setSourceImg] = useState<HTMLImageElement | HTMLCanvasElement | null>(null)
   const [photoName, setPhotoName] = useState<string>('demo-harbor.jpg')
   const [exifStatus, setExifStatus] = useState<'demo' | 'found' | 'missing'>('demo')
@@ -732,32 +694,48 @@ export function PhotoExifFrameTool() {
     [copy.loadError],
   )
 
-  const handleLoadSamplePhoto = useCallback(() => {
-    setError(null)
-    const demo = createDemoPhotoCanvas()
-    demoCanvasRef.current = demo
-    setSourceImg(demo)
-    setPhotoName('demo-harbor.jpg')
-    setExif(DEFAULT_EXIF)
-    setExifStatus('demo')
+  // Preload real sample photo for the Landing Deck & Sample Photo button
+  useEffect(() => {
+    let active = true
+    void loadImageElement(DEMO_PHOTO_URL)
+      .then((img) => {
+        if (active) setDemoImg(img)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
   }, [])
+
+  const handleLoadSamplePhoto = useCallback(async () => {
+    const gen = ++loadGenRef.current
+    setError(null)
+    try {
+      const img = demoImg ?? (await loadImageElement(DEMO_PHOTO_URL))
+      if (loadGenRef.current !== gen) return
+      setDemoImg(img)
+      setSourceImg(img)
+      setPhotoName('demo-harbor.jpg')
+      setExif(DEFAULT_EXIF)
+      setExifStatus('demo')
+    } catch {
+      if (loadGenRef.current === gen) setError(copy.loadError)
+    }
+  }, [copy.loadError, demoImg])
 
   // Render live miniature frame preview on the empty Landing Deck
   useEffect(() => {
-    if (sourceImg) return
+    if (sourceImg || !demoImg) return
     const canvas = landingCanvasRef.current
     if (!canvas) return
-    if (!demoCanvasRef.current) {
-      demoCanvasRef.current = createDemoPhotoCanvas()
-    }
-    renderFramedPhoto(canvas, demoCanvasRef.current, style, exif, {
+    renderFramedPhoto(canvas, demoImg, style, exif, {
       dark,
       showDate,
       showShadow,
       borderPct,
-      maxDim: 520,
+      maxDim: 680,
     })
-  }, [sourceImg, style, exif, dark, showDate, showShadow, borderPct])
+  }, [sourceImg, demoImg, style, exif, dark, showDate, showShadow, borderPct])
 
   // Render active workspace preview
   useEffect(() => {
@@ -773,7 +751,8 @@ export function PhotoExifFrameTool() {
   }, [sourceImg, style, exif, dark, showDate, showShadow, borderPct])
 
   const handleDownload = async () => {
-    const src = sourceImg ?? createDemoPhotoCanvas()
+    const src = sourceImg ?? demoImg
+    if (!src) return
     const out = document.createElement('canvas')
     renderFramedPhoto(out, src, style, exif, {
       dark,

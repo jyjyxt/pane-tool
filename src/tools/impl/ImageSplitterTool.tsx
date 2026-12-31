@@ -334,6 +334,7 @@ export function ImageSplitterTool() {
   const stage = useImageStageInput({
     onFiles: handleFiles,
     hasImage: Boolean(image),
+    sampleUrl: '/qr-gallery/kyoto-sakura.jpg',
   })
 
   const previewGridCols = mode === 'grid' ? clampGridCount(cols) : 3
@@ -396,20 +397,25 @@ export function ImageSplitterTool() {
                 style={{ borderRadius: 'var(--pt-radius-input)' }}
               >
                 <div
-                  className="grid h-full w-full max-w-[260px] overflow-hidden rounded border border-white/25 bg-gradient-to-br from-indigo-500/40 via-sky-500/35 to-emerald-400/40"
+                  className="relative grid h-full w-full max-w-[260px] overflow-hidden rounded border border-white/25"
                   style={{
                     gridTemplateColumns: `repeat(${Math.min(6, previewGridCols)}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${Math.min(6, previewGridRows)}, minmax(0, 1fr))`,
                   }}
                 >
+                  <img
+                    src="/qr-gallery/kyoto-sakura.jpg"
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
                   {Array.from({
                     length: Math.min(36, Math.min(6, previewGridCols) * Math.min(6, previewGridRows)),
                   }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-center border border-dashed border-white/70"
+                      className="relative z-10 flex items-center justify-center border border-dashed border-white/80"
                     >
-                      <span className="rounded bg-black/50 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
+                      <span className="rounded bg-black/55 px-1 py-0.5 pt-mono text-[9px] font-bold text-white">
                         {idx + 1}
                       </span>
                     </div>
@@ -565,6 +571,7 @@ export function ImageSplitterTool() {
           <ImageDropzone
             onFiles={handleFiles}
             compact
+            sampleUrl="/qr-gallery/kyoto-sakura.jpg"
             currentImage={image}
             onClear={() => {
               revokeLoadedImage(image)

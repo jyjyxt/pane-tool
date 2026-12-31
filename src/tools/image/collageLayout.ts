@@ -1,4 +1,4 @@
-import { canvasToBlob } from './imageUtils'
+import { canvasToBlob, fetchDemoImageFile } from './imageUtils'
 import type { LoadedImage } from './imageUtils'
 
 export type LayoutMode =
@@ -1039,11 +1039,27 @@ export function detectVerticalOverlapPct(
   return Math.max(0, Math.min(45, Math.round((bestH / b.h) * 100)))
 }
 
+const COLLAGE_DEMO_PHOTOS: Array<{ url: string; name: string }> = [
+  { url: '/demo/tools/exif-frame-harbor.webp', name: '01-harbor-morning.webp' },
+  { url: '/demo/tools/metadata-tokyo.webp', name: '02-tokyo-street.webp' },
+  { url: '/demo/tools/watermark-ceramics.webp', name: '03-studio-ceramics.webp' },
+  { url: '/demo/tools/compressor-coast.webp', name: '04-coastal-sails.webp' },
+]
+
 /**
- * Generates 4 harmonious demo images locally so users can explore
+ * Loads 4 cohesive editorial demo photographs so users can explore
  * templates, vertical/horizontal stitching, masonry, and subtitle stitch in one click.
+ * Falls back to procedural canvases only when static assets are unreachable.
  */
 export async function createCollageDemoFiles(): Promise<File[]> {
+  const fetched = await Promise.all(
+    COLLAGE_DEMO_PHOTOS.map((item) => fetchDemoImageFile(item.url, item.name)),
+  )
+  const realFiles = fetched.filter((f): f is File => f !== null)
+  if (realFiles.length === COLLAGE_DEMO_PHOTOS.length) {
+    return realFiles
+  }
+
   const specs: Array<{
     name: string
     w: number
