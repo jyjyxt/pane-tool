@@ -185,7 +185,7 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'maze-puzzle-generator',
 ])
 
-const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-14rem)]'
+const DESKTOP_VIEWPORT_STAGE_MIN_H_CLASS = 'lg:min-h-[calc(100svh-12.5rem)]'
 
 const WORKSPACE_ENHANCE_COPY: Record<
   LocaleId,
@@ -437,10 +437,23 @@ export function ToolWorkspace({
         {/* Theme-styled Top Rule */}
         <div className="pt-top-rule" />
 
-        <header className="pt-panel px-3 py-2.5 sm:px-5 sm:py-3">
-          {/* Top Metadata & Compact Action Toolbar (single row on tablet/desktop) */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <nav aria-label="Breadcrumb" className="min-w-0">
+        <header
+          className={cn(
+            'pt-panel px-3 py-2.5 sm:px-5',
+            splitOpen ? 'sm:py-3' : 'sm:py-3 lg:py-2.5',
+          )}
+        >
+          {/* Metadata, Tool Identity & Action Toolbar (2 rows on mobile/split, single row on desktop) */}
+          <div
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-x-3 gap-y-2',
+              !splitOpen && 'lg:flex-nowrap',
+            )}
+          >
+            <nav
+              aria-label="Breadcrumb"
+              className={cn('order-1 min-w-0', !splitOpen && 'lg:shrink-0')}
+            >
               <ol className="flex flex-wrap items-center gap-1.5">
                 <li>
                   <Link
@@ -469,7 +482,35 @@ export function ToolWorkspace({
               </ol>
             </nav>
 
-            <div className="flex flex-wrap items-center gap-1">
+            {/* Tool Identity (Row 2 on mobile/split, inline center-left on desktop) */}
+            <div
+              className={cn(
+                'order-3 flex w-full min-w-0 items-center gap-2',
+                !splitOpen &&
+                  'lg:order-2 lg:w-auto lg:flex-1 lg:border-l lg:border-[var(--pt-border-subtle)] lg:pl-3',
+              )}
+            >
+              <div className="pt-icon-box flex h-7 w-7 shrink-0 items-center justify-center">
+                <ToolIcon name={tool.iconName} className="h-3.5 w-3.5 stroke-[1.7]" />
+              </div>
+
+              <h1
+                title={toolCopy?.name ?? tool.name}
+                className={cn(
+                  'pt-display min-w-0 flex-1 text-sm font-semibold leading-snug text-[var(--pt-ink)] sm:text-[15px]',
+                  !splitOpen && 'lg:truncate',
+                )}
+              >
+                {toolCopy?.name ?? tool.name}
+              </h1>
+            </div>
+
+            <div
+              className={cn(
+                'order-2 flex flex-wrap items-center gap-1',
+                !splitOpen && 'lg:order-3 lg:shrink-0 lg:flex-nowrap',
+              )}
+            >
               <ToolDraftPresetBar
                 toolId={tool.id}
                 toolName={toolCopy?.name ?? tool.name}
@@ -544,17 +585,6 @@ export function ToolWorkspace({
                 </span>
               </button>
             </div>
-          </div>
-
-          {/* Tool Identity Row */}
-          <div className="mt-1.5 flex items-center gap-2">
-            <div className="pt-icon-box flex h-7 w-7 shrink-0 items-center justify-center">
-              <ToolIcon name={tool.iconName} className="h-3.5 w-3.5 stroke-[1.7]" />
-            </div>
-
-            <h1 className="pt-display min-w-0 flex-1 text-sm font-semibold leading-snug text-[var(--pt-ink)] sm:text-[15px]">
-              {toolCopy?.name ?? tool.name}
-            </h1>
           </div>
         </header>
 

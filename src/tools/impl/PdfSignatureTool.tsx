@@ -2027,7 +2027,7 @@ export function PdfSignatureTool() {
       {/* STATE 1: EMPTY — PDF Sign & Seal Deck */}
       {!showActiveWorkspace && (
         <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
-          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+          <div className="hidden w-full max-w-[1200px] grid-cols-[minmax(0,1.15fr)_auto_minmax(0,1fr)] items-center gap-4 lg:grid">
             {/* LEFT CARD — Contract Execution Page Preview */}
             <button
               type="button"

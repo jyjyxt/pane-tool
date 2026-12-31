@@ -764,7 +764,7 @@ export function ScoreboardTallyTool() {
         ref={stageRef}
         className={cn(
           !fullscreen.isFullscreen &&
-            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+            'lg:flex lg:min-h-[calc(100svh-12.5rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-[9999] flex min-h-[100dvh] flex-col overflow-y-auto bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1.25rem,env(safe-area-inset-top))] sm:p-8',
         )}

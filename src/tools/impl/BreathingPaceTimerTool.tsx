@@ -969,7 +969,7 @@ export function BreathingPaceTimerTool() {
       <div
         ref={stageRef}
         className={cn(
-          !isFullscreen && 'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+          !isFullscreen && 'lg:flex lg:min-h-[calc(100svh-12.5rem)] lg:flex-col',
           isFullscreen &&
             'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[var(--pt-bg)] px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]',
         )}

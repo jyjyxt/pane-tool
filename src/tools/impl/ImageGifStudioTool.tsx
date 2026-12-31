@@ -519,7 +519,7 @@ export function ImageGifStudioTool() {
             </ToolButton>
           </div>
 
-          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+          <div className="hidden w-full max-w-[1200px] grid-cols-[minmax(0,1.15fr)_auto_minmax(0,1fr)] items-center gap-4 lg:grid">
             {/* LEFT CARD — Filmstrip Preview */}
             <button
               type="button"

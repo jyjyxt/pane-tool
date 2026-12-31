@@ -457,7 +457,7 @@ export function RandomPaletteTool() {
         ref={stageRef}
         className={cn(
           !fullscreen.isFullscreen &&
-            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+            'lg:flex lg:min-h-[calc(100svh-12.5rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-[9999] flex h-dvh w-screen flex-col overflow-hidden bg-[var(--pt-bg)]',
         )}

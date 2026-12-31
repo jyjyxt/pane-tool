@@ -317,13 +317,13 @@ export function ImageTransformTool() {
 
       {/* STATE 1: EMPTY — Geometry Transform Deck */}
       {!source && (
-        <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
-          <div className="hidden w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 lg:grid">
+        <div className="flex flex-col items-center gap-5 px-2 py-2 lg:my-auto">
+          <div className="hidden w-full max-w-[1200px] grid-cols-[minmax(0,1.15fr)_auto_minmax(0,1fr)] items-center gap-4 lg:grid">
             {/* LEFT CARD — Live Geometry Viewfinder */}
             <button
               type="button"
               onClick={stage.openFilePicker}
-              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
+              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface)] p-5 text-left shadow-[var(--pt-shadow-card)] transition-all hover:border-[var(--pt-accent)] hover:shadow-md"
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
               <div className="mb-3 flex items-center justify-between">
@@ -393,10 +393,10 @@ export function ImageTransformTool() {
 
             {/* RIGHT CARD — Pre-Load Geometry Cartridge */}
             <div
-              className="flex flex-col justify-between gap-3.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-[var(--pt-shadow-card)]"
+              className="flex flex-col justify-between gap-4 border border-[var(--pt-border)] bg-[var(--pt-surface)] p-5 shadow-[var(--pt-shadow-card)]"
               style={{ borderRadius: 'var(--pt-radius-card)' }}
             >
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                     {copy.geometryTitle}
@@ -411,11 +411,11 @@ export function ImageTransformTool() {
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => rotateBy(-90)}
-                    className="flex cursor-pointer items-center justify-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink)] transition-all hover:border-[var(--pt-border-strong)]"
+                    className="flex cursor-pointer items-center justify-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs font-semibold text-[var(--pt-ink)] transition-all hover:border-[var(--pt-border-strong)]"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
@@ -424,7 +424,7 @@ export function ImageTransformTool() {
                   <button
                     type="button"
                     onClick={() => rotateBy(90)}
-                    className="flex cursor-pointer items-center justify-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pt-ink)] transition-all hover:border-[var(--pt-border-strong)]"
+                    className="flex cursor-pointer items-center justify-center gap-1.5 border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2 text-xs font-semibold text-[var(--pt-ink)] transition-all hover:border-[var(--pt-border-strong)]"
                     style={{ borderRadius: 'var(--pt-radius-input)' }}
                   >
                     <RotateCw className="h-3.5 w-3.5" />
@@ -433,7 +433,7 @@ export function ImageTransformTool() {
                   <button
                     type="button"
                     onClick={() => setFlipH((v) => !v)}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 border px-3 py-2 text-xs font-semibold transition-all ${
                       flipH
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
@@ -446,7 +446,7 @@ export function ImageTransformTool() {
                   <button
                     type="button"
                     onClick={() => setFlipV((v) => !v)}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 border px-3 py-2 text-xs font-semibold transition-all ${
                       flipV
                         ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                         : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
@@ -459,7 +459,7 @@ export function ImageTransformTool() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <span className="pt-mono text-[0.75rem] font-bold tracking-[0.14em] text-[var(--pt-ink-muted)] uppercase">
                   {copy.cornerRadiusLabel(radiusPct)}
                 </span>
@@ -471,7 +471,7 @@ export function ImageTransformTool() {
                         key={r}
                         type="button"
                         onClick={() => setRadiusPct(r)}
-                        className={`flex-1 cursor-pointer border px-2 py-1 text-center pt-mono text-xs font-semibold transition-all ${
+                        className={`flex-1 cursor-pointer border px-2 py-1.5 text-center pt-mono text-xs font-semibold transition-all ${
                           active
                             ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
                             : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)]'
@@ -581,7 +581,7 @@ export function ImageTransformTool() {
             }}
           />
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[350px_1fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
             <div>
               <ToolPanel
                 eyebrow={copy.geometryEyebrow}
@@ -732,12 +732,12 @@ export function ImageTransformTool() {
                   </div>
                 }
               >
-                <CheckerboardStage className="min-h-[360px]">
+                <CheckerboardStage className="min-h-[440px]">
                   {previewUrl && (
                     <img
                       src={previewUrl}
                       alt={copy.transformedPreviewAlt}
-                      className="max-h-[54svh] max-w-full object-contain"
+                      className="max-h-[62svh] max-w-full object-contain"
                     />
                   )}
                 </CheckerboardStage>

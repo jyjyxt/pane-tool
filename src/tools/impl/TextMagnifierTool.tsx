@@ -1285,7 +1285,7 @@ export function TextMagnifierTool() {
   return (
     <div className="space-y-3">
       {/* Unified Desktop Viewport-Stage Panel (Top Control Bar + Inline Input + Auto-Expanding Giant Canvas) */}
-      <ToolPanel className="flex flex-col gap-3 lg:min-h-[calc(100svh-11rem)]">
+      <ToolPanel className="flex flex-col gap-3 lg:min-h-[calc(100svh-12.5rem)]">
         {/* Compact Single-Row Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
           <div className="flex flex-wrap items-center gap-2">

@@ -569,7 +569,7 @@ export function VoiceRecorderStudioTool() {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <ToolPanel className="lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col">
+      <ToolPanel className="lg:flex lg:min-h-[calc(100svh-12.5rem)] lg:flex-col">
         {/* Single-Row Studio Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
           <div className="flex flex-wrap items-center gap-2">

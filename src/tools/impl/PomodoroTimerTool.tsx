@@ -873,7 +873,7 @@ export function PomodoroTimerTool() {
         ref={stageRef}
         className={cn(
           !fullscreen.isFullscreen &&
-            'lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col',
+            'lg:flex lg:min-h-[calc(100svh-12.5rem)] lg:flex-col',
           fullscreen.isFullscreen &&
             'fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--pt-bg)] p-4 sm:p-8',
           fullscreen.isFullscreen && !hudVisible && 'cursor-none',

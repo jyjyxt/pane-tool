@@ -1286,7 +1286,7 @@ export function ImageCollageTool() {
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-4 px-2 py-2 lg:my-auto">
           {/* Desktop Centered Collage Stage Deck */}
-          <div className="hidden w-full max-w-5xl grid-cols-[minmax(0,1.1fr)_auto_minmax(0,1fr)] items-center gap-3 lg:grid">
+          <div className="hidden w-full max-w-[1200px] grid-cols-[minmax(0,1.1fr)_auto_minmax(0,1fr)] items-center gap-4 lg:grid">
             {/* LEFT CARD — Live 4:3 Collage Hero Preview */}
             <button
               type="button"

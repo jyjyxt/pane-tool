@@ -659,7 +659,7 @@ export function SpeechCueTimerTool() {
   return (
     <div className="space-y-4">
       {/* Primary PC First-Screen Viewport Stage */}
-      <div className="lg:flex lg:min-h-[calc(100svh-11rem)] lg:flex-col">
+      <div className="lg:flex lg:min-h-[calc(100svh-12.5rem)] lg:flex-col">
         <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
           {/* Compact Single-Row Control Bar */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
