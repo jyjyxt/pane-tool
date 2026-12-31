@@ -57,7 +57,7 @@ const SPLIT_COPY: Record<
   en: {
     title: 'Split Pane',
     switchTool: 'Switch Tool',
-    searchPlaceholder: 'Search 324 tools for right pane…',
+    searchPlaceholder: 'Search 337 tools for right pane…',
     leftToRight: 'Left → Right',
     rightToLeft: 'Right → Left',
     swapPanes: 'Swap',
@@ -72,7 +72,7 @@ const SPLIT_COPY: Record<
   'zh-CN': {
     title: '右侧分屏',
     switchTool: '换工具',
-    searchPlaceholder: '搜索 324 款工具放入右栏…',
+    searchPlaceholder: '搜索 337 款工具放入右栏…',
     leftToRight: '左结果 → 右',
     rightToLeft: '右结果 → 左',
     swapPanes: '互换',

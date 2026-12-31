@@ -4,11 +4,11 @@
 
 # PaneTool
 
-**開いた瞬間から使えるライブワークベンチ —— 324 種の無料ツール、複数行オムニデスク、AirPane P2P 転送、AI エアロック、一括レシピ、5 つの視覚世界をワンクリック切替。**
+**開いた瞬間から使えるライブワークベンチ —— 337 種の無料ツール、複数行オムニデスク、AirPane P2P 転送、AI エアロック、一括レシピ、5 つの視覚世界をワンクリック切替。**
 
 <p>
   <a href="https://panetool.com/?lang=ja"><img src="https://img.shields.io/badge/Live-panetool.com-E11D48?style=flat-square" alt="panetool.com を開く" /></a>
-  <img src="https://img.shields.io/badge/%E7%84%A1%E6%96%99%E3%83%84%E3%83%BC%E3%83%AB-324%20%E7%A8%AE-18181B?style=flat-square" alt="324 種の無料ツール" />
+  <img src="https://img.shields.io/badge/%E7%84%A1%E6%96%99%E3%83%84%E3%83%BC%E3%83%AB-337%20%E7%A8%AE-18181B?style=flat-square" alt="337 種の無料ツール" />
   <img src="https://img.shields.io/badge/%E3%83%AF%E3%83%BC%E3%82%AF%E3%83%95%E3%83%AD%E3%83%BC-%E3%82%AA%E3%83%A0%E3%83%8B%20%C2%B7%20P2P%20%C2%B7%20AI%E3%82%A8%E3%82%A2%E3%83%AD%E3%83%83%E3%82%AF-059669?style=flat-square" alt="オムニ · AirPane P2P · AI エアロック" />
   <img src="https://img.shields.io/badge/%E3%82%B9%E3%82%BF%E3%82%A4%E3%83%AB-5%20%E7%A8%AE%E5%88%87%E6%9B%BF-2563EB?style=flat-square" alt="5 つのスタイル" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9-MITNC--1.0-DC2626?style=flat-square" alt="MITNC-1.0 ライセンス" /></a>
@@ -23,7 +23,7 @@
   &nbsp;·&nbsp;
   <a href="https://panetool.com/airlock?lang=ja"><strong>AI エアロック</strong></a>
   &nbsp;·&nbsp;
-  <a href="TOOLS.ja.md"><strong>全 324 ツール一覧</strong></a>
+  <a href="TOOLS.ja.md"><strong>全 337 ツール一覧</strong></a>
   &nbsp;·&nbsp;
   <a href="https://t.me/+i8FQUwBJl6ZmMzdl"><strong>Telegram</strong></a>
 </p>
@@ -60,10 +60,10 @@
 
 ## ⚡ 複数行オムニデスク＆カード直接ドロップ —— ツール検索ゼロへ
 
-日常のちょっとした変換や加工のために、324 種からツールを探す必要はありません。
+日常のちょっとした変換や加工のために、337 種からツールを探す必要はありません。
 
 - **トップ画面の複数行オムニデスク（Omni Desk）** —— 複数行の **ログ・JSON・cURL・JWT・タイムスタンプ・Cron・色コード・CIDR・URL・Base64・正規表現・数式** の貼付やスクリーンショット貼付、キーワード検索に対応。その場で即座に結果を表示し、1 行時は `Enter`／複数行時は `⌘↵` でコピー、`Tab` でデータ付きのまま該当ツールを開けます。
-- **全 324 カード対応「カード直接ドロップ」** —— 画像、HEIC、SVG、動画、音声、PDF、コード／テキストファイル、さらには **フォルダ丸ごと** をオムニデスクや **任意のツールカード／ワークフローカード／最近使ったツール** へドロップするだけで、読込済みの状態で即座に起動します。
+- **全 337 カード対応「カード直接ドロップ」** —— 画像、HEIC、SVG、動画、音声、PDF、コード／テキストファイル、さらには **フォルダ丸ごと** をオムニデスクや **任意のツールカード／ワークフローカード／最近使ったツール** へドロップするだけで、読込済みの状態で即座に起動します。
 - **どこでも `⌘V` 貼付・デスクトップアプリ（PWA）・サイドパネル拡張** —— どのページでも `⌘V` で即解析。独立アプリとしてインストールすれば **右クリック「このアプリで開く」**、**スマホ共有メニュー**、**アドレスバー検索（OpenSearch）** が使え、さらに同梱の **[Chrome / Edge サイドパネル拡張（`extension/`）](extension/README.md)**（`/settings` から `.zip` を直接ダウンロード可能）を入れれば、Web ページの文字・画像・リンクを右クリックしてタブ移動なしで処理できます。
 
 <div align="center">
@@ -81,7 +81,7 @@
 - **🔗 [画像レシピパイプライン（`/workflows`）](https://panetool.com/workflows?lang=ja)** —— **リサイズ／クロップ → 色調フィルター → テキスト透かし → EXIF 削除＆圧縮** を 1 本に連結。Chrome / Edge ではフォルダ直接書き出し＆ **2 秒フォルダ監視**（他ブラウザは ZIP 自動フォールバック）、さらに `?recipe=...` リンクでそのまま共有できます。
 - **📡 [AirPane P2P（`/airpane`）](https://panetool.com/airpane?lang=ja)** —— スマホと PC を QR で直結し、WebRTC P2P でファイル・写真・クリップボードを瞬時に送受信。**レジューム対応ファイル転送**、**QR 再スキャン不要の自動再接続**、**全ページ常駐の接続ステータスバー** を備え、ログインもクラウド経由も不要です。
 - **🛡️ [AI プライバシーエアロック（`/airlock`）](https://panetool.com/airlock?lang=ja)** —— ChatGPT / Claude へログ・コード・契約書・スクリーンショットを渡す前に、API キー・個人情報・機密領域を可逆プレースホルダーへ一括マスク。AI の回答を貼り戻せば **ワンクリックで元の値へ復元** できます。
-- **⚡ 全 324 ツール共通の高速ワークベンチ機能** ——
+- **⚡ 全 337 ツール共通の高速ワークベンチ機能** ——
   - **左右 2 画面分割（`⌘\`）**：2 つのツールを並べて同時に開き、**「左 → 右へ送る」「右 → 左へ送る」「左右入替」** でシームレスに連携；
   - **一時アセットシェルフ（`⌘.`）**：画像・PDF・テキストをローカル（IndexedDB）へ一時保管。画面右端タブへドロップして、別ツールへ再アップロードなしで即投入；
   - **作業の自動復元＆プリセット保存**：前回の入力・設定を自動記憶。よく使う設定をテンプレート保存・既定化・`#preset=...` リンク共有でき、`⌘K` から一発起動；
@@ -117,7 +117,7 @@
 
 ## 🧰 ワンクリック「シーンパック」＆表示カスタマイズ
 
-324 種を毎回絞り込む必要はありません。用途別パックへ 1 クリックで切替可能（サイドバーと `⌘K` も連動）。**設定 → 対応ツール** からカテゴリやツール単位のオン／オフも自在です。
+337 種を毎回絞り込む必要はありません。用途別パックへ 1 クリックで切替可能（サイドバーと `⌘K` も連動）。**設定 → 対応ツール** からカテゴリやツール単位のオン／オフも自在です。
 
 | シーンパック | 主な用途 | ワンクリック起動 |
 | :--- | :--- | :--- |
@@ -130,24 +130,24 @@
 
 ---
 
-## 📦 10 カテゴリ・324 種の無料ローカルツール
+## 📦 10 カテゴリ・337 種の無料ローカルツール
 
 **ハードウェア加速動画変換（WebCodecs＋FFmpeg 自動フォールバック）**、**ローカル AI 背景透過**、**ローカル OCR**、**PDF 結合・分割・透かし・電子署名** まですべてブラウザ内で完結します。
 
 | 区画 | カテゴリ | 数 | 主な収録ツール |
 | :--- | :--- | :---: | :--- |
-| **A** | [**画像・PDF**](TOOLS.ja.md#hall-a) | 48 | `A-01` [画像圧縮](https://panetool.com/tools/image-compressor) · `A-24` [ローカル AI 背景透過](https://panetool.com/tools/image-bg-remover) · `A-25` [ローカル OCR](https://panetool.com/tools/image-ocr) · `A-48` [PDF 電子署名](https://panetool.com/tools/pdf-signature) |
+| **A** | [**画像・PDF**](TOOLS.ja.md#hall-a) | 58 | `A-01` [画像圧縮](https://panetool.com/tools/image-compressor) · `A-24` [ローカル AI 背景透過](https://panetool.com/tools/image-bg-remover) · `A-25` [ローカル OCR](https://panetool.com/tools/image-ocr) · `A-48` [PDF 電子署名](https://panetool.com/tools/pdf-signature) |
 | **V** | [**動画・音声**](TOOLS.ja.md#hall-v) | 29 | `V-01` [動画形式変換](https://panetool.com/tools/video-converter) · `V-04` [動画から GIF](https://panetool.com/tools/video-to-gif) · `V-13` [画面録画](https://panetool.com/tools/screen-recorder) · `V-29` [LRC 歌詞同期](https://panetool.com/tools/lrc-lyrics-sync-editor) |
 | **R** | [**ランダム・抽選**](TOOLS.ja.md#hall-r) | 29 | `R-01` [ダイスローラー](https://panetool.com/tools/dice-roller) · `R-03` [抽選ルーレット](https://panetool.com/tools/spin-wheel) · `R-11` [トーナメント表](https://panetool.com/tools/tournament-bracket-gen) · `R-29` [1対1 比較ランカー](https://panetool.com/tools/pairwise-choice-ranker) |
-| **H** | [**デザイン・生成**](TOOLS.ja.md#hall-h) | 32 | `H-03` [ベクター QR](https://panetool.com/tools/qr-code) · `H-12` [Tailwind 色階調](https://panetool.com/tools/tailwind-color-shades) · `H-18` [メッシュ背景](https://panetool.com/tools/css-mesh-gradient) · `H-32` [クイックチャート](https://panetool.com/tools/chart-maker-quick) |
+| **H** | [**デザイン・生成**](TOOLS.ja.md#hall-h) | 33 | `H-03` [ベクター QR](https://panetool.com/tools/qr-code) · `H-12` [Tailwind 色階調](https://panetool.com/tools/tailwind-color-shades) · `H-18` [メッシュ背景](https://panetool.com/tools/css-mesh-gradient) · `H-32` [クイックチャート](https://panetool.com/tools/chart-maker-quick) |
 | **G** | [**時刻・タイマー**](TOOLS.ja.md#hall-g) | 31 | `G-01` [Unix 時刻](https://panetool.com/tools/timestamp) · `G-04` [ポモドーロ](https://panetool.com/tools/pomodoro-timer) · `G-11` [会議時差調整](https://panetool.com/tools/meeting-timezone-planner) · `G-31` [ガント工程表](https://panetool.com/tools/timeline-gantt-planner) |
 | **B** | [**暗号・セキュリティ**](TOOLS.ja.md#hall-b) | 31 | `B-01` [ハッシュ生成](https://panetool.com/tools/hash-generator) · `B-04` [JWT 解析](https://panetool.com/tools/jwt-decoder) · `B-06` [AES-256-GCM](https://panetool.com/tools/aes-text-cipher) · `B-31` [自己署名証明書生成](https://panetool.com/tools/x509-self-signed-cert-gen) |
 | **C** | [**エンコード・進数**](TOOLS.ja.md#hall-c) | 31 | `C-01` [Base64](https://panetool.com/tools/base64-encoder) · `C-03` [URL 解析](https://panetool.com/tools/url-parser) · `C-15` [Protobuf 解析](https://panetool.com/tools/protobuf-raw-decoder) · `C-31` [古典暗号＆NATO音標](https://panetool.com/tools/classical-cipher-phonetic-codec) |
-| **D** | [**データ・差分比較**](TOOLS.ja.md#hall-d) | 31 | `D-01` [JSON 整形](https://panetool.com/tools/json-formatter) · `D-03` [テキスト Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL 変換](https://panetool.com/tools/curl-to-code) · `D-31` [テーブル主キー差分](https://panetool.com/tools/csv-table-diff-comparator) |
+| **D** | [**データ・差分比較**](TOOLS.ja.md#hall-d) | 33 | `D-01` [JSON 整形](https://panetool.com/tools/json-formatter) · `D-03` [テキスト Diff](https://panetool.com/tools/text-diff) · `D-08` [cURL 変換](https://panetool.com/tools/curl-to-code) · `D-31` [テーブル主キー差分](https://panetool.com/tools/csv-table-diff-comparator) |
 | **E** | [**Web・ネットワーク**](TOOLS.ja.md#hall-e) | 31 | `E-01` [Cron 解析](https://panetool.com/tools/cron-explainer) · `E-04` [IPv4 / CIDR](https://panetool.com/tools/ipv4-subnet) · `E-08` [Docker Compose](https://panetool.com/tools/docker-run-to-compose) · `E-31` [マウスHz測定](https://panetool.com/tools/mouse-polling-doubleclick-test) |
 | **F** | [**テキスト・正規表現**](TOOLS.ja.md#hall-f) | 31 | `F-01` [正規表現テスト](https://panetool.com/tools/regex-tester) · `F-04` [Markdown](https://panetool.com/tools/markdown-live-editor) · `F-14` [LLM トークン](https://panetool.com/tools/llm-token-counter) · `F-31` [文字拡大器](https://panetool.com/tools/text-magnifier) |
 
-> **[全 324 種の完全カタログを見る →](TOOLS.ja.md)** · **English / 简体中文 / 日本語** の 3 言語切替と多言語検索に対応。
+> **[全 337 種の完全カタログを見る →](TOOLS.ja.md)** · **English / 简体中文 / 日本語** の 3 言語切替と多言語検索に対応。
 
 ---
 
@@ -171,7 +171,7 @@
 
 ## 🐳 10 秒でセルフホスト（単一 Docker コンテナ）
 
-**330 以上のローカルツール**、**プライベート AirPane P2P 転送**、**BurnDrop 使い捨てシークレット／受取コード**、**HookBin Webhook デバッガ**、**AI プライバシーエアロック**、**画像レシピパイプライン** を、**外部 DB 不要（Postgres/Redis なし）・テレメトリ完全オフ** の単一軽量コンテナで自宅サーバーや社内ネットワークに展開できます。
+**337 種のローカルツール**、**プライベート AirPane P2P 転送**、**BurnDrop 使い捨てシークレット／受取コード**、**HookBin Webhook デバッガ**、**AI プライバシーエアロック**、**画像レシピパイプライン** を、**外部 DB 不要（Postgres/Redis なし）・テレメトリ完全オフ** の単一軽量コンテナで自宅サーバーや社内ネットワークに展開できます。
 
 **`linux/amd64`** および **`linux/arm64`**（NAS / Raspberry Pi / Apple Silicon / Linux サーバー）両対応です。
 

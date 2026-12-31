@@ -1,41 +1,41 @@
-# PaneTool — Full Tool Catalog (324)
+# PaneTool — Full Tool Catalog (337)
 
 **English** | [简体中文](TOOLS.zh-CN.md) | [日本語](TOOLS.ja.md) · [← Back to README](README.md) · [Try live at panetool.com](https://panetool.com)
 
-All **324 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
+All **337 tools across 10 categories** run 100% locally in your browser with zero file uploads. Press `⌘K` / `Ctrl + K` on [panetool.com](https://panetool.com) to jump directly to any tool by name, code (e.g. `A-01`), or keyword.
 
 ## Categories
 
 | Hall | Category | Count |
 | :--- | :--- | :---: |
-| **A** | [Images & Graphics](#hall-a) | 48 |
+| **A** | [Images & Graphics](#hall-a) | 58 |
 | **V** | [Videos & Motion](#hall-v) | 29 |
 | **R** | [Random & Chance](#hall-r) | 29 |
-| **H** | [Design & Generators](#hall-h) | 32 |
+| **H** | [Design & Generators](#hall-h) | 33 |
 | **G** | [Time & Clocks](#hall-g) | 31 |
 | **B** | [Crypto & Security](#hall-b) | 31 |
 | **C** | [Encoders & Radix](#hall-c) | 31 |
-| **D** | [Data & Diff](#hall-d) | 31 |
+| **D** | [Data & Diff](#hall-d) | 33 |
 | **E** | [Web & Network](#hall-e) | 31 |
 | **F** | [Text & Regex](#hall-f) | 31 |
 
 ---
 
 <a id="hall-a"></a>
-## A · Images & Graphics (48)
+## A · Images & Graphics (58)
 
 - `A-01` [Image Compressor](https://panetool.com/tools/image-compressor)
 - `A-02` [Image Format Converter](https://panetool.com/tools/image-converter)
-- `A-03` [Image Resizer & Presets](https://panetool.com/tools/image-resizer)
+- `A-03` [Image Resizer](https://panetool.com/tools/image-resizer)
 - `A-04` [Image Cropper & Avatar Mask](https://panetool.com/tools/image-cropper)
 - `A-05` [Rotate, Flip & Round Corners](https://panetool.com/tools/image-transform)
 - `A-06` [Photo Filters & Adjustments](https://panetool.com/tools/image-filters)
-- `A-07` [Image Watermark Studio](https://panetool.com/tools/image-watermark)
+- `A-07` [Image Watermark Maker](https://panetool.com/tools/image-watermark)
 - `A-08` [Favicon & App Icon Generator](https://panetool.com/tools/image-favicon)
 - `A-09` [Image Color Picker & Palette](https://panetool.com/tools/image-palette)
-- `A-10` [Image EXIF Inspector & Stripper](https://panetool.com/tools/image-metadata)
+- `A-10` [EXIF Viewer & Metadata Remover](https://panetool.com/tools/image-metadata)
 - `A-11` [Image Blur, Pixelate & Privacy Redact](https://panetool.com/tools/image-redact)
-- `A-12` [Image Stitcher & Collage Maker](https://panetool.com/tools/image-collage)
+- `A-12` [Combine Images, Long Screenshot & Collage](https://panetool.com/tools/image-collage)
 - `A-13` [Image Grid Splitter & Slicer](https://panetool.com/tools/image-splitter)
 - `A-14` [Image Annotator & Markup Board](https://panetool.com/tools/image-annotator)
 - `A-15` [Screenshot Beautifier & Mockup](https://panetool.com/tools/image-mockup)
@@ -43,21 +43,21 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `A-17` [Meme & Caption Generator](https://panetool.com/tools/image-meme)
 - `A-18` [Image Diff & Visual Compare](https://panetool.com/tools/image-diff)
 - `A-19` [GIF Maker, Splitter & Optimizer](https://panetool.com/tools/image-gif-studio)
-- `A-20` [Image ↔ PDF Converter](https://panetool.com/tools/image-pdf)
+- `A-20` [Image to PDF & PDF to Image](https://panetool.com/tools/image-pdf)
 - `A-21` [HEIC / HEIF to JPG & PNG Converter](https://panetool.com/tools/image-heic)
 - `A-22` [SVG Optimizer, Recolor & JSX](https://panetool.com/tools/image-svg-optimizer)
 - `A-23` [Image to SVG Vector Tracer](https://panetool.com/tools/image-to-svg)
-- `A-24` [Local AI Background Remover](https://panetool.com/tools/image-bg-remover)
-- `A-25` [Image OCR / Text Extractor](https://panetool.com/tools/image-ocr)
+- `A-24` [Background Remover](https://panetool.com/tools/image-bg-remover)
+- `A-25` [Offline Image to Text (OCR) Extractor](https://panetool.com/tools/image-ocr)
 - `A-26` [ID Photo Maker & 6-Inch Print Sheet](https://panetool.com/tools/image-id-photo)
-- `A-27` [Image Upscaler & Detail Enhancer](https://panetool.com/tools/image-upscaler)
+- `A-27` [Image Upscaler & Enhancer](https://panetool.com/tools/image-upscaler)
 - `A-28` [QR & Barcode Image Scanner](https://panetool.com/tools/image-qr-reader)
 - `A-29` [Pixel Art & Dithering Lab](https://panetool.com/tools/image-pixel-dither)
 - `A-30` [Image to ASCII & Braille Art](https://panetool.com/tools/image-ascii)
 - `A-31` [CSS Sprite Sheet Packer & Slicer](https://panetool.com/tools/image-sprite)
 - `A-32` [OG Social Card & Placeholder Generator](https://panetool.com/tools/image-og-placeholder)
 - `A-33` [Color Blindness Simulator & Histogram](https://panetool.com/tools/image-colorblind)
-- `A-34` [Handwritten Signature Pad](https://panetool.com/tools/signature-pad)
+- `A-34` [Online Signature Maker (Transparent PNG/SVG)](https://panetool.com/tools/signature-pad)
 - `A-35` [Code Snippet to Image Beautifier](https://panetool.com/tools/code-to-image)
 - `A-36` [ID Copy A4 Print Layout & Safety Watermark](https://panetool.com/tools/id-card-a4-watermark)
 - `A-37` [Camera EXIF Photo Frame & Polaroid Maker](https://panetool.com/tools/photo-exif-frame)
@@ -72,6 +72,16 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `A-46` [Auto Blur Faces & Emoji Face Censor](https://panetool.com/tools/auto-blur-faces)
 - `A-47` [AI Footprint & C2PA Metadata Remover](https://panetool.com/tools/ai-footprint-remover)
 - `A-48` [PDF Electronic Signature & Stamp Studio](https://panetool.com/tools/pdf-signature)
+- `A-49` [PDF to Markdown & AI JSON Parser](https://panetool.com/tools/pdf-to-markdown)
+- `A-50` [Handwriting Simulator & Realistic Paper Generator](https://panetool.com/tools/handwriting-simulator)
+- `A-51` [Make PDF Look Scanned (Local Scanner Simulator)](https://panetool.com/tools/pdf-look-scanned)
+- `A-52` [4x6 Thermal Shipping Label PDF Batch Cropper](https://panetool.com/tools/shipping-label-4x6-cropper)
+- `A-53` [Chat Screenshot Privacy Redactor (WeChat · LINE · Telegram)](https://panetool.com/tools/chat-screenshot-redact)
+- `A-54` [PDF Compressor & Size Optimizer](https://panetool.com/tools/pdf-compress)
+- `A-55` [PDF True Redaction & PII Blackout Studio](https://panetool.com/tools/pdf-redact)
+- `A-56` [PDF Crop, Resize & N-Up Booklet Studio](https://panetool.com/tools/pdf-crop-layout)
+- `A-57` [PDF Password Protect & Unlock Studio](https://panetool.com/tools/pdf-security)
+- `A-58` [Scanned PDF OCR (Make Searchable PDF)](https://panetool.com/tools/pdf-ocr)
 
 ---
 
@@ -81,26 +91,26 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `V-01` [Video Format Converter](https://panetool.com/tools/video-converter)
 - `V-02` [Video Compressor](https://panetool.com/tools/video-compressor)
 - `V-03` [Video to Frames Extractor](https://panetool.com/tools/video-to-frames)
-- `V-04` [Video to GIF Maker](https://panetool.com/tools/video-to-gif)
+- `V-04` [MP4 & Video to GIF Maker](https://panetool.com/tools/video-to-gif)
 - `V-05` [Video Trimmer & Cutter](https://panetool.com/tools/video-trimmer)
 - `V-06` [Video Resizer & Cropper](https://panetool.com/tools/video-resize-crop)
 - `V-07` [Video Rotate & Flip](https://panetool.com/tools/video-transform)
-- `V-08` [Video Speed & Mute](https://panetool.com/tools/video-speed-mute)
-- `V-09` [Video to Audio Extractor](https://panetool.com/tools/video-to-audio)
+- `V-08` [Video Speed Changer & Mute Audio](https://panetool.com/tools/video-speed-mute)
+- `V-09` [MP4 to MP3 & Video to Audio Extractor](https://panetool.com/tools/video-to-audio)
 - `V-10` [Video Inspector & Contact Sheet](https://panetool.com/tools/video-inspector)
 - `V-11` [Subtitle Converter & Time Shifter (SRT/VTT/ASS)](https://panetool.com/tools/subtitle-converter-sync)
 - `V-12` [Fullscreen Video Teleprompter & Mirror](https://panetool.com/tools/video-teleprompter)
 - `V-13` [Browser Screen & Tab Recorder](https://panetool.com/tools/screen-recorder)
 - `V-14` [Webcam Video Recorder & Snapshot](https://panetool.com/tools/webcam-recorder)
 - `V-15` [Visual Video Subtitle Editor (SRT / VTT)](https://panetool.com/tools/subtitle-editor)
-- `V-16` [Audio Waveform Trimmer, Fade & WAV Cutter](https://panetool.com/tools/audio-waveform-trimmer)
+- `V-16` [MP3 & Audio Waveform Cutter, Fade & Trimmer](https://panetool.com/tools/audio-waveform-trimmer)
 - `V-17` [Audio Speed, Pitch, Reverb & 10-Band EQ Studio](https://panetool.com/tools/audio-speed-pitch-eq)
-- `V-18` [Audio Merger, Crossfade & LUFS Normalizer](https://panetool.com/tools/audio-merger-normalizer)
+- `V-18` [Audio & MP3 Merger, Crossfade & LUFS Normalizer](https://panetool.com/tools/audio-merger-normalizer)
 - `V-19` [Online Voice Recorder & Live Spectrum Lab](https://panetool.com/tools/voice-recorder-studio)
 - `V-20` [Audio Tone, Sweep & Stereo Test Lab](https://panetool.com/tools/audio-tone-generator)
 - `V-21` [Audio BPM, Tap Tempo & Pitch Tuner](https://panetool.com/tools/audio-bpm-key-detector)
 - `V-22` [Audio Silence Detector & Auto-Cutter](https://panetool.com/tools/audio-silence-remover)
-- `V-23` [Audio Stereo, Mono & Vocal Isolator](https://panetool.com/tools/audio-channel-studio)
+- `V-23` [Vocal Remover, Stereo to Mono & Channel Splitter](https://panetool.com/tools/audio-channel-studio)
 - `V-24` [Audio Spectrum & Audiogram Maker](https://panetool.com/tools/audio-spectrum-visualizer)
 - `V-25` [Video Side-by-Side Sync Comparator & Frame Diff](https://panetool.com/tools/video-compare-player)
 - `V-26` [Video Watermark, Timecode & Lower-Third Burner](https://panetool.com/tools/video-watermark-overlay)
@@ -115,7 +125,7 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 
 - `R-01` [Dice Roller & TRPG Formula](https://panetool.com/tools/dice-roller)
 - `R-02` [Coin Flip & Batch Simulator](https://panetool.com/tools/coin-flip)
-- `R-03` [Spin the Wheel Picker](https://panetool.com/tools/spin-wheel)
+- `R-03` [Spin the Wheel & Weighted Wheel of Names](https://panetool.com/tools/spin-wheel)
 - `R-04` [Random Name Picker & Raffle](https://panetool.com/tools/random-picker)
 - `R-05` [Team Generator & List Shuffler](https://panetool.com/tools/team-shuffler)
 - `R-06` [Playing Card Drawer & Shuffler](https://panetool.com/tools/card-drawer)
@@ -146,11 +156,11 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 ---
 
 <a id="hall-h"></a>
-## H · Design & Generators (32)
+## H · Design & Generators (33)
 
 - `H-01` [Random Color & Palette Generator](https://panetool.com/tools/random-palette)
 - `H-02` [Color Converter & Contrast](https://panetool.com/tools/color-converter)
-- `H-03` [Vector QR Code Generator](https://panetool.com/tools/qr-code)
+- `H-03` [QR Code Generator & Picture QR Studio](https://panetool.com/tools/qr-code)
 - `H-04` [Mock Data Generator](https://panetool.com/tools/mock-data-generator)
 - `H-05` [Random Word, Letter & Emoji](https://panetool.com/tools/random-word-emoji)
 - `H-06` [Random Date & Coordinates](https://panetool.com/tools/random-date-coord)
@@ -180,6 +190,7 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `H-30` [CSS 3D Transform & Perspective Lab](https://panetool.com/tools/css-transform-3d-studio)
 - `H-31` [Interactive Color Wheel & Harmony](https://panetool.com/tools/color-wheel)
 - `H-32` [Quick Chart Maker (Bar, Line, Pie & Radar)](https://panetool.com/tools/chart-maker-quick)
+- `H-33` [Cursed QR Code Lab](https://panetool.com/tools/cursed-qr-code)
 
 ---
 
@@ -242,7 +253,7 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `B-17` [SSH Key Generator & Fingerprint Inspector](https://panetool.com/tools/ssh-key-inspector)
 - `B-18` [Subresource Integrity (SRI) Hash Generator](https://panetool.com/tools/sri-hash-generator)
 - `B-19` [Local Duplicate File Finder (SHA-256)](https://panetool.com/tools/duplicate-file-finder)
-- `B-20` [PBKDF2 & Scrypt Password Hasher / Verifier](https://panetool.com/tools/bcrypt-argon2-hasher)
+- `B-20` [PBKDF2 & Scrypt Hasher + Bcrypt/Argon2 Inspector](https://panetool.com/tools/bcrypt-argon2-hasher)
 - `B-21` [Local AES-256-GCM File Encryptor & Decryptor](https://panetool.com/tools/aes-file-encryptor)
 - `B-22` [JWK ↔ PEM Key Converter & JWKS Inspector](https://panetool.com/tools/jwk-pem-key-converter)
 - `B-23` [OpenPGP / GPG Key & Packet Inspector](https://panetool.com/tools/openpgp-packet-inspector)
@@ -295,7 +306,7 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 ---
 
 <a id="hall-d"></a>
-## D · Data & Diff (31)
+## D · Data & Diff (33)
 
 - `D-01` [JSON Formatter & Minifier](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML & CSV](https://panetool.com/tools/json-yaml-csv)
@@ -328,6 +339,8 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `D-29` [Regression, Correlation & Scatter Curve Fitter](https://panetool.com/tools/regression-correlation-lab)
 - `D-30` [3-Way Merge & Git Conflict Resolver](https://panetool.com/tools/three-way-merge-resolver)
 - `D-31` [CSV & JSON Table Diff by Primary Key](https://panetool.com/tools/csv-table-diff-comparator)
+- `D-32` [Local Bank Statement & Invoice PDF to CSV / Excel](https://panetool.com/tools/bank-statement-pdf-to-csv)
+- `D-33` [FIT File Viewer, Repair, Trim & Converter](https://panetool.com/tools/fit-file-toolkit)
 
 ---
 
@@ -356,7 +369,7 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `E-20` [Bandwidth, Download Time & CDN Traffic Calculator](https://panetool.com/tools/bandwidth-transfer-calc)
 - `E-21` [HTML Email Signature Generator](https://panetool.com/tools/email-signature-generator)
 - `E-22` [CSS PX ↔ REM / EM / VW / PT Converter](https://panetool.com/tools/css-units-px-rem)
-- `E-23` [Keyboard Key Rollover (NKRO) & Chatter Tester](https://panetool.com/tools/keyboard-nkro-tester)
+- `E-23` [Online Keyboard Tester — NKRO & Chatter Test](https://panetool.com/tools/keyboard-nkro-tester)
 - `E-24` [HTTP Cache-Control & CORS Preflight Builder](https://panetool.com/tools/http-cache-cors-builder)
 - `E-25` [Systemd Service & Timer Unit Generator](https://panetool.com/tools/systemd-service-builder)
 - `E-26` [SemVer Range Tester & Version Comparator](https://panetool.com/tools/semver-range-tester)
@@ -372,8 +385,8 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 ## F · Text & Regex (31)
 
 - `F-01` [Regex Tester & Replacer](https://panetool.com/tools/regex-tester)
-- `F-02` [Case Converter & Stats](https://panetool.com/tools/case-converter)
-- `F-03` [Slug & Copy Generator](https://panetool.com/tools/slug-lorem)
+- `F-02` [Text Case Converter & Word Stats](https://panetool.com/tools/case-converter)
+- `F-03` [URL Slugify & Lorem Ipsum Generator](https://panetool.com/tools/slug-lorem)
 - `F-04` [Markdown Live Editor & HTML Exporter](https://panetool.com/tools/markdown-live-editor)
 - `F-05` [Text Line Deduplicator, Sorter & Filter](https://panetool.com/tools/text-line-tools)
 - `F-06` [List Set Operations (Union/Intersect/Diff)](https://panetool.com/tools/list-set-operations)
@@ -382,7 +395,7 @@ All **324 tools across 10 categories** run 100% locally in your browser with zer
 - `F-09` [Invisible & Zero-Width Char Inspector](https://panetool.com/tools/invisible-char-inspector)
 - `F-10` [HTML & Rich Text to Markdown](https://panetool.com/tools/html-to-markdown)
 - `F-11` [Email, URL, IP & Phone Extractor](https://panetool.com/tools/email-phone-url-extractor)
-- `F-12` [Word Frequency & Readability Analyzer](https://panetool.com/tools/word-frequency-readability)
+- `F-12` [Word Counter, Frequency & Readability Analyzer](https://panetool.com/tools/word-frequency-readability)
 - `F-13` [Multi-Rule Batch Find & Replace Engine](https://panetool.com/tools/batch-find-replace)
 - `F-14` [LLM Token Counter & Context Cost Estimator](https://panetool.com/tools/llm-token-counter)
 - `F-15` [CJK & English Smart Typography & Quote Fixer](https://panetool.com/tools/smart-typography-fixer)

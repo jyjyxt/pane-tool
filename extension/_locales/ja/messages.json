@@ -6,7 +6,7 @@
     "message": "PaneTool"
   },
   "extDesc": {
-    "message": "Web上の文字・画像・リンクを右クリックしサイドパネルで完全ローカル処理。OCR、AI背景透過、圧縮、AI脱敏、JSON整形など320+ツール。"
+    "message": "Web上の文字・画像・リンクを右クリックしサイドパネルで完全ローカル処理。OCR、AI背景透過、圧縮、AI脱敏、JSON整形など337種のツール。"
   },
   "actionTitle": {
     "message": "PaneTool サイドパネルを開く"

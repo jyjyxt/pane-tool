@@ -1,41 +1,41 @@
-# PaneTool — 収録ツール完全一覧（324 種）
+# PaneTool — 収録ツール完全一覧（337 種）
 
 [English](TOOLS.md) | [简体中文](TOOLS.zh-CN.md) | **日本語** · [← README に戻る](README.ja.md) · [panetool.com で開く](https://panetool.com)
 
-全 **10 カテゴリ・324 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
+全 **10 カテゴリ・337 種のツール** はすべてブラウザ内でローカル実行され、ファイル送信は一切行われません。[panetool.com](https://panetool.com) で `⌘K` / `Ctrl + K` を押すと、ツール名・番号（`A-01` など）・多言語キーワードから瞬時に移動できます。
 
 ## カテゴリ目次
 
 | 区画 | カテゴリ | 数 |
 | :--- | :--- | :---: |
-| **A** | [画像・グラフィック](#hall-a) | 48 |
+| **A** | [画像・グラフィック](#hall-a) | 58 |
 | **V** | [動画・モーション](#hall-v) | 29 |
 | **R** | [ランダム・抽選](#hall-r) | 29 |
-| **H** | [デザイン・生成](#hall-h) | 32 |
+| **H** | [デザイン・生成](#hall-h) | 33 |
 | **G** | [時刻・タイマー](#hall-g) | 31 |
 | **B** | [暗号・セキュリティ](#hall-b) | 31 |
 | **C** | [エンコード・進数](#hall-c) | 31 |
-| **D** | [データ・差分比較](#hall-d) | 31 |
+| **D** | [データ・差分比較](#hall-d) | 33 |
 | **E** | [Web・ネットワーク](#hall-e) | 31 |
 | **F** | [テキスト・正規表現](#hall-f) | 31 |
 
 ---
 
 <a id="hall-a"></a>
-## A · 画像・グラフィック（48）
+## A · 画像・グラフィック（58）
 
-- `A-01` [画像圧縮ツール](https://panetool.com/tools/image-compressor)
+- `A-01` [画像圧縮・軽量化](https://panetool.com/tools/image-compressor)
 - `A-02` [画像形式バッチ変換](https://panetool.com/tools/image-converter)
-- `A-03` [画像リサイズ & プリセット](https://panetool.com/tools/image-resizer)
+- `A-03` [画像リサイズ・サイズ変更](https://panetool.com/tools/image-resizer)
 - `A-04` [画像トリミング & 丸アイコン](https://panetool.com/tools/image-cropper)
 - `A-05` [回転・反転・角丸加工](https://panetool.com/tools/image-transform)
 - `A-06` [写真フィルター & 色調補正](https://panetool.com/tools/image-filters)
-- `A-07` [透かし（ウォーターマーク）作成](https://panetool.com/tools/image-watermark)
+- `A-07` [画像透かし・ウォーターマーク作成](https://panetool.com/tools/image-watermark)
 - `A-08` [Favicon & アプリアイコン生成](https://panetool.com/tools/image-favicon)
 - `A-09` [画像スポイト & 配色抽出](https://panetool.com/tools/image-palette)
-- `A-10` [EXIF 検査・削除 & Base64](https://panetool.com/tools/image-metadata)
+- `A-10` [EXIF 確認・メタデータ削除](https://panetool.com/tools/image-metadata)
 - `A-11` [画像モザイク・部分ぼかし加工](https://panetool.com/tools/image-redact)
-- `A-12` [画像連結・グリッドコラージュ作成](https://panetool.com/tools/image-collage)
+- `A-12` [画像結合・長尺スクショ連結＆グリッドコラージュ](https://panetool.com/tools/image-collage)
 - `A-13` [画像グリッド分割・9分割スライサー](https://panetool.com/tools/image-splitter)
 - `A-14` [画像注釈・マークアップボード](https://panetool.com/tools/image-annotator)
 - `A-15` [スクショ装飾・ウィンドウモックアップ](https://panetool.com/tools/image-mockup)
@@ -43,21 +43,21 @@
 - `A-17` [ミーム・キャプション文字入れ作成](https://panetool.com/tools/image-meme)
 - `A-18` [画像比較・ピクセル差分チェッカー](https://panetool.com/tools/image-diff)
 - `A-19` [GIF作成・フレーム分解・圧縮最適化](https://panetool.com/tools/image-gif-studio)
-- `A-20` [画像 ↔ PDF 相互変換](https://panetool.com/tools/image-pdf)
+- `A-20` [画像 PDF 変換・PDF 画像化](https://panetool.com/tools/image-pdf)
 - `A-21` [HEIC / HEIF → JPG・PNG 一括変換](https://panetool.com/tools/image-heic)
 - `A-22` [SVG 最適化・リカラー・JSX変換](https://panetool.com/tools/image-svg-optimizer)
 - `A-23` [画像 → SVG ベクター変換（トレース）](https://panetool.com/tools/image-to-svg)
-- `A-24` [ローカルAI 背景切り抜き・背景合成](https://panetool.com/tools/image-bg-remover)
-- `A-25` [画像文字起こし（ローカル OCR）](https://panetool.com/tools/image-ocr)
-- `A-26` [証明写真作成＆4×6プリント配置](https://panetool.com/tools/image-id-photo)
-- `A-27` [画像高画質拡大・アップスケーラー](https://panetool.com/tools/image-upscaler)
+- `A-24` [背景透過・画像切り抜き](https://panetool.com/tools/image-bg-remover)
+- `A-25` [画像から文字起こし・ローカル OCR 抽出](https://panetool.com/tools/image-ocr)
+- `A-26` [証明写真作成＆4×6・L判プリント配置](https://panetool.com/tools/image-id-photo)
+- `A-27` [画像高画質拡大・高解像度化](https://panetool.com/tools/image-upscaler)
 - `A-28` [QRコード・バーコード画像読み取り](https://panetool.com/tools/image-qr-reader)
 - `A-29` [ドット絵＆ディザリング加工ラボ](https://panetool.com/tools/image-pixel-dither)
 - `A-30` [画像 → ASCII・点字アート変換](https://panetool.com/tools/image-ascii)
 - `A-31` [CSSスプライト結合＆シート分割](https://panetool.com/tools/image-sprite)
 - `A-32` [OGPカード＆プレースホルダー画像生成](https://panetool.com/tools/image-og-placeholder)
 - `A-33` [色覚シミュレーター＆RGBヒストグラム](https://panetool.com/tools/image-colorblind)
-- `A-34` [手書き電子サイン作成（透過 PNG / SVG）](https://panetool.com/tools/signature-pad)
+- `A-34` [オンライン電子サイン作成（透過 PNG / SVG）](https://panetool.com/tools/signature-pad)
 - `A-35` [コードスニペット画像化ツール (Carbon 風)](https://panetool.com/tools/code-to-image)
 - `A-36` [身分証明書 A4 実寸配置＆悪用防止透かし](https://panetool.com/tools/id-card-a4-watermark)
 - `A-37` [カメラ EXIF フレーム＆ポラロイド風枠作成](https://panetool.com/tools/photo-exif-frame)
@@ -71,7 +71,17 @@
 - `A-45` [スクショ個人情報自動モザイク＆自然な文字隠しツール](https://panetool.com/tools/auto-redact-image)
 - `A-46` [写真顔自動モザイク＆絵文字スタンプ顔隠しツール](https://panetool.com/tools/auto-blur-faces)
 - `A-47` [AI 痕跡・C2PA メタデータ無劣化クリーナー](https://panetool.com/tools/ai-footprint-remover)
-- `A-48` [PDF 電子署名・ハンコ押印スタジオ](https://panetool.com/tools/pdf-signature)
+- `A-48` [PDF 電子署名・ハンコ押印スタジオ（フラット化＆スキャン連携）](https://panetool.com/tools/pdf-signature)
+- `A-49` [PDF → Markdown / AI 座標 JSON パーサー](https://panetool.com/tools/pdf-to-markdown)
+- `A-50` [リアル手書きシミュレーター＆実写風用紙ジェネレーター](https://panetool.com/tools/handwriting-simulator)
+- `A-51` [PDF スキャン風加工・フラット化ツール (Look Scanned)](https://panetool.com/tools/pdf-look-scanned)
+- `A-52` [配送ラベル A4/Letter → 4×6 サーマル用紙一括切り抜き](https://panetool.com/tools/shipping-label-4x6-cropper)
+- `A-53` [LINE・WeChat・Telegram チャットスクショ自動モザイク](https://panetool.com/tools/chat-screenshot-redact)
+- `A-54` [PDF 圧縮・ファイルサイズ最適化ツール](https://panetool.com/tools/pdf-compress)
+- `A-55` [PDF 永久墨消し・機密情報マスキングスタジオ](https://panetool.com/tools/pdf-redact)
+- `A-56` [PDF 余白トリミング・サイズ統一・N-Up / 小冊子割付](https://panetool.com/tools/pdf-crop-layout)
+- `A-57` [PDF パスワード暗号化・ロック解除ツール](https://panetool.com/tools/pdf-security)
+- `A-58` [スキャン PDF OCR（検索可能な PDF を作成）](https://panetool.com/tools/pdf-ocr)
 
 ---
 
@@ -79,28 +89,28 @@
 ## V · 動画・モーション（29）
 
 - `V-01` [動画フォーマット変換](https://panetool.com/tools/video-converter)
-- `V-02` [動画圧縮・サイズ削減](https://panetool.com/tools/video-compressor)
+- `V-02` [動画圧縮・サイズ削減（Discord 8/10MB・Gmail 対応）](https://panetool.com/tools/video-compressor)
 - `V-03` [動画フレーム抽出 (To Frames)](https://panetool.com/tools/video-to-frames)
-- `V-04` [動画から GIF 作成](https://panetool.com/tools/video-to-gif)
+- `V-04` [動画・MP4 から GIF 変換（透かしなし）](https://panetool.com/tools/video-to-gif)
 - `V-05` [動画トリミング・カット](https://panetool.com/tools/video-trimmer)
 - `V-06` [動画リサイズ & クロップ](https://panetool.com/tools/video-resize-crop)
 - `V-07` [動画の回転・ミラー反転](https://panetool.com/tools/video-transform)
 - `V-08` [動画の倍速変更 & ミュート](https://panetool.com/tools/video-speed-mute)
-- `V-09` [動画から音声抽出](https://panetool.com/tools/video-to-audio)
+- `V-09` [動画から音声抽出・MP4→MP3 変換](https://panetool.com/tools/video-to-audio)
 - `V-10` [動画メタデータ解析 & サムネイル一覧](https://panetool.com/tools/video-inspector)
 - `V-11` [字幕形式変換＆タイムシフト同期ツール (SRT/VTT/ASS)](https://panetool.com/tools/subtitle-converter-sync)
 - `V-12` [全画面テレプロンプター＆ミラー反転](https://panetool.com/tools/video-teleprompter)
 - `V-13` [ブラウザ画面・タブ録画ツール](https://panetool.com/tools/screen-recorder)
 - `V-14` [Webカメラ録画＆スナップショット撮影](https://panetool.com/tools/webcam-recorder)
 - `V-15` [ビジュアル動画字幕エディタ (SRT / VTT)](https://panetool.com/tools/subtitle-editor)
-- `V-16` [音声波形トリマー＆フェード・WAV 切り出しツール](https://panetool.com/tools/audio-waveform-trimmer)
+- `V-16` [MP3・音声波形カット＆フェード・着信音トリマー](https://panetool.com/tools/audio-waveform-trimmer)
 - `V-17` [音声スピード・ピッチ・リバーブ＆10バンドEQスタジオ](https://panetool.com/tools/audio-speed-pitch-eq)
-- `V-18` [音声ファイル結合・クロスフェード＆LUFS正規化ツール](https://panetool.com/tools/audio-merger-normalizer)
+- `V-18` [MP3・音声ファイル結合＆LUFS ラウドネス正規化](https://panetool.com/tools/audio-merger-normalizer)
 - `V-19` [ブラウザ音声レコーダー＆ライブスペクトラム録音](https://panetool.com/tools/voice-recorder-studio)
 - `V-20` [音声トーン・周波数スイープ＆ステレオ位相テストラボ](https://panetool.com/tools/audio-tone-generator)
 - `V-21` [音声 BPM 解析・タップテンポ＆ライブ音程チューナー](https://panetool.com/tools/audio-bpm-key-detector)
 - `V-22` [音声無音検出・自動カット＆WAV 書き出しツール](https://panetool.com/tools/audio-silence-remover)
-- `V-23` [オーディオステレオ・モノラル変換＆ボーカル除去・抽出ラボ](https://panetool.com/tools/audio-channel-studio)
+- `V-23` [ボーカル除去・ステレオモノラル変換＆L/R分離](https://panetool.com/tools/audio-channel-studio)
 - `V-24` [オーディオスペクトラム＆波形動画ジェネレーター](https://panetool.com/tools/audio-spectrum-visualizer)
 - `V-25` [動画フレーム同期比較・スプリット＆差分ヒートマップ](https://panetool.com/tools/video-compare-player)
 - `V-26` [動画透かし・タイムコード＆ローワーサード焼き込み工房](https://panetool.com/tools/video-watermark-overlay)
@@ -146,11 +156,11 @@
 ---
 
 <a id="hall-h"></a>
-## H · デザイン・生成（32）
+## H · デザイン・生成（33）
 
 - `H-01` [ランダム配色パレット生成](https://panetool.com/tools/random-palette)
 - `H-02` [カラー変換 & コントラスト](https://panetool.com/tools/color-converter)
-- `H-03` [ベクター QR コード生成](https://panetool.com/tools/qr-code)
+- `H-03` [QRコード作成（写真融合・ロゴ・SVG対応）](https://panetool.com/tools/qr-code)
 - `H-04` [モック・テストデータ生成器](https://panetool.com/tools/mock-data-generator)
 - `H-05` [ランダム単語・文字・絵文字](https://panetool.com/tools/random-word-emoji)
 - `H-06` [ランダム日時 & 緯度経度生成](https://panetool.com/tools/random-date-coord)
@@ -180,6 +190,7 @@
 - `H-30` [CSS 3D トランスフォーム＆パースペクティブ設計ラボ](https://panetool.com/tools/css-transform-3d-studio)
 - `H-31` [インタラクティブ・カラーホイール＆色彩調和ジェネレーター](https://panetool.com/tools/color-wheel)
 - `H-32` [クイック統計チャート作成（棒・折れ線・円・レーダー）](https://panetool.com/tools/chart-maker-quick)
+- `H-33` [変態QRコード実験室](https://panetool.com/tools/cursed-qr-code)
 
 ---
 
@@ -242,7 +253,7 @@
 - `B-17` [SSH 公開鍵生成＆フィンガープリント解析](https://panetool.com/tools/ssh-key-inspector)
 - `B-18` [Subresource Integrity (SRI) ハッシュ生成器](https://panetool.com/tools/sri-hash-generator)
 - `B-19` [ローカル重複ファイル検出ツール (SHA-256)](https://panetool.com/tools/duplicate-file-finder)
-- `B-20` [PBKDF2 / Scrypt パスワードハッシュ生成・検証ツール](https://panetool.com/tools/bcrypt-argon2-hasher)
+- `B-20` [PBKDF2 / Scrypt ハッシュ生成＆Bcrypt/Argon2 解析](https://panetool.com/tools/bcrypt-argon2-hasher)
 - `B-21` [ローカルファイル AES-256-GCM 暗号化・復号ツール](https://panetool.com/tools/aes-file-encryptor)
 - `B-22` [JWK ↔ PEM 鍵変換・JWKS インスペクタ＆RFC 7638 サムプリント](https://panetool.com/tools/jwk-pem-key-converter)
 - `B-23` [OpenPGP / GPG 公開鍵・パケット解析＆CRC-24 検証](https://panetool.com/tools/openpgp-packet-inspector)
@@ -295,7 +306,7 @@
 ---
 
 <a id="hall-d"></a>
-## D · データ・差分比較（31）
+## D · データ・差分比較（33）
 
 - `D-01` [JSON 整形 & 圧縮](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML & CSV 変換](https://panetool.com/tools/json-yaml-csv)
@@ -328,6 +339,8 @@
 - `D-29` [回帰分析・相関係数＆散布図カーブフィッティングラボ](https://panetool.com/tools/regression-correlation-lab)
 - `D-30` [3ウェイマージ＆Git コンフリクト解決ワークベンチ](https://panetool.com/tools/three-way-merge-resolver)
 - `D-31` [CSV・JSON テーブル主キー差分比較＆セル監査](https://panetool.com/tools/csv-table-diff-comparator)
+- `D-32` [銀行明細・請求書 PDF → CSV / Excel ローカル変換](https://panetool.com/tools/bank-statement-pdf-to-csv)
+- `D-33` [FIT ファイル表示・修復・トリミング＆変換ツール](https://panetool.com/tools/fit-file-toolkit)
 
 ---
 
@@ -356,7 +369,7 @@
 - `E-20` [回線速度・ダウンロード時間・CDN帯域計算](https://panetool.com/tools/bandwidth-transfer-calc)
 - `E-21` [ビジネス HTML メール署名ジェネレーター](https://panetool.com/tools/email-signature-generator)
 - `E-22` [CSS PX ↔ REM / EM / VW / PT 単位変換ツール](https://panetool.com/tools/css-units-px-rem)
-- `E-23` [キーボード全キー・NKRO 同時押し＆チャタリング診断](https://panetool.com/tools/keyboard-nkro-tester)
+- `E-23` [オンラインキーボードテスト（NKRO同時押し・チャタリング診断）](https://panetool.com/tools/keyboard-nkro-tester)
 - `E-24` [HTTP Cache-Control ＆ CORS プリフライト設計・診断](https://panetool.com/tools/http-cache-cors-builder)
 - `E-25` [Systemd .service / .timer ユニット生成＆監査ツール](https://panetool.com/tools/systemd-service-builder)
 - `E-26` [SemVer バージョン範囲テスター＆優先順位比較ツール](https://panetool.com/tools/semver-range-tester)
@@ -372,8 +385,8 @@
 ## F · テキスト・正規表現（31）
 
 - `F-01` [正規表現テスター & 置換](https://panetool.com/tools/regex-tester)
-- `F-02` [ケース変換 & 文字数計測](https://panetool.com/tools/case-converter)
-- `F-03` [スラッグ & ダミー文生成](https://panetool.com/tools/slug-lorem)
+- `F-02` [大文字小文字・命名規則（camelCase/snake）変換](https://panetool.com/tools/case-converter)
+- `F-03` [URL スラッグ生成＆Lorem Ipsum ダミー文作成](https://panetool.com/tools/slug-lorem)
 - `F-04` [Markdown リアルタイムプレビュー & HTML 出力](https://panetool.com/tools/markdown-live-editor)
 - `F-05` [テキスト行 重複削除・ソート・抽出](https://panetool.com/tools/text-line-tools)
 - `F-06` [リスト積集合・和集合・差集合比較](https://panetool.com/tools/list-set-operations)
@@ -382,7 +395,7 @@
 - `F-09` [不可視文字・ゼロ幅スペース・ホモグリフ検査](https://panetool.com/tools/invisible-char-inspector)
 - `F-10` [HTML・リッチテキスト→Markdown 変換](https://panetool.com/tools/html-to-markdown)
 - `F-11` [メール・URL・IP・電話番号 一括抽出ツール](https://panetool.com/tools/email-phone-url-extractor)
-- `F-12` [単語出現頻度・キーワード密度・可読性分析](https://panetool.com/tools/word-frequency-readability)
+- `F-12` [文字数・単語数カウント＆キーワード密度・可読性分析](https://panetool.com/tools/word-frequency-readability)
 - `F-13` [複数ルール一括検索・置換エンジン](https://panetool.com/tools/batch-find-replace)
 - `F-14` [LLM トークン数＆API コスト試算ツール](https://panetool.com/tools/llm-token-counter)
 - `F-15` [和欧文タイポグラフィ整形＆引用符スマート補正](https://panetool.com/tools/smart-typography-fixer)

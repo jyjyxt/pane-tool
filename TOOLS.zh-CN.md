@@ -1,41 +1,41 @@
-# PaneTool — 完整工具清单（324 款）
+# PaneTool — 完整工具清单（337 款）
 
 [English](TOOLS.md) | **简体中文** | [日本語](TOOLS.ja.md) · [← 返回 README](README.zh-CN.md) · [在线访问 panetool.com](https://panetool.com)
 
-全部 **10 大分类、324 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
+全部 **10 大分类、337 款工具** 均 100% 在浏览器本地运行，零文件上传。访问 [panetool.com](https://panetool.com) 后按下 `⌘K` / `Ctrl + K`，即可按名称、编号（如 `A-01`）或中英日关键词瞬间跳转。
 
 ## 分类目录
 
 | 分区 | 分类 | 数量 |
 | :--- | :--- | :---: |
-| **A** | [图像工坊](#hall-a) | 48 |
+| **A** | [图像工坊](#hall-a) | 58 |
 | **V** | [视频工坊](#hall-v) | 29 |
 | **R** | [随机与抽签](#hall-r) | 29 |
-| **H** | [设计与生成](#hall-h) | 32 |
+| **H** | [设计与生成](#hall-h) | 33 |
 | **G** | [时间与计时](#hall-g) | 31 |
 | **B** | [加密与安全](#hall-b) | 31 |
 | **C** | [编解码与进制](#hall-c) | 31 |
-| **D** | [数据与对比](#hall-d) | 31 |
+| **D** | [数据与对比](#hall-d) | 33 |
 | **E** | [网络与运维](#hall-e) | 31 |
 | **F** | [文本与正则](#hall-f) | 31 |
 
 ---
 
 <a id="hall-a"></a>
-## A · 图像工坊（48）
+## A · 图像工坊（58）
 
-- `A-01` [图片压缩器](https://panetool.com/tools/image-compressor)
+- `A-01` [在线图片压缩](https://panetool.com/tools/image-compressor)
 - `A-02` [图片格式批量转换](https://panetool.com/tools/image-converter)
-- `A-03` [图片尺寸缩放与预设](https://panetool.com/tools/image-resizer)
+- `A-03` [在线图片改尺寸](https://panetool.com/tools/image-resizer)
 - `A-04` [图片裁剪与圆形头像](https://panetool.com/tools/image-cropper)
 - `A-05` [旋转翻转与圆角留白](https://panetool.com/tools/image-transform)
 - `A-06` [图片滤镜与色彩调节](https://panetool.com/tools/image-filters)
-- `A-07` [图片水印工坊](https://panetool.com/tools/image-watermark)
+- `A-07` [在线图片加水印](https://panetool.com/tools/image-watermark)
 - `A-08` [Favicon 与应用图标生成](https://panetool.com/tools/image-favicon)
 - `A-09` [图片取色与配色提取](https://panetool.com/tools/image-palette)
-- `A-10` [图片 EXIF 检测与隐私清除](https://panetool.com/tools/image-metadata)
+- `A-10` [在线 EXIF 查看与隐私清除](https://panetool.com/tools/image-metadata)
 - `A-11` [图片局部打码与隐私马赛克](https://panetool.com/tools/image-redact)
-- `A-12` [长图拼接与网格拼图工坊](https://panetool.com/tools/image-collage)
+- `A-12` [在线长图拼接与多图拼图（滚动截图去重）](https://panetool.com/tools/image-collage)
 - `A-13` [图片切割与九宫格切图](https://panetool.com/tools/image-splitter)
 - `A-14` [图片标注与轻量画板](https://panetool.com/tools/image-annotator)
 - `A-15` [截图美化与设备套壳](https://panetool.com/tools/image-mockup)
@@ -43,21 +43,21 @@
 - `A-17` [表情包与配字生成器](https://panetool.com/tools/image-meme)
 - `A-18` [图片差异对比与像素比对](https://panetool.com/tools/image-diff)
 - `A-19` [GIF 动图制作、拆帧与压缩](https://panetool.com/tools/image-gif-studio)
-- `A-20` [图片转 PDF 与 PDF 转图片](https://panetool.com/tools/image-pdf)
+- `A-20` [在线图片转 PDF / PDF 转图片](https://panetool.com/tools/image-pdf)
 - `A-21` [苹果 HEIC / HEIF 批量转换器](https://panetool.com/tools/image-heic)
 - `A-22` [SVG 压缩优化与代码转换](https://panetool.com/tools/image-svg-optimizer)
 - `A-23` [位图转 SVG 矢量化工具](https://panetool.com/tools/image-to-svg)
-- `A-24` [本地 AI 智能抠图与换背景](https://panetool.com/tools/image-bg-remover)
-- `A-25` [图片文字识别（本地 OCR）](https://panetool.com/tools/image-ocr)
-- `A-26` [证件照制作与六寸冲印排版](https://panetool.com/tools/image-id-photo)
-- `A-27` [图片高清放大与清晰化增强](https://panetool.com/tools/image-upscaler)
+- `A-24` [在线抠图去背景](https://panetool.com/tools/image-bg-remover)
+- `A-25` [在线图片转文字（本地离线 OCR 识别）](https://panetool.com/tools/image-ocr)
+- `A-26` [证件照制作与六寸冲印排版（美/英/欧/日/中护照）](https://panetool.com/tools/image-id-photo)
+- `A-27` [在线图片高清放大](https://panetool.com/tools/image-upscaler)
 - `A-28` [二维码与条形码图片识别](https://panetool.com/tools/image-qr-reader)
 - `A-29` [像素画与复古抖动艺术](https://panetool.com/tools/image-pixel-dither)
 - `A-30` [图片转 ASCII 与盲文字符画](https://panetool.com/tools/image-ascii)
 - `A-31` [CSS 精灵图打包与雪碧图切分](https://panetool.com/tools/image-sprite)
 - `A-32` [社媒 OG 封面卡片与占位图生成](https://panetool.com/tools/image-og-placeholder)
 - `A-33` [色盲视觉模拟与 RGB 直方图](https://panetool.com/tools/image-colorblind)
-- `A-34` [电子手写签名板 (透明 PNG/SVG)](https://panetool.com/tools/signature-pad)
+- `A-34` [在线电子手写签名生成（透明 PNG/SVG）](https://panetool.com/tools/signature-pad)
 - `A-35` [代码高清美图截图生成器 (Carbon 风格)](https://panetool.com/tools/code-to-image)
 - `A-36` [证件正反面 A4 排版与防盗水印](https://panetool.com/tools/id-card-a4-watermark)
 - `A-37` [相机参数边框与拍立得相框生成](https://panetool.com/tools/photo-exif-frame)
@@ -71,7 +71,17 @@
 - `A-45` [截图隐私智能自动打码与敏感文字无痕擦除器](https://panetool.com/tools/auto-redact-image)
 - `A-46` [照片人脸自动打码、模糊与 Emoji 贴纸遮脸工具](https://panetool.com/tools/auto-blur-faces)
 - `A-47` [AI 足迹与 C2PA 元数据无损清除器](https://panetool.com/tools/ai-footprint-remover)
-- `A-48` [PDF 电子手写签名与印章盖章工坊](https://panetool.com/tools/pdf-signature)
+- `A-48` [PDF 电子手写签名与印章盖章工坊（含免打印机扫描）](https://panetool.com/tools/pdf-signature)
+- `A-49` [PDF 转 Markdown / AI 坐标 JSON 解析器](https://panetool.com/tools/pdf-to-markdown)
+- `A-50` [高仿真手写体图片与实拍纸张生成器](https://panetool.com/tools/handwriting-simulator)
+- `A-51` [电子 PDF 一键做旧成实体扫描件 (Look Scanned)](https://panetool.com/tools/pdf-look-scanned)
+- `A-52` [快递面单 A4/Letter 批量裁切 4×6 热敏纸 PDF](https://panetool.com/tools/shipping-label-4x6-cropper)
+- `A-53` [微信 / LINE / Telegram 聊天截图隐私自动打码](https://panetool.com/tools/chat-screenshot-redact)
+- `A-54` [PDF 压缩与体积瘦身工具](https://panetool.com/tools/pdf-compress)
+- `A-55` [PDF 永久涂黑与敏感信息脱敏工作台](https://panetool.com/tools/pdf-redact)
+- `A-56` [PDF 裁剪、统一尺寸与 N合1 / 小册子拼版](https://panetool.com/tools/pdf-crop-layout)
+- `A-57` [PDF 加密保护与密码/权限解锁工具](https://panetool.com/tools/pdf-security)
+- `A-58` [扫描版 PDF OCR 识别（生成可搜索 PDF）](https://panetool.com/tools/pdf-ocr)
 
 ---
 
@@ -79,28 +89,28 @@
 ## V · 视频工坊（29）
 
 - `V-01` [视频格式转换器](https://panetool.com/tools/video-converter)
-- `V-02` [视频压缩与体积控制](https://panetool.com/tools/video-compressor)
+- `V-02` [视频压缩与体积控制（Discord 8/10MB · 邮件预设）](https://panetool.com/tools/video-compressor)
 - `V-03` [视频转帧 / 逐帧提取](https://panetool.com/tools/video-to-frames)
-- `V-04` [视频转 GIF 动图](https://panetool.com/tools/video-to-gif)
+- `V-04` [在线视频转 GIF 动图（MP4 无水印）](https://panetool.com/tools/video-to-gif)
 - `V-05` [视频裁剪与片段截取](https://panetool.com/tools/video-trimmer)
 - `V-06` [视频分辨率与画面裁剪](https://panetool.com/tools/video-resize-crop)
 - `V-07` [视频旋转与镜像翻转](https://panetool.com/tools/video-transform)
 - `V-08` [视频变速与一键静音](https://panetool.com/tools/video-speed-mute)
-- `V-09` [视频提取音频](https://panetool.com/tools/video-to-audio)
+- `V-09` [视频提取音频 / MP4 转 MP3](https://panetool.com/tools/video-to-audio)
 - `V-10` [视频元数据解析与缩略图拼图](https://panetool.com/tools/video-inspector)
 - `V-11` [字幕格式转换与时间轴校准工坊 (SRT/VTT/ASS)](https://panetool.com/tools/subtitle-converter-sync)
 - `V-12` [全屏口播提词器与镜面翻转](https://panetool.com/tools/video-teleprompter)
 - `V-13` [浏览器本地录屏工具](https://panetool.com/tools/screen-recorder)
 - `V-14` [摄像头录像与自拍拍照器](https://panetool.com/tools/webcam-recorder)
 - `V-15` [可视化视频字幕编辑器 (SRT / VTT)](https://panetool.com/tools/subtitle-editor)
-- `V-16` [音频波形可视化剪辑、淡入淡出与铃声裁剪](https://panetool.com/tools/audio-waveform-trimmer)
+- `V-16` [在线音频裁剪、淡入淡出与铃声剪辑](https://panetool.com/tools/audio-waveform-trimmer)
 - `V-17` [音频变速变调、空间混响与 10 段均衡器工坊](https://panetool.com/tools/audio-speed-pitch-eq)
-- `V-18` [多段音频合并、交叉淡化与 LUFS 响度均衡器](https://panetool.com/tools/audio-merger-normalizer)
+- `V-18` [在线音频合并拼接与 LUFS 响度标准化](https://panetool.com/tools/audio-merger-normalizer)
 - `V-19` [浏览器本地录音棚、实时频谱仪与无损 WAV 录制](https://panetool.com/tools/voice-recorder-studio)
 - `V-20` [音频纯音发生器、扫频听力与双声道测试实验室](https://panetool.com/tools/audio-tone-generator)
 - `V-21` [音频 BPM 测速、Tap 打拍与实时乐器调音器](https://panetool.com/tools/audio-bpm-key-detector)
 - `V-22` [音频静音自动检测、气口剪除与 WAV 导出工具](https://panetool.com/tools/audio-silence-remover)
-- `V-23` [音频声道分离、立体声扩展与人声消除/提取工坊](https://panetool.com/tools/audio-channel-studio)
+- `V-23` [人声消除伴奏提取与声道分离](https://panetool.com/tools/audio-channel-studio)
 - `V-24` [音频频谱可视化与波形视频生成器](https://panetool.com/tools/audio-spectrum-visualizer)
 - `V-25` [视频分屏同步对比、逐帧步进与画面差异热图](https://panetool.com/tools/video-compare-player)
 - `V-26` [视频水印、时间码与底部人名字幕条烧录工坊](https://panetool.com/tools/video-watermark-overlay)
@@ -146,11 +156,11 @@
 ---
 
 <a id="hall-h"></a>
-## H · 设计与生成（32）
+## H · 设计与生成（33）
 
 - `H-01` [随机配色方案生成器](https://panetool.com/tools/random-palette)
 - `H-02` [色彩转换与对比度](https://panetool.com/tools/color-converter)
-- `H-03` [矢量二维码生成器](https://panetool.com/tools/qr-code)
+- `H-03` [在线二维码生成器（支持融图与 Logo）](https://panetool.com/tools/qr-code)
 - `H-04` [模拟测试数据生成器](https://panetool.com/tools/mock-data-generator)
 - `H-05` [随机单词、字符与 Emoji](https://panetool.com/tools/random-word-emoji)
 - `H-06` [随机日期与地理坐标](https://panetool.com/tools/random-date-coord)
@@ -180,6 +190,7 @@
 - `H-30` [CSS 3D 变换、景深透视与立体卡片实验室](https://panetool.com/tools/css-transform-3d-studio)
 - `H-31` [交互式色轮与色彩和谐配色器 (RGB / RYB)](https://panetool.com/tools/color-wheel)
 - `H-32` [快速统计图表生成器（柱状/折线/饼图/雷达）](https://panetool.com/tools/chart-maker-quick)
+- `H-33` [邪门二维码实验室](https://panetool.com/tools/cursed-qr-code)
 
 ---
 
@@ -242,7 +253,7 @@
 - `B-17` [SSH 公钥生成与指纹校验器](https://panetool.com/tools/ssh-key-inspector)
 - `B-18` [Subresource Integrity (SRI) 脚本完整性哈希生成](https://panetool.com/tools/sri-hash-generator)
 - `B-19` [本地批量文件重复检测器 (SHA-256 指纹)](https://panetool.com/tools/duplicate-file-finder)
-- `B-20` [PBKDF2 / Scrypt 密码哈希与校验器](https://panetool.com/tools/bcrypt-argon2-hasher)
+- `B-20` [PBKDF2 / Scrypt 密码哈希生成与 Bcrypt/Argon2 解析](https://panetool.com/tools/bcrypt-argon2-hasher)
 - `B-21` [本地文件 AES-256-GCM 离线加密与解密工具](https://panetool.com/tools/aes-file-encryptor)
 - `B-22` [JWK ↔ PEM 密钥互转、JWKS 解析与 RFC 7638 指纹工具](https://panetool.com/tools/jwk-pem-key-converter)
 - `B-23` [OpenPGP / GPG 公钥、签名数据包解析与 CRC-24 校验](https://panetool.com/tools/openpgp-packet-inspector)
@@ -295,7 +306,7 @@
 ---
 
 <a id="hall-d"></a>
-## D · 数据与对比（31）
+## D · 数据与对比（33）
 
 - `D-01` [JSON 格式化与压缩](https://panetool.com/tools/json-formatter)
 - `D-02` [JSON ↔ YAML 与 CSV 互转](https://panetool.com/tools/json-yaml-csv)
@@ -328,6 +339,8 @@
 - `D-29` [回归分析、相关系数与散点曲线拟合实验室](https://panetool.com/tools/regression-correlation-lab)
 - `D-30` [三方合并与 Git 冲突可视化解决器](https://panetool.com/tools/three-way-merge-resolver)
 - `D-31` [CSV / JSON 表格主键对比与单元格差异核对器](https://panetool.com/tools/csv-table-diff-comparator)
+- `D-32` [银行对账单 / 发票 PDF 本地转 CSV / Excel](https://panetool.com/tools/bank-statement-pdf-to-csv)
+- `D-33` [FIT 运动文件查看、修复、裁剪与转换器](https://panetool.com/tools/fit-file-toolkit)
 
 ---
 
@@ -356,7 +369,7 @@
 - `E-20` [网络带宽、下载耗时与流量吞吐量计算器](https://panetool.com/tools/bandwidth-transfer-calc)
 - `E-21` [商务 HTML 邮件签名生成器](https://panetool.com/tools/email-signature-generator)
 - `E-22` [CSS 像素 / REM / EM / VW / PT 换算器](https://panetool.com/tools/css-units-px-rem)
-- `E-23` [键盘按键、全键无冲 (NKRO) 与连击检测仪](https://panetool.com/tools/keyboard-nkro-tester)
+- `E-23` [在线键盘按键测试、全键无冲 (NKRO) 与连击检测](https://panetool.com/tools/keyboard-nkro-tester)
 - `E-24` [HTTP Cache-Control 缓存与 CORS 跨域预检构建调试器](https://panetool.com/tools/http-cache-cors-builder)
 - `E-25` [Linux Systemd .service 与 .timer 定时单元生成器](https://panetool.com/tools/systemd-service-builder)
 - `E-26` [SemVer 语义化版本范围测试与对比计算器](https://panetool.com/tools/semver-range-tester)
@@ -372,8 +385,8 @@
 ## F · 文本与正则（31）
 
 - `F-01` [正则表达式测试与替换](https://panetool.com/tools/regex-tester)
-- `F-02` [命名风格转换与字数统计](https://panetool.com/tools/case-converter)
-- `F-03` [URL Slug 与占位文案生成](https://panetool.com/tools/slug-lorem)
+- `F-02` [英文大小写与命名风格转换（含字数统计）](https://panetool.com/tools/case-converter)
+- `F-03` [URL Slug 生成与 Lorem Ipsum 占位文案](https://panetool.com/tools/slug-lorem)
 - `F-04` [Markdown 实时双栏预览与 HTML 导出](https://panetool.com/tools/markdown-live-editor)
 - `F-05` [文本行去重、排序、过滤与批处理](https://panetool.com/tools/text-line-tools)
 - `F-06` [列表交集 / 并集 / 差集对比器](https://panetool.com/tools/list-set-operations)
@@ -382,7 +395,7 @@
 - `F-09` [隐藏字符、零宽空格与同形字检测清除器](https://panetool.com/tools/invisible-char-inspector)
 - `F-10` [HTML / 网页富文本转干净 Markdown](https://panetool.com/tools/html-to-markdown)
 - `F-11` [文本邮箱 / 链接 / IP / 手机号批量提取器](https://panetool.com/tools/email-phone-url-extractor)
-- `F-12` [词频统计、关键词密度与可读性分析](https://panetool.com/tools/word-frequency-readability)
+- `F-12` [在线字数统计、词频与可读性分析](https://panetool.com/tools/word-frequency-readability)
 - `F-13` [多规则批量查找替换引擎](https://panetool.com/tools/batch-find-replace)
 - `F-14` [大模型 Token 用量与上下文费用估算器](https://panetool.com/tools/llm-token-counter)
 - `F-15` [中英文排版规范化与智能引号修复器](https://panetool.com/tools/smart-typography-fixer)
