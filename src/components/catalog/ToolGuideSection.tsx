@@ -56,6 +56,7 @@ export function ToolGuideSection({
   const guide = useToolGuide(guideEntry)
   if (!guide) return null
 
+  const { comparison } = guide
   const hasSteps = Boolean(guide.steps && guide.steps.length > 0)
   const hasFaq = Boolean(guide.faq && guide.faq.length > 0)
   const capabilitiesHeading = toolName
@@ -156,6 +157,48 @@ export function ToolGuideSection({
           </ToolPanel>
         )}
       </section>
+
+      {comparison && (
+        <ToolPanel title={comparison.title}>
+          <table
+            aria-label={comparison.title}
+            className="w-full table-fixed text-left text-xs leading-relaxed text-[var(--pt-ink-soft)] [overflow-wrap:anywhere] sm:text-sm"
+          >
+            <thead className="text-[var(--pt-ink)]">
+              <tr>
+                {comparison.headers.map((header) => (
+                  <th key={header} scope="col" className="px-1.5 pb-2 first:w-1/4 sm:px-3">
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.rows.map(([task, paneTool, competitor]) => (
+                <tr key={task} className="border-t border-[var(--pt-border-subtle)] align-top">
+                  <th scope="row" className="px-1.5 py-2.5 font-semibold text-[var(--pt-ink)] sm:px-3">
+                    {task}
+                  </th>
+                  <td className="bg-[var(--pt-surface-alt)] px-1.5 py-2.5 sm:px-3">{paneTool}</td>
+                  <td className="px-1.5 py-2.5 sm:px-3">{competitor}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-3 text-xs text-[var(--pt-ink-soft)]">
+            {comparison.source.label}{' '}
+            <a
+              href={comparison.source.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-[var(--pt-accent)]"
+            >
+              {comparison.source.name}
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </p>
+        </ToolPanel>
+      )}
 
       {hasFaq && guide.faq && (
         <section aria-label={faqHeading}>

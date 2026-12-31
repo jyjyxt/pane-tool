@@ -4,7 +4,7 @@
     "code": "A-01",
     "name": "Image Compressor",
     "shortName": "Image Compress",
-    "description": "Free online image compressor for JPG, PNG, WebP, and AVIF. Shrink photo file size to exact KB limits (50KB–1MB) or batch download ZIP with no watermark.",
+    "description": "Free Squoosh alternative for batch image compression. Set a target size per JPG, PNG, WebP, or AVIF image and download the results as a ZIP.",
     "category": "images",
     "keywords": [
       "image compressor",
@@ -15,7 +15,11 @@
       "compress to 200kb",
       "compress to 100kb",
       "webp compressor",
-      "batch image compress",
+      "batch image compressor",
+      "compress image to target size",
+      "squoosh alternative",
+      "panetool vs squoosh",
+      "squoosh batch compression",
       "zip"
     ],
     "iconName": "image-down",
@@ -32,8 +36,8 @@
       "svg-to-png-batch"
     ],
     "seo": {
-      "titleOverride": "Free Image Compressor — Shrink JPG, PNG & WebP | PaneTool",
-      "descriptionOverride": "Compress JPG, PNG, WebP, and AVIF images free online. Hit exact KB limits like 100KB or 200KB, compare quality side-by-side, or batch ZIP with no watermark."
+      "titleOverride": "Free Image Compressor for JPG, PNG, WebP & AVIF | PaneTool",
+      "descriptionOverride": "Batch compress images with PaneTool, a free Squoosh alternative. Target 100 KB or 200 KB per file, compare quality and download a ZIP without uploading images."
     }
   },
   {

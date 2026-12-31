@@ -112,7 +112,7 @@
   "image-compressor": {
     "name": "Image Compressor",
     "shortName": "Image Compress",
-    "description": "Free online image compressor for JPG, PNG, WebP, and AVIF. Shrink photo file size to exact KB limits (50KB–1MB) or batch download ZIP with no watermark."
+    "description": "Free Squoosh alternative for batch image compression. Set a target size per JPG, PNG, WebP, or AVIF image and download the results as a ZIP."
   },
   "image-converter": {
     "name": "Image Format Converter",

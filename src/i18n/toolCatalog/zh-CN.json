@@ -247,7 +247,7 @@
   "image-compressor": {
     "name": "在线图片压缩",
     "shortName": "图片压缩",
-    "description": "免费在线图片压缩工具，支持 JPG、PNG、WebP、AVIF 单张与批量压缩打包，一键压到 50KB/100KB/200KB 指定体积，高清无水印。",
+    "description": "免费在线批量压缩 JPG、PNG、WebP 和 AVIF 图片。可为每张图设置 100KB、200KB 等目标大小，对比画质后打包下载 ZIP。",
     "keywords": [
       "在线图片压缩",
       "图片压缩",
@@ -258,6 +258,10 @@
       "JPG压缩",
       "PNG压缩",
       "批量压缩图片",
+      "图片压缩到指定大小",
+      "Squoosh 替代工具",
+      "Squoosh 批量压缩",
+      "PaneTool 对比 Squoosh",
       "WebP压缩"
     ]
   },

@@ -31,6 +31,12 @@ export interface ToolGuide {
   note?: string
   /** Optional external inspiration/author attribution rendered with rel="nofollow" */
   credit?: ToolCredit
+  comparison?: {
+    title: string
+    headers: readonly [string, string, string]
+    rows: readonly (readonly [task: string, paneTool: string, competitor: string])[]
+    source: ToolCredit
+  }
   /** Real user questions & practical answers (never filler) */
   faq?: readonly ToolFaqItem[]
 }

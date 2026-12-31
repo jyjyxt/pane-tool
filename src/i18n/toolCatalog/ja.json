@@ -222,7 +222,7 @@
   "image-compressor": {
     "name": "画像圧縮・軽量化",
     "shortName": "画像圧縮",
-    "description": "無料で使えるオンライン画像圧縮ツール。JPG・PNG・WebP・AVIF の容量を単体・一括 ZIP で軽量化、100KB/200KB 以下の目標サイズ指定や画質比較も透かしなしで対応。",
+    "description": "JPG・PNG・WebP・AVIF を無料で一括圧縮。画像1枚あたりの目標サイズを 100KB や 200KB に指定し、画質を確認して ZIP でまとめて保存できます。",
     "keywords": [
       "画像圧縮",
       "画像軽量化",
@@ -231,6 +231,10 @@
       "PNG圧縮",
       "容量削減",
       "一括圧縮",
+      "画像 サイズ指定",
+      "Squoosh 代替",
+      "Squoosh 一括圧縮",
+      "PaneTool Squoosh 比較",
       "WebP"
     ]
   },

@@ -6,6 +6,7 @@ data
 *.local
 .env
 .tanstack
+.seo-cache/
 public/downloads/panetool-extension.zip
 AGENTS.md
 docs/*.md
