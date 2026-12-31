@@ -194,8 +194,39 @@ export function AppShell({
   }
 
   useEffect(() => {
-    if (commandOpen) setPaletteMounted(true)
+    if (commandOpen) {
+      setPaletteMounted(true)
+      setMobileMenuOpen(false)
+    }
   }, [commandOpen])
+
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const desktopMq = window.matchMedia('(min-width: 1024px)')
+    if (desktopMq.matches) {
+      setMobileMenuOpen(false)
+      return
+    }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false)
+    }
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    desktopMq.addEventListener('change', onMediaChange)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+      desktopMq.removeEventListener('change', onMediaChange)
+    }
+  }, [mobileMenuOpen])
 
   const categoryCounts = overview?.categoryCounts ?? EMPTY_CATEGORY_COUNTS
   const totalToolCount = overview?.totalTools ?? 0
@@ -505,10 +536,232 @@ export function AppShell({
     </div>
   )
 
+  const hasFeaturedNav =
+    isModuleVisible('airpane') || isModuleVisible('drop') || isModuleVisible('workflows')
+
+  const mobileNavContent = (
+    <nav
+      aria-label={messages.nav.primaryAria}
+      className="space-y-3 px-3 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))]"
+    >
+      {/* Primary & Featured */}
+      <div className="space-y-1.5">
+        <div className={isModuleVisible('saved') ? 'grid grid-cols-2 gap-1.5' : ''}>
+          <Link
+            to="/"
+            className="pt-nav-item"
+            data-active={isHome}
+            onClick={closeMobile}
+          >
+            <Home className="h-4 w-4 shrink-0" />
+            <span className="flex-1 truncate">{messages.nav.catalog}</span>
+            <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-70">
+              {visibleToolCount === totalToolCount
+                ? totalToolCount
+                : `${visibleToolCount}/${totalToolCount}`}
+            </span>
+          </Link>
+
+          {isModuleVisible('saved') && (
+            <Link
+              to="/saved"
+              className="pt-nav-item"
+              data-active={isSaved}
+              onClick={closeMobile}
+            >
+              <Bookmark className="h-4 w-4 shrink-0" />
+              <span className="flex-1 truncate">{messages.nav.saved}</span>
+              <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-70">
+                {visibleFavorites.length}
+              </span>
+            </Link>
+          )}
+        </div>
+
+        {hasFeaturedNav && (
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
+            {isModuleVisible('airpane') && (
+              <Link
+                to="/airpane"
+                className="pt-nav-item"
+                data-active={isAirpane}
+                onClick={closeMobile}
+              >
+                <Radio className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.airpaneLabel}</span>
+                {airpaneState === 'connected' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] font-semibold tracking-normal text-[var(--pt-success)]">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--pt-success)]" />
+                    <span>{airpaneUnread > 0 ? airpaneUnread : workflowsNavCopy.airpaneLive}</span>
+                  </span>
+                ) : airpaneState === 'waiting-peer' || airpaneState === 'connecting' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 pt-mono text-[0.75rem] tracking-normal text-[var(--pt-accent)]">
+                    <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pt-accent)]" />
+                    <span>{workflowsNavCopy.airpaneWaiting}</span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                    {workflowsNavCopy.airpaneBadge}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {isModuleVisible('drop') && (
+              <Link
+                to="/drop"
+                className="pt-nav-item"
+                data-active={isDrop}
+                onClick={closeMobile}
+              >
+                <Flame className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.dropLabel}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                  {workflowsNavCopy.dropBadge}
+                </span>
+              </Link>
+            )}
+
+            {isModuleVisible('workflows') && (
+              <Link
+                to="/workflows"
+                className="pt-nav-item"
+                data-active={isWorkflows}
+                onClick={closeMobile}
+              >
+                <GitBranch className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
+                  {workflowsNavCopy.badge}
+                </span>
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Categories — Compact 2-Column Grid */}
+      {visibleCategories.length > 0 && (
+        <div className="grid grid-cols-2 gap-1 border-t border-[var(--pt-border-subtle)] pt-2.5 sm:grid-cols-3">
+          {visibleCategories.map((cat) => {
+            const Icon = cat.icon
+            const active = pathname === `/${cat.id}`
+            const catCopy = getCategoryCopy(cat.id)
+            const totalCount = categoryCounts[cat.id] ?? 0
+            const enabledCount = getVisibleCountForCategory(cat.id, totalCount)
+            if (enabledCount === 0) return null
+            return (
+              <Link
+                key={cat.id}
+                to="/$categoryId"
+                params={{ categoryId: cat.id }}
+                className="pt-nav-item"
+                data-active={active}
+                onClick={closeMobile}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="flex-1 truncate">{catCopy.shortName}</span>
+                <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums opacity-65">
+                  {enabledCount === totalCount
+                    ? totalCount
+                    : `${enabledCount}/${totalCount}`}
+                </span>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Workbench & Utility Actions */}
+      <div className="grid grid-cols-2 gap-1 border-t border-[var(--pt-border-subtle)] pt-2.5 sm:grid-cols-3">
+        <button
+          type="button"
+          className="pt-nav-item"
+          data-active={splitOpen}
+          onClick={() => {
+            setMobileMenuOpen(false)
+            toggleSplitPane()
+          }}
+        >
+          <Columns2 className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate">{workflowsNavCopy.splitLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          className="pt-nav-item"
+          data-active={shelfOpen}
+          onClick={() => {
+            setMobileMenuOpen(false)
+            setShelfOpen(!shelfOpen)
+          }}
+        >
+          <Archive className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate">{workflowsNavCopy.shelfLabel}</span>
+          {shelfItems.length > 0 && (
+            <span className="shrink-0 pt-mono text-[0.75rem] tabular-nums opacity-70">
+              {shelfItems.length}
+            </span>
+          )}
+        </button>
+
+        <Link
+          to="/settings"
+          className="pt-nav-item"
+          data-active={isSettings}
+          onClick={closeMobile}
+        >
+          <Settings className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate">{messages.nav.settings}</span>
+        </Link>
+
+        {canInstall && !isInstalled && (
+          <button
+            type="button"
+            className="pt-nav-item"
+            onClick={() => {
+              setMobileMenuOpen(false)
+              void promptInstall()
+            }}
+          >
+            <Download className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+            <span className="flex-1 truncate">{workflowsNavCopy.installApp}</span>
+            <span className="shrink-0 pt-mono text-[0.75rem] text-[var(--pt-accent)]">PWA</span>
+          </button>
+        )}
+
+        <Link
+          to="/feedback"
+          className="pt-nav-item"
+          data-active={isFeedback}
+          onClick={closeMobile}
+        >
+          <Coffee className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+          <span className="flex-1 truncate">{messages.nav.feedback}</span>
+          {COFFEE_THANK_YOU_STATUS.active && (
+            <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal tabular-nums text-[var(--pt-accent)] opacity-85">
+              ${COFFEE_THANK_YOU_STATUS.poolUsd}
+            </span>
+          )}
+        </Link>
+
+        <Link
+          to="/privacy"
+          className="pt-nav-item"
+          data-active={isPrivacy}
+          onClick={closeMobile}
+        >
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate">{messages.nav.privacy}</span>
+        </Link>
+      </div>
+    </nav>
+  )
+
   return (
     <div className="pt-paper-grain min-h-screen w-full">
       {/* Mobile Header Bar */}
-      <header className="pt-sidebar sticky top-0 z-30 flex items-center justify-between border-b-[1.5px] px-3 py-2.5 lg:hidden">
+      <header className="pt-sidebar sticky top-0 z-40 flex h-14 items-center justify-between border-b-[1.5px] px-3 lg:hidden">
         <Link
           to="/"
           onClick={handleBrandClick}
@@ -531,7 +784,10 @@ export function AppShell({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setCommandOpen(true)}
+            onClick={() => {
+              setMobileMenuOpen(false)
+              setCommandOpen(true)
+            }}
             className="cursor-pointer border border-[var(--pt-border)] p-2 text-[var(--pt-ink)]"
             style={{ borderRadius: 'var(--pt-radius-btn)' }}
             aria-label={messages.nav.searchToolsAria}
@@ -554,18 +810,39 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="cursor-pointer border border-[var(--pt-border)] p-2 text-[var(--pt-ink)]"
+            className={`cursor-pointer border p-2 transition-colors ${
+              mobileMenuOpen
+                ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                : 'border-[var(--pt-border)] text-[var(--pt-ink)]'
+            }`}
             style={{ borderRadius: 'var(--pt-radius-btn)' }}
             aria-label={messages.nav.toggleNavAria}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="pt-mobile-nav-panel"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </header>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Top-Fixed Overlay Panel */}
       {mobileMenuOpen && (
-        <div className="pt-sidebar border-b-2 lg:hidden">{sidebarContent}</div>
+        <div className="fixed inset-x-0 top-14 bottom-0 z-40 lg:hidden">
+          <div
+            aria-hidden="true"
+            onClick={closeMobile}
+            className="pt-mobile-nav-backdrop absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+          />
+          <div
+            id="pt-mobile-nav-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={messages.nav.primaryAria}
+            className="pt-mobile-nav-sheet relative max-h-full overflow-y-auto overscroll-contain border-b-[1.5px] border-[var(--pt-border)] bg-[var(--pt-sidebar-bg)] shadow-2xl"
+          >
+            {mobileNavContent}
+          </div>
+        </div>
       )}
 
       {/* Desktop Fixed Left Sidebar (hidden in compact Chrome Side Panel mode) */}

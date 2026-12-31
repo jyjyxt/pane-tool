@@ -1304,13 +1304,43 @@
   }
 }
 
+@keyframes pt-mobile-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pt-mobile-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pt-mobile-nav-backdrop {
+  animation: pt-mobile-backdrop-in 150ms ease both;
+}
+
+.pt-mobile-nav-sheet {
+  animation: pt-mobile-sheet-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pt-brand-pane,
   .pt-brand-sheen,
   .pt-clock-digit-value,
   .pt-clock-beacon,
   .pt-dial-sonar,
-  .pt-dial-sonar-delayed {
+  .pt-dial-sonar-delayed,
+  .pt-mobile-nav-backdrop,
+  .pt-mobile-nav-sheet {
     animation: none !important;
   }
 
