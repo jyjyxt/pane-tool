@@ -35,7 +35,7 @@ export interface ToolGuide {
     title: string
     headers: readonly [string, string, string]
     rows: readonly (readonly [task: string, paneTool: string, competitor: string])[]
-    source: ToolCredit
+    source: Pick<ToolCredit, 'name' | 'href'>
   }
   /** Real user questions & practical answers (never filler) */
   faq?: readonly ToolFaqItem[]

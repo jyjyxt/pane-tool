@@ -186,7 +186,6 @@ export function ToolGuideSection({
             </tbody>
           </table>
           <p className="mt-3 text-xs text-[var(--pt-ink-soft)]">
-            {comparison.source.label}{' '}
             <a
               href={comparison.source.href}
               target="_blank"

@@ -23,12 +23,12 @@ const guide: LocalizedToolGuide = {
       title: 'PaneTool vs Squoosh for image compression',
       headers: ['Task', 'PaneTool', 'Squoosh'],
       rows: [
-        ['Batch compression', 'Apply the same settings to multiple images.', 'Open one image at a time.'],
-        ['200 KB limit', 'Adjust quality automatically and optionally reduce dimensions.', 'Adjust quality or resize manually and check the file size.'],
-        ['Compare quality', 'Inspect the original and compressed image at 100% zoom.', 'Compare two encoders side by side, such as MozJPEG and WebP.'],
-        ['Download', 'Save one image or the whole batch as a ZIP.', 'Download either side separately.'],
+        ['Batch', 'Use the same settings for all images.', 'Edit one image at a time.'],
+        ['200 KB limit', 'Auto-adjust quality and allow resizing if needed.', 'Tune quality or resize by hand, then check the file size.'],
+        ['Preview', 'Compare the result with the original at 100% zoom.', 'Compare two encoders side by side, such as MozJPEG and WebP.'],
+        ['Export', 'Save one image or a batch ZIP.', 'Download either side separately.'],
       ],
-      source: { ...squoosh, label: 'Web app features checked December 31, 2026 ·' },
+      source: squoosh,
     },
     faq: [
       {
@@ -70,15 +70,15 @@ const guide: LocalizedToolGuide = {
     note:
       '如果报名系统只收 JPG，请取消勾选「压缩后变大时保留原图」，否则体积更小的原文件可能会保留原格式。',
     comparison: {
-      title: 'PaneTool 和 Squoosh，压缩图片怎么选？',
+      title: 'PaneTool 与 Squoosh 图片压缩对比',
       headers: ['需求', 'PaneTool', 'Squoosh'],
       rows: [
-        ['批量压缩', '同一组设置应用到多张图片。', '一次编辑一张图片。'],
+        ['批量压缩', '一次为多张图设置压缩参数。', '一次编辑一张图片。'],
         ['每张限 200KB', '自动调整画质，必要时可缩小尺寸。', '手动调节画质或尺寸，查看输出大小。'],
         ['对比画质', '分屏对比原图和压缩图，可按 100% 查看细节。', '左右两侧可分别选择编码器，如 MozJPEG 和 WebP。'],
         ['下载结果', '单张保存或整批打包下载 ZIP。', '可分别下载左右两侧的结果。'],
       ],
-      source: { ...squoosh, label: '网页版功能核对日期为 2026 年 12 月 31 日 ·' },
+      source: squoosh,
     },
     faq: [
       {
@@ -120,15 +120,15 @@ const guide: LocalizedToolGuide = {
     note:
       '提出先が JPG のみを受け付ける場合は「圧縮後に大きくなる場合は元画像を維持」をオフにしてください。元画像の方が小さいと、元の形式のまま保存されることがあります。',
     comparison: {
-      title: 'PaneTool と Squoosh の画像圧縮機能を比較',
+      title: 'PaneTool と Squoosh の比較',
       headers: ['用途', 'PaneTool', 'Squoosh'],
       rows: [
         ['一括圧縮', '複数の画像に同じ設定を適用。', '1枚ずつ編集。'],
-        ['1枚 200 KB まで', '画質を自動調整し、設定に応じて画像を縮小。', '画質や寸法を手動で調整し、容量を確認。'],
+        ['200 KB 以下', '画質を自動調整し、設定に応じて画像を縮小。', '画質や寸法を手動で調整し、容量を確認。'],
         ['画質比較', '元画像と圧縮後の画像を等倍で比較。', '左右で異なるエンコーダーを選択し、MozJPEG と WebP などを比較。'],
         ['保存', '個別保存または ZIP で一括保存。', '左右の結果を個別に保存。'],
       ],
-      source: { ...squoosh, label: 'ブラウザ版の機能を2026年12月31日に確認 ·' },
+      source: squoosh,
     },
     faq: [
       {
