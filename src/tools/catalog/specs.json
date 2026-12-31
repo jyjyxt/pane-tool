@@ -8750,7 +8750,7 @@
     "code": "A-55",
     "name": "PDF True Redaction & PII Blackout Studio",
     "shortName": "PDF Redact",
-    "description": "Permanently redact sensitive text and images in PDFs locally. Draw blackout boxes or auto-detect emails, phones, SSNs, IDs, and keywords, then burn masks into pixels so hidden text cannot be copied.",
+    "description": "Permanently redact PDF text and images locally. Draw blackout boxes or auto-detect emails, phones, SSNs, and IDs, then burn masks into pixels.",
     "category": "images",
     "keywords": [
       "redact pdf online free local no upload",
@@ -8776,7 +8776,7 @@
     "code": "A-56",
     "name": "PDF Crop, Resize & N-Up Booklet Studio",
     "shortName": "PDF Crop & N-Up",
-    "description": "Losslessly crop PDF margins, standardize mixed page sizes to A4 or US Letter, or arrange 2-Up, 4-Up, 6-Up handouts and saddle-stitch print booklets locally in your browser.",
+    "description": "Losslessly crop PDF margins, standardize mixed pages to A4 or US Letter, or arrange 2-Up, 4-Up, 6-Up handouts and saddle-stitch print booklets.",
     "category": "images",
     "keywords": [
       "crop pdf margins online free local",
@@ -8802,7 +8802,7 @@
     "code": "A-57",
     "name": "PDF Password Protect & Unlock Studio",
     "shortName": "PDF Protect & Unlock",
-    "description": "Encrypt PDFs locally with AES-128-CBC user/owner passwords and print/copy permissions, or unlock password-protected and permission-restricted PDFs without uploading files.",
+    "description": "Encrypt PDFs locally with AES-128-CBC user/owner passwords and permissions, or unlock password-protected and restricted PDFs with zero uploads.",
     "category": "images",
     "keywords": [
       "protect pdf with password locally aes 128",
@@ -8828,7 +8828,7 @@
     "code": "A-58",
     "name": "Scanned PDF OCR (Make Searchable PDF)",
     "shortName": "PDF OCR",
-    "description": "Run OCR on scanned image-only PDFs locally in your browser using Tesseract.js to embed an invisible selectable text layer and export a searchable PDF plus extracted text.",
+    "description": "Run OCR on scanned image-only PDFs locally with Tesseract.js to embed an invisible selectable text layer and export a searchable PDF or plain text.",
     "category": "images",
     "keywords": [
       "ocr pdf make searchable online free local",
