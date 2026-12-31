@@ -632,6 +632,15 @@ export function SunMoonGoldenHourTool() {
     setInspectMin(Math.round(ratio * 1440))
   }
 
+  const handleArcPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // ignore if pointer capture is unavailable
+    }
+    handleArcPointer(e)
+  }
+
   const yHorizon = solarCurve.yHorizon
   const yGoldenTop = altToY(6)
   const yBlueBottom = altToY(-6)
@@ -796,9 +805,18 @@ export function SunMoonGoldenHourTool() {
               role="img"
               aria-label={copy.arcAriaLabel}
               onPointerMove={handleArcPointer}
-              onPointerDown={handleArcPointer}
-              onPointerLeave={() => setInspectMin(null)}
-              className="block h-auto max-h-[clamp(220px,calc(100svh-28rem),380px)] w-full cursor-crosshair select-none touch-none"
+              onPointerDown={handleArcPointerDown}
+              onPointerUp={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId)
+                }
+              }}
+              onPointerLeave={(e) => {
+                if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  setInspectMin(null)
+                }
+              }}
+              className="block h-auto max-h-[clamp(220px,calc(100svh-28rem),380px)] w-full cursor-crosshair select-none touch-pan-y"
             >
               <defs>
                 <linearGradient id={`${svgUid}-sky-above`} x1="0" y1="0" x2="0" y2="1">

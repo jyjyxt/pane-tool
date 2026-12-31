@@ -733,6 +733,11 @@ export function VolvelleFormatWheel(props: VolvelleFormatWheelProps) {
     const { index, angle } = resolveSectorAtPoint(e.clientX, e.clientY, false)
     pointerDownRef.current = { sector: index, x: e.clientX, y: e.clientY }
     if (index >= 0) {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // ignore if pointer capture is unavailable
+      }
       hoverIndexRef.current = index
       pointerAngleRef.current = angle
       springsRef.current.press.to(0.85, 0.1, 0.95)

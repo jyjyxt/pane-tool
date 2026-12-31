@@ -16,6 +16,10 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  observeDevicePixelRatio,
+  observeElementVisibility,
+} from '#/lib/canvasRuntime'
+import {
   CopyButton,
   ToolBadge,
   ToolButton,
@@ -1059,11 +1063,15 @@ export function MousePollingDoubleclickTestTool() {
     const WAVEFORM_WINDOW_MS = 2600
     const WAVEFORM_STEP_MS = WAVEFORM_WINDOW_MS / (WAVEFORM_POINTS - 1)
     let rafId = 0
+    let isDisposed = false
+    let isVisible = !document.hidden
+    let lastCurrentHz = 0
     let lastUiFlush = 0
     let lastWaveformTick = 0
     let waveformAccumulator = 0
     let canvasWidth = canvas.clientWidth || 600
     let canvasHeight = canvas.clientHeight || 180
+    let paintOscilloscope: ((hz: number) => void) | null = null
 
     const resizeCanvas = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -1074,6 +1082,7 @@ export function MousePollingDoubleclickTestTool() {
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW
         canvas.height = targetH
+        paintOscilloscope?.(lastCurrentHz)
       }
     }
 
@@ -1081,6 +1090,7 @@ export function MousePollingDoubleclickTestTool() {
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeCanvas) : null
     resizeObserver?.observe(canvas)
+    const stopDprObserver = observeDevicePixelRatio(resizeCanvas)
 
     const drawOscilloscope = (currentHz: number) => {
       const ctx = canvas.getContext('2d')
@@ -1235,7 +1245,13 @@ export function MousePollingDoubleclickTestTool() {
       ctx.restore()
     }
 
+    paintOscilloscope = drawOscilloscope
+
     const tick = (rafNow: number) => {
+      if (isDisposed || !isVisible) {
+        rafId = 0
+        return
+      }
       // Prune timestamps older than 1100ms
       const tsBuf = sampleTsRef.current
       const intBuf = activeIntervalsRef.current
@@ -1351,6 +1367,7 @@ export function MousePollingDoubleclickTestTool() {
         }
       }
 
+      lastCurrentHz = currentHz
       drawOscilloscope(currentHz)
 
       // Flush React UI readouts at ~15fps to avoid excess re-renders
@@ -1376,13 +1393,37 @@ export function MousePollingDoubleclickTestTool() {
         })
       }
 
+      if (!isDisposed && isVisible) {
+        rafId = window.requestAnimationFrame(tick)
+      }
+    }
+
+    const stopVisibilityObserver = observeElementVisibility(
+      canvas,
+      (visible) => {
+        isVisible = visible
+        if (!visible) {
+          if (rafId !== 0) {
+            window.cancelAnimationFrame(rafId)
+            rafId = 0
+          }
+          lastWaveformTick = 0
+          waveformAccumulator = 0
+        } else if (!isDisposed && rafId === 0) {
+          rafId = window.requestAnimationFrame(tick)
+        }
+      },
+    )
+
+    if (isVisible) {
       rafId = window.requestAnimationFrame(tick)
     }
 
-    rafId = window.requestAnimationFrame(tick)
-
     return () => {
-      window.cancelAnimationFrame(rafId)
+      isDisposed = true
+      if (rafId !== 0) window.cancelAnimationFrame(rafId)
+      stopVisibilityObserver()
+      stopDprObserver()
       resizeObserver?.disconnect()
     }
   }, [station])

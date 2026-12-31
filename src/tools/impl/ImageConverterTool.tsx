@@ -3560,7 +3560,7 @@ export function ImageConverterTool({
                       onPointerCancel={() => {
                         draggingSplitRef.current = false
                       }}
-                      className={`relative inline-block touch-none overflow-hidden select-none ${
+                      className={`relative inline-block touch-pan-y overflow-hidden select-none ${
                         peekingOriginal ? 'cursor-default' : 'cursor-ew-resize'
                       } ${
                         previewZoom === 'actual'

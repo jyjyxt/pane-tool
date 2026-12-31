@@ -18,6 +18,10 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import {
+  observeDevicePixelRatio,
+  observeElementVisibility,
+} from '#/lib/canvasRuntime'
 
 type ChannelId =
   | 'white'
@@ -559,7 +563,7 @@ export function AmbientNoiseMixerTool() {
     return () => window.clearInterval(id)
   }, [timerActive])
 
-  // Real-time spectrum visualizer
+  // Real-time HiDPI spectrum visualizer (pauses automatically when offscreen/hidden)
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -567,46 +571,104 @@ export function AmbientNoiseMixerTool() {
     if (!ctx2d) return
 
     let raf = 0
-    const draw = () => {
-      const w = canvas.width
-      const h = canvas.height
-      ctx2d.clearRect(0, 0, w, h)
-      ctx2d.fillStyle = '#0f1014'
-      ctx2d.fillRect(0, 0, w, h)
+    let disposed = false
+    let isVisible = !document.hidden
+    let cssW = Math.max(240, Math.round(canvas.clientWidth || 720))
+    let cssH = Math.max(48, Math.round(canvas.clientHeight || 84))
+    let dpr = Math.min(window.devicePixelRatio || 1, 2.5)
+    let bins: Uint8Array<ArrayBuffer> | null = null
 
+    const paintOnce = () => {
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx2d.clearRect(0, 0, cssW, cssH)
+      ctx2d.fillStyle = '#0f1014'
+      ctx2d.fillRect(0, 0, cssW, cssH)
+
+      const barCount = 48
+      const gap = 3
+      const barW = Math.max(1, (cssW - gap * (barCount + 1)) / barCount)
       const eng = engineRef.current
       if (isPlaying && eng) {
-        const bins = new Uint8Array(eng.analyser.frequencyBinCount)
+        const binCount = eng.analyser.frequencyBinCount
+        if (!bins || bins.length !== binCount) {
+          bins = new Uint8Array(binCount)
+        }
         eng.analyser.getByteFrequencyData(bins)
-        const barCount = 48
-        const gap = 3
-        const barW = (w - gap * (barCount + 1)) / barCount
         for (let i = 0; i < barCount; i++) {
           const val = bins[i] / 255
-          const barH = Math.max(4, val * (h - 18))
+          const barH = Math.max(4, val * (cssH - 18))
           const x = gap + i * (barW + gap)
-          const y = h - barH - 6
-          const grad = ctx2d.createLinearGradient(0, y, 0, h)
+          const y = cssH - barH - 6
+          const grad = ctx2d.createLinearGradient(0, y, 0, cssH)
           grad.addColorStop(0, '#F5326F')
           grad.addColorStop(1, '#8457EA')
           ctx2d.fillStyle = grad
           ctx2d.fillRect(x, y, barW, barH)
         }
-        raf = requestAnimationFrame(draw)
       } else {
         // Idle hairline bars
-        const barCount = 48
-        const gap = 3
-        const barW = (w - gap * (barCount + 1)) / barCount
         ctx2d.fillStyle = 'rgba(255,255,255,0.14)'
         for (let i = 0; i < barCount; i++) {
           const x = gap + i * (barW + gap)
-          ctx2d.fillRect(x, h - 10, barW, 4)
+          ctx2d.fillRect(x, cssH - 10, barW, 4)
         }
       }
     }
-    draw()
-    return () => cancelAnimationFrame(raf)
+
+    const syncSize = () => {
+      cssW = Math.max(240, Math.round(canvas.clientWidth || 720))
+      cssH = Math.max(48, Math.round(canvas.clientHeight || 84))
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5)
+      const targetW = Math.round(cssW * dpr)
+      const targetH = Math.round(cssH * dpr)
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW
+        canvas.height = targetH
+      }
+      paintOnce()
+    }
+
+    const tick = () => {
+      if (disposed || !isVisible) {
+        raf = 0
+        return
+      }
+      paintOnce()
+      if (isPlaying && !disposed && isVisible) {
+        raf = requestAnimationFrame(tick)
+      } else {
+        raf = 0
+      }
+    }
+
+    syncSize()
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null
+    ro?.observe(canvas)
+    const stopDpr = observeDevicePixelRatio(syncSize)
+    const stopVis = observeElementVisibility(canvas, (visible) => {
+      isVisible = visible
+      if (!visible) {
+        if (raf !== 0) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+      } else if (isPlaying && !disposed && raf === 0) {
+        raf = requestAnimationFrame(tick)
+      }
+    })
+
+    if (isPlaying && isVisible) {
+      raf = requestAnimationFrame(tick)
+    }
+
+    return () => {
+      disposed = true
+      if (raf !== 0) cancelAnimationFrame(raf)
+      stopVis()
+      stopDpr()
+      ro?.disconnect()
+    }
   }, [isPlaying])
 
   const handleTogglePlay = async () => {

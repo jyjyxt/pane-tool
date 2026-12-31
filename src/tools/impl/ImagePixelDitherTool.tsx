@@ -1160,7 +1160,7 @@ export function ImagePixelDitherTool() {
                   }}
                   className={cn(
                     'relative inline-block max-h-[64svh] max-w-full overflow-hidden rounded-[var(--pt-radius-input)] shadow-md select-none',
-                    splitCompare && 'cursor-ew-resize touch-none',
+                    splitCompare && 'cursor-ew-resize touch-pan-y',
                   )}
                 >
                   <canvas

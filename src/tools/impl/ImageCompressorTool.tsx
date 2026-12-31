@@ -1126,7 +1126,7 @@ export function ImageCompressorTool() {
                   onPointerCancel={() => {
                     draggingDemoRef.current = false
                   }}
-                  className="relative aspect-[4/3] w-full cursor-ew-resize touch-none select-none overflow-hidden border border-[var(--pt-border-subtle)]"
+                  className="relative aspect-[4/3] w-full cursor-ew-resize touch-pan-y select-none overflow-hidden border border-[var(--pt-border-subtle)]"
                   style={{ borderRadius: 'calc(var(--pt-radius-card) * 0.72)' }}
                 >
                   <img
@@ -1464,7 +1464,7 @@ export function ImageCompressorTool() {
                     draggingSplitRef.current = false
                   }}
                   className={cn(
-                    'relative inline-block touch-none overflow-hidden select-none',
+                    'relative inline-block touch-pan-y overflow-hidden select-none',
                     peekingOriginal ? 'cursor-default' : 'cursor-ew-resize',
                     previewZoom === 'actual' ? 'max-w-none' : 'max-w-full',
                   )}

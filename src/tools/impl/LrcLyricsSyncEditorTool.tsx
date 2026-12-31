@@ -1954,7 +1954,7 @@ export function LrcLyricsSyncEditorTool() {
             onPointerMove={handleWaveformPointerMove}
             onPointerUp={handleWaveformPointerUp}
             onPointerLeave={() => setHoverSec(null)}
-            className="block w-full cursor-ew-resize touch-none"
+            className="block w-full cursor-ew-resize touch-pan-y"
           />
           {hoverSec !== null && (
             <div className="pointer-events-none absolute top-1.5 right-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-1.5 py-0.5 pt-mono text-xs text-[var(--pt-ink)]">

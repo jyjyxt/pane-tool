@@ -21,6 +21,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { observeDevicePixelRatio } from '#/lib/canvasRuntime'
 import { exportTextFile, randomFloat } from '#/tools/random/randomEngine'
 import {
   playWheelTickSound,
@@ -331,14 +332,18 @@ export function RandomRacePickerTool() {
       const ctx = canvas.getContext('2d')
       if (!ctx) return
 
+      const w = 880
       const laneCount = Math.max(2, list.length)
       const laneH = Math.max(30, Math.min(48, Math.floor(380 / laneCount)))
-      const targetH = Math.max(180, laneCount * laneH + 28)
-      if (canvas.height !== targetH) {
+      const h = Math.max(180, laneCount * laneH + 28)
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
+      const targetW = Math.round(w * dpr)
+      const targetH = Math.round(h * dpr)
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW
         canvas.height = targetH
       }
-      const w = canvas.width
-      const h = canvas.height
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       const cs = getComputedStyle(document.documentElement)
       const bgAlt = cs.getPropertyValue('--pt-surface-alt').trim() || '#18181b'
@@ -435,9 +440,18 @@ export function RandomRacePickerTool() {
     [theme],
   )
 
+  const elapsedMsRef = useRef(elapsedMs)
+  elapsedMsRef.current = elapsedMs
+
   useEffect(() => {
     drawTrack(racers, elapsedMs / 1000)
   }, [racers, elapsedMs, drawTrack])
+
+  useEffect(() => {
+    return observeDevicePixelRatio(() => {
+      drawTrack(racersRef.current, elapsedMsRef.current / 1000)
+    })
+  }, [drawTrack])
 
   useEffect(() => {
     return () => {

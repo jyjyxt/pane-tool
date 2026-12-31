@@ -328,6 +328,18 @@ export function FormatShowdownArena({
     [],
   )
 
+  const handleLoupePointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // ignore if pointer capture is unavailable
+      }
+      updateFocalFromPointer(e)
+    },
+    [updateFocalFromPointer],
+  )
+
   const gridColsClass =
     visibleFormats.length >= 5
       ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
@@ -450,7 +462,7 @@ export function FormatShowdownArena({
                 {/* Synchronized Pixel Loupe Stage */}
                 <div
                   onPointerMove={updateFocalFromPointer}
-                  onPointerDown={updateFocalFromPointer}
+                  onPointerDown={handleLoupePointerDown}
                   className="relative h-40 w-full cursor-crosshair touch-none overflow-hidden select-none"
                   style={{
                     backgroundColor: 'var(--pt-surface-alt)',

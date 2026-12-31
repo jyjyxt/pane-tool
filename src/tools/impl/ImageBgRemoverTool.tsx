@@ -915,7 +915,7 @@ export function ImageBgRemoverTool() {
                     draggingDemoRef.current = false
                   }}
                   className={cn(
-                    'relative w-full cursor-ew-resize touch-none select-none overflow-hidden border border-[var(--pt-border-subtle)]',
+                    'relative w-full cursor-ew-resize touch-pan-y select-none overflow-hidden border border-[var(--pt-border-subtle)]',
                     activeSample.aspectClass,
                   )}
                   style={{
@@ -1267,7 +1267,7 @@ export function ImageBgRemoverTool() {
                     onPointerCancel={() => {
                       draggingSplitRef.current = false
                     }}
-                    className="relative inline-block max-w-full cursor-ew-resize touch-none select-none overflow-hidden"
+                    className="relative inline-block max-w-full cursor-ew-resize touch-pan-y select-none overflow-hidden"
                     style={bgMode === 'transparent' ? undefined : activeBackdropStyle}
                   >
                     <img

@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '#/components/ui/Primitives'
 import {
+  observeDevicePixelRatio,
+  observeElementVisibility,
+} from '#/lib/canvasRuntime'
+import {
   getIsoWeekAndDayOfYear,
   isTypingTarget,
   pad2,
@@ -1588,6 +1592,8 @@ export function TeletextClock({
     const crtMaskPattern = createCrtMaskPattern(ctx)
 
     let currentDpr = 1
+    let lastRenderKey = ''
+    let paintCurrentFrame: (() => void) | null = null
     const syncSize = () => {
       const cssW = container.clientWidth
       const cssH = container.clientHeight
@@ -1599,6 +1605,8 @@ export function TeletextClock({
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW
         canvas.height = targetH
+        lastRenderKey = ''
+        paintCurrentFrame?.()
       }
     }
     syncSize()
@@ -1609,13 +1617,15 @@ export function TeletextClock({
       ro.observe(container)
     }
     window.addEventListener('resize', syncSize)
+    const stopDprObserver = observeDevicePixelRatio(syncSize)
 
     let cachedTz = ''
     let tzFormatter: Intl.DateTimeFormat | null = null
-    let lastRenderKey = ''
     let rafId = 0
+    let isDisposed = false
+    let isVisible = !document.hidden
 
-    const paintFrame = () => {
+    const drawIfNeeded = () => {
       const nowMs = Date.now()
       const perfNow = performance.now()
       const secEpoch = Math.floor(nowMs / 1000)
@@ -1932,14 +1942,45 @@ export function TeletextClock({
           ctx.restore()
         }
       }
+    }
 
+    paintCurrentFrame = drawIfNeeded
+
+    const paintFrame = () => {
+      if (isDisposed || !isVisible) {
+        rafId = 0
+        return
+      }
+      drawIfNeeded()
+      if (!isDisposed && isVisible) {
+        rafId = window.requestAnimationFrame(paintFrame)
+      }
+    }
+
+    const stopVisibilityObserver = observeElementVisibility(
+      container,
+      (visible) => {
+        isVisible = visible
+        if (!visible) {
+          if (rafId !== 0) {
+            window.cancelAnimationFrame(rafId)
+            rafId = 0
+          }
+        } else if (!isDisposed && rafId === 0) {
+          rafId = window.requestAnimationFrame(paintFrame)
+        }
+      },
+    )
+
+    if (isVisible) {
       rafId = window.requestAnimationFrame(paintFrame)
     }
 
-    rafId = window.requestAnimationFrame(paintFrame)
-
     return () => {
-      window.cancelAnimationFrame(rafId)
+      isDisposed = true
+      if (rafId !== 0) window.cancelAnimationFrame(rafId)
+      stopVisibilityObserver()
+      stopDprObserver()
       window.removeEventListener('resize', syncSize)
       ro?.disconnect()
     }

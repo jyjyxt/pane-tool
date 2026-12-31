@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { observeDevicePixelRatio } from '#/lib/canvasRuntime'
 import {
   CopyButton,
   StatTile,
@@ -2259,9 +2260,12 @@ function LifeWeeksCanvas({
     return () => obs.disconnect()
   }, [])
 
-  // Observe PaneTool theme / color mode changes so canvas always stays theme-native
+  // Observe PaneTool theme / color mode & DPR changes so canvas always stays crisp and theme-native
   useEffect(() => {
-    if (typeof MutationObserver === 'undefined') return
+    const stopDpr = observeDevicePixelRatio(() => {
+      setThemeTick((t) => t + 1)
+    })
+    if (typeof MutationObserver === 'undefined') return stopDpr
     const obs = new MutationObserver(() => {
       setThemeTick((t) => t + 1)
     })
@@ -2269,7 +2273,10 @@ function LifeWeeksCanvas({
       attributes: true,
       attributeFilter: ['data-theme', 'data-color-mode', 'class', 'style'],
     })
-    return () => obs.disconnect()
+    return () => {
+      stopDpr()
+      obs.disconnect()
+    }
   }, [])
 
   // Compute crisp grid geometry

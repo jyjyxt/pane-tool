@@ -1500,7 +1500,7 @@ export function MarketHoursClockTool() {
                             timelineDragRef.current = null
                           }
                         }}
-                        className="relative h-5 cursor-ew-resize touch-none select-none"
+                        className="relative h-5 cursor-ew-resize touch-pan-y select-none"
                       >
                         {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
                           <span
@@ -1574,7 +1574,7 @@ export function MarketHoursClockTool() {
                               }
                             }}
                             className={cn(
-                              'relative h-6 cursor-ew-resize touch-none overflow-hidden rounded-md border bg-[var(--pt-surface-alt)]',
+                              'relative h-6 cursor-ew-resize touch-pan-y overflow-hidden rounded-md border bg-[var(--pt-surface-alt)]',
                               isFocused
                                 ? 'border-[var(--pt-accent)]'
                                 : 'border-[var(--pt-border)]',

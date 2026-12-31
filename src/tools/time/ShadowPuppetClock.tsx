@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { cn } from '#/components/ui/Primitives'
+import {
+  observeDevicePixelRatio,
+  observeElementVisibility,
+} from '#/lib/canvasRuntime'
 import { pad2 } from '#/tools/time/timeFormat'
 
 export type ShadowPuppetScene = 'pine' | 'lotus' | 'rain'
@@ -2866,6 +2870,7 @@ export function ShadowPuppetClock({
 
     // Resize canvas crisply to match display container local dimensions (works accurately even under 90° CSS rotation!)
     let currentDpr = 1
+    let paintCurrentFrame: (() => void) | null = null
     const syncCanvasSize = () => {
       const cssW = container.clientWidth
       const cssH = container.clientHeight
@@ -2877,6 +2882,7 @@ export function ShadowPuppetClock({
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW
         canvas.height = targetH
+        paintCurrentFrame?.()
       }
     }
     syncCanvasSize()
@@ -2887,6 +2893,7 @@ export function ShadowPuppetClock({
       resizeObserver.observe(container)
     }
     window.addEventListener('resize', syncCanvasSize)
+    const stopDprObserver = observeDevicePixelRatio(syncCanvasSize)
 
     // Pointer coordinate converter (accurately accounts for fullscreen fit + mobile 90° CSS rotation)
     const resolvePointerCoords = (clientX: number, clientY: number) => {
@@ -2982,12 +2989,10 @@ export function ShadowPuppetClock({
 
     let rafId = 0
     let isDisposed = false
+    let isVisible = !document.hidden
 
-    const renderFrame = () => {
-      if (isDisposed || document.hidden) {
-        rafId = 0
-        return
-      }
+    const drawFrame = () => {
+      if (isDisposed) return
 
       const nowMs = Date.now()
       const perfSec = performance.now() / 1000
@@ -3374,26 +3379,40 @@ export function ShadowPuppetClock({
       }
 
       ctx.restore()
-
-      rafId = window.requestAnimationFrame(renderFrame)
     }
 
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        if (rafId !== 0) {
-          window.cancelAnimationFrame(rafId)
-          rafId = 0
-        }
-      } else if (!isDisposed && rafId === 0) {
-        // Sync chime epoch on tab return so we never burst stale chimes
-        lastChimedEpoch = Math.floor(Date.now() / 1000)
-        lastPerfSec = performance.now() / 1000
+    paintCurrentFrame = drawFrame
+
+    const renderFrame = () => {
+      if (isDisposed || !isVisible) {
+        rafId = 0
+        return
+      }
+      drawFrame()
+      if (!isDisposed && isVisible) {
         rafId = window.requestAnimationFrame(renderFrame)
       }
     }
-    document.addEventListener('visibilitychange', onVisibilityChange)
 
-    if (!document.hidden) {
+    const stopVisibilityObserver = observeElementVisibility(
+      container,
+      (visible) => {
+        isVisible = visible
+        if (!visible) {
+          if (rafId !== 0) {
+            window.cancelAnimationFrame(rafId)
+            rafId = 0
+          }
+        } else if (!isDisposed && rafId === 0) {
+          // Sync chime epoch on return so we never burst stale chimes
+          lastChimedEpoch = Math.floor(Date.now() / 1000)
+          lastPerfSec = performance.now() / 1000
+          rafId = window.requestAnimationFrame(renderFrame)
+        }
+      },
+    )
+
+    if (isVisible) {
       rafId = window.requestAnimationFrame(renderFrame)
     }
 
@@ -3402,7 +3421,8 @@ export function ShadowPuppetClock({
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId)
       }
-      document.removeEventListener('visibilitychange', onVisibilityChange)
+      stopVisibilityObserver()
+      stopDprObserver()
       window.removeEventListener('resize', syncCanvasSize)
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerleave', onPointerLeave)

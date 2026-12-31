@@ -995,7 +995,7 @@ export function AudioWaveformTrimmerTool() {
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
-              className="h-[168px] w-full cursor-ew-resize touch-none rounded-lg border border-[var(--pt-border)]"
+              className="h-[168px] w-full cursor-ew-resize touch-pan-y rounded-lg border border-[var(--pt-border)]"
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pt-ink-muted)]">
               <span>{copy.dragHint}</span>

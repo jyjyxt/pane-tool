@@ -21,6 +21,10 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import {
+  observeDevicePixelRatio,
+  observeElementVisibility,
+} from '#/lib/canvasRuntime'
 import { downloadBlob } from '#/lib/download'
 import { useTheme } from '#/themes/ThemeProvider'
 import { AudioFrequencyDial } from '#/tools/audio/AudioFrequencyDial'
@@ -651,10 +655,13 @@ export function AudioToneGeneratorTool() {
     }
   }, [])
 
-  // Keep oscilloscope canvas crisp at HiDPI across viewport resizes
+  // Keep oscilloscope canvas crisp at HiDPI across viewport & DPR changes
+  const [dprTick, setDprTick] = useState(0)
+  const scopeVisibleRef = useRef(true)
+
   useEffect(() => {
     const box = scopeBoxRef.current
-    if (!box || typeof ResizeObserver === 'undefined') return
+    if (!box) return
     const updateSize = () => {
       const rect = box.getBoundingClientRect()
       const w = Math.max(200, Math.round(rect.width))
@@ -664,9 +671,14 @@ export function AudioToneGeneratorTool() {
       )
     }
     updateSize()
-    const observer = new ResizeObserver(updateSize)
-    observer.observe(box)
-    return () => observer.disconnect()
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSize) : null
+    observer?.observe(box)
+    const stopDpr = observeDevicePixelRatio(() => setDprTick((t) => t + 1))
+    return () => {
+      observer?.disconnect()
+      stopDpr()
+    }
   }, [fullscreen.isFullscreen])
 
   const drawScope = useCallback(() => {
@@ -765,7 +777,11 @@ export function AudioToneGeneratorTool() {
         setLiveFreqReadout(Math.round(cur))
       }
 
-      rafRef.current = requestAnimationFrame(drawScope)
+      if (scopeVisibleRef.current) {
+        rafRef.current = requestAnimationFrame(drawScope)
+      } else {
+        rafRef.current = null
+      }
     } else {
       const previewWave: WaveKind = mode === 'binaural' ? 'sine' : wave
       const cycles = mode === 'binaural' ? 4 : 3
@@ -781,6 +797,7 @@ export function AudioToneGeneratorTool() {
       ctx2d.restore()
     }
   }, [
+    dprTick,
     isPlaying,
     mode,
     resolvedColorMode,
@@ -796,8 +813,23 @@ export function AudioToneGeneratorTool() {
   ])
 
   useEffect(() => {
+    const box = scopeBoxRef.current
     drawScope()
+    const stopVis = box
+      ? observeElementVisibility(box, (visible) => {
+          scopeVisibleRef.current = visible
+          if (!visible) {
+            if (rafRef.current !== null) {
+              cancelAnimationFrame(rafRef.current)
+              rafRef.current = null
+            }
+          } else if (rafRef.current === null) {
+            drawScope()
+          }
+        })
+      : () => {}
     return () => {
+      stopVis()
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current)
         rafRef.current = null
