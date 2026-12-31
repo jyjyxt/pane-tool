@@ -7,6 +7,7 @@ import {
   Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -85,6 +86,11 @@ const COPY: Record<
     crankHint: string
     spinningLabel: string
     emptyPoolMsg: string
+    resultTitleOne: string
+    resultTitleMulti: (n: number) => string
+    pullAgainOne: string
+    pullAgainFive: string
+    closeResult: string
     exportCsv: string
     copyMd: string
     clearLog: string
@@ -121,6 +127,11 @@ const COPY: Record<
     crankHint: 'Click the crank, button, or press Space to dispense a CSPRNG capsule',
     spinningLabel: 'Dispensing…',
     emptyPoolMsg: 'Globe is empty! Click Refill Globe to reload all capsules.',
+    resultTitleOne: 'Capsule Opened',
+    resultTitleMulti: (n) => `${n} Capsules Opened`,
+    pullAgainOne: 'Pull Again',
+    pullAgainFive: 'Pull ×5 Again',
+    closeResult: 'Close',
     exportCsv: 'Export CSV',
     copyMd: 'Copy Markdown',
     clearLog: 'Clear Log',
@@ -160,6 +171,11 @@ const COPY: Record<
     crankHint: '点击旋钮、按钮或按 Space 键，通过加密随机数掉出一颗扭蛋',
     spinningLabel: '滚落中…',
     emptyPoolMsg: '球仓已空！点击“重新装满”即可重置全部胶囊。',
+    resultTitleOne: '扭蛋已开启',
+    resultTitleMulti: (n) => `开启 ${n} 颗扭蛋`,
+    pullAgainOne: '再拧一次',
+    pullAgainFive: '再抽五连',
+    closeResult: '关闭',
     exportCsv: '导出 CSV',
     copyMd: '复制 Markdown',
     clearLog: '清空记录',
@@ -199,6 +215,11 @@ const COPY: Record<
     crankHint: 'ハンドル／ボタンをクリック、または Space キーで公平に排出',
     spinningLabel: '排出中…',
     emptyPoolMsg: 'カプセルが空になりました！「補充する」で補充できます。',
+    resultTitleOne: 'カプセル開封',
+    resultTitleMulti: (n) => `${n} 個のカプセルを開封`,
+    pullAgainOne: 'もう1回',
+    pullAgainFive: 'もう5連',
+    closeResult: '閉じる',
     exportCsv: 'CSV 書き出し',
     copyMd: 'Markdown コピー',
     clearLog: '履歴クリア',
@@ -275,10 +296,13 @@ export function CapsuleGachaponPickerTool() {
   const [isDispensing, setIsDispensing] = useState(false)
   const [consumedMap, setConsumedMap] = useState<Record<string, number>>({})
   const [latestBatch, setLatestBatch] = useState<PullRecord[]>([])
+  const [resultOpen, setResultOpen] = useState(false)
   const [history, setHistory] = useState<PullRecord[]>([])
   const nextIdRef = useRef(1)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const dispenseTimerRef = useRef<number | null>(null)
+  const soundEnabledRef = useRef(soundEnabled)
+  soundEnabledRef.current = soundEnabled
 
   const cancelDispense = useCallback(() => {
     if (dispenseTimerRef.current !== null) {
@@ -293,6 +317,9 @@ export function CapsuleGachaponPickerTool() {
       if (dispenseTimerRef.current !== null) {
         window.clearTimeout(dispenseTimerRef.current)
         dispenseTimerRef.current = null
+      }
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close().catch(() => {})
       }
     }
   }, [])
@@ -336,70 +363,70 @@ export function CapsuleGachaponPickerTool() {
     })
   }, [remainingSpecs])
 
-  const playSound = useCallback(
-    (kind: 'ratchet' | 'drop' | 'ssr') => {
-      if (!soundEnabled || typeof window === 'undefined') return
-      try {
-        if (!audioCtxRef.current) {
-          const AudioCtx =
-            window.AudioContext ||
-            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-          audioCtxRef.current = new AudioCtx()
-        }
-        const ctx = audioCtxRef.current
-        if (ctx.state === 'suspended') void ctx.resume()
-        const now = ctx.currentTime
+  const playSound = useCallback((kind: 'ratchet' | 'drop' | 'ssr') => {
+    if (!soundEnabledRef.current || typeof window === 'undefined') return
+    try {
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+        audioCtxRef.current = new AudioCtx()
+      }
+      const ctx = audioCtxRef.current
+      if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
+        void ctx.resume().catch(() => {})
+      }
+      const now = ctx.currentTime
 
-        if (kind === 'ratchet') {
-          for (let i = 0; i < 4; i++) {
-            const osc = ctx.createOscillator()
-            const g = ctx.createGain()
-            osc.type = 'triangle'
-            osc.frequency.setValueAtTime(220 + i * 35, now + i * 0.08)
-            g.gain.setValueAtTime(0.12, now + i * 0.08)
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.05)
-            osc.connect(g)
-            g.connect(ctx.destination)
-            osc.start(now + i * 0.08)
-            osc.stop(now + i * 0.08 + 0.06)
-          }
-        } else if (kind === 'drop') {
+      if (kind === 'ratchet') {
+        for (let i = 0; i < 4; i++) {
           const osc = ctx.createOscillator()
           const g = ctx.createGain()
-          osc.type = 'sine'
-          osc.frequency.setValueAtTime(520, now)
-          osc.frequency.exponentialRampToValueAtTime(780, now + 0.14)
-          g.gain.setValueAtTime(0.15, now)
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22)
+          osc.type = 'triangle'
+          osc.frequency.setValueAtTime(220 + i * 35, now + i * 0.08)
+          g.gain.setValueAtTime(0.12, now + i * 0.08)
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.05)
           osc.connect(g)
           g.connect(ctx.destination)
-          osc.start(now)
-          osc.stop(now + 0.24)
-        } else {
-          const notes = [523.25, 659.25, 783.99, 1046.5]
-          notes.forEach((freq, idx) => {
-            const osc = ctx.createOscillator()
-            const g = ctx.createGain()
-            osc.type = 'triangle'
-            osc.frequency.setValueAtTime(freq, now + idx * 0.07)
-            g.gain.setValueAtTime(0.14, now + idx * 0.07)
-            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.28)
-            osc.connect(g)
-            g.connect(ctx.destination)
-            osc.start(now + idx * 0.07)
-            osc.stop(now + idx * 0.07 + 0.3)
-          })
+          osc.start(now + i * 0.08)
+          osc.stop(now + i * 0.08 + 0.06)
         }
-      } catch {
-        // Ignore audio errors
+      } else if (kind === 'drop') {
+        const osc = ctx.createOscillator()
+        const g = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(520, now)
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.14)
+        g.gain.setValueAtTime(0.15, now)
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22)
+        osc.connect(g)
+        g.connect(ctx.destination)
+        osc.start(now)
+        osc.stop(now + 0.24)
+      } else {
+        const notes = [523.25, 659.25, 783.99, 1046.5]
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator()
+          const g = ctx.createGain()
+          osc.type = 'triangle'
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07)
+          g.gain.setValueAtTime(0.14, now + idx * 0.07)
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.28)
+          osc.connect(g)
+          g.connect(ctx.destination)
+          osc.start(now + idx * 0.07)
+          osc.stop(now + idx * 0.07 + 0.3)
+        })
       }
-    },
-    [soundEnabled],
-  )
+    } catch {
+      // Ignore audio errors
+    }
+  }, [])
 
   const handleDispense = useCallback(
     (times: number) => {
       if (isDispensing || remainingSpecs.length === 0) return
+      setResultOpen(false)
       setIsDispensing(true)
       setCrankAngle((a) => a + 360)
       playSound('ratchet')
@@ -456,6 +483,7 @@ export function CapsuleGachaponPickerTool() {
         }
         const reversedDrawn = [...drawn].reverse()
         setLatestBatch(drawn)
+        setResultOpen(drawn.length > 0)
         setHistory((prev) => [...reversedDrawn, ...prev])
         setIsDispensing(false)
         playSound(drawn.some((d) => d.rarity === 'SSR') ? 'ssr' : 'drop')
@@ -466,6 +494,11 @@ export function CapsuleGachaponPickerTool() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && resultOpen) {
+        event.preventDefault()
+        setResultOpen(false)
+        return
+      }
       if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) {
         return
       }
@@ -476,12 +509,13 @@ export function CapsuleGachaponPickerTool() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleDispense])
+  }, [handleDispense, resultOpen])
 
   const handleRefill = () => {
     cancelDispense()
     setConsumedMap({})
     setLatestBatch([])
+    setResultOpen(false)
   }
 
   const applyPreset = (sample: string, targetMode: PoolMode) => {
@@ -490,6 +524,7 @@ export function CapsuleGachaponPickerTool() {
     setRawInput(sample)
     setConsumedMap({})
     setLatestBatch([])
+    setResultOpen(false)
   }
 
   const ssrHits = useMemo(
@@ -522,8 +557,8 @@ export function CapsuleGachaponPickerTool() {
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      {/* Primary Interactive Gachapon Stage */}
-      <ToolPanel className="lg:flex lg:flex-1 lg:flex-col">
+      {/* Primary Interactive Gachapon Stage (fixed desktop min-h so below-the-fold log never squeezes stage) */}
+      <ToolPanel className="lg:flex lg:min-h-[calc(100svh-13rem)] lg:flex-col">
         {/* Single-Row Studio Control Bar */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -561,11 +596,9 @@ export function CapsuleGachaponPickerTool() {
                 {c.globeCount(mode === 'finite' ? totalRemaining : '∞')}
               </span>
             </ToolBadge>
-            {history.length > 0 && (
-              <ToolBadge tone="neutral">
-                <span className="pt-mono tabular-nums">{c.pullsCount(history.length)}</span>
-              </ToolBadge>
-            )}
+            <ToolBadge tone="neutral">
+              <span className="pt-mono tabular-nums">{c.pullsCount(history.length)}</span>
+            </ToolBadge>
             {ssrHits > 0 && <ToolBadge tone="accent">SSR ×{ssrHits}</ToolBadge>}
           </div>
 
@@ -640,6 +673,7 @@ export function CapsuleGachaponPickerTool() {
                       cancelDispense()
                       setMode(m)
                       setConsumedMap({})
+                      setResultOpen(false)
                     }}
                     className={cn(
                       'cursor-pointer rounded-[var(--pt-radius-pill)] px-2.5 py-1 text-xs font-semibold transition-colors',
@@ -691,6 +725,7 @@ export function CapsuleGachaponPickerTool() {
                   cancelDispense()
                   setRawInput(e.target.value)
                   setConsumedMap({})
+                  setResultOpen(false)
                 }}
                 className="pt-mono text-xs"
               />
@@ -698,8 +733,8 @@ export function CapsuleGachaponPickerTool() {
           </div>
         )}
 
-        {/* Centerpiece: Gachapon Machine SVG + Primary Action Row + Cracked Capsule Reveal */}
-        <div className="flex flex-col items-center gap-3 py-1 lg:my-auto">
+        {/* Centerpiece: Gachapon Machine SVG + Primary Action Row + Pop-out Reveal Overlay */}
+        <div className="relative flex flex-1 flex-col items-center justify-center gap-3 py-1">
           <div className="relative flex w-full max-w-[260px] justify-center sm:max-w-[290px] lg:max-w-[min(310px,calc((100svh-25rem)*0.811))]">
             <svg
               viewBox="0 0 300 370"
@@ -841,9 +876,13 @@ export function CapsuleGachaponPickerTool() {
                 strokeWidth="2"
               />
 
-              {/* Dropped capsule preview inside chute */}
+              {/* Dropped capsule preview inside chute (click to re-open latest result) */}
               {latestBatch.length > 0 && !isDispensing && (
-                <g transform="translate(150, 322)">
+                <g
+                  transform="translate(150, 322)"
+                  onClick={() => setResultOpen(true)}
+                  className="cursor-pointer"
+                >
                   <circle r="14" fill="#ffffff" stroke="#111" strokeWidth="1.5" />
                   <path
                     d="M -14 0 A 14 14 0 0 1 14 0 Z"
@@ -883,40 +922,135 @@ export function CapsuleGachaponPickerTool() {
             )}
           </div>
 
-          {/* Empty Pool Warning or Latest Cracked Capsule Cards */}
-          {totalRemaining === 0 ? (
-            <p className="text-center text-xs font-medium text-[var(--pt-danger)]">
-              {c.emptyPoolMsg}
-            </p>
-          ) : latestBatch.length > 0 ? (
-            <div className="flex w-full max-w-xl flex-wrap items-center justify-center gap-2">
-              {latestBatch.map((item) => (
-                <div
-                  key={item.id}
-                  className="inline-flex items-center gap-2 rounded-[var(--pt-radius-card)] border border-[var(--pt-border-strong)] bg-[var(--pt-surface-alt)] px-3 py-1.5"
-                >
-                  <span
-                    className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/20"
-                    style={{
-                      background: `linear-gradient(180deg, ${item.color} 50%, #ffffff 50%)`,
-                    }}
-                  />
-                  <span className="text-xs font-semibold text-[var(--pt-ink)]">{item.label}</span>
-                  <ToolBadge
-                    tone={
-                      item.rarity === 'SSR'
-                        ? 'accent'
-                        : item.rarity === 'SR'
-                          ? 'accent2'
-                          : 'neutral'
-                    }
+          {/* Fixed-Height Empty Pool Notice Slot (zero vertical shift) */}
+          <div className="flex min-h-[20px] items-center justify-center">
+            {totalRemaining === 0 && (
+              <p className="text-center text-xs font-medium text-[var(--pt-danger)]">
+                {c.emptyPoolMsg}
+              </p>
+            )}
+          </div>
+
+          {/* Pop-out Single/Multi Capsule Result Overlay (zero layout shift) */}
+          {resultOpen && latestBatch.length > 0 && (
+            <div
+              role="dialog"
+              aria-label={
+                latestBatch.length === 1
+                  ? c.resultTitleOne
+                  : c.resultTitleMulti(latestBatch.length)
+              }
+              onClick={() => setResultOpen(false)}
+              className="absolute inset-0 z-20 flex items-center justify-center rounded-[var(--pt-radius-card)] bg-[var(--pt-surface)]/75 p-3 backdrop-blur-[2px]"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex max-h-full w-full max-w-md flex-col gap-3 overflow-y-auto rounded-[var(--pt-radius-card)] border-2 border-[var(--pt-border-strong)] bg-[var(--pt-surface-elevated)] p-4 shadow-xl"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-2">
+                  <span className="pt-label text-[var(--pt-ink-muted)]">
+                    {latestBatch.length === 1
+                      ? c.resultTitleOne
+                      : c.resultTitleMulti(latestBatch.length)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setResultOpen(false)}
+                    aria-label={c.closeResult}
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--pt-ink-muted)] transition-colors hover:bg-[var(--pt-surface-alt)] hover:text-[var(--pt-ink)]"
                   >
-                    {item.rarity}
-                  </ToolBadge>
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-              ))}
+
+                {latestBatch.length === 1 ? (
+                  <div className="flex flex-col items-center gap-2.5 py-2 text-center">
+                    <span
+                      className="inline-block h-12 w-12 rounded-full border-2 border-[var(--pt-border-strong)] shadow-sm"
+                      style={{
+                        background: `linear-gradient(180deg, ${latestBatch[0].color} 50%, #ffffff 50%)`,
+                      }}
+                    />
+                    <ToolBadge
+                      tone={
+                        latestBatch[0].rarity === 'SSR'
+                          ? 'accent'
+                          : latestBatch[0].rarity === 'SR'
+                            ? 'accent2'
+                            : 'neutral'
+                      }
+                    >
+                      {latestBatch[0].rarity}
+                    </ToolBadge>
+                    <p className="pt-display text-lg font-bold leading-snug text-[var(--pt-ink)]">
+                      {latestBatch[0].label}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {latestBatch.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-[var(--pt-radius-card)] border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className="inline-block h-4 w-4 shrink-0 rounded-full border border-black/25"
+                            style={{
+                              background: `linear-gradient(180deg, ${item.color} 50%, #ffffff 50%)`,
+                            }}
+                          />
+                          <span className="truncate text-sm font-semibold text-[var(--pt-ink)]">
+                            {item.label}
+                          </span>
+                        </div>
+                        <ToolBadge
+                          tone={
+                            item.rarity === 'SSR'
+                              ? 'accent'
+                              : item.rarity === 'SR'
+                                ? 'accent2'
+                                : 'neutral'
+                          }
+                        >
+                          {item.rarity}
+                        </ToolBadge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[var(--pt-border-subtle)] pt-2.5">
+                  {totalRemaining > 0 ? (
+                    <ToolButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleDispense(latestBatch.length > 1 ? 5 : 1)}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>
+                        {latestBatch.length > 1 ? c.pullAgainFive : c.pullAgainOne}
+                      </span>
+                    </ToolButton>
+                  ) : (
+                    mode === 'finite' && (
+                      <ToolButton variant="primary" size="sm" onClick={handleRefill}>
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>{c.refillBtn}</span>
+                      </ToolButton>
+                    )
+                  )}
+                  <ToolButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setResultOpen(false)}
+                  >
+                    <span>{c.closeResult}</span>
+                  </ToolButton>
+                </div>
+              </div>
             </div>
-          ) : null}
+          )}
         </div>
       </ToolPanel>
 
