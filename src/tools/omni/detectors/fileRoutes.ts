@@ -163,9 +163,9 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
             toolId: 'workflows',
             route: 'workflows',
             label: {
-              en: 'Image Recipe Pipeline',
-              'zh-CN': '图像配方流水线',
-              ja: '画像レシピパイプライン',
+              en: 'Batch Image Processor',
+              'zh-CN': '图片批处理',
+              ja: '画像一括処理',
             },
           },
           {

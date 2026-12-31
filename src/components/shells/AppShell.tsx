@@ -8,8 +8,8 @@ import {
   Columns2,
   Download,
   Flame,
-  GitBranch,
   Home,
+  Images,
   LayoutGrid,
   Menu,
   Radio,
@@ -75,8 +75,8 @@ const WORKFLOWS_NAV_COPY: Record<
     menuLabel: 'Tools',
     searchPrompt: (count) =>
       count > 0 ? `Search ${count} tools or paste…` : 'Search tools or paste…',
-    label: 'Image Recipes',
-    badge: 'FLOW',
+    label: 'Batch Images',
+    badge: 'BATCH',
     airlockLabel: 'AI Privacy Airlock',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
@@ -100,8 +100,8 @@ const WORKFLOWS_NAV_COPY: Record<
     menuLabel: '工具',
     searchPrompt: (count) =>
       count > 0 ? `搜索 ${count} 个工具或粘贴内容…` : '搜索工具或粘贴内容…',
-    label: '配方流水线',
-    badge: 'FLOW',
+    label: '图片批处理',
+    badge: '批量',
     airlockLabel: 'AI 隐私气闸舱',
     airpaneLabel: '双屏虫洞 P2P',
     airpaneBadge: 'P2P',
@@ -125,8 +125,8 @@ const WORKFLOWS_NAV_COPY: Record<
     menuLabel: 'ツール',
     searchPrompt: (count) =>
       count > 0 ? `${count}件のツールを検索・貼付…` : 'ツールを検索・貼付…',
-    label: '画像レシピ',
-    badge: 'FLOW',
+    label: '画像一括処理',
+    badge: '一括',
     airlockLabel: 'AI エアロック',
     airpaneLabel: 'AirPane P2P',
     airpaneBadge: 'P2P',
@@ -419,7 +419,7 @@ export function AppShell({
           data-active={isWorkflows}
           onClick={closeMenus}
         >
-          <GitBranch className="h-4 w-4 shrink-0" />
+          <Images className="h-4 w-4 shrink-0" />
           <span className="flex-1 truncate">{workflowsNavCopy.label}</span>
           <span className="shrink-0 pt-mono text-[0.75rem] tracking-normal opacity-70">
             {workflowsNavCopy.badge}

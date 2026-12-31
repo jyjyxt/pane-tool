@@ -4,7 +4,7 @@ import {
   Clock,
   FileImage,
   Flame,
-  GitBranch,
+  Images,
   QrCode,
   Radio,
   Upload,
@@ -76,11 +76,11 @@ const WORKBENCH_DECK_COPY: Record<
     sectionEyebrow: 'Signature Workflows · Drop Files Directly on Any Card',
     dropHintBadge: 'DROP READY',
     workflows: {
-      badge: 'FLOW · BATCH',
-      title: 'Image Recipes',
-      desc: 'Chain resize, crop, watermark, filters & compression into one reusable batch pipeline.',
-      cta: 'Open Pipeline',
-      dropCue: 'Drop images to run recipe',
+      badge: 'BATCH · MULTI-STEP',
+      title: 'Batch Image Processor',
+      desc: 'Resize, crop, filter, watermark, strip EXIF & compress a whole batch of photos in one pass.',
+      cta: 'Batch Process',
+      dropCue: 'Drop images to batch process',
     },
     airpane: {
       badge: 'P2P · RADAR & QR',
@@ -119,11 +119,11 @@ const WORKBENCH_DECK_COPY: Record<
     sectionEyebrow: '高阶工作流 · 直接把文件拖到卡片上就能开跑',
     dropHintBadge: '支持拖放直达',
     workflows: {
-      badge: 'FLOW · 批量串行',
-      title: '图像配方流水线',
-      desc: '把缩放、裁切、滤镜、水印和压缩串成一条流水线，整批图片或文件夹一键跑完，还能分享配方。',
-      cta: '进入流水线',
-      dropCue: '松手直接进入批量配方',
+      badge: '批量 · 一键修图',
+      title: '图片批处理',
+      desc: '一次把多张图片统一改尺寸、裁切、调色、加水印、去 EXIF 并压缩导出，支持整文件夹与预设。',
+      cta: '开始批处理',
+      dropCue: '松手直接批量处理图片',
     },
     airpane: {
       badge: 'P2P · 免扫码直传',
@@ -162,11 +162,11 @@ const WORKBENCH_DECK_COPY: Record<
     sectionEyebrow: 'ワークフロー · カードへ直接ドロップして即実行',
     dropHintBadge: 'ドロップ対応',
     workflows: {
-      badge: 'FLOW · 一括処理',
-      title: '画像レシピ連携',
-      desc: 'リサイズ・切抜・透かし・圧縮を 1 本のパイプラインに連結し、大量画像を一括処理。',
-      cta: 'レシピを開く',
-      dropCue: 'ドロップして一括実行',
+      badge: '一括 · まとめ編集',
+      title: '画像一括処理',
+      desc: 'リサイズ・切り抜き・色調補正・透かし・EXIF削除・圧縮を複数画像へ一括適用します。',
+      cta: '一括処理を開く',
+      dropCue: 'ドロップして画像を一括処理',
     },
     airpane: {
       badge: 'P2P · 自動検出転送',
@@ -207,7 +207,7 @@ type SuperCardId = 'workflows' | 'airpane' | 'image-converter' | 'drop' | 'qr-co
 
 type SuperCardBase = {
   id: SuperCardId
-  icon: typeof GitBranch
+  icon: typeof Images
   badge: string
   live?: boolean
   title: string
@@ -384,7 +384,7 @@ export function WorkbenchDeck({
       kind: 'module',
       id: 'workflows',
       to: '/workflows',
-      icon: GitBranch,
+      icon: Images,
       badge: copy.workflows.badge,
       title: copy.workflows.title,
       desc: copy.workflows.desc,

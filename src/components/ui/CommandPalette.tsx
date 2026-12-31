@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   Flame,
-  GitBranch,
+  Images,
   Lock,
   Moon,
   Radio,
@@ -45,7 +45,7 @@ import {
 
 const MODULE_ICONS: Record<StandaloneModuleSearchEntry['id'], typeof Radio> = {
   airpane: Radio,
-  workflows: GitBranch,
+  workflows: Images,
   airlock: Lock,
   drop: Flame,
   hookbin: Webhook,

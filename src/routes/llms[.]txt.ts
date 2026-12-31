@@ -26,7 +26,7 @@ async function buildLlmsTxt(): Promise<string> {
     '- **Hardware-Accelerated Video Pipeline**: Video tools use browser-native WebCodecs (via Mediabunny) with automatic FFmpeg.wasm fallback for broad container compatibility (MP4, WebM, MOV, MKV, AVI, GIF).',
     `- **Canonical URL**: ${SITE_URL}/`,
     `- **Full Technical Reference (Specs & Workflows)**: ${SITE_URL}/llms-full.txt`,
-    `- **Image Recipe Pipeline**: ${SITE_URL}/workflows`,
+    `- **Batch Image Processor (Resize, Watermark, EXIF & Compress)**: ${SITE_URL}/workflows`,
     `- **AI Privacy Airlock (Reversible Local Redaction)**: ${SITE_URL}/airlock`,
     `- **AirPane (Free Browser AirDrop Alternative & Zero-Cloud WebRTC P2P File/Folder Transfer)**: ${SITE_URL}/airpane`,
     `- **GhostDrop (Zero-Knowledge Burn-After-Reading Passwords, ID Photos & Files up to 5 MB)**: ${SITE_URL}/drop`,

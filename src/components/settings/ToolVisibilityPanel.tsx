@@ -6,7 +6,7 @@ import {
   Eye,
   EyeOff,
   Flame,
-  GitBranch,
+  Images,
   Lock,
   Radio,
   Search,
@@ -64,9 +64,9 @@ const FEATURED_MODULES_COPY: Record<
         description: 'Show your bookmarked tools shortcut in the sidebar.',
       },
       workflows: {
-        badge: 'FLOW',
-        name: 'Image Recipes',
-        description: 'Batch image resize, crop, watermark & compression pipeline.',
+        badge: 'BATCH',
+        name: 'Batch Image Processor',
+        description: 'Batch resize, crop, filter, watermark, strip EXIF & compress photos in one pass.',
       },
       airlock: {
         badge: 'SAFE',
@@ -102,9 +102,9 @@ const FEATURED_MODULES_COPY: Record<
         description: '在侧边栏显示已收藏工具的快捷入口。',
       },
       workflows: {
-        badge: 'FLOW',
-        name: '配方流水线',
-        description: '把缩放、裁切、水印、压缩串成批量图像处理流水线。',
+        badge: '批量',
+        name: '图片批处理',
+        description: '一次把多张图片统一改尺寸、裁切、调色、加水印、去 EXIF 并压缩导出。',
       },
       airlock: {
         badge: 'SAFE',
@@ -140,9 +140,9 @@ const FEATURED_MODULES_COPY: Record<
         description: 'サイドバーにお気に入りツールの入口を表示します。',
       },
       workflows: {
-        badge: 'FLOW',
-        name: '画像レシピ',
-        description: 'リサイズ・切抜・透かし・圧縮を一括実行する画像パイプライン。',
+        badge: '一括',
+        name: '画像一括処理',
+        description: 'リサイズ・切り抜き・透かし・圧縮をまとめて一括処理。',
       },
       airlock: {
         badge: 'SAFE',
@@ -168,9 +168,9 @@ const FEATURED_MODULES_COPY: Record<
   },
 }
 
-const FEATURED_MODULE_ICONS: Record<FeaturedModuleId, typeof GitBranch> = {
+const FEATURED_MODULE_ICONS: Record<FeaturedModuleId, typeof Images> = {
   saved: Bookmark,
-  workflows: GitBranch,
+  workflows: Images,
   airlock: Lock,
   airpane: Radio,
   drop: Flame,

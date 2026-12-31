@@ -272,6 +272,63 @@ export const BUILTIN_RECIPE_PRESETS: readonly RecipePresetItem[] = [
   },
 ] as const
 
+export function matchesRecipePreset(
+  current: ImageRecipe,
+  target: ImageRecipe,
+): boolean {
+  if (current.resize.enabled !== target.resize.enabled) return false
+  if (
+    current.resize.enabled &&
+    (current.resize.mode !== target.resize.mode ||
+      current.resize.maxWidth !== target.resize.maxWidth ||
+      current.resize.maxHeight !== target.resize.maxHeight)
+  ) {
+    return false
+  }
+
+  if (current.filter.enabled !== target.filter.enabled) return false
+  if (
+    current.filter.enabled &&
+    (current.filter.preset !== target.filter.preset ||
+      current.filter.brightness !== target.filter.brightness ||
+      current.filter.contrast !== target.filter.contrast)
+  ) {
+    return false
+  }
+
+  if (current.watermark.enabled !== target.watermark.enabled) return false
+  if (current.watermark.enabled) {
+    const textMatches =
+      target.watermark.text === ''
+        ? true
+        : current.watermark.text === target.watermark.text
+    if (
+      !textMatches ||
+      current.watermark.tiled !== target.watermark.tiled ||
+      (!current.watermark.tiled &&
+        current.watermark.position !== target.watermark.position) ||
+      (current.watermark.tiled &&
+        current.watermark.density !== target.watermark.density) ||
+      current.watermark.angle !== target.watermark.angle ||
+      Math.round(current.watermark.opacity * 100) !==
+        Math.round(target.watermark.opacity * 100) ||
+      current.watermark.size !== target.watermark.size ||
+      current.watermark.color.toLowerCase() !== target.watermark.color.toLowerCase()
+    ) {
+      return false
+    }
+  }
+
+  if (current.export.format !== target.export.format) return false
+  if (
+    current.export.format !== 'image/png' &&
+    current.export.quality !== target.export.quality
+  ) {
+    return false
+  }
+  return true
+}
+
 function clampNum(v: unknown, min: number, max: number, fallback: number): number {
   const n = typeof v === 'number' ? v : Number(v)
   if (!Number.isFinite(n)) return fallback

@@ -3,8 +3,8 @@ import {
   ArrowRight,
   Check,
   Flame,
-  GitBranch,
   Image as ImageIcon,
+  Images,
   Lock,
   Radio,
   Sparkles,
@@ -169,7 +169,7 @@ const DEMO_UTM_LINK =
  */
 const OMNI_MODULE_ICONS: Record<StandaloneModuleSearchEntry['id'], typeof Radio> = {
   airpane: Radio,
-  workflows: GitBranch,
+  workflows: Images,
   airlock: Lock,
   drop: Flame,
   hookbin: Webhook,

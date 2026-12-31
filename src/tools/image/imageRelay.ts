@@ -69,7 +69,7 @@ export const IMAGE_RELAY_TARGETS: readonly RelayTargetDef[] = [
   {
     id: 'workflows',
     route: 'workflows',
-    label: { en: 'Recipe Pipeline', 'zh-CN': '配方流水线', ja: 'レシピ連携' },
+    label: { en: 'Batch Process', 'zh-CN': '图片批处理', ja: '画像一括処理' },
   },
   {
     id: 'airlock',

@@ -1,37 +1,39 @@
 import { Link } from '@tanstack/react-router'
 import {
+  AlertCircle,
   ArrowLeft,
-  ArrowUpRight,
   Check,
+  ChevronDown,
   Download,
-  GitBranch,
+  Eye,
+  FolderOpen,
+  FolderSync,
+  ImagePlus,
+  Images,
   Link2,
+  Loader2,
+  Package,
   RotateCcw,
-  SlidersHorizontal,
   Sparkles,
+  Trash2,
+  Upload,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ToolCoCreationSection } from '#/components/catalog/ToolCoCreationSection'
-import {
-  StatTile,
-  ToolBadge,
-  ToolButton,
-  ToolField,
-  ToolInput,
-  ToolPanel,
-  ToolSelect,
-  ToolToggle,
-  cn,
-} from '#/components/ui/Primitives'
+import { ToolBadge, ToolButton, cn } from '#/components/ui/Primitives'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
-import type { LocaleId } from '#/i18n/types'
 import { useShortcutLabels } from '#/lib/shortcuts'
-import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
-import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
-import { ImageFormatPicker } from '#/tools/image/ImageFormatPicker'
+import { CheckerboardStage } from '#/tools/image/ImageDropzone'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
+  LocalFolderActionButtons,
+  useLocalFolderSupport,
+} from '#/tools/image/LocalFolderBatchControls'
+import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
+import {
   FORMAT_META,
+  createSampleImageFile,
   detectWebpSupport,
   downloadBlob,
   formatBytes,
@@ -40,348 +42,47 @@ import {
   type LoadedImage,
   type OutputImageFormat,
 } from '#/tools/image/imageUtils'
+import { pickLocalDirectory, scanDirectoryImages } from '#/tools/image/localFolderFs'
 import {
   BUILTIN_RECIPE_PRESETS,
   DEFAULT_IMAGE_RECIPE,
   decodeRecipeFromQuery,
   encodeRecipeToQuery,
+  matchesRecipePreset,
   runImageRecipe,
   type ImageRecipe,
-  type RecipeExportFormat,
   type RecipeFilterPreset,
-  type RecipeResizeMode,
   type RecipeWatermarkPos,
 } from '#/tools/image/recipeEngine'
+import { createStoreZip } from '#/tools/image/zipUtils'
+import { extractDroppedFiles } from '#/tools/omni/dropFiles'
+import {
+  clearRecentFileRelayMeta,
+  useRelayedFiles,
+  useToolRelayScope,
+} from '#/tools/omni/payloadRelay'
+import {
+  WorkflowStepsPanel,
+  type ExpandedStepsState,
+} from './WorkflowStepsPanel'
+import { WORKFLOW_COPY } from './workflowsCopy'
+import type { ChangeEvent, DragEvent } from 'react'
 
-const WORKFLOW_COPY: Record<
-  LocaleId,
-  {
-    eyebrow: string
-    title: string
-    description: string
-    copyRecipeLink: string
-    copiedRecipeLink: string
-    resetRecipe: string
-    loadedFromLink: string
-    presetsEyebrow: string
-    presetsTitle: string
-    pipelineEyebrow: string
-    pipelineTitle: string
-    previewEyebrow: string
-    previewTitle: string
-    downloadOne: string
-    recipeNameLabel: string
-    step1Title: string
-    step2Title: string
-    step3Title: string
-    step4Title: string
-    enabled: string
-    off: string
-    modeLabel: string
-    modeFit: string
-    modeCover: string
-    maxWidth: string
-    maxHeight: string
-    filterPreset: string
-    filterNone: string
-    filterGrayscale: string
-    filterVivid: string
-    filterWarm: string
-    filterCool: string
-    filterHighContrast: string
-    brightness: (v: number) => string
-    contrast: (v: number) => string
-    watermarkText: string
-    watermarkTextPlaceholder: string
-    watermarkTileToggle: string
-    watermarkDensity: (pct: number) => string
-    watermarkAngle: (deg: number) => string
-    watermarkPos: string
-    posBottomRight: string
-    posBottomLeft: string
-    posTopRight: string
-    posTopLeft: string
-    posCenter: string
-    watermarkOpacity: (pct: number) => string
-    watermarkSize: (px: number) => string
-    watermarkColor: string
-    watermarkStudioHint: string
-    watermarkStudioLink: string
-    outputFormat: string
-    webpUnsupported: string
-    quality: (q: number) => string
-    filenameSuffix: string
-    stripExifNote: string
-    statOriginal: string
-    statOutput: string
-    statDelta: string
-    statDimensions: string
-    savedPct: (pct: string) => string
-    largerPct: (pct: string) => string
-    dropTitle: (pasteKey: string) => string
-    dropSubtitle: string
-    previewEmptyHint: string
-    shareHint: string
-  }
-> = {
-  en: {
-    eyebrow: 'Image Recipe Pipeline',
-    title: 'Multi-Step Image Recipes & Shareable Links',
-    description:
-      'Chain resize/crop, tone filters, watermark, EXIF stripping, and compression into a one-click batch pipeline. Works with local folders and shares via a pure URL — zero backend.',
-    copyRecipeLink: 'Copy Recipe Link',
-    copiedRecipeLink: 'Recipe Link Copied',
-    resetRecipe: 'Reset',
-    loadedFromLink: 'Loaded shared recipe parameters from URL link.',
-    presetsEyebrow: 'Preset Gallery',
-    presetsTitle: 'Ready-to-Use Recipes',
-    pipelineEyebrow: 'Pipeline Steps',
-    pipelineTitle: 'Configure Recipe',
-    previewEyebrow: 'Live Output',
-    previewTitle: 'Preview & Export',
-    downloadOne: 'Download Output',
-    recipeNameLabel: 'Recipe Name',
-    step1Title: '1. Resize / Crop',
-    step2Title: '2. Tone & Filter',
-    step3Title: '3. Text Watermark',
-    step4Title: '4. Format & Compress (EXIF Stripped)',
-    enabled: 'ON',
-    off: 'OFF',
-    modeLabel: 'Sizing Mode',
-    modeFit: 'Fit Within (Keep Ratio)',
-    modeCover: 'Center Crop to Exact Ratio',
-    maxWidth: 'Max / Target Width (px)',
-    maxHeight: 'Max / Target Height (px)',
-    filterPreset: 'Color Preset',
-    filterNone: 'None',
-    filterGrayscale: 'Grayscale',
-    filterVivid: 'Vivid',
-    filterWarm: 'Warm Film',
-    filterCool: 'Cool Crisp',
-    filterHighContrast: 'High Contrast',
-    brightness: (v) => `Brightness: ${v}%`,
-    contrast: (v) => `Contrast: ${v}%`,
-    watermarkText: 'Watermark Text',
-    watermarkTextPlaceholder: '© Your Name or DRAFT',
-    watermarkTileToggle: 'Repeat / Tile across image',
-    watermarkDensity: (pct) => `Repeat Density: ${pct}%`,
-    watermarkAngle: (deg) => `Text Angle: ${deg}°`,
-    watermarkPos: 'Placement',
-    posBottomRight: 'Bottom Right',
-    posBottomLeft: 'Bottom Left',
-    posTopRight: 'Top Right',
-    posTopLeft: 'Top Left',
-    posCenter: 'Center',
-    watermarkOpacity: (pct) => `Opacity: ${pct}%`,
-    watermarkSize: (px) => `Font Size: ${px}px`,
-    watermarkColor: 'Text Color',
-    watermarkStudioHint: 'Need logo stamps, custom fonts, outlines, or blend modes?',
-    watermarkStudioLink: 'Open Image Watermark Studio',
-    outputFormat: 'Output Format',
-    webpUnsupported: 'WebP (Unsupported)',
-    quality: (q) => `Quality: ${q}%`,
-    filenameSuffix: 'Filename Suffix',
-    stripExifNote: 'Canvas re-encoding automatically removes camera EXIF & GPS metadata.',
-    statOriginal: 'Original',
-    statOutput: 'Recipe Output',
-    statDelta: 'Size Change',
-    statDimensions: 'Output Size',
-    savedPct: (pct) => `-${pct}% smaller`,
-    largerPct: (pct) => `+${pct}%`,
-    dropTitle: (pasteKey) =>
-      `Drop images, paste (${pasteKey}), or open a local folder to run this recipe`,
-    dropSubtitle: 'Batch ZIP export, direct local folder write & Watch Folder mode supported',
-    previewEmptyHint: 'Load an image or sample above to preview the pipeline live.',
-    shareHint: 'Share this URL so teammates can run the exact same steps locally:',
-  },
-  'zh-CN': {
-    eyebrow: '图像配方流水线',
-    title: '多步图像配方与一键分享链接',
-    description:
-      '把「改尺寸/裁切 → 滤镜调色 → 文字水印 → 去 EXIF 与压缩转格式」串成一条一键流水线。支持本地文件夹直接批处理/监听，也能生成纯前端配方链接发给别人复用。',
-    copyRecipeLink: '复制配方链接',
-    copiedRecipeLink: '已复制配方链接',
-    resetRecipe: '重置',
-    loadedFromLink: '已从分享链接自动还原配方步骤与参数。',
-    presetsEyebrow: '现成配方库',
-    presetsTitle: '常用场景配方（点一下套用）',
-    pipelineEyebrow: '步骤编排',
-    pipelineTitle: '配置流水线步骤',
-    previewEyebrow: '实时预览',
-    previewTitle: '输出效果与导出',
-    downloadOne: '下载当前结果',
-    recipeNameLabel: '配方名称',
-    step1Title: '1. 尺寸缩放 / 比例裁切',
-    step2Title: '2. 滤镜与明暗调色',
-    step3Title: '3. 文字水印',
-    step4Title: '4. 输出格式与压缩（自动清空 EXIF）',
-    enabled: '已开启',
-    off: '已关闭',
-    modeLabel: '尺寸模式',
-    modeFit: '等比限制在最大宽高内',
-    modeCover: '按目标宽高居中裁切',
-    maxWidth: '目标 / 最大宽度 (px)',
-    maxHeight: '目标 / 最大高度 (px)',
-    filterPreset: '色调预设',
-    filterNone: '原色',
-    filterGrayscale: '黑白灰度',
-    filterVivid: '色彩提鲜',
-    filterWarm: '暖调胶片',
-    filterCool: '冷调通透',
-    filterHighContrast: '高对比度',
-    brightness: (v) => `亮度：${v}%`,
-    contrast: (v) => `对比度：${v}%`,
-    watermarkText: '水印文字',
-    watermarkTextPlaceholder: '输入水印文字，例如 © 你的昵称 / 仅供预览',
-    watermarkTileToggle: '全图平铺重复水印',
-    watermarkDensity: (pct) => `重复密度：${pct}%`,
-    watermarkAngle: (deg) => `文字角度：${deg}°`,
-    watermarkPos: '位置',
-    posBottomRight: '右下角',
-    posBottomLeft: '左下角',
-    posTopRight: '右上角',
-    posTopLeft: '左上角',
-    posCenter: '正中',
-    watermarkOpacity: (pct) => `透明度：${pct}%`,
-    watermarkSize: (px) => `字号：${px}px`,
-    watermarkColor: '文字颜色',
-    watermarkStudioHint: '需要 Logo 水印、多字体、描边、底框或混合模式？',
-    watermarkStudioLink: '打开图片水印工坊',
-    outputFormat: '输出格式',
-    webpUnsupported: 'WebP（不支持）',
-    quality: (q) => `压缩质量：${q}%`,
-    filenameSuffix: '输出文件名后缀',
-    stripExifNote: 'Canvas 重绘会自动清空拍摄设备、GPS 定位等 EXIF 隐私信息。',
-    statOriginal: '原图大小',
-    statOutput: '配方输出',
-    statDelta: '体积变化',
-    statDimensions: '输出分辨率',
-    savedPct: (pct) => `减小 ${pct}%`,
-    largerPct: (pct) => `增加 ${pct}%`,
-    dropTitle: (pasteKey) =>
-      `拖入多张图片、粘贴 (${pasteKey}) 或打开本地文件夹，一键跑完当前配方`,
-    dropSubtitle: '支持批量 ZIP、直接写入本地文件夹与监听文件夹自动处理',
-    previewEmptyHint: '在上方载入图片或点击「加载示例图片」即可实时预览配方效果。',
-    shareHint: '复制下方链接发给同事或存进书签，打开即可直接复用完全一致的步骤与参数：',
-  },
-  ja: {
-    eyebrow: '画像レシピ連携',
-    title: 'マルチステップ画像レシピ＆共有リンク',
-    description:
-      'リサイズ/切抜・フィルター・透かし・EXIF削除・形式変換圧縮を1クリックのパイプラインに統合。ローカルフォルダ一括処理やURL共有（サーバー不要）に対応します。',
-    copyRecipeLink: 'レシピURLをコピー',
-    copiedRecipeLink: 'URLをコピー済み',
-    resetRecipe: 'リセット',
-    loadedFromLink: '共有リンクからレシピ設定を読み込みました。',
-    presetsEyebrow: 'プリセット集',
-    presetsTitle: 'すぐ使える定番レシピ',
-    pipelineEyebrow: 'パイプライン設定',
-    pipelineTitle: 'ステップ編集',
-    previewEyebrow: 'ライブプレビュー',
-    previewTitle: '出力結果と書き出し',
-    downloadOne: 'この画像をダウンロード',
-    recipeNameLabel: 'レシピ名',
-    step1Title: '1. リサイズ / 中央クロップ',
-    step2Title: '2. 色調フィルター',
-    step3Title: '3. テキスト透かし',
-    step4Title: '4. 形式変換・圧縮（EXIF自動削除）',
-    enabled: 'ON',
-    off: 'OFF',
-    modeLabel: 'サイズ方式',
-    modeFit: '縦横比を保って枠内に収める',
-    modeCover: '指定サイズへ中央クロップ',
-    maxWidth: '最大 / 目標幅 (px)',
-    maxHeight: '最大 / 目標高さ (px)',
-    filterPreset: 'プリセット',
-    filterNone: 'なし',
-    filterGrayscale: 'モノクロ',
-    filterVivid: '鮮やか',
-    filterWarm: 'ウォーム',
-    filterCool: 'クール',
-    filterHighContrast: '高コントラスト',
-    brightness: (v) => `明るさ: ${v}%`,
-    contrast: (v) => `コントラスト: ${v}%`,
-    watermarkText: '透かしテキスト',
-    watermarkTextPlaceholder: '© ブランド名 / SAMPLE など',
-    watermarkTileToggle: '画像全体にタイル繰り返し',
-    watermarkDensity: (pct) => `繰り返し密度: ${pct}%`,
-    watermarkAngle: (deg) => `文字角度: ${deg}°`,
-    watermarkPos: '配置',
-    posBottomRight: '右下',
-    posBottomLeft: '左下',
-    posTopRight: '右上',
-    posTopLeft: '左上',
-    posCenter: '中央',
-    watermarkOpacity: (pct) => `不透明度: ${pct}%`,
-    watermarkSize: (px) => `文字サイズ: ${px}px`,
-    watermarkColor: '文字色',
-    watermarkStudioHint: 'ロゴ透かし・複数フォント・縁取り・描画モードが必要ですか？',
-    watermarkStudioLink: '画像透かしスタジオを開く',
-    outputFormat: '出力形式',
-    webpUnsupported: 'WebP（非対応）',
-    quality: (q) => `画質: ${q}%`,
-    filenameSuffix: 'ファイル名末尾',
-    stripExifNote: 'Canvas再描画により EXIF や GPS 位置情報は自動で削除されます。',
-    statOriginal: '元ファイル',
-    statOutput: '出力サイズ',
-    statDelta: '容量変化',
-    statDimensions: '出力解像度',
-    savedPct: (pct) => `-${pct}% 削減`,
-    largerPct: (pct) => `+${pct}%`,
-    dropTitle: (pasteKey) =>
-      `画像をドロップ、貼り付け (${pasteKey})、またはローカルフォルダを開いて一括実行`,
-    dropSubtitle: 'ZIP一括・ローカルフォルダ直接保存・フォルダ監視に対応',
-    previewEmptyHint: '上で画像を読み込むとレシピ結果がリアルタイム表示されます。',
-    shareHint: 'このURLを共有すると同じ手順とパラメータをそのまま再現できます：',
-  },
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif)$/i
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || IMAGE_EXT_RE.test(file.name)
 }
 
-function StepToggleHeader({
-  title,
-  enabled,
-  onToggle,
-  enabledLabel,
-  offLabel,
+export function WorkflowsView({
+  initialRecipeParam,
 }: {
-  title: string
-  enabled: boolean
-  onToggle: () => void
-  enabledLabel: string
-  offLabel: string
+  initialRecipeParam?: string
 }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={enabled}
-      className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-    >
-      <span className="pt-mono text-xs font-bold text-[var(--pt-ink)]">{title}</span>
-      <span
-        className={cn(
-          'border px-2 py-0.5 pt-mono text-[0.75rem] font-bold transition-colors',
-          enabled
-            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
-            : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
-        )}
-        style={{ borderRadius: 'var(--pt-radius-pill)' }}
-      >
-        {enabled ? enabledLabel : offLabel}
-      </span>
-    </button>
-  )
-}
-
-const WORKFLOW_ANGLE_PRESETS = [-45, -24, 0, 45] as const
-
-function safeHexForColorInput(hex: string, fallback: string): string {
-  return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : fallback
-}
-
-export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: string }) {
   const { locale, messages } = useI18n()
   const copy = useLocalizedCopy(WORKFLOW_COPY)
   const shortcuts = useShortcutLabels()
+  const fsSupported = useLocalFolderSupport()
 
   const [recipe, setRecipe] = useState<ImageRecipe>(() => {
     const decoded = decodeRecipeFromQuery(initialRecipeParam)
@@ -399,6 +100,13 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
   const [copiedLink, setCopiedLink] = useState(false)
   const [webpSupported, setWebpSupported] = useState(true)
 
+  const [expandedSteps, setExpandedSteps] = useState<ExpandedStepsState>(() => ({
+    resize: recipe.resize.enabled,
+    filter: recipe.filter.enabled,
+    watermark: recipe.watermark.enabled,
+    export: true,
+  }))
+
   const [batch, setBatch] = useState<LoadedImage[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const source = batch[activeIndex] ?? null
@@ -411,16 +119,47 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
     height: number
   } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [comparingOriginal, setComparingOriginal] = useState(false)
+  const [zipProgress, setZipProgress] = useState<{ cur: number; total: number } | null>(
+    null,
+  )
+  const [folderPanelOpen, setFolderPanelOpen] = useState(false)
+  const [draggingFile, setDraggingFile] = useState(false)
+  const [loadingSample, setLoadingSample] = useState(false)
+  const [scanningFolder, setScanningFolder] = useState(false)
+  const [folderNotice, setFolderNotice] = useState<string | null>(null)
 
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const watermarkInputRef = useRef<HTMLInputElement>(null)
+  const dragDepthRef = useRef(0)
+  const mountedRef = useRef(true)
   const batchRef = useRef<LoadedImage[]>(batch)
   batchRef.current = batch
   const previewUrlRef = useRef<string | null>(null)
   const previewRunIdRef = useRef(0)
 
+  const relayScope = useToolRelayScope()
+  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
+  const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
+
   const applyRecipeState = useCallback((next: ImageRecipe) => {
     setRecipe(next)
     setMaxWidthDraft(String(next.resize.maxWidth))
     setMaxHeightDraft(String(next.resize.maxHeight))
+    setExpandedSteps({
+      resize: next.resize.enabled,
+      filter: next.filter.enabled,
+      watermark: next.watermark.enabled,
+      export: true,
+    })
+  }, [])
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
   }, [])
 
   useEffect(() => {
@@ -441,7 +180,6 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
     }
   }, [])
 
-  // Hydrate recipe from client URL search param if navigated directly
   useEffect(() => {
     if (typeof window === 'undefined') return
     const param = new URLSearchParams(window.location.search).get('recipe')
@@ -452,7 +190,6 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
     }
   }, [initialRecipeParam, applyRecipeState])
 
-  // Clean up object URLs on unmount
   useEffect(() => {
     return () => {
       batchRef.current.forEach((b) => revokeLoadedImage(b))
@@ -464,20 +201,62 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
   }, [])
 
   const handleFiles = useCallback(async (files: File[]) => {
+    const valid = files.filter(isImageFile)
+    if (valid.length === 0) return
     const loaded: LoadedImage[] = []
-    for (const f of files) {
+    for (const f of valid) {
       try {
         loaded.push(await loadImageFromFile(f))
       } catch {
-        // skip invalid image
+        // skip unreadable image
       }
+    }
+    if (!mountedRef.current) {
+      loaded.forEach((item) => revokeLoadedImage(item))
+      return
     }
     if (loaded.length > 0) {
       const wasEmpty = batchRef.current.length === 0
       setBatch((prev) => [...prev, ...loaded])
-      if (wasEmpty) setActiveIndex(0)
+      if (wasEmpty) {
+        setActiveIndex(0)
+        setComparingOriginal(false)
+      }
+      setFolderNotice(null)
     }
   }, [])
+
+  const handleFilesRef = useRef(handleFiles)
+  handleFilesRef.current = handleFiles
+
+  useRelayedFiles(
+    relayTargetId,
+    (files) => {
+      void handleFilesRef.current(files)
+    },
+    { disabled: !relayEnabled },
+  )
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items
+      if (!items) return
+      const pasted: File[] = []
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile()
+          if (f) pasted.push(f)
+        }
+      }
+      if (pasted.length > 0) {
+        e.preventDefault()
+        clearRecentFileRelayMeta(relayTargetId)
+        void handleFilesRef.current(pasted)
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [relayTargetId])
 
   const handleRemoveBatchItem = useCallback((idx: number) => {
     const current = batchRef.current
@@ -493,9 +272,51 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
     batchRef.current.forEach((b) => revokeLoadedImage(b))
     setBatch([])
     setActiveIndex(0)
+    setComparingOriginal(false)
   }, [])
 
-  // Live preview of active image with current recipe
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      clearRecentFileRelayMeta(relayTargetId)
+      void handleFiles(Array.from(e.target.files))
+    }
+    e.target.value = ''
+  }
+
+  const handleOpenFolder = async () => {
+    setFolderNotice(null)
+    setScanningFolder(true)
+    try {
+      const dir = await pickLocalDirectory({ mode: 'read', id: 'panetool-import' })
+      if (!dir) return
+      const scanned = await scanDirectoryImages(dir)
+      if (!mountedRef.current) return
+      if (scanned.length === 0) {
+        setFolderNotice(copy.emptyFolderHint)
+        return
+      }
+      clearRecentFileRelayMeta(relayTargetId)
+      await handleFiles(scanned.map((s) => s.file))
+    } catch {
+      // user cancelled or picker unsupported
+    } finally {
+      if (mountedRef.current) setScanningFolder(false)
+    }
+  }
+
+  const handleLoadSample = async () => {
+    if (loadingSample) return
+    setLoadingSample(true)
+    try {
+      clearRecentFileRelayMeta(relayTargetId)
+      const sample = await createSampleImageFile('scene')
+      if (!mountedRef.current) return
+      await handleFiles([sample])
+    } finally {
+      if (mountedRef.current) setLoadingSample(false)
+    }
+  }
+
   useEffect(() => {
     const runId = ++previewRunIdRef.current
     if (!source) {
@@ -516,16 +337,45 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
         const oldUrl = previewUrlRef.current
         previewUrlRef.current = url
         setPreview({ ...res, url })
-        if (oldUrl) URL.revokeObjectURL(oldUrl)
+        if (oldUrl) {
+          window.setTimeout(() => URL.revokeObjectURL(oldUrl), 300)
+        }
       } finally {
         if (previewRunIdRef.current === runId) setBusy(false)
       }
-    }, 90)
+    }, 80)
 
     return () => {
       window.clearTimeout(timer)
     }
   }, [source, recipe])
+
+  const activePreset = useMemo(
+    () =>
+      BUILTIN_RECIPE_PRESETS.find((preset) =>
+        matchesRecipePreset(recipe, preset.recipe),
+      ) ?? null,
+    [recipe],
+  )
+
+  const isModifiedFromDefault = useMemo(
+    () => !matchesRecipePreset(recipe, DEFAULT_IMAGE_RECIPE),
+    [recipe],
+  )
+
+  const watermarkNeedsText =
+    recipe.watermark.enabled && recipe.watermark.text.trim().length === 0
+
+  const focusWatermarkInput = useCallback(() => {
+    setExpandedSteps((prev) => ({ ...prev, watermark: true }))
+    window.requestAnimationFrame(() => {
+      watermarkInputRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      })
+      watermarkInputRef.current?.focus()
+    })
+  }, [])
 
   const shareUrl = useMemo(() => {
     const encoded = encodeRecipeToQuery(recipe)
@@ -539,7 +389,7 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
       setCopiedLink(true)
       window.setTimeout(() => setCopiedLink(false), 1800)
     } catch {
-      // ignore clipboard errors
+      // ignore clipboard denial
     }
   }
 
@@ -551,79 +401,278 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
     [recipe],
   )
 
+  const processQueuedItem = useCallback(
+    async (index: number) => {
+      const target = batchRef.current[index]
+      if (!target) return null
+      return processBatchItem(target)
+    },
+    [processBatchItem],
+  )
+
+  const processRawFile = useCallback(
+    async (file: File) => {
+      const loaded = await loadImageFromFile(file)
+      try {
+        return await processBatchItem(loaded)
+      } finally {
+        revokeLoadedImage(loaded)
+      }
+    },
+    [processBatchItem],
+  )
+
+  const handleExportZip = async () => {
+    const currentBatch = batchRef.current
+    if (currentBatch.length === 0 || zipProgress !== null) return
+    setZipProgress({ cur: 0, total: currentBatch.length })
+    try {
+      const entries: Array<{ name: string; blob: Blob }> = []
+      const usedNames = new Map<string, number>()
+      for (let i = 0; i < currentBatch.length; i++) {
+        if (!mountedRef.current) return
+        setZipProgress({ cur: i + 1, total: currentBatch.length })
+        const res = await processBatchItem(currentBatch[i])
+        const count = (usedNames.get(res.name) ?? 0) + 1
+        usedNames.set(res.name, count)
+        const uniqueName =
+          count === 1
+            ? res.name
+            : res.name.replace(/(\.[^/.]+)$/, `_${count}$1`)
+        entries.push({ name: uniqueName, blob: res.blob })
+      }
+      const zip = await createStoreZip(entries)
+      downloadBlob(zip, `batch-images-${currentBatch.length}.zip`)
+    } finally {
+      if (mountedRef.current) setZipProgress(null)
+    }
+  }
+
+  const getRelayOutputFiles = useCallback(async (): Promise<File[] | null> => {
+    const currentBatch = batchRef.current
+    if (currentBatch.length === 0) return null
+    if (currentBatch.length === 1 && preview) {
+      return [
+        new File([preview.blob], preview.name, {
+          type: preview.blob.type || recipe.export.format,
+        }),
+      ]
+    }
+    const out: File[] = []
+    for (const item of currentBatch) {
+      const res = await runImageRecipe(item, recipe)
+      out.push(
+        new File([res.blob], res.name, {
+          type: res.blob.type || recipe.export.format,
+        }),
+      )
+    }
+    return out
+  }, [preview, recipe])
+
+  const rootDragProps = {
+    onDragEnter: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current += 1
+      setDraggingFile(true)
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setDraggingFile(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return
+      e.preventDefault()
+      dragDepthRef.current = 0
+      setDraggingFile(false)
+      void extractDroppedFiles(e.dataTransfer).then((files) => {
+        if (files.length > 0) {
+          clearRecentFileRelayMeta(relayTargetId)
+          void handleFiles(files)
+        }
+      })
+    },
+  }
+
+  const resizeSummary = !recipe.resize.enabled
+    ? copy.resizeKeepOriginal
+    : recipe.resize.mode === 'cover'
+      ? copy.resizeCoverSummary(recipe.resize.maxWidth, recipe.resize.maxHeight)
+      : copy.resizeFitSummary(recipe.resize.maxWidth, recipe.resize.maxHeight)
+
+  const filterLabels: Record<RecipeFilterPreset, string> = {
+    none: copy.filterNone,
+    vivid: copy.filterVivid,
+    warm: copy.filterWarm,
+    cool: copy.filterCool,
+    'high-contrast': copy.filterHighContrast,
+    grayscale: copy.filterGrayscale,
+  }
+
+  const filterSummary = !recipe.filter.enabled
+    ? copy.stepOff
+    : recipe.filter.preset !== 'none'
+      ? filterLabels[recipe.filter.preset]
+      : `${recipe.filter.brightness}% / ${recipe.filter.contrast}%`
+
+  const posLabels: Record<RecipeWatermarkPos, string> = {
+    'top-left': copy.posTopLeft,
+    'top-right': copy.posTopRight,
+    center: copy.posCenter,
+    'bottom-left': copy.posBottomLeft,
+    'bottom-right': copy.posBottomRight,
+  }
+
+  const watermarkSummary = !recipe.watermark.enabled
+    ? copy.stepOff
+    : watermarkNeedsText
+      ? copy.watermarkEmptyBadge
+      : recipe.watermark.tiled
+        ? copy.watermarkTiled
+        : posLabels[recipe.watermark.position]
+
+  const exportFormatLabel = FORMAT_META[recipe.export.format].label
+  const exportSummary =
+    recipe.export.format === 'image/png'
+      ? exportFormatLabel
+      : `${exportFormatLabel} · ${recipe.export.quality}%`
+
+  const landingPipelineSteps = useMemo(() => {
+    const parts: string[] = []
+    if (recipe.resize.enabled) parts.push(resizeSummary)
+    if (recipe.filter.enabled) parts.push(filterSummary)
+    if (recipe.watermark.enabled) {
+      parts.push(recipe.watermark.tiled ? copy.watermarkTiled : copy.watermarkLabel)
+    }
+    parts.push(exportSummary)
+    return parts
+  }, [
+    recipe.resize.enabled,
+    recipe.filter.enabled,
+    recipe.watermark.enabled,
+    recipe.watermark.tiled,
+    resizeSummary,
+    filterSummary,
+    exportSummary,
+    copy.watermarkTiled,
+    copy.watermarkLabel,
+  ])
+
   const deltaPct =
     source && preview && source.size > 0
       ? ((source.size - preview.blob.size) / source.size) * 100
       : 0
 
+  const outputFormatResolved =
+    preview && (preview.blob.type as OutputImageFormat) in FORMAT_META
+      ? FORMAT_META[preview.blob.type as OutputImageFormat].label
+      : exportFormatLabel
+
   return (
-    <div className="space-y-5">
+    <div className="relative space-y-4" {...rootDragProps}>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleInputChange}
+        className="hidden"
+      />
+
+      {draggingFile && (
+        <div
+          className="pointer-events-none fixed inset-4 z-50 flex items-center justify-center border-2 border-dashed border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)]/92 backdrop-blur-xs"
+          style={{ borderRadius: 'var(--pt-radius-card)' }}
+        >
+          <div className="flex items-center gap-2.5 px-5 py-3 text-sm font-bold text-[var(--pt-accent)]">
+            <Upload className="h-5 w-5" />
+            <span>{copy.dropOverlay}</span>
+          </div>
+        </div>
+      )}
+
       <div className="pt-top-rule" />
 
-      {/* Header */}
-      <header className="pt-panel px-3 py-3.5 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="pt-icon-box flex h-12 w-12 shrink-0 items-center justify-center">
-              <GitBranch className="h-6 w-6 stroke-[1.6]" />
+      {/* Compact Header */}
+      <header className="pt-panel px-3.5 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center">
+              <Images className="h-5 w-5 stroke-[1.7]" />
             </div>
-            <div>
-              <nav aria-label="Breadcrumb">
-                <ol className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumb" className="mb-0.5">
+                <ol className="flex items-center gap-1.5">
                   <li>
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-1 pt-mono text-xs font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
+                      className="inline-flex items-center gap-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)] uppercase hover:text-[var(--pt-accent)]"
                     >
                       <ArrowLeft className="h-3 w-3" />
                       <span>{messages.nav.catalog}</span>
                     </Link>
                   </li>
-                  <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
+                  <li
+                    aria-hidden="true"
+                    className="text-[11px] text-[var(--pt-ink-muted)]"
+                  >
                     /
                   </li>
                   <li>
-                    <ToolBadge tone="accent">{copy.eyebrow}</ToolBadge>
+                    <ToolBadge tone="accent">{copy.badge}</ToolBadge>
                   </li>
                 </ol>
               </nav>
-
-              <h1 className="pt-display mt-1.5 text-2xl font-bold leading-tight text-[var(--pt-ink)] sm:text-3xl">
-                {copy.title}
-              </h1>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h1 className="pt-display text-lg font-bold leading-snug text-[var(--pt-ink)] sm:text-xl">
+                  {copy.title}
+                </h1>
+                <p className="text-xs text-[var(--pt-ink-soft)]">{copy.subtitle}</p>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <ToolButton
-              variant="primary"
-              size="sm"
-              onClick={() => void handleCopyShareLink()}
-            >
-              {copiedLink ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Link2 className="h-3.5 w-3.5" />
-              )}
-              <span>{copiedLink ? copy.copiedRecipeLink : copy.copyRecipeLink}</span>
-            </ToolButton>
+          <div className="flex shrink-0 items-center gap-1.5">
             <ToolButton
               variant="ghost"
               size="sm"
-              onClick={() => {
-                applyRecipeState(DEFAULT_IMAGE_RECIPE)
-                setLoadedFromLink(false)
-              }}
+              title={copy.shareTooltip}
+              onClick={() => void handleCopyShareLink()}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{copy.resetRecipe}</span>
+              {copiedLink ? (
+                <Check className="h-3.5 w-3.5 text-[var(--pt-success)]" />
+              ) : (
+                <Link2 className="h-3.5 w-3.5" />
+              )}
+              <span>{copiedLink ? copy.sharedSettings : copy.shareSettings}</span>
             </ToolButton>
+            {(isModifiedFromDefault || loadedFromLink) && (
+              <ToolButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  applyRecipeState(DEFAULT_IMAGE_RECIPE)
+                  setLoadedFromLink(false)
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{copy.reset}</span>
+              </ToolButton>
+            )}
           </div>
         </div>
 
         {loadedFromLink && (
           <div
-            className="mt-3 flex items-center gap-2 border border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-xs font-semibold text-[var(--pt-accent)]"
+            className="mt-2.5 flex items-center gap-2 border border-[var(--pt-accent)]/50 bg-[var(--pt-surface-alt)] px-3 py-1.5 pt-mono text-xs font-semibold text-[var(--pt-accent)]"
             style={{ borderRadius: 'var(--pt-radius-input)' }}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -632,693 +681,565 @@ export function WorkflowsView({ initialRecipeParam }: { initialRecipeParam?: str
         )}
       </header>
 
-      {/* Preset Gallery */}
-      <ToolPanel eyebrow={copy.presetsEyebrow} title={copy.presetsTitle}>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-          {BUILTIN_RECIPE_PRESETS.map((preset) => {
-            const pCopy = preset.copy[locale]
-            const active = recipe.name === preset.recipe.name
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => {
-                  applyRecipeState(preset.recipe)
-                  setLoadedFromLink(false)
-                }}
-                className={cn(
-                  'flex cursor-pointer flex-col justify-between border p-3 text-left transition-all',
-                  active
-                    ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)]'
-                    : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
-                )}
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
+      {/* STATE 1: Clean Centered Empty Landing Stage */}
+      {!source ? (
+        <section className="space-y-4">
+          <div className="pt-panel p-5 sm:p-7">
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  fileInputRef.current?.click()
+                }
+              }}
+              className="flex cursor-pointer flex-col items-center justify-center border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-5 py-9 text-center transition-colors hover:border-[var(--pt-accent)] sm:py-11"
+              style={{ borderRadius: 'var(--pt-radius-card)' }}
+            >
+              <div className="pt-icon-box mb-3.5 flex h-12 w-12 items-center justify-center">
+                <ImagePlus className="h-6 w-6 stroke-[1.6] text-[var(--pt-accent)]" />
+              </div>
+
+              <div className="text-base font-bold text-[var(--pt-ink)] sm:text-lg">
+                {copy.dropTitle}
+              </div>
+              <p className="mt-1 text-xs text-[var(--pt-ink-muted)]">
+                {copy.dropHint(shortcuts.paste)}
+              </p>
+
+              <div
+                className="mt-5 flex flex-wrap items-center justify-center gap-2"
+                onClick={(e) => e.stopPropagation()}
               >
-                <div>
-                  <div className="text-xs font-bold text-[var(--pt-ink)]">
-                    {pCopy.name}
-                  </div>
-                  <p className="mt-1 text-xs leading-snug text-[var(--pt-ink-muted)]">
-                    {pCopy.summary}
-                  </p>
-                </div>
-                <div className="mt-2.5 flex flex-wrap gap-1">
-                  {pCopy.steps.map((step) => (
+                <ToolButton
+                  variant="primary"
+                  size="md"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>{copy.chooseImages}</span>
+                </ToolButton>
+
+                {fsSupported && (
+                  <ToolButton
+                    variant="secondary"
+                    size="md"
+                    disabled={scanningFolder}
+                    onClick={() => void handleOpenFolder()}
+                  >
+                    <FolderOpen className="h-4 w-4" />
+                    <span>
+                      {scanningFolder ? copy.scanningFolder : copy.openFolder}
+                    </span>
+                  </ToolButton>
+                )}
+
+                <ToolButton
+                  variant="ghost"
+                  size="md"
+                  disabled={loadingSample}
+                  onClick={() => void handleLoadSample()}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>{loadingSample ? copy.loadingSample : copy.trySample}</span>
+                </ToolButton>
+              </div>
+
+              {folderNotice && (
+                <p className="mt-3 text-xs font-medium text-amber-600 dark:text-amber-400">
+                  {folderNotice}
+                </p>
+              )}
+
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-1.5 text-xs">
+                <span className="pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]">
+                  {copy.activeSummaryPrefix}
+                </span>
+                {landingPipelineSteps.map((step, i) => (
+                  <span key={`${step}-${i}`} className="inline-flex items-center gap-1.5">
+                    {i > 0 && (
+                      <span className="text-[var(--pt-ink-muted)]" aria-hidden="true">
+                        →
+                      </span>
+                    )}
                     <span
-                      key={step}
-                      className="border border-[var(--pt-border)] bg-[var(--pt-surface)] px-1.5 py-0.5 pt-mono text-[0.75rem] text-[var(--pt-ink-soft)]"
+                      className="border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-0.5 pt-mono text-[11px] font-semibold text-[var(--pt-ink)]"
                       style={{ borderRadius: 'var(--pt-radius-pill)' }}
                     >
                       {step}
                     </span>
-                  ))}
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      </ToolPanel>
-
-      {/* Dropzone + Batch/Local Folder Controls */}
-      <ImageDropzone
-        multiple
-        onFiles={handleFiles}
-        compact={Boolean(source)}
-        currentImage={source}
-        title={copy.dropTitle(shortcuts.paste)}
-        subtitle={copy.dropSubtitle}
-        onClear={handleClearBatch}
-      />
-
-      <BatchQueueBar
-        items={batch}
-        activeIndex={activeIndex}
-        onSelect={setActiveIndex}
-        onRemove={handleRemoveBatchItem}
-        onClearAll={handleClearBatch}
-        processItem={processBatchItem}
-        zipFilename={`recipe-batch-${batch.length}.zip`}
-      />
-
-      {/* Main Split Workspace: Steps Config + Live Preview */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[400px_1fr]">
-        {/* Pipeline Steps Editor */}
-        <ToolPanel
-          eyebrow={copy.pipelineEyebrow}
-          title={copy.pipelineTitle}
-          actions={<SlidersHorizontal className="h-4 w-4 text-[var(--pt-accent)]" />}
-        >
-          <div className="space-y-4">
-            <ToolField label={copy.recipeNameLabel}>
-              <ToolInput
-                value={recipe.name}
-                onChange={(e) =>
-                  setRecipe((prev) => ({ ...prev, name: e.target.value }))
-                }
-              />
-            </ToolField>
-
-            {/* Step 1: Resize / Crop */}
-            <div
-              className="space-y-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <StepToggleHeader
-                title={copy.step1Title}
-                enabled={recipe.resize.enabled}
-                enabledLabel={copy.enabled}
-                offLabel={copy.off}
-                onToggle={() =>
-                  setRecipe((prev) => ({
-                    ...prev,
-                    resize: { ...prev.resize, enabled: !prev.resize.enabled },
-                  }))
-                }
-              />
-              {recipe.resize.enabled && (
-                <div className="space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
-                  <ToolField label={copy.modeLabel}>
-                    <ToolSelect
-                      value={recipe.resize.mode}
-                      onChange={(e) =>
-                        setRecipe((prev) => ({
-                          ...prev,
-                          resize: {
-                            ...prev.resize,
-                            mode: e.target.value as RecipeResizeMode,
-                          },
-                        }))
-                      }
-                    >
-                      <option value="fit">{copy.modeFit}</option>
-                      <option value="cover">{copy.modeCover}</option>
-                    </ToolSelect>
-                  </ToolField>
-                  <div className="grid grid-cols-2 gap-2">
-                    <ToolField label={copy.maxWidth}>
-                      <ToolInput
-                        type="number"
-                        min={64}
-                        max={8192}
-                        value={maxWidthDraft}
-                        onChange={(e) => {
-                          const raw = e.target.value
-                          setMaxWidthDraft(raw)
-                          const n = Number(raw)
-                          if (Number.isFinite(n) && n >= 64 && n <= 8192) {
-                            setRecipe((prev) => ({
-                              ...prev,
-                              resize: { ...prev.resize, maxWidth: Math.round(n) },
-                            }))
-                          }
-                        }}
-                        onBlur={() => {
-                          const n = Number(maxWidthDraft)
-                          const clamped = Number.isFinite(n)
-                            ? Math.max(64, Math.min(8192, Math.round(n)))
-                            : recipe.resize.maxWidth
-                          setMaxWidthDraft(String(clamped))
-                          setRecipe((prev) => ({
-                            ...prev,
-                            resize: { ...prev.resize, maxWidth: clamped },
-                          }))
-                        }}
-                      />
-                    </ToolField>
-                    <ToolField label={copy.maxHeight}>
-                      <ToolInput
-                        type="number"
-                        min={64}
-                        max={8192}
-                        value={maxHeightDraft}
-                        onChange={(e) => {
-                          const raw = e.target.value
-                          setMaxHeightDraft(raw)
-                          const n = Number(raw)
-                          if (Number.isFinite(n) && n >= 64 && n <= 8192) {
-                            setRecipe((prev) => ({
-                              ...prev,
-                              resize: { ...prev.resize, maxHeight: Math.round(n) },
-                            }))
-                          }
-                        }}
-                        onBlur={() => {
-                          const n = Number(maxHeightDraft)
-                          const clamped = Number.isFinite(n)
-                            ? Math.max(64, Math.min(8192, Math.round(n)))
-                            : recipe.resize.maxHeight
-                          setMaxHeightDraft(String(clamped))
-                          setRecipe((prev) => ({
-                            ...prev,
-                            resize: { ...prev.resize, maxHeight: clamped },
-                          }))
-                        }}
-                      />
-                    </ToolField>
-                  </div>
-                </div>
-              )}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            {/* Step 2: Filter */}
-            <div
-              className="space-y-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <StepToggleHeader
-                title={copy.step2Title}
-                enabled={recipe.filter.enabled}
-                enabledLabel={copy.enabled}
-                offLabel={copy.off}
-                onToggle={() =>
-                  setRecipe((prev) => ({
-                    ...prev,
-                    filter: { ...prev.filter, enabled: !prev.filter.enabled },
-                  }))
-                }
-              />
-              {recipe.filter.enabled && (
-                <div className="space-y-2.5 border-t border-[var(--pt-border-subtle)] pt-2.5">
-                  <ToolField label={copy.filterPreset}>
-                    <ToolSelect
-                      value={recipe.filter.preset}
-                      onChange={(e) =>
-                        setRecipe((prev) => ({
-                          ...prev,
-                          filter: {
-                            ...prev.filter,
-                            preset: e.target.value as RecipeFilterPreset,
-                          },
-                        }))
-                      }
-                    >
-                      <option value="none">{copy.filterNone}</option>
-                      <option value="vivid">{copy.filterVivid}</option>
-                      <option value="warm">{copy.filterWarm}</option>
-                      <option value="cool">{copy.filterCool}</option>
-                      <option value="high-contrast">{copy.filterHighContrast}</option>
-                      <option value="grayscale">{copy.filterGrayscale}</option>
-                    </ToolSelect>
-                  </ToolField>
-                  <div className="grid grid-cols-2 gap-3">
-                    <ToolField label={copy.brightness(recipe.filter.brightness)}>
-                      <input
-                        type="range"
-                        min={60}
-                        max={140}
-                        value={recipe.filter.brightness}
-                        onChange={(e) =>
-                          setRecipe((prev) => ({
-                            ...prev,
-                            filter: {
-                              ...prev.filter,
-                              brightness: Number(e.target.value),
-                            },
-                          }))
-                        }
-                        className="w-full accent-[var(--pt-accent)]"
-                      />
-                    </ToolField>
-                    <ToolField label={copy.contrast(recipe.filter.contrast)}>
-                      <input
-                        type="range"
-                        min={60}
-                        max={140}
-                        value={recipe.filter.contrast}
-                        onChange={(e) =>
-                          setRecipe((prev) => ({
-                            ...prev,
-                            filter: {
-                              ...prev.filter,
-                              contrast: Number(e.target.value),
-                            },
-                          }))
-                        }
-                        className="w-full accent-[var(--pt-accent)]"
-                      />
-                    </ToolField>
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Scene Presets */}
+            <div className="mt-5 space-y-2.5">
+              <span className="block pt-mono text-[11px] font-bold tracking-[0.12em] text-[var(--pt-ink-muted)] uppercase">
+                {copy.presetsTitle}
+              </span>
 
-            {/* Step 3: Watermark */}
-            <div
-              className="space-y-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <StepToggleHeader
-                title={copy.step3Title}
-                enabled={recipe.watermark.enabled}
-                enabledLabel={copy.enabled}
-                offLabel={copy.off}
-                onToggle={() =>
-                  setRecipe((prev) => ({
-                    ...prev,
-                    watermark: {
-                      ...prev.watermark,
-                      enabled: !prev.watermark.enabled,
-                    },
-                  }))
-                }
-              />
-              {recipe.watermark.enabled && (
-                <div className="space-y-3 border-t border-[var(--pt-border-subtle)] pt-2.5">
-                  <ToolField label={copy.watermarkText}>
-                    <ToolInput
-                      value={recipe.watermark.text}
-                      placeholder={copy.watermarkTextPlaceholder}
-                      onChange={(e) =>
-                        setRecipe((prev) => ({
-                          ...prev,
-                          watermark: { ...prev.watermark, text: e.target.value },
-                        }))
-                      }
-                    />
-                  </ToolField>
-
-                  <ToolToggle
-                    checked={recipe.watermark.tiled}
-                    onChange={(nextTiled) =>
-                      setRecipe((prev) => ({
-                        ...prev,
-                        watermark: {
-                          ...prev.watermark,
-                          tiled: nextTiled,
-                          angle:
-                            nextTiled && prev.watermark.angle === 0
-                              ? -24
-                              : !nextTiled && prev.watermark.angle === -24
-                                ? 0
-                                : prev.watermark.angle,
-                        },
-                      }))
-                    }
-                    label={copy.watermarkTileToggle}
-                  />
-
-                  <div className="grid grid-cols-2 gap-2">
-                    {recipe.watermark.tiled ? (
-                      <ToolField
-                        label={copy.watermarkDensity(recipe.watermark.density)}
-                      >
-                        <input
-                          type="range"
-                          min={10}
-                          max={100}
-                          value={recipe.watermark.density}
-                          aria-label={copy.watermarkDensity(
-                            recipe.watermark.density,
-                          )}
-                          onChange={(e) =>
-                            setRecipe((prev) => ({
-                              ...prev,
-                              watermark: {
-                                ...prev.watermark,
-                                density: Number(e.target.value),
-                              },
-                            }))
-                          }
-                          className="mt-2.5 w-full accent-[var(--pt-accent)]"
-                        />
-                      </ToolField>
-                    ) : (
-                      <ToolField label={copy.watermarkPos}>
-                        <ToolSelect
-                          value={recipe.watermark.position}
-                          onChange={(e) =>
-                            setRecipe((prev) => ({
-                              ...prev,
-                              watermark: {
-                                ...prev.watermark,
-                                position: e.target.value as RecipeWatermarkPos,
-                              },
-                            }))
-                          }
-                        >
-                          <option value="bottom-right">{copy.posBottomRight}</option>
-                          <option value="bottom-left">{copy.posBottomLeft}</option>
-                          <option value="top-right">{copy.posTopRight}</option>
-                          <option value="top-left">{copy.posTopLeft}</option>
-                          <option value="center">{copy.posCenter}</option>
-                        </ToolSelect>
-                      </ToolField>
-                    )}
-
-                    <ToolField label={copy.watermarkColor}>
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="color"
-                          value={safeHexForColorInput(
-                            recipe.watermark.color,
-                            '#ffffff',
-                          )}
-                          aria-label={copy.watermarkColor}
-                          onChange={(e) =>
-                            setRecipe((prev) => ({
-                              ...prev,
-                              watermark: {
-                                ...prev.watermark,
-                                color: e.target.value,
-                              },
-                            }))
-                          }
-                          className="h-9 w-10 shrink-0 cursor-pointer border border-[var(--pt-border)] bg-transparent p-0.5"
-                        />
-                        <ToolInput
-                          value={recipe.watermark.color}
-                          onChange={(e) =>
-                            setRecipe((prev) => ({
-                              ...prev,
-                              watermark: {
-                                ...prev.watermark,
-                                color: e.target.value,
-                              },
-                            }))
-                          }
-                        />
-                      </div>
-                    </ToolField>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <ToolField label={copy.watermarkAngle(recipe.watermark.angle)}>
-                      <input
-                        type="range"
-                        min={-90}
-                        max={90}
-                        value={recipe.watermark.angle}
-                        aria-label={copy.watermarkAngle(recipe.watermark.angle)}
-                        onChange={(e) =>
-                          setRecipe((prev) => ({
-                            ...prev,
-                            watermark: {
-                              ...prev.watermark,
-                              angle: Number(e.target.value),
-                            },
-                          }))
-                        }
-                        className="w-full accent-[var(--pt-accent)]"
-                      />
-                    </ToolField>
-                    <div className="flex gap-1">
-                      {WORKFLOW_ANGLE_PRESETS.map((deg) => (
-                        <button
-                          key={deg}
-                          type="button"
-                          data-active={recipe.watermark.angle === deg}
-                          onClick={() =>
-                            setRecipe((prev) => ({
-                              ...prev,
-                              watermark: { ...prev.watermark, angle: deg },
-                            }))
-                          }
-                          className="pt-tab flex-1 cursor-pointer px-1.5 py-0.5 pt-mono text-[11px]"
-                        >
-                          {deg}°
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <ToolField
-                      label={copy.watermarkOpacity(
-                        Math.round(recipe.watermark.opacity * 100),
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {BUILTIN_RECIPE_PRESETS.map((preset) => {
+                  const pCopy = preset.copy[locale]
+                  const active = activePreset?.id === preset.id
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        applyRecipeState(preset.recipe)
+                        setLoadedFromLink(false)
+                      }}
+                      className={cn(
+                        'flex cursor-pointer flex-col justify-between border p-3 text-left transition-all',
+                        active
+                          ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-alt)] ring-1 ring-[var(--pt-accent)]'
+                          : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] hover:border-[var(--pt-accent)]',
                       )}
+                      style={{ borderRadius: 'var(--pt-radius-input)' }}
                     >
-                      <input
-                        type="range"
-                        min={10}
-                        max={100}
-                        value={Math.round(recipe.watermark.opacity * 100)}
-                        onChange={(e) =>
-                          setRecipe((prev) => ({
-                            ...prev,
-                            watermark: {
-                              ...prev.watermark,
-                              opacity: Number(e.target.value) / 100,
-                            },
-                          }))
-                        }
-                        className="w-full accent-[var(--pt-accent)]"
-                      />
-                    </ToolField>
-                    <ToolField label={copy.watermarkSize(recipe.watermark.size)}>
-                      <input
-                        type="range"
-                        min={14}
-                        max={96}
-                        value={recipe.watermark.size}
-                        onChange={(e) =>
-                          setRecipe((prev) => ({
-                            ...prev,
-                            watermark: {
-                              ...prev.watermark,
-                              size: Number(e.target.value),
-                            },
-                          }))
-                        }
-                        className="w-full accent-[var(--pt-accent)]"
-                      />
-                    </ToolField>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[var(--pt-border-subtle)] pt-2 text-[11px] text-[var(--pt-ink-muted)]">
-                    <span>{copy.watermarkStudioHint}</span>
-                    <Link
-                      to="/tools/$toolId"
-                      params={{ toolId: 'image-watermark' }}
-                      className="inline-flex items-center gap-0.5 font-semibold text-[var(--pt-accent)] hover:underline"
-                    >
-                      <span>{copy.watermarkStudioLink}</span>
-                      <ArrowUpRight className="h-3 w-3" />
-                    </Link>
-                  </div>
-                </div>
-              )}
+                      <div>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-bold text-[var(--pt-ink)]">
+                            {pCopy.name}
+                          </span>
+                          {active && (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-snug text-[var(--pt-ink-muted)]">
+                          {pCopy.summary}
+                        </p>
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap gap-1">
+                        {pCopy.steps.map((step) => (
+                          <span
+                            key={step}
+                            className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface)] px-1.5 py-0.5 pt-mono text-[11px] text-[var(--pt-ink-soft)]"
+                            style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                          >
+                            {step}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
-            {/* Step 4: Output Format */}
-            <div
-              className="space-y-3 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3"
-              style={{ borderRadius: 'var(--pt-radius-input)' }}
-            >
-              <div className="pt-mono text-xs font-bold text-[var(--pt-ink)]">
-                {copy.step4Title}
-              </div>
-              <ToolField label={copy.outputFormat}>
-                <ImageFormatPicker
-                  value={recipe.export.format}
-                  formats={['image/webp', 'image/jpeg', 'image/png']}
-                  webpSupported={webpSupported}
-                  ariaLabel={copy.outputFormat}
-                  onChange={(fmt) =>
-                    setRecipe((prev) => ({
-                      ...prev,
-                      export: {
-                        ...prev.export,
-                        format: fmt as RecipeExportFormat,
-                      },
-                    }))
-                  }
-                />
-              </ToolField>
-              <ToolField label={copy.filenameSuffix}>
-                <ToolInput
-                  value={recipe.export.suffix}
-                  onChange={(e) =>
-                    setRecipe((prev) => ({
-                      ...prev,
-                      export: { ...prev.export, suffix: e.target.value },
-                    }))
-                  }
-                />
-              </ToolField>
-              {recipe.export.format !== 'image/png' && (
-                <ToolField label={copy.quality(recipe.export.quality)}>
-                  <input
-                    type="range"
-                    min={15}
-                    max={100}
-                    value={recipe.export.quality}
-                    onChange={(e) =>
-                      setRecipe((prev) => ({
-                        ...prev,
-                        export: {
-                          ...prev.export,
-                          quality: Number(e.target.value),
-                        },
-                      }))
-                    }
-                    className="w-full accent-[var(--pt-accent)]"
-                  />
-                </ToolField>
-              )}
-              <p className="text-xs text-[var(--pt-ink-muted)]">
-                {copy.stripExifNote}
-              </p>
-            </div>
-          </div>
-        </ToolPanel>
-
-        {/* Preview + Shareable Link */}
-        <div className="space-y-4">
-          {source && preview && (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <StatTile
-                  label={copy.statOriginal}
-                  value={formatBytes(source.size)}
-                  sub={`${source.width} × ${source.height}`}
-                />
-                <StatTile
-                  label={copy.statOutput}
-                  value={formatBytes(preview.blob.size)}
-                  sub={
-                    (preview.blob.type as OutputImageFormat) in FORMAT_META
-                      ? FORMAT_META[preview.blob.type as OutputImageFormat].label
-                      : FORMAT_META[recipe.export.format].label
-                  }
-                />
-                <StatTile
-                  label={copy.statDelta}
-                  value={
-                    deltaPct >= 0
-                      ? copy.savedPct(deltaPct.toFixed(1))
-                      : copy.largerPct(Math.abs(deltaPct).toFixed(1))
-                  }
-                  sub={preview.name}
-                />
-                <StatTile
-                  label={copy.statDimensions}
-                  value={`${preview.width} × ${preview.height}`}
-                  sub={recipe.resize.enabled ? recipe.resize.mode : '100%'}
-                />
-              </div>
-
-              <ImageRelayBar
-                currentToolId="workflows"
-                disabled={busy}
-                getOutputFiles={() => [
-                  new File([preview.blob], preview.name, {
-                    type: preview.blob.type || recipe.export.format,
-                  }),
-                ]}
-              />
-            </>
-          )}
-
-          <ToolPanel
-            eyebrow={copy.previewEyebrow}
-            title={copy.previewTitle}
-            actions={
-              preview && (
-                <ToolButton
-                  variant="primary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => downloadBlob(preview.blob, preview.name)}
+            {fsSupported && (
+              <div className="mt-4 border-t border-[var(--pt-border-subtle)] pt-3">
+                <button
+                  type="button"
+                  onClick={() => setFolderPanelOpen((v) => !v)}
+                  aria-expanded={folderPanelOpen}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)]"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{copy.downloadOne}</span>
-                </ToolButton>
-              )
-            }
-          >
-            {preview ? (
-              <CheckerboardStage className="min-h-[360px]">
-                <img
-                  src={preview.url}
-                  alt={preview.name}
-                  className="max-h-[520px] max-w-full object-contain"
-                />
-              </CheckerboardStage>
-            ) : (
-              <div className="flex min-h-[260px] items-center justify-center border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-6 text-center text-xs text-[var(--pt-ink-muted)]">
-                {copy.previewEmptyHint}
+                  <FolderSync className="h-3.5 w-3.5" />
+                  <span>{copy.folderWatchToggle}</span>
+                  <ChevronDown
+                    className={cn(
+                      'h-3.5 w-3.5 transition-transform',
+                      folderPanelOpen ? 'rotate-180' : 'rotate-0',
+                    )}
+                  />
+                </button>
+                {folderPanelOpen && (
+                  <div className="mt-2.5">
+                    <LocalFolderActionButtons
+                      itemCount={0}
+                      processQueuedItem={processQueuedItem}
+                      processRawFile={processRawFile}
+                    />
+                  </div>
+                )}
               </div>
             )}
-          </ToolPanel>
+          </div>
+        </section>
+      ) : (
+        /* STATE 2: Active One-Screen Batch Workspace */
+        <section className="space-y-4">
+          {/* Compact Preset Pill Strip + Add/Clear */}
+          <div className="pt-panel flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {BUILTIN_RECIPE_PRESETS.map((preset) => {
+                const pCopy = preset.copy[locale]
+                const active = activePreset?.id === preset.id
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      applyRecipeState(preset.recipe)
+                      setLoadedFromLink(false)
+                      if (
+                        preset.recipe.watermark.enabled &&
+                        preset.recipe.watermark.text.trim().length === 0
+                      ) {
+                        focusWatermarkInput()
+                      }
+                    }}
+                    className={cn(
+                      'cursor-pointer border px-2.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]',
+                    )}
+                    style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                  >
+                    {pCopy.name}
+                  </button>
+                )
+              })}
+              {!activePreset && (
+                <span
+                  className="border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-2 py-1 pt-mono text-[11px] font-semibold text-[var(--pt-ink-muted)]"
+                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                >
+                  {copy.customPreset}
+                </span>
+              )}
+            </div>
 
-          {/* Shareable Pure-Frontend Recipe URL */}
-          <div
-            className="space-y-2 border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3.5"
-            style={{ borderRadius: 'var(--pt-radius-input)' }}
-          >
-            <div className="text-xs text-[var(--pt-ink-soft)]">{copy.shareHint}</div>
-            <div className="flex flex-wrap items-center gap-2">
-              <ToolInput
-                readOnly
-                value={shareUrl}
-                onFocus={(e) => e.currentTarget.select()}
-                className="flex-1 pt-mono text-xs"
-              />
+            <div className="flex shrink-0 items-center gap-1.5">
               <ToolButton
                 variant="secondary"
                 size="sm"
-                onClick={() => void handleCopyShareLink()}
+                onClick={() => fileInputRef.current?.click()}
               >
-                {copiedLink ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <Link2 className="h-3.5 w-3.5" />
-                )}
-                <span>{copiedLink ? copy.copiedRecipeLink : copy.copyRecipeLink}</span>
+                <ImagePlus className="h-3.5 w-3.5" />
+                <span>{copy.addImages}</span>
+              </ToolButton>
+              {fsSupported && (
+                <ToolButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={scanningFolder}
+                  onClick={() => void handleOpenFolder()}
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">
+                    {scanningFolder ? copy.scanningFolder : copy.openFolder}
+                  </span>
+                </ToolButton>
+              )}
+              <ToolButton variant="ghost" size="sm" onClick={handleClearBatch}>
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{copy.clearAll}</span>
               </ToolButton>
             </div>
           </div>
-        </div>
-      </div>
+
+          {/* Main Split: Left 4-Step Controls + Right Sticky Preview & Export */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[380px_1fr] xl:items-start">
+            <WorkflowStepsPanel
+              copy={copy}
+              recipe={recipe}
+              setRecipe={setRecipe}
+              expandedSteps={expandedSteps}
+              setExpandedSteps={setExpandedSteps}
+              maxWidthDraft={maxWidthDraft}
+              setMaxWidthDraft={setMaxWidthDraft}
+              maxHeightDraft={maxHeightDraft}
+              setMaxHeightDraft={setMaxHeightDraft}
+              webpSupported={webpSupported}
+              watermarkInputRef={watermarkInputRef}
+              watermarkNeedsText={watermarkNeedsText}
+              resizeSummary={resizeSummary}
+              filterSummary={filterSummary}
+              watermarkSummary={watermarkSummary}
+              exportSummary={exportSummary}
+              filterLabels={filterLabels}
+              posLabels={posLabels}
+            />
+
+            {/* Right Column: Sticky Live Preview + Unified Export + Batch Filmstrip */}
+            <div className="space-y-3.5 xl:sticky xl:top-20">
+              <div className="pt-panel overflow-hidden">
+                {/* Single-row Telemetry + Primary Export Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--pt-border-subtle)] px-3.5 py-2.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    {preview ? (
+                      <>
+                        <span className="pt-mono font-semibold text-[var(--pt-ink-muted)]">
+                          {formatBytes(source.size)} →
+                        </span>
+                        <span className="pt-mono font-bold text-[var(--pt-ink)]">
+                          {formatBytes(preview.blob.size)}
+                        </span>
+                        <span
+                          className={cn(
+                            'border px-1.5 py-0.5 pt-mono text-[11px] font-bold',
+                            deltaPct >= 0
+                              ? 'border-[var(--pt-success)]/40 bg-[var(--pt-success)]/10 text-[var(--pt-success)]'
+                              : 'border-[var(--pt-border)] bg-[var(--pt-surface-alt)] text-[var(--pt-ink-muted)]',
+                          )}
+                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                        >
+                          {deltaPct >= 0
+                            ? copy.savedPct(deltaPct.toFixed(0))
+                            : copy.largerPct(Math.abs(deltaPct).toFixed(0))}
+                        </span>
+                        <span className="hidden pt-mono text-[11px] text-[var(--pt-ink-muted)] sm:inline">
+                          {preview.width}×{preview.height} · {outputFormatResolved}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        {source.width}×{source.height} · {formatBytes(source.size)}
+                      </span>
+                    )}
+
+                    {watermarkNeedsText && (
+                      <button
+                        type="button"
+                        onClick={focusWatermarkInput}
+                        className="inline-flex cursor-pointer items-center gap-1 border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        <AlertCircle className="h-3 w-3 shrink-0" />
+                        <span>{copy.watermarkEmptyNudge}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {batch.length > 1 ? (
+                      <>
+                        <ToolButton
+                          variant="primary"
+                          size="sm"
+                          disabled={zipProgress !== null}
+                          onClick={() => void handleExportZip()}
+                        >
+                          <Package className="h-3.5 w-3.5" />
+                          <span>
+                            {zipProgress
+                              ? copy.exporting(zipProgress.cur, zipProgress.total)
+                              : copy.exportZip(batch.length)}
+                          </span>
+                        </ToolButton>
+                        {preview && (
+                          <ToolButton
+                            variant="secondary"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => downloadBlob(preview.blob, preview.name)}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>{copy.downloadCurrent}</span>
+                          </ToolButton>
+                        )}
+                      </>
+                    ) : (
+                      preview && (
+                        <ToolButton
+                          variant="primary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => downloadBlob(preview.blob, preview.name)}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>{copy.downloadImage}</span>
+                        </ToolButton>
+                      )
+                    )}
+
+                    {fsSupported && (
+                      <ToolButton
+                        variant={folderPanelOpen ? 'secondary' : 'ghost'}
+                        size="sm"
+                        onClick={() => setFolderPanelOpen((v) => !v)}
+                      >
+                        <FolderSync className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">{copy.folderDrawerBtn}</span>
+                      </ToolButton>
+                    )}
+                  </div>
+                </div>
+
+                {fsSupported && folderPanelOpen && (
+                  <div className="border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5">
+                    <LocalFolderActionButtons
+                      itemCount={batch.length}
+                      processQueuedItem={processQueuedItem}
+                      processRawFile={processRawFile}
+                      disabled={zipProgress !== null}
+                    />
+                  </div>
+                )}
+
+                {/* Preview Canvas with Instant Original Toggle */}
+                <div className="relative p-3 sm:p-4">
+                  <CheckerboardStage className="relative min-h-[280px] sm:min-h-[340px]">
+                    <img
+                      src={comparingOriginal || !preview ? source.url : preview.url}
+                      alt={comparingOriginal || !preview ? source.name : preview.name}
+                      className="max-h-[min(56svh,500px)] max-w-full object-contain"
+                    />
+
+                    <div className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          'px-2 py-0.5 pt-mono text-[11px] font-bold backdrop-blur-xs',
+                          comparingOriginal
+                            ? 'bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'bg-black/65 text-white',
+                        )}
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        {comparingOriginal ? copy.badgeOriginal : copy.badgePreview}
+                      </span>
+                      {busy && !comparingOriginal && (
+                        <span
+                          className="inline-flex items-center gap-1 bg-black/65 px-2 py-0.5 pt-mono text-[11px] font-semibold text-white backdrop-blur-xs"
+                          style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                        >
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <span>{copy.processing}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {preview && (
+                      <button
+                        type="button"
+                        aria-pressed={comparingOriginal}
+                        onClick={() => setComparingOriginal((v) => !v)}
+                        className={cn(
+                          'absolute right-2.5 top-2.5 inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold shadow-xs backdrop-blur-xs transition-colors',
+                          comparingOriginal
+                            ? 'border-[var(--pt-accent)] bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]'
+                            : 'border-white/25 bg-black/65 text-white hover:bg-black/80',
+                        )}
+                        style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>
+                          {comparingOriginal
+                            ? copy.compareResult
+                            : copy.compareOriginal}
+                        </span>
+                      </button>
+                    )}
+                  </CheckerboardStage>
+                </div>
+
+                {/* Integrated Filmstrip Queue Bar */}
+                <div className="border-t border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2.5">
+                  {batch.length > 1 ? (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="pt-mono font-bold text-[var(--pt-ink)]">
+                          {copy.queueCount(batch.length)}
+                        </span>
+                        <span className="text-[var(--pt-ink-muted)]">
+                          {copy.queueHint}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                        {batch.map((img, idx) => {
+                          const active = idx === activeIndex
+                          return (
+                            <div
+                              key={`${img.name}-${idx}`}
+                              onClick={() => {
+                                setActiveIndex(idx)
+                                setComparingOriginal(false)
+                              }}
+                              className={cn(
+                                'group relative flex w-36 shrink-0 cursor-pointer items-center gap-2 border p-1.5 transition-colors',
+                                active
+                                  ? 'border-[var(--pt-accent)] bg-[var(--pt-surface-elevated)] ring-1 ring-[var(--pt-accent)]'
+                                  : 'border-[var(--pt-border)] bg-[var(--pt-surface)] hover:border-[var(--pt-accent)]',
+                              )}
+                              style={{ borderRadius: 'var(--pt-radius-input)' }}
+                            >
+                              <img
+                                src={img.url}
+                                alt={img.name}
+                                className="h-9 w-9 shrink-0 rounded-xs object-cover"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate pt-mono text-[11px] font-bold text-[var(--pt-ink)]">
+                                  {img.name}
+                                </div>
+                                <div className="pt-mono text-[10px] text-[var(--pt-ink-muted)]">
+                                  {img.width}×{img.height}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleRemoveBatchItem(idx)
+                                }}
+                                className="absolute right-1 top-1 cursor-pointer rounded bg-black/65 p-0.5 text-white opacity-90 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                                aria-label={`Remove ${img.name}`}
+                              >
+                                <X className="h-2.5 w-2.5" />
+                              </button>
+                            </div>
+                          )
+                        })}
+
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex h-[50px] shrink-0 cursor-pointer items-center gap-1.5 border border-dashed border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 text-xs font-semibold text-[var(--pt-ink-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-accent)]"
+                          style={{ borderRadius: 'var(--pt-radius-input)' }}
+                        >
+                          <ImagePlus className="h-3.5 w-3.5" />
+                          <span>{copy.addImages}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="truncate pt-mono text-[11px] text-[var(--pt-ink-muted)]">
+                        {source.name} · {source.width}×{source.height}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[var(--pt-accent)] hover:underline"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        <span>{copy.addMoreBatch}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {preview && (
+                <ImageRelayBar
+                  currentToolId="workflows"
+                  disabled={busy || zipProgress !== null}
+                  getOutputFiles={getRelayOutputFiles}
+                />
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <p className="px-1 text-xs leading-relaxed text-[var(--pt-ink-soft)]">
-        {copy.description}
+        {copy.footerSeoNote}
       </p>
 
       <ToolCoCreationSection
         toolId="workflows"
         toolName={copy.title}
-        toolCode="FLOW"
+        toolCode="BATCH"
         categoryId="workflows"
       />
     </div>

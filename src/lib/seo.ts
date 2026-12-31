@@ -111,7 +111,7 @@ export const WORKFLOWS_SEO: PageSeoMeta = {
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'Image Recipe Pipeline',
+            name: 'Batch Image Processor',
             item: `${SITE_URL}/workflows`,
           },
         ],
