@@ -23,6 +23,7 @@ import {
   ToolButton,
   ToolField,
   ToolPanel,
+  ToolRange,
   cn,
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
@@ -77,6 +78,7 @@ interface ImagePaletteCopy {
   shiftLabel: string
   lockedCount: (count: number) => string
   hueShiftLabel: string
+  hueShiftResetTitle: string
   moodWarm: string
   moodCool: string
   moodVivid: string
@@ -120,6 +122,7 @@ const IMAGE_PALETTE_COPY: Record<LocaleId, ImagePaletteCopy> = {
     shiftLabel: 'Shift Unlocked',
     lockedCount: (count) => `${count} locked`,
     hueShiftLabel: 'Hue Shift',
+    hueShiftResetTitle: 'Reset hue shift to 0°',
     moodWarm: 'Warm',
     moodCool: 'Cool',
     moodVivid: 'Vivid',
@@ -161,6 +164,7 @@ const IMAGE_PALETTE_COPY: Record<LocaleId, ImagePaletteCopy> = {
     shiftLabel: '批量偏移未锁定色',
     lockedCount: (count) => `已锁 ${count} 色`,
     hueShiftLabel: '色相偏移',
+    hueShiftResetTitle: '点击归零（0°）',
     moodWarm: '暖调',
     moodCool: '冷调',
     moodVivid: '鲜艳',
@@ -202,6 +206,7 @@ const IMAGE_PALETTE_COPY: Record<LocaleId, ImagePaletteCopy> = {
     shiftLabel: '未ロック色を一括シフト',
     lockedCount: (count) => `${count} 色ロック中`,
     hueShiftLabel: '色相シフト',
+    hueShiftResetTitle: 'クリックで 0° にリセット',
     moodWarm: '暖色',
     moodCool: '寒色',
     moodVivid: '鮮やか',
@@ -1426,24 +1431,37 @@ export function ImagePaletteTool() {
                     ))}
                   </div>
 
-                  <div className="space-y-1 pt-0.5 touch-pan-y">
+                  <div className="space-y-1 pt-0.5 [--pt-range-thumb-bg:var(--pt-surface-alt)]">
                     <div className="flex items-center justify-between pt-mono text-[0.75rem]">
                       <span className="font-semibold text-[var(--pt-ink-muted)]">
                         {copy.hueShiftLabel}
                       </span>
-                      <span className="font-bold text-[var(--pt-ink)]">
-                        {hueShift > 0 ? `+${hueShift}°` : `${hueShift}°`}
-                      </span>
+                      {hueShift !== 0 && !allLocked && palette.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => handleHueShiftChange(0)}
+                          title={copy.hueShiftResetTitle}
+                          aria-label={copy.hueShiftResetTitle}
+                          className="cursor-pointer font-bold tabular-nums text-[var(--pt-accent)] transition-opacity hover:opacity-80"
+                        >
+                          {hueShift > 0 ? `+${hueShift}°` : `${hueShift}°`}
+                        </button>
+                      ) : (
+                        <span className="font-bold tabular-nums text-[var(--pt-ink)]">
+                          {hueShift > 0 ? `+${hueShift}°` : `${hueShift}°`}
+                        </span>
+                      )}
                     </div>
-                    <input
-                      type="range"
+                    <ToolRange
+                      aria-label={copy.hueShiftLabel}
                       min={-180}
                       max={180}
                       step={1}
+                      origin={0}
                       disabled={allLocked || palette.length === 0}
                       value={hueShift}
-                      onChange={(e) => handleHueShiftChange(Number(e.target.value))}
-                      className="w-full cursor-pointer accent-[var(--pt-accent)] disabled:cursor-not-allowed disabled:opacity-45"
+                      onValueChange={handleHueShiftChange}
+                      onReset={() => handleHueShiftChange(0)}
                     />
                   </div>
                 </div>

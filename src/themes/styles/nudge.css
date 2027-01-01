@@ -484,6 +484,15 @@
   transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Range Slider: Tactile Spring Ring Thumb */
+[data-theme='nudge'] input[type='range']::-webkit-slider-thumb,
+[data-theme='nudge'] input[type='range']::-moz-range-thumb {
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+
 /* Sidebar Stamps -> Hardware Spec Tag + Signature Tilted Yellow Sticker (#F5E648) */
 [data-theme='nudge'] .pt-stamp-rect {
   border: 1px solid var(--pt-border);
@@ -627,7 +636,9 @@
   [data-theme='nudge'] .pt-tab,
   [data-theme='nudge'] .pt-chip,
   [data-theme='nudge'] .pt-toggle-thumb,
-  [data-theme='nudge'] .pt-stamp-circle {
+  [data-theme='nudge'] .pt-stamp-circle,
+  [data-theme='nudge'] input[type='range']::-webkit-slider-thumb,
+  [data-theme='nudge'] input[type='range']::-moz-range-thumb {
     transition-duration: 0.01ms !important;
     transform: none !important;
   }

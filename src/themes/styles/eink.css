@@ -550,6 +550,28 @@
   background-color: var(--pt-accent-ink);
 }
 
+/* Range Slider: Crisp Monochrome Ink Ring (no blurred glow halo) */
+[data-theme='eink'] input[type='range']::-webkit-slider-thumb,
+[data-theme='eink'] input[type='range']::-moz-range-thumb {
+  border: 2px solid var(--pt-ink);
+  background-color: var(--pt-range-thumb-bg, var(--pt-surface-elevated));
+  box-shadow: none;
+}
+
+[data-theme='eink'] input[type='range']:not(:disabled):hover::-webkit-slider-thumb,
+[data-theme='eink'] input[type='range']:not(:disabled):active::-webkit-slider-thumb,
+[data-theme='eink'] input[type='range']:not(:disabled):hover::-moz-range-thumb,
+[data-theme='eink'] input[type='range']:not(:disabled):active::-moz-range-thumb {
+  box-shadow: none;
+}
+
+[data-theme='eink'] input[type='range']:not(:disabled):focus-visible::-webkit-slider-thumb,
+[data-theme='eink'] input[type='range']:not(:disabled):focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--pt-surface-elevated),
+    0 0 0 3.5px var(--pt-ink);
+}
+
 /* Sidebar Stamps -> Hand-Carved Sketchbook Stamp Cluster */
 [data-theme='eink'] .pt-stamp-rect {
   border: 1.4px solid var(--pt-border);
@@ -748,7 +770,9 @@
   [data-theme='eink'] .pt-tab,
   [data-theme='eink'] .pt-chip,
   [data-theme='eink'] .pt-toggle-thumb,
-  [data-theme='eink'] .pt-stamp-circle {
+  [data-theme='eink'] .pt-stamp-circle,
+  [data-theme='eink'] input[type='range']::-webkit-slider-thumb,
+  [data-theme='eink'] input[type='range']::-moz-range-thumb {
     transition-duration: 0.01ms !important;
     transform: none !important;
   }

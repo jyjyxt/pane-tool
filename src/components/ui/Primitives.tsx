@@ -259,6 +259,87 @@ export function ToolToggle({
   )
 }
 
+export function ToolRange({
+  value,
+  min = 0,
+  max = 100,
+  step = 1,
+  origin,
+  onChange,
+  onValueChange,
+  onReset,
+  onDoubleClick,
+  disabled,
+  className,
+  ...props
+}: Omit<ComponentProps<'input'>, 'type' | 'value' | 'min' | 'max' | 'step'> & {
+  value: number
+  min?: number
+  max?: number
+  step?: number
+  origin?: number
+  onValueChange?: (next: number) => void
+  onReset?: () => void
+}) {
+  const span = max - min
+  const toRatio = (n: number) =>
+    span > 0 && Number.isFinite(n)
+      ? Math.min(1, Math.max(0, (n - min) / span))
+      : 0
+
+  const ratio = toRatio(value)
+  const hasOrigin = origin !== undefined && Number.isFinite(origin)
+  const originRatio = hasOrigin ? toRatio(origin) : 0
+  const startRatio = hasOrigin ? Math.min(originRatio, ratio) : 0
+  const endRatio = hasOrigin ? Math.max(originRatio, ratio) : ratio
+  const showOriginTick = hasOrigin && originRatio > 0.02 && originRatio < 0.98
+  const isShifted = hasOrigin && value !== origin
+
+  const fillStyle = hasOrigin
+    ? {
+        left: `calc(8px + (100% - 16px) * ${startRatio})`,
+        width: `calc((100% - 16px) * ${endRatio - startRatio})`,
+      }
+    : {
+        left: 0,
+        width:
+          endRatio > 0 ? `calc(8px + (100% - 16px) * ${endRatio})` : '0px',
+      }
+
+  return (
+    <div className={cn('pt-range', disabled && 'opacity-45', className)}>
+      <div aria-hidden="true" className="pt-range-track">
+        <div className="pt-range-fill" style={fillStyle} />
+        {showOriginTick && (
+          <div
+            className="pt-range-origin"
+            data-shifted={isShifted ? 'true' : 'false'}
+            style={{ left: `calc(8px + (100% - 16px) * ${originRatio})` }}
+          />
+        )}
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => {
+          onChange?.(e)
+          onValueChange?.(Number(e.target.value))
+        }}
+        onDoubleClick={(e) => {
+          onDoubleClick?.(e)
+          if (!disabled) onReset?.()
+        }}
+        className="pt-range-input"
+        {...props}
+      />
+    </div>
+  )
+}
+
 export function CodeOutput({
   value,
   placeholder,
