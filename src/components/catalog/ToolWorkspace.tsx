@@ -165,6 +165,7 @@ const DESKTOP_VIEWPORT_STAGE_TOOL_IDS: ReadonlySet<string> = new Set([
   'spin-wheel',
   'random-palette',
   'text-magnifier',
+  'online-clipboard',
   'dice-roller',
   'coin-flip',
   'lottery-generator',

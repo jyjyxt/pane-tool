@@ -1809,5 +1809,17 @@
       "append csv rows",
       "merge worksheets"
     ]
+  },
+  "online-clipboard": {
+    "name": "Online Clipboard Manager, Inspector & QR Share",
+    "shortName": "Online Clipboard",
+    "description": "Multi-slot local clipboard manager, rich-text/HTML inspector, Ctrl+V paste-to-image exporter, and zero-server QR or encrypted URL hash transfer.",
+    "keywords": [
+      "clipboard online",
+      "online clipboard",
+      "clipboard viewer",
+      "paste image online",
+      "strip clipboard formatting"
+    ]
   }
 }

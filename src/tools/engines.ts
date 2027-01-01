@@ -658,6 +658,10 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/OAuthPkceUrlLabTool'),
     'OAuthPkceUrlLabTool',
   ),
+  'online-clipboard': lazyEngine(
+    () => import('./impl/OnlineClipboardTool'),
+    'OnlineClipboardTool',
+  ),
   'openapi-spec-inspector': lazyEngine(
     () => import('./impl/OpenApiSpecInspectorTool'),
     'OpenApiSpecInspectorTool',

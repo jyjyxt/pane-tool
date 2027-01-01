@@ -26,6 +26,7 @@ export type ToolIconName =
   | 'calendar-clock'
   | 'calendar-days'
   | 'case-sensitive'
+  | 'clipboard'
   | 'clock'
   | 'code-2'
   | 'coins'
