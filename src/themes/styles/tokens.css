@@ -450,7 +450,6 @@
 
   /* Hardware Spectrum Auxiliaries */
   --pt-nudge-saved: #0d92b2;
-  --pt-nudge-saved-soft: rgba(16, 168, 203, 0.15);
   --pt-nudge-lime: #6b9b00;
   --pt-nudge-lime-ink: #ffffff;
   --pt-nudge-sticker-bg: #f5e648;
@@ -533,7 +532,6 @@
 
   /* Hardware Spectrum Auxiliaries */
   --pt-nudge-saved: #10a8cb;
-  --pt-nudge-saved-soft: rgba(16, 168, 203, 0.2);
   --pt-nudge-lime: #b8e62d;
   --pt-nudge-lime-ink: #0b0b0c;
   --pt-nudge-sticker-bg: #f5e648;
@@ -1047,62 +1045,6 @@
 .pt-tool-card:has(.pt-card-link:focus-visible) {
   border-color: var(--pt-accent);
   box-shadow: 0 0 0 2px var(--pt-accent-soft);
-}
-
-.pt-card-code-flip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 1.5rem;
-  min-width: 2.55rem;
-  padding: 0 0.42rem;
-  overflow: hidden;
-  pointer-events: none;
-  border: 1px solid var(--pt-border-subtle);
-  border-radius: var(--pt-radius-pill);
-  background-color: var(--pt-surface-alt);
-  color: var(--pt-ink-muted);
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease;
-}
-
-.pt-card-code-face,
-.pt-card-launch-face {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    transform 210ms cubic-bezier(0.22, 1.18, 0.36, 1),
-    opacity 150ms ease;
-}
-
-.pt-card-launch-face {
-  position: absolute;
-  inset: 0;
-  transform: translateY(100%);
-  opacity: 0;
-}
-
-.pt-tool-card:hover .pt-card-code-flip,
-.pt-tool-card:has(.pt-card-link:focus-visible) .pt-card-code-flip {
-  border-color: var(--pt-accent);
-  background-color: var(--pt-accent);
-  color: var(--pt-accent-ink);
-}
-
-.pt-tool-card:hover .pt-card-code-face,
-.pt-tool-card:has(.pt-card-link:focus-visible) .pt-card-code-face {
-  transform: translateY(-100%);
-  opacity: 0;
-}
-
-.pt-tool-card:hover .pt-card-launch-face,
-.pt-tool-card:has(.pt-card-link:focus-visible) .pt-card-launch-face {
-  transform: translateY(0);
-  opacity: 1;
 }
 
 .pt-input,
@@ -1624,9 +1566,6 @@ input[type='range']:not(:disabled):focus-visible::-moz-range-thumb {
   .pt-clock-colon,
   .pt-clock-tick,
   .pt-odometer-strip,
-  .pt-card-code-flip,
-  .pt-card-code-face,
-  .pt-card-launch-face,
   .pt-range-origin,
   input[type='range']::-webkit-slider-thumb,
   input[type='range']::-moz-range-thumb {

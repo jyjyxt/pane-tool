@@ -35,7 +35,6 @@ import {
 } from '#/tools/catalog/repository'
 import { getCategory } from '#/tools/categories'
 import { COFFEE_THANK_YOU_STATUS } from '#/tools/contributors'
-import { isNewReleaseTool } from '#/tools/newReleases'
 import type {
   CatalogOverview,
   CatalogPageResult,
@@ -330,7 +329,7 @@ export function CatalogView({
           {/* Signature Workflows (Drop-Enabled) + Quick Resume Rail */}
           <WorkbenchDeck fallbackTools={overview.featuredTools} />
 
-          {/* Recently Shipped Tools Spotlight with NEW Badges */}
+          {/* Recently shipped tools */}
           {overview.newTools && overview.newTools.length > 0 && (
             <>
               <div className="pt-divider" />
@@ -520,11 +519,8 @@ export function CatalogView({
           <>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {pageData.items.map((tool) => {
-                const catCopy = getCategoryCopy(tool.category)
                 const toolCopy = getToolCopy(tool)
                 const fav = isFavorite(tool.id)
-                const showCategoryMeta =
-                  selectedCategory === 'all' || selectedCategory === 'favorites'
 
                 return (
                   <ToolCatalogCard
@@ -532,9 +528,6 @@ export function CatalogView({
                     tool={tool}
                     name={toolCopy?.name ?? tool.name}
                     description={toolCopy?.description ?? tool.description}
-                    categoryLabel={catCopy.shortName}
-                    showCategoryMeta={showCategoryMeta}
-                    isNew={isNewReleaseTool(tool.id)}
                     isFavorite={fav}
                     onToggleFavorite={toggleFavorite}
                     bookmarkLabel={

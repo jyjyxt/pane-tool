@@ -43,7 +43,7 @@ export function NewReleasesSection({
 }: {
   initialTools: readonly ToolSummary[]
 }) {
-  const { locale, messages, getCategoryCopy, getToolCopy } = useI18n()
+  const { locale, messages, getToolCopy } = useI18n()
   const copy = useLocalizedCopy(NEW_RELEASES_COPY)
   const { isToolVisible, isFavorite, toggleFavorite } = useToolboxStore()
   const [tools, setTools] = useState<readonly ToolSummary[]>(initialTools)
@@ -110,7 +110,6 @@ export function NewReleasesSection({
       {/* Responsive Spotlight Cards: swipe strip on mobile, grid on sm+ (all links stay visible) */}
       <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 sm:grid sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
         {displayedTools.map((tool) => {
-          const catCopy = getCategoryCopy(tool.category)
           const toolCopy = getToolCopy(tool)
           const fav = isFavorite(tool.id)
 
@@ -120,17 +119,12 @@ export function NewReleasesSection({
               tool={tool}
               name={toolCopy?.name ?? tool.name}
               description={toolCopy?.description ?? tool.description}
-              categoryLabel={catCopy.shortName}
-              showCategoryMeta
-              isNew
               isFavorite={fav}
               onToggleFavorite={toggleFavorite}
               bookmarkLabel={
                 fav ? messages.common.removeBookmark : messages.common.saveTool
               }
               dropToOpenLabel={copy.dropToOpen}
-              headingAs="h3"
-              compact
               className="w-[280px] shrink-0 snap-start sm:w-auto sm:shrink"
             />
           )

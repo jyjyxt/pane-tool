@@ -479,7 +479,7 @@ export function WorkbenchDeck({
                 setHoveredSuper((prev) => (prev === card.id ? null : prev))
               }}
               onDrop={(e) => void handleSuperDrop(card.id, e)}
-              className={`pt-tool-card group relative flex flex-col justify-between overflow-hidden p-3.5 transition-all sm:p-4 ${
+              className={`pt-tool-card pt-tool-card-featured group relative flex flex-col justify-between overflow-hidden p-3.5 sm:p-4 ${
                 isOver
                   ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]'
                   : ''
