@@ -31,6 +31,7 @@ export interface DoodleFilmExportOptions {
   art: DoodleQrArt
   fgColor: string
   bgColor: string
+  textColor?: string | null
   side?: number
   fps?: number
   introSeconds?: number
@@ -449,16 +450,18 @@ export function playDoodleDrawAnimation(
   options?: {
     introSeconds?: number
     drawSeconds?: number
+    textColor?: string | null
     onFinished?: () => void
   },
 ): { cancel: () => void; finishedCanvas: HTMLCanvasElement } {
   const introSeconds = options?.introSeconds ?? 0
   const drawSeconds = options?.drawSeconds ?? 1.6
+  const textColor = options?.textColor ?? null
   const onFinished = options?.onFinished
 
   const safePx = Math.max(256, Math.min(2048, Math.round(pixelSize)))
   const finishedCanvas = createCanvas(safePx)
-  renderDoodleQrArtToCanvas(finishedCanvas, art, safePx, fgColor, bgColor)
+  renderDoodleQrArtToCanvas(finishedCanvas, art, safePx, fgColor, bgColor, textColor)
 
   targetCanvas.width = safePx
   targetCanvas.height = safePx
@@ -526,6 +529,7 @@ export async function exportDoodleDrawVideo(
     art,
     fgColor,
     bgColor,
+    textColor = null,
     side = 1080,
     fps = 30,
     introSeconds = 0.35,
@@ -536,7 +540,7 @@ export async function exportDoodleDrawVideo(
   } = options
 
   const finished = createCanvas(side)
-  renderDoodleQrArtToCanvas(finished, art, side, fgColor, bgColor)
+  renderDoodleQrArtToCanvas(finished, art, side, fgColor, bgColor, textColor)
 
   const frameCanvas = createCanvas(side)
   const frameCtx = frameCanvas.getContext('2d')

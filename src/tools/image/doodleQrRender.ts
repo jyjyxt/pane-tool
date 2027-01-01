@@ -9,6 +9,7 @@ export interface DoodleSvgPath {
   transform?: string
   fillRule?: 'evenodd'
   paper?: boolean
+  text?: boolean
   strokeWidth?: number
 }
 
@@ -41,19 +42,22 @@ export function buildDoodleQrSvg(
   fgColor: string,
   bgColor: string,
   pixelSize = 1600,
+  textColor?: string | null,
 ): string {
   const fg = sanitizeColor(fgColor, '#18171c')
   const bg = sanitizeColor(bgColor, '#ffffff')
+  const textInk = textColor ? sanitizeColor(textColor, fg) : fg
   const pad = 2.5
   const vb = `${-pad} ${-pad} ${art.size + pad * 2} ${art.size + pad * 2}`
   const body = art.paths
     .map((p) => {
       if (p.strokeWidth !== undefined) {
-        return `<path d="${p.d}" fill="none" stroke="${fg}" stroke-width="${p.strokeWidth.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`
+        return `<path d="${p.d}" fill="none" stroke="${textInk}" stroke-width="${p.strokeWidth.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`
       }
       const tr = p.transform ? ` transform="${p.transform}"` : ''
       const fr = p.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : ''
-      return `<path d="${p.d}" fill="${p.paper ? bg : fg}"${fr}${tr}/>`
+      const fill = p.paper ? bg : p.text ? textInk : fg
+      return `<path d="${p.d}" fill="${fill}"${fr}${tr}/>`
     })
     .join('')
 
@@ -85,10 +89,12 @@ export function renderDoodleQrArtToCanvas(
   pixelSize: number,
   fgColor: string,
   bgColor: string,
+  textColor?: string | null,
 ): void {
   const safePx = Math.max(256, Math.min(2048, Math.round(pixelSize)))
   const fg = sanitizeColor(fgColor, '#18171c')
   const bg = sanitizeColor(bgColor, '#ffffff')
+  const textInk = textColor ? sanitizeColor(textColor, fg) : fg
   const pad = 2.5
   const totalUnits = art.size + pad * 2
   const unitPx = safePx / totalUnits
@@ -110,13 +116,13 @@ export function renderDoodleQrArtToCanvas(
     ctx.save()
     if (p.transform) applySvgTransform(ctx, p.transform)
     if (p.strokeWidth !== undefined) {
-      ctx.strokeStyle = fg
+      ctx.strokeStyle = textInk
       ctx.lineWidth = p.strokeWidth
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
       ctx.stroke(path2d)
     } else {
-      ctx.fillStyle = p.paper ? bg : fg
+      ctx.fillStyle = p.paper ? bg : p.text ? textInk : fg
       if (p.fillRule === 'evenodd') {
         ctx.fill(path2d, 'evenodd')
       } else {

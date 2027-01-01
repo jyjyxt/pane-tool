@@ -92,6 +92,22 @@ type LabMode = 'dual' | 'doodle' | 'xray' | 'padding' | 'riddle'
 type XrayTool = 'logo' | 'brush'
 type PaddingPaintMode = 'dark' | 'light'
 
+interface TextColorPreset {
+  id: string
+  hex: string
+  label: string
+}
+
+function isLightHex(hex: string): boolean {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(hex.trim())
+  if (!m) return false
+  const n = Number.parseInt(m[1], 16)
+  const r = (n >> 16) & 255
+  const g = (n >> 8) & 255
+  const b = n & 255
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160
+}
+
 const LAB_STYLE_ALIASES: Record<string, LabMode> = {
   doodle: 'doodle',
   draw: 'doodle',
@@ -222,6 +238,10 @@ interface CursedCopy {
   overlayTextPlaceholder: string
   doodleHint: string
   doodleGenerating: string
+  textColorLabel: string
+  textColorMatchInk: string
+  textColorCustom: string
+  textColorPresets: readonly TextColorPreset[]
 
   // X-Ray mode
   surgicalKillBtn: (px: number) => string
@@ -359,6 +379,16 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     overlayTextPlaceholder: 'Optional words (empty = pure doodles), e.g. hi 2027 bye 2026',
     doodleHint: 'Hand-drawn monochrome doodles + optional handwritten words — zero plain dots, still scans!',
     doodleGenerating: 'Drawing doodles…',
+    textColorLabel: 'Text Ink',
+    textColorMatchInk: 'Same as QR ink',
+    textColorCustom: 'Custom text color',
+    textColorPresets: [
+      { id: 'crimson', hex: '#C81E1E', label: 'Crimson' },
+      { id: 'cobalt', hex: '#1D4ED8', label: 'Cobalt Blue' },
+      { id: 'emerald', hex: '#047857', label: 'Emerald' },
+      { id: 'violet', hex: '#6D28D9', label: 'Violet' },
+      { id: 'amber', hex: '#B45309', label: 'Burnt Orange' },
+    ],
 
     surgicalKillBtn: (px) => `Kill 30% with ${px}px`,
     safeSpreadBtn: (px) => `Spread ${px}px Safely`,
@@ -528,6 +558,16 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     overlayTextPlaceholder: '输入手写词（留空则全用涂鸦），如 hi 2027 bye 2026',
     doodleHint: '纯黑白手绘涂鸦 + 可选手写文字拼满全码，彻底零黑点、依然秒扫',
     doodleGenerating: '正在绘制涂鸦码…',
+    textColorLabel: '文字色',
+    textColorMatchInk: '随前景色（黑白）',
+    textColorCustom: '自定义文字颜色',
+    textColorPresets: [
+      { id: 'crimson', hex: '#C81E1E', label: '深红' },
+      { id: 'cobalt', hex: '#1D4ED8', label: '钴蓝' },
+      { id: 'emerald', hex: '#047857', label: '墨绿' },
+      { id: 'violet', hex: '#6D28D9', label: '深紫' },
+      { id: 'amber', hex: '#B45309', label: '焦橙' },
+    ],
 
     surgicalKillBtn: (px) => `${px} 像素秒杀 30%`,
     safeSpreadBtn: (px) => `同 ${px} 像素复活`,
@@ -709,6 +749,16 @@ const CURSED_COPY: Record<LocaleId, CursedCopy> = {
     overlayTextPlaceholder: '任意の手書き文字（空欄なら落書きのみ）例: hi 2027 bye 2026',
     doodleHint: 'モノクロ手描き落書き＋任意の手書き文字で構成。ドットゼロでもそのままスキャン可能',
     doodleGenerating: '落書きを描画中…',
+    textColorLabel: '文字色',
+    textColorMatchInk: '前景色と同じ（モノクロ）',
+    textColorCustom: 'カスタム文字色',
+    textColorPresets: [
+      { id: 'crimson', hex: '#C81E1E', label: '深紅' },
+      { id: 'cobalt', hex: '#1D4ED8', label: 'コバルトブルー' },
+      { id: 'emerald', hex: '#047857', label: '深緑' },
+      { id: 'violet', hex: '#6D28D9', label: '深紫' },
+      { id: 'amber', hex: '#B45309', label: '焦げ茶橙' },
+    ],
 
     surgicalKillBtn: (px) => `${px}px で 30% 破壊`,
     safeSpreadBtn: (px) => `${px}px を安全分散`,
@@ -821,6 +871,7 @@ export function CursedQrCodeTool() {
   const [tuneOpen, setTuneOpen] = useState(false)
   const [fgColor, setFgColor] = useState('#111114')
   const [bgColor, setBgColor] = useState('#FFFFFF')
+  const [textColor, setTextColor] = useState<string | null>('#C81E1E')
   const [copied, setCopied] = useState(false)
 
   // ---- Mode 1: Dual-Scan Split ----
@@ -1325,11 +1376,12 @@ export function CursedQrCodeTool() {
         const anim = playDoodleDrawAnimation(art, canvas, px, fgColor, bgColor, {
           introSeconds: 0,
           drawSeconds: 1.6,
+          textColor,
         })
         cancelAnim = anim.cancel
         verifyTarget = anim.finishedCanvas
       } else {
-        renderDoodleQrArtToCanvas(canvas, art, px, fgColor, bgColor)
+        renderDoodleQrArtToCanvas(canvas, art, px, fgColor, bgColor, textColor)
       }
 
       const timer = window.setTimeout(async () => {
@@ -1430,6 +1482,7 @@ export function CursedQrCodeTool() {
     mode,
     fgColor,
     bgColor,
+    textColor,
     dualResult.pair,
     splitAxis,
     splitRatio,
@@ -1645,7 +1698,7 @@ export function CursedQrCodeTool() {
     }
 
     if (isArtMode && activeArt) {
-      renderDoodleQrArtToCanvas(out, activeArt, exportPx, fgColor, bgColor)
+      renderDoodleQrArtToCanvas(out, activeArt, exportPx, fgColor, bgColor, textColor)
       return out
     }
 
@@ -1722,7 +1775,7 @@ export function CursedQrCodeTool() {
       return
     }
     if (isArtMode && activeArt) {
-      const svg = buildDoodleQrSvg(activeArt, fgColor, bgColor, 1600)
+      const svg = buildDoodleQrSvg(activeArt, fgColor, bgColor, 1600, textColor)
       downloadBlob(
         new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
         buildExportFilename('svg'),
@@ -1750,6 +1803,7 @@ export function CursedQrCodeTool() {
         art,
         fgColor,
         bgColor,
+        textColor,
         side: 1080,
         fps: 30,
         introSeconds: 0.35,
@@ -1886,6 +1940,93 @@ export function CursedQrCodeTool() {
     { id: 'padding', num: '04', label: copy.modePadding, icon: Grid2x2 },
     { id: 'riddle', num: '05', label: copy.modeRiddle, icon: HelpCircle, wide: true },
   ]
+
+  const isCustomTextColor =
+    textColor !== null &&
+    !copy.textColorPresets.some((p) => p.hex.toLowerCase() === textColor.toLowerCase())
+
+  const textColorSwatchBar = (
+    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+      <span className="mr-0.5 pt-mono text-[0.75rem] font-semibold text-[var(--pt-ink-muted)]">
+        {copy.textColorLabel}
+      </span>
+
+      <button
+        type="button"
+        onClick={() => setTextColor(null)}
+        aria-label={copy.textColorMatchInk}
+        aria-pressed={textColor === null}
+        title={copy.textColorMatchInk}
+        className={cn(
+          'relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-transform hover:scale-110',
+          textColor === null
+            ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]/35 ring-offset-1 ring-offset-[var(--pt-surface)]'
+            : 'border-[var(--pt-border)]',
+        )}
+        style={{ backgroundColor: fgColor }}
+      >
+        {textColor === null && (
+          <Check
+            className="h-3 w-3"
+            style={{ color: isLightHex(fgColor) ? '#111114' : '#FFFFFF' }}
+          />
+        )}
+      </button>
+
+      {copy.textColorPresets.map((preset) => {
+        const active = textColor?.toLowerCase() === preset.hex.toLowerCase()
+        return (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => setTextColor(preset.hex)}
+            aria-label={preset.label}
+            aria-pressed={active}
+            title={preset.label}
+            className={cn(
+              'relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-transform hover:scale-110',
+              active
+                ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]/35 ring-offset-1 ring-offset-[var(--pt-surface)]'
+                : 'border-black/15 dark:border-white/15',
+            )}
+            style={{ backgroundColor: preset.hex }}
+          >
+            {active && <Check className="h-3 w-3 text-white" />}
+          </button>
+        )
+      })}
+
+      <label
+        title={copy.textColorCustom}
+        className={cn(
+          'relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border transition-transform hover:scale-110 focus-within:ring-2 focus-within:ring-[var(--pt-accent)]',
+          isCustomTextColor
+            ? 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]/35 ring-offset-1 ring-offset-[var(--pt-surface)]'
+            : 'border-[var(--pt-border)]',
+        )}
+        style={{
+          background:
+            isCustomTextColor && textColor
+              ? textColor
+              : 'conic-gradient(#dc2626, #d97706, #059669, #2563eb, #7c3aed, #dc2626)',
+        }}
+      >
+        <input
+          type="color"
+          aria-label={copy.textColorCustom}
+          value={textColor ?? fgColor}
+          onChange={(e) => setTextColor(e.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+        {isCustomTextColor && textColor && (
+          <Check
+            className="pointer-events-none h-3 w-3"
+            style={{ color: isLightHex(textColor) ? '#111114' : '#FFFFFF' }}
+          />
+        )}
+      </label>
+    </div>
+  )
 
   const consoleTop = (
     <div className="space-y-3">
@@ -2144,6 +2285,8 @@ export function CursedQrCodeTool() {
                 )
               })}
             </div>
+
+            {overlayText.trim().length > 0 && textColorSwatchBar}
           </div>
         )}
 
@@ -2363,6 +2506,8 @@ export function CursedQrCodeTool() {
                 )}
               </div>
             </div>
+
+            {textColorSwatchBar}
 
             <div className="flex items-center gap-1.5">
               <ToolButton

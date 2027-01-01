@@ -2630,6 +2630,7 @@ function assembleDoodleArt(res: ReturnType<typeof completeComposition>): DoodleQ
     paths.push({
       transform: `${buildTransform(s.x, s.y, s.turn, s.size / 200)} translate(-100 -100)`,
       d: serializeEmojiPath(s.emoji),
+      ...(s.isTyped ? { text: true } : {}),
     })
   }
 
@@ -2646,6 +2647,7 @@ function assembleDoodleArt(res: ReturnType<typeof completeComposition>): DoodleQ
     paths.push({
       d: catmullPath(stroke.points, false),
       strokeWidth: stroke.half * 2,
+      text: true,
     })
   }
 
