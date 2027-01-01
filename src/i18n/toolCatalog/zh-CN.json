@@ -4529,5 +4529,41 @@
       "双层PDF",
       "PDF提取文字"
     ]
+  },
+  "ppt-merger": {
+    "name": "PPT / PPTX 演示文稿合并与单页重排工具",
+    "shortName": "PPT 合并工具",
+    "description": "纯浏览器本地合并多个 PowerPoint (.pptx) 文件，支持按文件整份拼接或单页勾选拖拽重排，保留原主题母版、版式、图表与媒体图片。",
+    "keywords": [
+      "PPT合并",
+      "PPTX合并",
+      "在线合并PPT",
+      "幻灯片合并重排",
+      "PowerPoint合并"
+    ]
+  },
+  "word-merger": {
+    "name": "Word (DOCX) 文档合并工具",
+    "shortName": "Word 合并工具",
+    "description": "纯浏览器本地合并多个 Word (.docx) 文档，支持分页符、空行或无缝拼接模式，保留原有样式、编号列表、超链接与内嵌图片。",
+    "keywords": [
+      "Word合并",
+      "DOCX合并",
+      "在线合并Word文档",
+      "多文档合并",
+      "Word拼接"
+    ]
+  },
+  "excel-merger": {
+    "name": "Excel (XLSX) 与 CSV 表格合并工具",
+    "shortName": "Excel 合并工具",
+    "description": "纯浏览器本地合并多个 Excel (.xlsx)、CSV 与 TSV 表格，支持保留多工作表、纵向追加行（自动跳过重复表头与追加来源列）或横向拼列。",
+    "keywords": [
+      "Excel合并",
+      "XLSX合并",
+      "CSV合并",
+      "多工作表合并",
+      "表格纵向合并"
+    ]
   }
 }

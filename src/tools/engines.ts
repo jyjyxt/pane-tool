@@ -367,6 +367,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'EmailSignatureGeneratorTool',
   ),
   'env-ini-converter': lazyEngine(() => import('./impl/EnvIniTool'), 'EnvIniTool'),
+  'excel-merger': lazyEngine(() => import('./impl/ExcelMergerTool'), 'ExcelMergerTool'),
   'file-checksum-verifier': lazyEngine(
     () => import('./impl/FileChecksumVerifierTool'),
     'FileChecksumVerifierTool',
@@ -692,6 +693,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'PdfLookScannedTool',
   ),
   'pdf-merger': lazyEngine(() => import('./impl/PdfMergerTool'), 'PdfMergerTool'),
+  'ppt-merger': lazyEngine(() => import('./impl/PptMergerTool'), 'PptMergerTool'),
   'pdf-metadata-cleaner': lazyEngine(
     () => import('./impl/PdfMetadataCleanerTool'),
     'PdfMetadataCleanerTool',
@@ -1040,6 +1042,7 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     () => import('./impl/WordFrequencyReadabilityTool'),
     'WordFrequencyReadabilityTool',
   ),
+  'word-merger': lazyEngine(() => import('./impl/WordMergerTool'), 'WordMergerTool'),
   'world-clock': lazyEngine(() => import('./impl/WorldClockTool'), 'WorldClockTool'),
   'x509-pem-cert-decoder': lazyEngine(
     () => import('./impl/X509CertDecoderTool'),

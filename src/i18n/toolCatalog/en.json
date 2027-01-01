@@ -1773,5 +1773,41 @@
       "tesseract pdf",
       "extract text pdf"
     ]
+  },
+  "ppt-merger": {
+    "name": "PowerPoint PPTX Merger & Slide Organizer",
+    "shortName": "PPT Merger",
+    "description": "Combine multiple PowerPoint (.pptx) decks or pick and reorder individual slides locally while preserving themes, masters, charts, and media.",
+    "keywords": [
+      "ppt merger",
+      "merge pptx",
+      "combine powerpoint",
+      "reorder slides",
+      "join presentations"
+    ]
+  },
+  "word-merger": {
+    "name": "Word DOCX Merger & Document Combiner",
+    "shortName": "Word Merger",
+    "description": "Combine multiple Word (.docx) files into one document locally with page breaks or continuous flow while preserving styles, lists, and images.",
+    "keywords": [
+      "word merger",
+      "merge docx",
+      "combine word documents",
+      "join docx",
+      "word combiner"
+    ]
+  },
+  "excel-merger": {
+    "name": "Excel XLSX & CSV Merger (Sheets, Rows, Columns)",
+    "shortName": "Excel Merger",
+    "description": "Merge Excel (.xlsx), CSV, and TSV files locally into separate tabs, vertically stacked rows with header dedup, or side-by-side columns.",
+    "keywords": [
+      "excel merger",
+      "merge xlsx",
+      "combine spreadsheets",
+      "append csv rows",
+      "merge worksheets"
+    ]
   }
 }

@@ -8848,5 +8848,88 @@
     "seo": {
       "titleOverride": "Scanned PDF OCR — Make Searchable PDF Locally | PaneTool"
     }
+  },
+  {
+    "id": "ppt-merger",
+    "code": "A-59",
+    "name": "PowerPoint PPTX Merger & Slide Organizer",
+    "shortName": "PPT Merger",
+    "description": "Merge multiple PowerPoint (.pptx) presentations locally in your browser. Reorder full decks or pick and rearrange individual slides while preserving themes, slide masters, charts, and media.",
+    "category": "images",
+    "keywords": [
+      "ppt merger",
+      "merge powerpoint online free no upload",
+      "combine pptx files browser local",
+      "reorder slides across powerpoint decks",
+      "join powerpoint presentations preserve formatting"
+    ],
+    "iconName": "layers",
+    "engineId": "ppt-merger",
+    "relatedIds": [
+      "word-merger",
+      "excel-merger",
+      "pdf-merger",
+      "pdf-page-organizer"
+    ],
+    "seo": {
+      "titleOverride": "Merge PowerPoint (PPTX) Files Online (No Upload) | PaneTool",
+      "descriptionOverride": "Combine multiple PowerPoint .pptx presentations or pick and reorder individual slides locally in your browser while preserving themes, masters, and images. Zero uploads."
+    }
+  },
+  {
+    "id": "word-merger",
+    "code": "A-60",
+    "name": "Word DOCX Merger & Document Combiner",
+    "shortName": "Word Merger",
+    "description": "Merge multiple Word (.docx) documents into a single file locally in your browser with page-break, blank-line, or continuous joining while preserving styles, lists, links, and embedded images.",
+    "category": "images",
+    "keywords": [
+      "word merger",
+      "merge word documents online free no upload",
+      "combine docx files locally browser",
+      "join docx with page break preserve formatting",
+      "offline word combiner"
+    ],
+    "iconName": "file-text",
+    "engineId": "word-merger",
+    "relatedIds": [
+      "ppt-merger",
+      "excel-merger",
+      "pdf-merger",
+      "handwriting-simulator"
+    ],
+    "seo": {
+      "titleOverride": "Merge Word (DOCX) Documents Online (No Upload) | PaneTool",
+      "descriptionOverride": "Combine multiple Word .docx files into one document locally with drag-and-drop ordering and page breaks while preserving styles, bullet lists, and images. Zero uploads."
+    }
+  },
+  {
+    "id": "excel-merger",
+    "code": "D-34",
+    "name": "Excel XLSX & CSV Merger (Sheets, Rows, Columns)",
+    "shortName": "Excel Merger",
+    "description": "Merge multiple Excel (.xlsx), CSV, and TSV spreadsheets locally in your browser. Combine into separate worksheet tabs, append rows vertically with header deduplication, or join columns side by side.",
+    "category": "data",
+    "keywords": [
+      "excel merger",
+      "merge excel files online free no upload",
+      "combine xlsx sheets into one workbook local",
+      "append csv xlsx rows skip duplicate headers",
+      "merge spreadsheets side by side columns"
+    ],
+    "iconName": "file-spreadsheet",
+    "engineId": "excel-merger",
+    "relatedIds": [
+      "csv-table-editor",
+      "csv-table-diff-comparator",
+      "csv-json-pivot-aggregator",
+      "bank-statement-pdf-to-csv",
+      "ppt-merger",
+      "word-merger"
+    ],
+    "seo": {
+      "titleOverride": "Merge Excel (XLSX) & CSV Files Online (No Upload) | PaneTool",
+      "descriptionOverride": "Combine multiple Excel .xlsx, CSV, and TSV files locally into separate sheets, vertically appended rows (auto-skip duplicate headers), or side-by-side columns. Zero uploads."
+    }
   }
 ]

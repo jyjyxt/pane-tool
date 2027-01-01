@@ -26,7 +26,9 @@ const VIDEO_EXT = /\.(mp4|m4v|webm|mov|mkv|avi|flv|wmv|ogv|3gp|ts)$/i
 const AUDIO_EXT = /\.(mp3|wav|m4a|ogg|flac|aac|opus|weba)$/i
 const PDF_EXT = /\.pdf$/i
 const FIT_EXT = /\.fit$/i
+const PPTX_EXT = /\.pptx$/i
 const DOCX_EXT = /\.docx$/i
+const XLSX_EXT = /\.xlsx$/i
 const TEXT_DATA_EXT = /\.(json|jsonl|ndjson|csv|tsv|ya?ml|xml|sql|md|markdown|txt|log|srt|vtt)$/i
 
 const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
@@ -406,6 +408,48 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
     }),
   },
   {
+    id: 'pptx',
+    priority: 66,
+    kind: 'pptx',
+    match: (f) =>
+      PPTX_EXT.test(f.name.toLowerCase()) ||
+      f.type.toLowerCase() ===
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'pptx',
+      badge: 'PPTX',
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 份 PowerPoint 演示文稿`
+          : locale === 'ja'
+            ? `${files.length} 件の PowerPoint 資料を取得`
+            : files.length === 1
+              ? '1 PowerPoint (.pptx) Deck'
+              : `${files.length} PowerPoint (.pptx) Decks`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'ppt-merger',
+            label: {
+              en: 'Merge PowerPoint (PPTX)',
+              'zh-CN': '合并 PPTX 演示文稿',
+              ja: 'PPTX を結合',
+            },
+          },
+          {
+            toolId: 'airpane',
+            route: 'airpane',
+            label: { en: 'Send via AirPane P2P', 'zh-CN': '虫洞直传给设备', ja: 'AirPane P2P 送信' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
     id: 'docx',
     priority: 65,
     kind: 'docx',
@@ -430,11 +474,61 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
       actions: buildActions(
         [
           {
+            toolId: 'word-merger',
+            label: {
+              en: 'Merge Word (DOCX)',
+              'zh-CN': '合并 Word 文档',
+              ja: 'Word 文書を結合',
+            },
+          },
+          {
             toolId: 'handwriting-simulator',
             label: {
               en: 'Handwriting Simulator',
               'zh-CN': '转为高仿真手写稿',
               ja: '手書きシミュレーター',
+            },
+          },
+          {
+            toolId: 'airpane',
+            route: 'airpane',
+            label: { en: 'Send via AirPane P2P', 'zh-CN': '虫洞直传给设备', ja: 'AirPane P2P 送信' },
+          },
+        ],
+        locale,
+      ),
+    }),
+  },
+  {
+    id: 'xlsx',
+    priority: 64,
+    kind: 'xlsx',
+    match: (f) =>
+      XLSX_EXT.test(f.name.toLowerCase()) ||
+      f.type.toLowerCase() ===
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buildDetection: ({ files, locale, totalBytes, subtitle }) => ({
+      kind: 'xlsx',
+      badge: 'XLSX',
+      title:
+        locale === 'zh-CN'
+          ? `已捕获 ${files.length} 份 Excel 工作簿`
+          : locale === 'ja'
+            ? `${files.length} 件の Excel ブックを取得`
+            : files.length === 1
+              ? '1 Excel (.xlsx) Workbook'
+              : `${files.length} Excel (.xlsx) Workbooks`,
+      subtitle,
+      files,
+      totalBytes,
+      actions: buildActions(
+        [
+          {
+            toolId: 'excel-merger',
+            label: {
+              en: 'Merge Excel / CSV',
+              'zh-CN': '合并 Excel 表格',
+              ja: 'Excel を結合',
             },
           },
           {
@@ -503,6 +597,10 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
         ],
         csv: [
           {
+            toolId: 'excel-merger',
+            label: { en: 'Merge Excel / CSV', 'zh-CN': '合并 Excel / CSV', ja: 'Excel / CSV 結合' },
+          },
+          {
             toolId: 'csv-table-editor',
             relayKind: 'text',
             label: { en: 'CSV Table Editor', 'zh-CN': 'CSV 表格编辑', ja: 'CSV テーブル編集' },
@@ -510,6 +608,10 @@ const BUILTIN_FILE_ROUTES: readonly OmniFileRouteRule[] = [
           { toolId: 'json-yaml-csv', relayKind: 'text', label: 'JSON / YAML / CSV' },
         ],
         tsv: [
+          {
+            toolId: 'excel-merger',
+            label: { en: 'Merge Excel / TSV', 'zh-CN': '合并 Excel / TSV', ja: 'Excel / TSV 結合' },
+          },
           {
             toolId: 'csv-table-editor',
             relayKind: 'text',

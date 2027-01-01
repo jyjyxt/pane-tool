@@ -4296,5 +4296,41 @@
       "スキャンPDF文字認識",
       "透明テキストPDF"
     ]
+  },
+  "ppt-merger": {
+    "name": "PowerPoint (PPTX) 結合＆スライド並び替えツール",
+    "shortName": "PPT 結合ツール",
+    "description": "複数の PowerPoint (.pptx) をブラウザ内で安全に結合。ファイル順結合とスライド単位の選択・並び替えに対応し、テーマ・マスター・画像を保持します。",
+    "keywords": [
+      "PPT結合",
+      "PPTX結合",
+      "PowerPoint統合",
+      "スライド並び替え",
+      "プレゼン結合"
+    ]
+  },
+  "word-merger": {
+    "name": "Word (DOCX) 文書結合ツール",
+    "shortName": "Word 結合ツール",
+    "description": "複数の Word (.docx) 文書をローカルで1ファイルに結合。改ページ・空行・連続結合を切り替えでき、スタイル・箇条書き・画像も保持します。",
+    "keywords": [
+      "Word結合",
+      "DOCX結合",
+      "ワード文書統合",
+      "複数Word結合",
+      "ローカルWord結合"
+    ]
+  },
+  "excel-merger": {
+    "name": "Excel (XLSX) ＆ CSV 結合ツール（シート・行・列）",
+    "shortName": "Excel 結合ツール",
+    "description": "複数の Excel (.xlsx)・CSV・TSV をブラウザ内で結合。別シート保持・重複ヘッダー自動スキップ付き縦結合・横方向の列結合に対応します。",
+    "keywords": [
+      "Excel結合",
+      "XLSX結合",
+      "CSV結合",
+      "シート統合",
+      "スプレッドシート結合"
+    ]
   }
 }
