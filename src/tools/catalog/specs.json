@@ -8873,7 +8873,7 @@
     ],
     "seo": {
       "titleOverride": "Merge PowerPoint (PPTX) Files Online (No Upload) | PaneTool",
-      "descriptionOverride": "Combine multiple PowerPoint .pptx presentations or pick and reorder individual slides locally in your browser while preserving themes, masters, and images. Zero uploads."
+      "descriptionOverride": "Combine multiple PowerPoint .pptx decks or pick and reorder individual slides locally while preserving themes, slide masters, and images. Zero uploads."
     }
   },
   {
@@ -8900,7 +8900,7 @@
     ],
     "seo": {
       "titleOverride": "Merge Word (DOCX) Documents Online (No Upload) | PaneTool",
-      "descriptionOverride": "Combine multiple Word .docx files into one document locally with drag-and-drop ordering and page breaks while preserving styles, bullet lists, and images. Zero uploads."
+      "descriptionOverride": "Combine multiple Word .docx files locally with drag-and-drop ordering and page breaks while preserving styles, bullet lists, and images. Zero uploads."
     }
   },
   {
@@ -8929,7 +8929,7 @@
     ],
     "seo": {
       "titleOverride": "Merge Excel (XLSX) & CSV Files Online (No Upload) | PaneTool",
-      "descriptionOverride": "Combine multiple Excel .xlsx, CSV, and TSV files locally into separate sheets, vertically appended rows (auto-skip duplicate headers), or side-by-side columns. Zero uploads."
+      "descriptionOverride": "Combine Excel .xlsx, CSV, and TSV files locally into separate sheets, appended rows (skipping duplicate headers), or side-by-side columns. Zero uploads."
     }
   }
 ]
