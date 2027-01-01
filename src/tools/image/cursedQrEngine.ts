@@ -158,7 +158,7 @@ function rsEncode(data: Uint8Array, ecCount: number): Uint8Array {
   return out.slice(data.length)
 }
 
-export function applyQrMaskBit(maskPattern: number, row: number, col: number): boolean {
+function applyQrMaskBit(maskPattern: number, row: number, col: number): boolean {
   switch (maskPattern) {
     case 0:
       return (row + col) % 2 === 0
@@ -181,7 +181,7 @@ export function applyQrMaskBit(maskPattern: number, row: number, col: number): b
   }
 }
 
-export interface QrMatrixModel {
+interface QrMatrixModel {
   size: number
   version: number
   ecLevel: CursedEcLevel
@@ -199,7 +199,7 @@ function isFinderCoreCell(size: number, r: number, c: number): boolean {
   return inTL || inTR || inBL
 }
 
-export function buildMatrixModel(
+function buildMatrixModel(
   payload: string,
   ecLevel: CursedEcLevel,
   options?: { version?: number; maskPattern?: number },
@@ -254,7 +254,7 @@ export function buildMatrixModel(
  * MODE 1: DUAL-SCAN SPLIT QR (Left / Right or Top / Bottom)
  * ========================================================================== */
 
-export interface DualQrBuildResult {
+interface DualQrBuildResult {
   left: QrMatrixModel
   right: QrMatrixModel
   size: number
@@ -329,7 +329,7 @@ export function buildDualQrPair(
   }
 }
 
-export interface DualQrRenderOptions {
+interface DualQrRenderOptions {
   axis: DualSplitAxis
   /** 0.35..0.65 — split boundary ratio inside differing cells (default 0.5) */
   splitRatio: number
@@ -479,7 +479,7 @@ export function buildDualQrSvg(
  * MODE 3 & 4: EXACT ISO/IEC 18004 REED-SOLOMON BLOCK & PADDING LAYOUT ENGINE
  * ========================================================================== */
 
-export interface QrCellMeta {
+interface QrCellMeta {
   row: number
   col: number
   reserved: boolean
@@ -499,7 +499,7 @@ export interface QrCellMeta {
   isEditablePadding: boolean
 }
 
-export interface RsBlockSpec {
+interface RsBlockSpec {
   blockIndex: number
   dataCount: number
   ecCount: number
@@ -509,7 +509,7 @@ export interface RsBlockSpec {
   dataOffset: number
 }
 
-export interface QrEccLayout {
+interface QrEccLayout {
   model: QrMatrixModel
   size: number
   version: number
@@ -742,7 +742,7 @@ export function buildQrEccLayout(
  * MODE 3: RS BLOCK HEALTH EVALUATION (Occlusion / Logo Damage)
  * ========================================================================== */
 
-export interface RsBlockHealth {
+interface RsBlockHealth {
   blockIndex: number
   damagedCodewords: number
   damagedModules: number
@@ -751,7 +751,7 @@ export interface RsBlockHealth {
   status: 'safe' | 'warning' | 'broken'
 }
 
-export interface EccHealthReport {
+interface EccHealthReport {
   blocks: RsBlockHealth[]
   totalDamagedModules: number
   totalDataModules: number
@@ -829,7 +829,7 @@ export function evaluateEccOcclusion(
   }
 }
 
-export const BLOCK_PALETTE: readonly string[] = [
+const BLOCK_PALETTE: readonly string[] = [
   'rgba(59, 130, 246, 0.34)',   // Blue
   'rgba(168, 85, 247, 0.34)',   // Purple
   'rgba(245, 158, 11, 0.34)',   // Amber
@@ -840,7 +840,7 @@ export const BLOCK_PALETTE: readonly string[] = [
   'rgba(132, 204, 22, 0.34)',   // Lime
 ]
 
-export interface EccXrayRenderOptions {
+interface EccXrayRenderOptions {
   showXray: boolean
   highlightBlock: number | null
   fgColor: string

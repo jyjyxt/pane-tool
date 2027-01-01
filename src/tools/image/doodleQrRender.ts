@@ -64,7 +64,7 @@ export function buildDoodleQrSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${pixelSize}" height="${pixelSize}"><rect x="${-pad}" y="${-pad}" width="100%" height="100%" fill="${bg}"/>${body}</svg>`
 }
 
-function applySvgTransform(ctx: CanvasRenderingContext2D, transform: string) {
+export function applySvgTransform(ctx: CanvasRenderingContext2D, transform: string) {
   const re = /([a-z]+)\(([^)]+)\)/gi
   let m: RegExpExecArray | null
   while ((m = re.exec(transform)) !== null) {

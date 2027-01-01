@@ -10,6 +10,7 @@
 import {
   type DoodleQrArt,
   type DoodleSvgPath,
+  applySvgTransform,
   renderDoodleQrArtToCanvas,
 } from './doodleQrRender'
 
@@ -27,7 +28,7 @@ interface TimedPenStep extends PenStep {
   spots: Array<[number, number]>
 }
 
-export interface DoodleFilmExportOptions {
+interface DoodleFilmExportOptions {
   art: DoodleQrArt
   fgColor: string
   bgColor: string
@@ -41,7 +42,7 @@ export interface DoodleFilmExportOptions {
   isActive?: () => boolean
 }
 
-export interface DoodleFilmExportResult {
+interface DoodleFilmExportResult {
   blob: Blob
   ext: 'mp4' | 'webm'
 }
@@ -305,25 +306,6 @@ function easeDraw(t: number): number {
   if (t < 0.05) return t * t * 10
   if (t > 0.95) return 1 - (1 - t) ** 2 * 10
   return 0.025 + ((t - 0.05) * 0.95) / 0.9
-}
-
-function applySvgTransform(ctx: CanvasRenderingContext2D, transform: string) {
-  const re = /([a-z]+)\(([^)]+)\)/gi
-  let m: RegExpExecArray | null
-  while ((m = re.exec(transform)) !== null) {
-    const fn = m[1].toLowerCase()
-    const vals = m[2]
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number)
-    if (fn === 'translate') {
-      ctx.translate(vals[0] || 0, vals[1] || 0)
-    } else if (fn === 'rotate') {
-      ctx.rotate(((vals[0] || 0) * Math.PI) / 180)
-    } else if (fn === 'scale') {
-      ctx.scale(vals[0] ?? 1, vals[1] ?? vals[0] ?? 1)
-    }
-  }
 }
 
 function createCanvas(side: number): HTMLCanvasElement {

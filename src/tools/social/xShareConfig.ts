@@ -21,7 +21,7 @@ interface ToolXShareEntry {
   copy: Record<LocaleId, string>
 }
 
-export const TOOL_X_SHARE_CONFIG: Record<XShareToolId, ToolXShareEntry> = {
+const TOOL_X_SHARE_CONFIG: Record<XShareToolId, ToolXShareEntry> = {
   'cursed-qr-code': {
     quotePostUrl: '',
     hashtag: '#PaneTool',
