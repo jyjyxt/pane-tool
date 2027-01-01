@@ -245,7 +245,7 @@
     "iconName": "pipette",
     "engineId": "image-palette",
     "seo": {
-      "titleOverride": "Image Color Picker & Palette Extractor | PaneTool"
+      "titleOverride": "Image Color Palette Extractor (From Image) | PaneTool"
     }
   },
   {
@@ -372,7 +372,7 @@
     "iconName": "pen-tool",
     "engineId": "image-annotator",
     "seo": {
-      "titleOverride": "Online Image Annotator — Arrows, Text & Markup | PaneTool",
+      "titleOverride": "Free Online Image Annotation Tool & Markup | PaneTool",
       "descriptionOverride": "Free online image annotation tool to mark up photos and screenshots with arrows, boxes, step badges, highlighter, and text locally with zero uploads."
     }
   },
@@ -440,7 +440,7 @@
     "iconName": "message-square-text",
     "engineId": "image-meme",
     "seo": {
-      "titleOverride": "Online Meme Generator & Caption Maker | PaneTool"
+      "titleOverride": "Free Meme Caption Generator & Online Maker | PaneTool"
     }
   },
   {
@@ -1491,7 +1491,7 @@
     "iconName": "rotate-cw",
     "engineId": "video-transform",
     "seo": {
-      "titleOverride": "Rotate & Flip Video 90°/180°/270° Online | PaneTool"
+      "titleOverride": "Rotate & Flip Video Online Free (90°/180°) | PaneTool"
     }
   },
   {
@@ -3654,7 +3654,7 @@
       "color-contrast-matrix"
     ],
     "seo": {
-      "titleOverride": "Interactive Color Wheel & Harmony Picker | PaneTool"
+      "titleOverride": "Color Wheel Online — Interactive Hex Picker | PaneTool"
     }
   },
   {
@@ -6650,7 +6650,7 @@
       "cron-explainer"
     ],
     "seo": {
-      "titleOverride": "Download Time, Mbps to MB/s & CDN Calculator | PaneTool",
+      "titleOverride": "Bandwidth, Backup & Download Time Calculator | PaneTool",
       "descriptionOverride": "Estimate file download and transfer times with TCP overhead, convert Mbps/Gbps/MB/s speeds, and plan monthly CDN egress bandwidth locally in your browser."
     }
   },
@@ -7753,7 +7753,7 @@
       "fullscreen-clock"
     ],
     "seo": {
-      "titleOverride": "Large Text Fullscreen Display & Big Sign | PaneTool"
+      "titleOverride": "Text Magnifier & Large Fullscreen Display | PaneTool"
     }
   },
   {
@@ -7963,7 +7963,7 @@
     "iconName": "activity",
     "engineId": "interval-timer",
     "seo": {
-      "titleOverride": "HIIT, Tabata & EMOM Workout Interval Timer | PaneTool"
+      "titleOverride": "Online Interval Timer — HIIT, Tabata & EMOM | PaneTool"
     }
   },
   {
@@ -7985,7 +7985,7 @@
     "iconName": "hourglass",
     "engineId": "time-duration",
     "seo": {
-      "titleOverride": "Add Work Hours & Time Duration Calculator | PaneTool",
+      "titleOverride": "Time Duration, Work Hours & Wage Calculator | PaneTool",
       "descriptionOverride": "Free work hours and time duration calculator. Add or subtract HH:MM:SS times, deduct breaks, compute weekly timesheet totals and pay locally with zero uploads."
     }
   },
