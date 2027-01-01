@@ -136,7 +136,7 @@ const WORKBENCH_DECK_COPY: Record<
     imageConverter: {
       badge: 'IMG · 格式转换',
       title: '图片格式批量转换',
-      desc: '纯本地批量互转 WebP、PNG、JPG、AVIF、GIF、BMP、多尺寸 ICO、SVG 与 HEIC，支持 4 格式 PK 对比、剪贴板闪电中转与 ZIP 导出。',
+      desc: '批量互转 WebP、PNG、JPG、AVIF、GIF、BMP、多尺寸 ICO、SVG 与 HEIC，支持 4 格式 PK 对比、剪贴板闪电中转与 ZIP 导出。',
       cta: '打开格式转换',
       dropCue: '松手导入图片或文件夹批量转换',
     },
@@ -150,7 +150,7 @@ const WORKBENCH_DECK_COPY: Record<
     qrCode: {
       badge: 'ART · 艺术二维码',
       title: '艺术二维码工作室',
-      desc: '纯本地制作图片融合与带 Logo 的高颜值二维码，支持半色调融图、多种码点样式、实时扫码校验与高清 PNG/SVG 导出。',
+      desc: '制作图片融合与带 Logo 的高颜值二维码，支持半色调融图、多种码点样式、实时扫码校验与高清 PNG/SVG 导出。',
       cta: '打开二维码工作室',
       dropCue: '松手导入图片或文本生成二维码',
     },

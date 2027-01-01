@@ -19,19 +19,19 @@ const NEW_RELEASES_COPY: Record<
   }
 > = {
   en: {
-    eyebrow: 'Fresh Off the Bench · Latest Local Tools',
+    eyebrow: 'Fresh Off the Bench',
     title: 'Just Shipped',
     badgeCount: (n) => `${n} NEW`,
     dropToOpen: 'Drop to open here',
   },
   'zh-CN': {
-    eyebrow: '近期上新 · 最新发布的纯本地工具',
+    eyebrow: '近期上新',
     title: '新上工具精选',
     badgeCount: (n) => `最新 ${n} 款`,
     dropToOpen: '松手直接用此工具打开',
   },
   ja: {
-    eyebrow: '新着リリース · 最新のローカルツール',
+    eyebrow: '新着リリース',
     title: '新着ツール',
     badgeCount: (n) => `新着 ${n} 件`,
     dropToOpen: 'ドロップしてすぐ開く',

@@ -1,12 +1,14 @@
 [
+  "ppt-merger",
+  "word-merger",
+  "excel-merger",
   "cursed-qr-code",
+  "pdf-compress",
+  "pdf-redact",
+  "pdf-ocr",
+  "pdf-security",
+  "pdf-crop-layout",
   "fit-file-toolkit",
   "pdf-look-scanned",
-  "shipping-label-4x6-cropper",
-  "bank-statement-pdf-to-csv",
-  "handwriting-simulator",
-  "pdf-to-markdown",
-  "timeline-gantt-planner",
-  "csv-table-diff-comparator",
-  "lrc-lyrics-sync-editor"
+  "shipping-label-4x6-cropper"
 ]
