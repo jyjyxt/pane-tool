@@ -66,6 +66,7 @@ import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import { downloadBlob } from '#/tools/image/imageUtils'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { ShareToXButton } from '#/tools/social/ShareToXButton'
 
 type ControlTab = 'fonts' | 'perturb' | 'paper' | 'photo'
 type CanvasOverlayMode = 'preview' | 'regions' | 'perspective'
@@ -1599,6 +1600,15 @@ export function HandwritingSimulatorTool() {
                       {copy.exportZip}
                     </ToolButton>
                   )}
+                  <ShareToXButton
+                    toolId="handwriting-simulator"
+                    disabled={exporting || !pages[safePageIndex]}
+                    getImageBlob={() =>
+                      pages[safePageIndex]
+                        ? renderFullPageBlob(safePageIndex, 'png')
+                        : null
+                    }
+                  />
                 </div>
               </div>
 

@@ -19,6 +19,7 @@ import { renderImageToAscii, rgbTupleToHex } from '#/tools/image/pixelLabUtils'
 import type { AsciiCharsetMode } from '#/tools/image/pixelLabUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
 import { useImageStageInput } from '#/tools/image/useImageStageInput'
+import { ShareToXButton } from '#/tools/social/ShareToXButton'
 
 const ALPHA_TRANSPARENT_CUTOFF = 16
 
@@ -348,8 +349,8 @@ export function ImageAsciiTool() {
     })
   }, [image, columns, mode, invert, contrast, threshold])
 
-  const handleExportPng = async () => {
-    if (!art || !image) return
+  const buildAsciiPngBlob = async (): Promise<Blob | null> => {
+    if (!art || !image) return null
     const fontSize = 12
     const charW = 7.4
     const lineH = 14
@@ -359,7 +360,7 @@ export function ImageAsciiTool() {
     c.width = Math.ceil(cols * charW + 32)
     c.height = Math.ceil(rows * lineH + 32)
     const ctx = c.getContext('2d')
-    if (!ctx) return
+    if (!ctx) return null
     ctx.fillStyle = invert ? '#0b1016' : '#faf6ec'
     ctx.fillRect(0, 0, c.width, c.height)
     ctx.font = `${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`
@@ -381,7 +382,13 @@ export function ImageAsciiTool() {
         }
       }
     }
-    const blob = await canvasToBlob(c, 'image/png', 1)
+    return canvasToBlob(c, 'image/png', 1)
+  }
+
+  const handleExportPng = async () => {
+    if (!image) return
+    const blob = await buildAsciiPngBlob()
+    if (!blob) return
     const baseName = image.name.replace(/\.[^/.]+$/, '') || 'image'
     downloadBlob(blob, `${baseName}-ascii.png`)
   }
@@ -750,6 +757,12 @@ export function ImageAsciiTool() {
                       <Download className="h-4 w-4" />
                       <span>{copy.downloadPng}</span>
                     </ToolButton>
+                    <ShareToXButton
+                      toolId="image-ascii"
+                      size="md"
+                      className="w-full"
+                      getImageBlob={buildAsciiPngBlob}
+                    />
                   </div>
                 </div>
               </ToolPanel>

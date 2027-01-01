@@ -23,6 +23,7 @@ import {
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
 import { useImageStageInput } from '#/tools/image/useImageStageInput'
+import { ShareToXButton } from '#/tools/social/ShareToXButton'
 
 type MemeStyle = 'classic' | 'modern-top' | 'subtitle'
 type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp'
@@ -669,16 +670,29 @@ export function ImageMemeTool() {
                     />
                   </ToolField>
 
-                  <ToolButton
-                    variant="primary"
-                    className="w-full"
-                    onClick={handleDownload}
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>
-                      {copy.download} {getImageFormatLabel(format)}
-                    </span>
-                  </ToolButton>
+                  <div className="space-y-2">
+                    <ToolButton
+                      variant="primary"
+                      className="w-full"
+                      onClick={handleDownload}
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>
+                        {copy.download} {getImageFormatLabel(format)}
+                      </span>
+                    </ToolButton>
+                    <ShareToXButton
+                      toolId="image-meme"
+                      size="md"
+                      className="w-full"
+                      disabled={!image}
+                      getImageBlob={() =>
+                        canvasRef.current && image
+                          ? canvasToBlob(canvasRef.current, 'image/png', 1)
+                          : null
+                      }
+                    />
+                  </div>
                 </div>
               </ToolPanel>
             </div>

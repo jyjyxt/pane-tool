@@ -13,6 +13,8 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadDataUrl } from '#/lib/download'
+import { canvasToBlob } from '#/tools/image/imageUtils'
+import { ShareToXButton } from '#/tools/social/ShareToXButton'
 
 type LanguageId =
   | 'typescript'
@@ -1120,6 +1122,14 @@ export function CodeToImageTool() {
               <Download className="h-3.5 w-3.5" />
               <span>{copy.downloadPng}</span>
             </ToolButton>
+            <ShareToXButton
+              toolId="code-to-image"
+              getImageBlob={() =>
+                canvasRef.current
+                  ? canvasToBlob(canvasRef.current, 'image/png', 1)
+                  : null
+              }
+            />
           </div>
         }
       >

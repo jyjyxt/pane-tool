@@ -35,6 +35,7 @@ import {
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
 import { useImageStageInput } from '#/tools/image/useImageStageInput'
+import { ShareToXButton } from '#/tools/social/ShareToXButton'
 import {
   CURATED_PIXEL_PALETTES,
   DEFAULT_PIXEL_OPTIONS,
@@ -1242,6 +1243,12 @@ export function ImagePixelDitherTool() {
                     <FileCode2 className="h-4 w-4" />
                     <span>{copy.downloadSvg}</span>
                   </ToolButton>
+                  <ShareToXButton
+                    toolId="image-pixel-dither"
+                    size="md"
+                    disabled={!result}
+                    getImageBlob={buildOutputPngBlob}
+                  />
                 </div>
               </div>
 

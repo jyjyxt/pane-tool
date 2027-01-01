@@ -16,6 +16,7 @@ import {
 } from '#/tools/image/ImageFormatPicker'
 import { canvasToBlob, downloadBlob } from '#/tools/image/imageUtils'
 import { useImageStageInput } from '#/tools/image/useImageStageInput'
+import { ShareToXButton } from '#/tools/social/ShareToXButton'
 
 type FrameStyle = 'leica-bar' | 'polaroid' | 'museum-mat' | 'film-35mm' | 'frosted-blur'
 type ExportFormat = 'image/jpeg' | 'image/png'
@@ -1134,6 +1135,23 @@ export function PhotoExifFrameTool() {
                       {copy.downloadBtn} {getImageFormatLabel(exportFormat)}
                     </span>
                   </ToolButton>
+                  <ShareToXButton
+                    toolId="photo-exif-frame"
+                    disabled={!(sourceImg ?? demoImg)}
+                    getImageBlob={() => {
+                      const src = sourceImg ?? demoImg
+                      if (!src) return null
+                      const out = document.createElement('canvas')
+                      renderFramedPhoto(out, src, style, exif, {
+                        dark,
+                        showDate,
+                        showShadow,
+                        borderPct,
+                        maxDim: 2000,
+                      })
+                      return canvasToBlob(out, 'image/png', 1)
+                    }}
+                  />
                 </div>
               }
             >

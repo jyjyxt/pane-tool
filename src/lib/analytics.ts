@@ -110,6 +110,7 @@ export function normalizePagePath(pathname: string): string {
 export type ToolOutputAction =
   | 'copy'
   | 'download'
+  | 'share'
   | 'relay'
   | 'stash'
   | 'split'

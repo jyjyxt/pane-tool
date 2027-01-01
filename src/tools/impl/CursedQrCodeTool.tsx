@@ -86,6 +86,7 @@ import type {
   DoodleWorkerResponse,
 } from '#/tools/image/doodleQr.worker'
 import { canvasToBlob, downloadBlob } from '#/tools/image/imageUtils'
+import { ShareToXButton } from '#/tools/social/ShareToXButton'
 
 type LabMode = 'dual' | 'doodle' | 'xray' | 'padding' | 'riddle'
 type XrayTool = 'logo' | 'brush'
@@ -3197,6 +3198,16 @@ export function CursedQrCodeTool() {
                     )}
                     <span>{copied ? copy.copied : copy.copyPng}</span>
                   </ToolButton>
+
+                  <ShareToXButton
+                    toolId="cursed-qr-code"
+                    pathQuery={`?s=${mode}`}
+                    disabled={Boolean(activeError) || (isArtMode && !activeArt)}
+                    getImageBlob={() => {
+                      const out = buildExportCanvas()
+                      return out ? canvasToBlob(out, 'image/png', 1) : null
+                    }}
+                  />
                 </div>
 
                 <ToolButton
