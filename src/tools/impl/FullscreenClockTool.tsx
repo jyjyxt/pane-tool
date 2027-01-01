@@ -25,6 +25,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import { useTheme } from '#/themes/ThemeProvider'
 import {
   SHADOW_PUPPET_CHIME_MODES,
@@ -1090,6 +1091,7 @@ export function FullscreenClockTool() {
 
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`
     const markCopied = () => {
+      trackToolOutput('copy')
       setLinkCopied(true)
       if (copyFeedbackTimerRef.current !== null) {
         window.clearTimeout(copyFeedbackTimerRef.current)

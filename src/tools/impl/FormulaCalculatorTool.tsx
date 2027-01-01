@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import type { ToolEngineProps } from '#/tools/types'
 
 export interface FormulaInputSpec {
@@ -319,6 +320,7 @@ export function FormulaCalculatorTool({
     )
     try {
       await navigator.clipboard.writeText(lines.join('\n'))
+      trackToolOutput('copy')
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
     } catch {

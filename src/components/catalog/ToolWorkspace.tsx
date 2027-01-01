@@ -20,7 +20,7 @@ import { ToolDraftPresetBar } from '#/components/workbench/ToolDraftPresetBar'
 import { UniversalOutputRelayBar } from '#/components/workbench/UniversalOutputRelayBar'
 import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { trackToolOutput } from '#/lib/analytics'
+import { trackToolInteract, trackToolOutput } from '#/lib/analytics'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useWorkbench } from '#/store/WorkbenchProvider'
@@ -368,6 +368,68 @@ export function ToolWorkspace({
       if (timer !== null) window.clearTimeout(timer)
     }
   }, [tool.id, engineResetKey, showWorkbenchToast, enhanceCopy.autoFilledToast])
+
+  // Track first real user interaction inside the tool stage once per visit, then detach all listeners
+  useEffect(() => {
+    const stage = primaryStageRef.current
+    if (!stage) return
+
+    let fired = false
+    const cleanup = () => {
+      stage.removeEventListener('input', onInput, true)
+      stage.removeEventListener('change', onChange, true)
+      stage.removeEventListener('paste', onPaste, true)
+      stage.removeEventListener('drop', onDrop, true)
+      stage.removeEventListener('click', onClick, true)
+    }
+
+    const fireOnce = (action: 'input' | 'paste' | 'file' | 'click') => {
+      if (fired) return
+      fired = true
+      cleanup()
+      trackToolInteract(action, tool.id)
+    }
+
+    const onInput = (e: Event) => {
+      if (!e.isTrusted) return
+      fireOnce('input')
+    }
+    const onChange = (e: Event) => {
+      if (!e.isTrusted) return
+      const target = e.target
+      if (target instanceof HTMLInputElement && target.type === 'file') {
+        fireOnce('file')
+      } else {
+        fireOnce('input')
+      }
+    }
+    const onPaste = (e: Event) => {
+      if (!e.isTrusted) return
+      fireOnce('paste')
+    }
+    const onDrop = (e: Event) => {
+      if (!e.isTrusted) return
+      fireOnce('file')
+    }
+    const onClick = (e: MouseEvent) => {
+      if (!e.isTrusted) return
+      const target = e.target
+      if (
+        target instanceof Element &&
+        target.closest('button, [role="button"], input, select, textarea, label, canvas, summary')
+      ) {
+        fireOnce('click')
+      }
+    }
+
+    stage.addEventListener('input', onInput, true)
+    stage.addEventListener('change', onChange, true)
+    stage.addEventListener('paste', onPaste, true)
+    stage.addEventListener('drop', onDrop, true)
+    stage.addEventListener('click', onClick, true)
+
+    return cleanup
+  }, [tool.id])
 
   // Auto-Copy mode: when enabled, pasting into the tool auto-copies new output to clipboard
   useEffect(() => {

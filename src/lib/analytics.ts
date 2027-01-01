@@ -117,8 +117,30 @@ export type ToolOutputAction =
   | 'p2p'
   | 'complete'
 
+export type ToolInteractAction = 'input' | 'paste' | 'file' | 'click'
+
 let lastTrackedPagePath = ''
 const reportedOutputsForVisit = new Set<string>()
+const reportedInteractsForVisit = new Set<string>()
+
+function syncVisitPagePath(pagePath: string) {
+  if (pagePath !== lastTrackedPagePath) {
+    lastTrackedPagePath = pagePath
+    reportedOutputsForVisit.clear()
+    reportedInteractsForVisit.clear()
+  }
+}
+
+function sendGtagEvent(eventName: string, params: Record<string, string>) {
+  window.dataLayer = window.dataLayer || []
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function () {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer!.push(arguments)
+    }
+  }
+  window.gtag('event', eventName, params)
+}
 
 function resolveToolIdFromPath(pagePath: string): string {
   if (pagePath.startsWith('/tools/')) {
@@ -141,10 +163,7 @@ export function trackPageView(pathname: string, pageTitle: string) {
   }
 
   const pagePath = normalizePagePath(pathname)
-  if (pagePath !== lastTrackedPagePath) {
-    lastTrackedPagePath = pagePath
-    reportedOutputsForVisit.clear()
-  }
+  syncVisitPagePath(pagePath)
 
   const pageLocation = `${window.location.origin}${pagePath}`
 
@@ -166,6 +185,34 @@ export function trackPageView(pathname: string, pageTitle: string) {
 }
 
 /**
+ * Report a single anonymous `tool_interact` event per tool per page visit on the
+ * user's first trusted interaction inside a tool stage (typing, pasting, file drop/pick,
+ * or clicking an interactive control). Strictly sends only `tool_id`, `interact_action`,
+ * and normalized `page_path` — never any user input, output content, or filenames.
+ */
+export function trackToolInteract(action: ToolInteractAction, toolId?: string) {
+  if (!isAnalyticsAllowed()) {
+    return
+  }
+
+  const pagePath = normalizePagePath(window.location.pathname)
+  syncVisitPagePath(pagePath)
+
+  const resolvedToolId = toolId?.trim() || resolveToolIdFromPath(pagePath)
+  const visitKey = `${pagePath}::${resolvedToolId}`
+  if (reportedInteractsForVisit.has(visitKey)) {
+    return
+  }
+  reportedInteractsForVisit.add(visitKey)
+
+  sendGtagEvent('tool_interact', {
+    tool_id: resolvedToolId,
+    interact_action: action,
+    page_path: pagePath,
+  })
+}
+
+/**
  * Report a single anonymous `tool_output` event per tool per page visit when the
  * user explicitly copies, downloads, relays, stashes, or beams a result.
  * Strictly sends only `tool_id`, `output_action`, and normalized `page_path` —
@@ -177,10 +224,7 @@ export function trackToolOutput(action: ToolOutputAction, toolId?: string) {
   }
 
   const pagePath = normalizePagePath(window.location.pathname)
-  if (pagePath !== lastTrackedPagePath) {
-    lastTrackedPagePath = pagePath
-    reportedOutputsForVisit.clear()
-  }
+  syncVisitPagePath(pagePath)
 
   const resolvedToolId = toolId?.trim() || resolveToolIdFromPath(pagePath)
   const visitKey = `${pagePath}::${resolvedToolId}`
@@ -189,19 +233,9 @@ export function trackToolOutput(action: ToolOutputAction, toolId?: string) {
   }
   reportedOutputsForVisit.add(visitKey)
 
-  window.dataLayer = window.dataLayer || []
-  window.dataLayer.push({
-    event: 'tool_output',
+  sendGtagEvent('tool_output', {
     tool_id: resolvedToolId,
     output_action: action,
     page_path: pagePath,
   })
-
-  if (GA_MEASUREMENT_ID && typeof window.gtag === 'function') {
-    window.gtag('event', 'tool_output', {
-      tool_id: resolvedToolId,
-      output_action: action,
-      page_path: pagePath,
-    })
-  }
 }

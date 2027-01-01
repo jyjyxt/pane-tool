@@ -10,6 +10,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { trackToolOutput } from '#/lib/analytics'
 import type { ToolEngineProps } from '#/tools/types'
 
 export interface UnitDefinition {
@@ -229,6 +230,7 @@ export function UnitConverterTool({
     if (!isValid) return
     try {
       await navigator.clipboard.writeText(`${formattedResult} ${toUnit.symbol}`)
+      trackToolOutput('copy')
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
     } catch {
