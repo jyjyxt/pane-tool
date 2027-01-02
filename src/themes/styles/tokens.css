@@ -1253,26 +1253,26 @@ input[type='range']:not(:disabled):focus-visible::-moz-range-thumb {
 
 .pt-dot-matrix {
   display: grid;
-  gap: 5px;
+  gap: clamp(22px, 3vw, 32px);
 }
 
 .pt-dot-matrix-compact {
-  gap: 4px;
+  gap: 18px;
 }
 
 .pt-dot-matrix-dot {
-  width: 6px;
-  height: 6px;
+  width: clamp(10px, 1vw, 13px);
+  height: clamp(10px, 1vw, 13px);
   border-radius: 9999px;
   background-color: var(--pt-ink-muted);
-  opacity: 0.16;
-  transform: scale(0.76);
-  animation: pt-dot-matrix-wave 1.35s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  opacity: 0.14;
+  transform: scale(0.72);
+  animation: pt-dot-matrix-wave 1.45s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
 }
 
 .pt-dot-matrix-compact .pt-dot-matrix-dot {
-  width: 5px;
-  height: 5px;
+  width: 9px;
+  height: 9px;
 }
 }
 
@@ -1502,15 +1502,15 @@ input[type='range']:not(:disabled):focus-visible::-moz-range-thumb {
   0%,
   72%,
   100% {
-    opacity: 0.16;
-    transform: scale(0.76);
+    opacity: 0.14;
+    transform: scale(0.72);
   }
-  12% {
-    opacity: 0.72;
-    transform: scale(1);
+  16% {
+    opacity: 0.76;
+    transform: scale(1.08);
   }
-  38% {
-    opacity: 0.34;
+  42% {
+    opacity: 0.3;
     transform: scale(0.84);
   }
 }

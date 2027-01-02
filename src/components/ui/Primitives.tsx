@@ -430,14 +430,14 @@ export function ToolBadge({
   )
 }
 
-const DOT_MATRIX_4 = Array.from({ length: 16 }, (_, i) => ({
+const DOT_MATRIX_WIDE = Array.from({ length: 15 }, (_, i) => ({
   key: i,
-  diag: Math.floor(i / 4) + (i % 4),
+  diag: Math.floor(i / 5) + (i % 5),
 }))
 
-const DOT_MATRIX_3 = Array.from({ length: 9 }, (_, i) => ({
+const DOT_MATRIX_COMPACT = Array.from({ length: 12 }, (_, i) => ({
   key: i,
-  diag: Math.floor(i / 3) + (i % 3),
+  diag: Math.floor(i / 4) + (i % 4),
 }))
 
 export function ToolStageSkeleton({
@@ -447,15 +447,17 @@ export function ToolStageSkeleton({
   compact?: boolean
   className?: string
 }) {
-  const dots = compact ? DOT_MATRIX_3 : DOT_MATRIX_4
-  const cols = compact ? 3 : 4
+  const dots = compact ? DOT_MATRIX_COMPACT : DOT_MATRIX_WIDE
+  const cols = compact ? 4 : 5
+  const stepSec = compact ? 0.13 : 0.12
 
   return (
     <div
       role="status"
       aria-busy="true"
       className={cn(
-        'flex min-h-[240px] flex-col items-center justify-center',
+        'flex min-h-[280px] flex-col items-center justify-center sm:min-h-[340px]',
+        compact && 'min-h-[220px] sm:min-h-[240px]',
         className,
       )}
     >
@@ -472,7 +474,7 @@ export function ToolStageSkeleton({
             key={dot.key}
             className="pt-dot-matrix-dot"
             style={{
-              animationDelay: `${(dot.diag * 0.11 - 1.35).toFixed(2)}s`,
+              animationDelay: `${(dot.diag * stepSec - 1.45).toFixed(2)}s`,
             }}
           />
         ))}
