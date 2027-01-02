@@ -29,6 +29,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { PdfPageOrganizerPreview } from '#/tools/pdf/PdfPageOrganizerPreview'
 import { PdfPasswordGate } from '#/tools/pdf/PdfPasswordGate'
 import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
 import { addTopLevelOutlines } from '#/tools/pdf/pdfOutlineUtils'
@@ -867,49 +868,10 @@ export function PdfPageOrganizerTool() {
                 </span>
               </div>
 
-              <div
-                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                <div className="grid flex-1 grid-cols-3 gap-2.5">
-                  {[
-                    { out: '#1', orig: 'A·P1', rot: 0, accent: false },
-                    { out: '#2', orig: 'B·P1', rot: 90, accent: true },
-                    { out: '#3', orig: '✂ CUT', rot: 0, accent: false },
-                  ].map((card) => (
-                    <div
-                      key={card.out}
-                      className={`flex flex-col justify-between rounded border p-2 ${
-                        card.accent
-                          ? 'border-[var(--pt-accent)] bg-[var(--pt-accent-soft)]'
-                          : 'border-[var(--pt-border)] bg-[var(--pt-surface)]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between pt-mono text-[0.75rem] font-bold">
-                        <span className="text-[var(--pt-accent)]">{card.out}</span>
-                        <span className="text-[var(--pt-ink-muted)]">{card.orig}</span>
-                      </div>
-                      <div className="my-auto flex items-center justify-center py-2">
-                        <div
-                          className="h-10 w-8 rounded-sm border border-[var(--pt-border-strong)] bg-white shadow-xs"
-                          style={{ transform: `rotate(${card.rot}deg)` }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                        <span>{card.rot ? `${card.rot}°` : '0°'}</span>
-                        <span>⇄</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  <span className="truncate">{copy.dropTitle}</span>
-                  <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
-                    {copy.pickPdf} →
-                  </span>
-                </div>
-              </div>
+              <PdfPageOrganizerPreview
+                dropTitle={copy.dropTitle}
+                pickPdf={copy.pickPdf}
+              />
             </button>
 
             <div className="flex flex-col items-center gap-2 px-1">
