@@ -219,6 +219,12 @@ export function trackToolInteract(action: ToolInteractAction, toolId?: string) {
  * never any user input, output content, or filenames.
  */
 export function trackToolOutput(action: ToolOutputAction, toolId?: string) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('panetool:tool-output', { detail: { action } }),
+    )
+  }
+
   if (!isAnalyticsAllowed()) {
     return
   }

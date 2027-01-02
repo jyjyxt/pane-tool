@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   ArrowLeft,
+  Cat,
   Check,
   ExternalLink,
   Keyboard,
@@ -14,7 +15,12 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  TOPBAR_CAT_CHANGE_EVENT,
+  readTopbarCatHidden,
+  setTopbarCatHidden,
+} from '#/components/shells/topbarCatPrefs'
 import { PwaEntryPanel } from '#/components/settings/PwaEntryPanel'
 import { ToolVisibilityPanel } from '#/components/settings/ToolVisibilityPanel'
 import {
@@ -26,7 +32,8 @@ import {
   ToolPanel,
   cn,
 } from '#/components/ui/Primitives'
-import { useI18n } from '#/i18n/I18nProvider'
+import { useI18n, useLocalizedCopy } from '#/i18n/I18nProvider'
+import type { LocaleId } from '#/i18n/types'
 import { useShortcutLabels } from '#/lib/shortcuts'
 import { useToolboxStore } from '#/store/useToolboxStore'
 import { useTheme } from '#/themes/ThemeProvider'
@@ -35,6 +42,35 @@ import type { ColorMode } from '#/themes/types'
 import type { CatalogOverview } from '#/tools/types'
 
 const TELEGRAM_GROUP_URL = 'https://t.me/+i8FQUwBJl6ZmMzdl'
+
+const TOPBAR_CAT_SETTINGS_COPY: Record<
+  LocaleId,
+  {
+    label: string
+    hint: string
+    shown: string
+    hidden: string
+  }
+> = {
+  en: {
+    label: 'Topbar Pixel Cat',
+    hint: 'Lazy-loaded companion perched on the navigation bar',
+    shown: 'Awake',
+    hidden: 'Napping',
+  },
+  'zh-CN': {
+    label: '顶栏像素小猫',
+    hint: '懒加载的导航栏陪伴小猫（可随时开关）',
+    shown: '已显示',
+    hidden: '已回窝',
+  },
+  ja: {
+    label: 'トップバーのピクセルねこ',
+    hint: 'ナビゲーションバーに待機する遅延読込マスコット',
+    shown: '表示中',
+    hidden: 'おやすみ中',
+  },
+}
 
 const COLOR_MODE_ICONS: Record<ColorMode, typeof Sun> = {
   light: Sun,
@@ -59,6 +95,7 @@ export function SettingsView({
     resetAppearance,
   } = useTheme()
   const { locale, locales, setLocale, messages, getThemeCopy } = useI18n()
+  const catCopy = useLocalizedCopy(TOPBAR_CAT_SETTINGS_COPY)
   const shortcuts = useShortcutLabels()
   const { visibleFavorites, recentIds, clearRecent, getTotalVisibleCount } =
     useToolboxStore()
@@ -67,6 +104,20 @@ export function SettingsView({
   const [sampleInput, setSampleInput] = useState('panetool --mode=local --zero-telemetry')
   const [clearedNotice, setClearedNotice] = useState(false)
   const [resetNotice, setResetNotice] = useState(false)
+  const [catHidden, setCatHiddenState] = useState(false)
+
+  useEffect(() => {
+    setCatHiddenState(readTopbarCatHidden())
+    const sync = () => setCatHiddenState(readTopbarCatHidden())
+    window.addEventListener(TOPBAR_CAT_CHANGE_EVENT, sync)
+    return () => window.removeEventListener(TOPBAR_CAT_CHANGE_EVENT, sync)
+  }, [])
+
+  const handleToggleTopbarCat = () => {
+    const nextHidden = !catHidden
+    setTopbarCatHidden(nextHidden)
+    setCatHiddenState(nextHidden)
+  }
 
   const activeThemeCopy = getThemeCopy(themeId)
   const activeLocaleDef = locales.find((l) => l.id === locale) ?? locales[0]
@@ -744,6 +795,31 @@ export function SettingsView({
                 label={messages.settings.recentCountLabel}
                 value={recentIds.length}
               />
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3 py-2.5"
+              style={{ borderRadius: 'var(--pt-radius-input)' }}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Cat className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--pt-ink)]">
+                    {catCopy.label}
+                  </div>
+                  <p className="text-[0.75rem] text-[var(--pt-ink-muted)]">
+                    {catCopy.hint}
+                  </p>
+                </div>
+              </div>
+              <ToolButton
+                variant={catHidden ? 'secondary' : 'primary'}
+                size="sm"
+                onClick={handleToggleTopbarCat}
+                aria-pressed={!catHidden}
+              >
+                {catHidden ? catCopy.hidden : catCopy.shown}
+              </ToolButton>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">

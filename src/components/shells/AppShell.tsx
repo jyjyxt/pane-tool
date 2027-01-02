@@ -21,6 +21,10 @@ import {
 } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { AirPaneNotifications } from '#/components/airpane/AirPaneNotifications'
+import {
+  TOPBAR_CAT_CHANGE_EVENT,
+  readTopbarCatHidden,
+} from '#/components/shells/topbarCatPrefs'
 import { BrandCrest, ColophonStampCluster } from '#/components/ui/BrandOrnaments'
 import { OmniGlobalBootstrap } from '#/components/ui/OmniGlobalBootstrap'
 import { AssetShelfDrawer } from '#/components/workbench/AssetShelfDrawer'
@@ -43,6 +47,10 @@ const LazyCommandPalette = lazy(async () => {
   const mod = await importWithRetry(() => import('#/components/ui/CommandPalette'))
   return { default: mod.CommandPalette }
 })
+
+const LazyTopbarPixelCat = lazy(() =>
+  importWithRetry(() => import('#/components/shells/TopbarPixelCat')),
+)
 
 const WORKFLOWS_NAV_COPY: Record<
   LocaleId,
@@ -200,8 +208,60 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false)
   const [paletteMounted, setPaletteMounted] = useState(false)
+  const [catReady, setCatReady] = useState(false)
+  const [catHidden, setCatHidden] = useState(false)
+  const [catViewport, setCatViewport] = useState<'desktop' | 'mobile' | 'none'>('none')
   const [logoPlayCount, setLogoPlayCount] = useState(0)
   const desktopNavRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (isEmbeddedSidePanel) return
+
+    const syncViewport = () => {
+      if (window.innerWidth >= 1024) {
+        setCatViewport('desktop')
+      } else if (window.innerWidth >= 360) {
+        setCatViewport('mobile')
+      } else {
+        setCatViewport('none')
+      }
+    }
+
+    setCatHidden(readTopbarCatHidden())
+    syncViewport()
+
+    const onCatPrefChange = () => {
+      const hidden = readTopbarCatHidden()
+      setCatHidden(hidden)
+      if (!hidden) setCatReady(true)
+    }
+    window.addEventListener(TOPBAR_CAT_CHANGE_EVENT, onCatPrefChange)
+
+    const lgMq = window.matchMedia('(min-width: 1024px)')
+    const smMq = window.matchMedia('(min-width: 360px)')
+    lgMq.addEventListener('change', syncViewport)
+    smMq.addEventListener('change', syncViewport)
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    let idleId: number | null = null
+    let timerId: number | null = null
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(() => setCatReady(true), { timeout: 1800 })
+    } else {
+      timerId = window.setTimeout(() => setCatReady(true), 900)
+    }
+
+    return () => {
+      window.removeEventListener(TOPBAR_CAT_CHANGE_EVENT, onCatPrefChange)
+      lgMq.removeEventListener('change', syncViewport)
+      smMq.removeEventListener('change', syncViewport)
+      if (idleId !== null) win.cancelIdleCallback?.(idleId)
+      if (timerId !== null) window.clearTimeout(timerId)
+    }
+  }, [isEmbeddedSidePanel])
 
   const handleBrandClick = () => {
     setMobileMenuOpen(false)
@@ -663,30 +723,51 @@ export function AppShell({
               )}
           </div>
 
-          {/* Center (Desktop): Command Palette / Omni Search Trigger */}
+          {/* Center (Desktop): Command Palette / Omni Search Trigger + Lazy Pixel Cat */}
           {!isEmbeddedSidePanel && (
-            <div className="hidden flex-1 justify-center px-2 lg:flex">
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenus()
-                  setCommandOpen(true)
-                }}
-                className="flex h-9 w-full max-w-[360px] cursor-pointer items-center gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-                aria-label={messages.nav.searchToolsAria}
-              >
-                <Search className="h-3.5 w-3.5 shrink-0" />
-                <span className="flex-1 truncate text-left text-xs">
-                  {workflowsNavCopy.searchPrompt(visibleToolCount)}
-                </span>
-                <kbd
-                  className="shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] leading-none text-[var(--pt-ink-soft)]"
-                  style={{ borderRadius: 'var(--pt-radius-pill)' }}
+            <div className="hidden h-full flex-1 items-center justify-center px-2 lg:flex">
+              <div className="relative flex h-full w-full max-w-[340px] items-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenus()
+                    setCommandOpen(true)
+                  }}
+                  className="flex h-9 w-full cursor-pointer items-center gap-2.5 border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 text-[var(--pt-ink-muted)] transition-colors hover:border-[var(--pt-accent)] hover:text-[var(--pt-ink)]"
+                  style={{ borderRadius: 'var(--pt-radius-input)' }}
+                  aria-label={messages.nav.searchToolsAria}
                 >
-                  {shortcuts.search}
-                </kbd>
-              </button>
+                  <Search className="h-3.5 w-3.5 shrink-0" />
+                  <span className="flex-1 truncate text-left text-xs">
+                    {workflowsNavCopy.searchPrompt(visibleToolCount)}
+                  </span>
+                  <kbd
+                    className="shrink-0 border border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-1.5 py-0.5 pt-mono text-[0.75rem] leading-none text-[var(--pt-ink-soft)]"
+                    style={{ borderRadius: 'var(--pt-radius-pill)' }}
+                  >
+                    {shortcuts.search}
+                  </kbd>
+                </button>
+
+                {catReady && !catHidden && catViewport === 'desktop' && (
+                  <div className="absolute bottom-0 left-[calc(100%+8px)] h-full">
+                    <Suspense fallback={null}>
+                      <LazyTopbarPixelCat variant="desktop" />
+                    </Suspense>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Center (Mobile): Minimal Lazy Pixel Cat Head */}
+          {!isEmbeddedSidePanel && (
+            <div className="flex flex-1 items-center justify-center lg:hidden">
+              {catReady && !catHidden && catViewport === 'mobile' && (
+                <Suspense fallback={null}>
+                  <LazyTopbarPixelCat variant="mobile" />
+                </Suspense>
+              )}
             </div>
           )}
 
