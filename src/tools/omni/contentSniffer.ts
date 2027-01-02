@@ -1,19 +1,9 @@
 import type { LocaleId } from '#/i18n/types'
 import { ensureBuiltinOmniDetectors } from './detectors/index'
-import {
-  listFileRoutes,
-  listTextDetectors,
-  registerAsyncTextDetector,
-  registerFileRoute,
-  registerTextDetector,
-  runAsyncTextDetectors,
-  runFileRoutes,
-  runTextDetectors,
-} from './registry'
+import { runFileRoutes, runTextDetectors } from './registry'
 import type { OmniDetectMode, OmniFileDetection, OmniTextDetection } from './types'
 
 export type {
-  OmniAsyncTextDetector,
   OmniDetectMode,
   OmniField,
   OmniFieldTone,
@@ -25,14 +15,6 @@ export type {
   OmniTextDetector,
   OmniToolAction,
 } from './types'
-
-export {
-  listFileRoutes,
-  listTextDetectors,
-  registerAsyncTextDetector,
-  registerFileRoute,
-  registerTextDetector,
-}
 
 export { formatByteSize } from './utils'
 
@@ -46,18 +28,6 @@ export function sniffText(
 ): OmniTextDetection | null {
   ensureBuiltinOmniDetectors()
   return runTextDetectors(raw, locale, options?.mode ?? 'search')
-}
-
-/**
- * Run registered async / AI detectors (extension point for `window.ai`, WebGPU, WebMCP).
- */
-export async function sniffTextAsync(
-  raw: string,
-  locale: LocaleId,
-  options?: { mode?: OmniDetectMode; signal?: AbortSignal },
-): Promise<OmniTextDetection | null> {
-  ensureBuiltinOmniDetectors()
-  return runAsyncTextDetectors(raw, locale, options)
 }
 
 /**

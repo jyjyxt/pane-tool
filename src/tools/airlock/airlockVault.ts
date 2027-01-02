@@ -12,7 +12,7 @@ import {
 
 const SESSION_STORAGE_KEY = 'panetool:airlock-vault:v1'
 
-export interface AirlockVaultSnapshot {
+interface AirlockVaultSnapshot {
   entries: readonly AirlockVaultEntry[]
   persistInSession: boolean
   updatedAt: number
@@ -97,7 +97,7 @@ export function getAirlockVaultSnapshot(): AirlockVaultSnapshot {
   return snapshot
 }
 
-export function subscribeAirlockVault(listener: () => void): () => void {
+function subscribeAirlockVault(listener: () => void): () => void {
   hydrateOnce()
   listeners.add(listener)
   return () => {

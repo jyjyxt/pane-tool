@@ -23,9 +23,9 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
@@ -403,7 +403,7 @@ export function SvgToPngBatchTool() {
   const dragDepthRef = useRef(0)
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 

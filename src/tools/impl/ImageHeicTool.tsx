@@ -9,7 +9,6 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { ImageFormatPicker, getImageFormatLabel } from '#/tools/image/ImageFormatPicker'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import {
   FORMAT_META,
   downloadBlob,
@@ -18,6 +17,7 @@ import {
 } from '#/tools/image/imageUtils'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
@@ -142,7 +142,7 @@ export function ImageHeicTool() {
   itemsRef.current = items
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = items.length === 0 && (relayScope ? relayScope.isPrimaryStage : true)
 

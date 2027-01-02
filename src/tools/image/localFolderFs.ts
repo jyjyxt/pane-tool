@@ -6,12 +6,12 @@ import { trackToolOutput } from '#/lib/analytics'
  * with clean fallback on unsupported browsers).
  */
 
-export interface FsWritableFileStream {
+interface FsWritableFileStream {
   write: (data: Blob | BufferSource | string) => Promise<void>
   close: () => Promise<void>
 }
 
-export interface FsFileHandle {
+interface FsFileHandle {
   readonly kind: 'file'
   readonly name: string
   getFile: () => Promise<File>
@@ -56,7 +56,7 @@ export function isFileSystemAccessSupported(): boolean {
   return typeof (window as WindowWithFsAccess).showDirectoryPicker === 'function'
 }
 
-export function isSupportedImageFile(
+function isSupportedImageFile(
   file: Pick<File, 'name' | 'type'>,
   options?: { includeHeic?: boolean },
 ): boolean {
@@ -73,7 +73,7 @@ export function isSupportedImageFile(
   return file.type.startsWith('image/') || IMAGE_FILE_RE.test(file.name)
 }
 
-export function getFileFingerprint(file: Pick<File, 'name' | 'size' | 'lastModified'>): string {
+function getFileFingerprint(file: Pick<File, 'name' | 'size' | 'lastModified'>): string {
   return `${file.name}::${file.size}::${file.lastModified}`
 }
 
@@ -106,7 +106,7 @@ export async function pickLocalDirectory(options?: {
   }
 }
 
-export interface ScannedFolderFile {
+interface ScannedFolderFile {
   file: File
   fingerprint: string
 }

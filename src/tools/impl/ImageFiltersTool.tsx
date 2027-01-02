@@ -107,10 +107,6 @@ interface ImageFiltersCopy {
   reset: string
   quickPresets: string
   outputFormat: string
-  formatPng: string
-  formatWebp: string
-  formatWebpUnsupported: string
-  formatJpeg: string
   previewEyebrow: string
   previewOriginalTitle: string
   previewFilteredTitle: string
@@ -149,10 +145,6 @@ const IMAGE_FILTERS_COPY: Record<LocaleId, ImageFiltersCopy> = {
     reset: 'Reset',
     quickPresets: 'Quick Presets',
     outputFormat: 'Output Format',
-    formatPng: 'PNG (Lossless)',
-    formatWebp: 'WebP (92%)',
-    formatWebpUnsupported: 'WebP (92%) — unsupported in browser',
-    formatJpeg: 'JPEG (92%)',
     previewEyebrow: 'Canvas Preview',
     previewOriginalTitle: 'Original Image',
     previewFilteredTitle: 'Filtered Result',
@@ -189,10 +181,6 @@ const IMAGE_FILTERS_COPY: Record<LocaleId, ImageFiltersCopy> = {
     reset: '重置',
     quickPresets: '快捷预设',
     outputFormat: '输出格式',
-    formatPng: 'PNG（无损）',
-    formatWebp: 'WebP（92%）',
-    formatWebpUnsupported: 'WebP（92%）—— 当前浏览器不支持',
-    formatJpeg: 'JPEG（92%）',
     previewEyebrow: '画布预览',
     previewOriginalTitle: '原始图片',
     previewFilteredTitle: '滤镜效果',
@@ -229,10 +217,6 @@ const IMAGE_FILTERS_COPY: Record<LocaleId, ImageFiltersCopy> = {
     reset: 'リセット',
     quickPresets: 'クイックプリセット',
     outputFormat: '出力形式',
-    formatPng: 'PNG（可逆圧縮）',
-    formatWebp: 'WebP（92%）',
-    formatWebpUnsupported: 'WebP（92%）— このブラウザでは非対応',
-    formatJpeg: 'JPEG（92%）',
     previewEyebrow: 'キャンバスプレビュー',
     previewOriginalTitle: '元画像',
     previewFilteredTitle: 'フィルター適用後',

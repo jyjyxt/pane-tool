@@ -1460,7 +1460,6 @@ interface BsonCopy {
   dropHint: string
   clearBtn: string
   fileLoadedBadge: (name: string, size: number) => string
-  outputFormatLabel: string
   fmtCanonical: string
   fmtRelaxed: string
   fmtNdjson: string
@@ -1535,7 +1534,6 @@ const COPY: Record<LocaleId, BsonCopy> = {
     dropHint: 'Drag & drop any local .bson file (including mongodump streams) here',
     clearBtn: 'Clear',
     fileLoadedBadge: (name, size) => `File: ${name} (${size.toLocaleString()} B)`,
-    outputFormatLabel: 'JSON Format',
     fmtCanonical: 'Canonical EJSON',
     fmtRelaxed: 'Relaxed JSON',
     fmtNdjson: 'NDJSON / JSONL',
@@ -1615,7 +1613,6 @@ const COPY: Record<LocaleId, BsonCopy> = {
     dropHint: '支持拖拽任意本地 .bson 文件（含 mongodump 导出的多文档流）到此处',
     clearBtn: '清空',
     fileLoadedBadge: (name, size) => `已加载文件：${name}（${size.toLocaleString()} B）`,
-    outputFormatLabel: '输出格式',
     fmtCanonical: '标准 Extended JSON',
     fmtRelaxed: '宽松 Relaxed JSON',
     fmtNdjson: 'NDJSON / JSONL',
@@ -1695,7 +1692,6 @@ const COPY: Record<LocaleId, BsonCopy> = {
     dropHint: 'ローカルの .bson ファイル（mongodump 含む）をここへドラッグ＆ドロップ',
     clearBtn: 'クリア',
     fileLoadedBadge: (name, size) => `読込済: ${name} (${size.toLocaleString()} B)`,
-    outputFormatLabel: '出力形式',
     fmtCanonical: 'Canonical EJSON',
     fmtRelaxed: 'Relaxed JSON',
     fmtNdjson: 'NDJSON / JSONL',

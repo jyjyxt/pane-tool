@@ -1,6 +1,6 @@
-export type FootprintMediaKind = 'image' | 'video'
+type FootprintMediaKind = 'image' | 'video'
 
-export type FootprintFormat =
+type FootprintFormat =
   | 'JPEG'
   | 'PNG'
   | 'WebP'
@@ -32,7 +32,7 @@ export type CleanStrategy =
   | 'heic-convert'
   | 'canvas-reencode'
 
-export interface FootprintFinding {
+interface FootprintFinding {
   id: string
   category: FootprintCategory
   severity: FootprintSeverity
@@ -41,7 +41,7 @@ export interface FootprintFinding {
   location: string
 }
 
-export interface BinaryBlockInfo {
+interface BinaryBlockInfo {
   name: string
   bytes: number
   classification: 'pixel' | 'color' | 'metadata' | 'c2pa' | 'ai'
@@ -67,7 +67,7 @@ export interface FootprintReport {
   cleanStrategy: CleanStrategy
 }
 
-export interface ScrubOptions {
+interface ScrubOptions {
   preserveIcc: boolean
   sanitizeFilename: boolean
 }
@@ -1386,7 +1386,7 @@ export async function inspectFootprints(file: File): Promise<FootprintReport> {
   }
 }
 
-export function stripJpegFootprintsLossless(
+function stripJpegFootprintsLossless(
   bytes: Uint8Array,
   preserveIcc: boolean,
 ): Uint8Array {
@@ -1448,7 +1448,7 @@ export function stripJpegFootprintsLossless(
   return concatUint8Arrays(kept)
 }
 
-export function stripPngFootprintsLossless(
+function stripPngFootprintsLossless(
   bytes: Uint8Array,
   preserveIcc: boolean,
 ): Uint8Array {
@@ -1474,7 +1474,7 @@ export function stripPngFootprintsLossless(
   return concatUint8Arrays(kept)
 }
 
-export function stripWebpFootprintsLossless(
+function stripWebpFootprintsLossless(
   bytes: Uint8Array,
   preserveIcc: boolean,
 ): Uint8Array {

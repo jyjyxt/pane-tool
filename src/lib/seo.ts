@@ -8,11 +8,11 @@ import type {
 
 export const SITE_NAME = 'PaneTool'
 export const SITE_URL = 'https://panetool.com'
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png?v=nudge`
-export const DEFAULT_OG_IMAGE_ALT =
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png?v=nudge`
+const DEFAULT_OG_IMAGE_ALT =
   'PaneTool — Free Open-Source Local-First Online Tools'
 
-export interface PageSeoMeta {
+interface PageSeoMeta {
   title: string
   description: string
   canonicalPath?: string
@@ -40,7 +40,7 @@ export function buildHomeDescription(totalTools = FALLBACK_TOTAL_TOOLS): string 
   return `Free open-source browser toolbox: ${totalTools} local tools for PDFs, images, videos, JSON, Base64, timers & crypto. 100% private, no signup, zero uploads.`
 }
 
-export function buildHomePaginatedDescription(
+function buildHomePaginatedDescription(
   page: number,
   totalTools = FALLBACK_TOTAL_TOOLS,
 ): string {
@@ -639,7 +639,7 @@ function buildToolDescription(tool: ToolSummary): string {
   return `${base.slice(0, 157).replace(/\s+\S*$/, '')}…`
 }
 
-export function buildHomeJsonLd(totalTools = FALLBACK_TOTAL_TOOLS): Record<string, unknown> {
+function buildHomeJsonLd(totalTools = FALLBACK_TOTAL_TOOLS): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -670,7 +670,7 @@ export function buildHomeJsonLd(totalTools = FALLBACK_TOTAL_TOOLS): Record<strin
   }
 }
 
-export function buildHomePaginatedJsonLd(
+function buildHomePaginatedJsonLd(
   tools: readonly ToolSummary[],
   totalTools: number,
   page: number,
@@ -726,7 +726,7 @@ export function buildHomePaginatedJsonLd(
   }
 }
 
-export function buildCategoryJsonLd(
+function buildCategoryJsonLd(
   category: ToolCategory,
   tools: readonly ToolSummary[],
   page = 1,
@@ -802,7 +802,7 @@ export function buildCategoryJsonLd(
   }
 }
 
-export function buildToolJsonLd(
+function buildToolJsonLd(
   tool: ToolSummary | ToolDetail,
   category: ToolCategory,
   guide?: ToolGuide,
@@ -1068,7 +1068,7 @@ export function buildPageHeadMeta(meta: PageSeoMeta) {
   ]
 }
 
-export function buildPageHeadLinks(meta: PageSeoMeta) {
+function buildPageHeadLinks(meta: PageSeoMeta) {
   if (!meta.canonicalPath) return []
   return [
     {

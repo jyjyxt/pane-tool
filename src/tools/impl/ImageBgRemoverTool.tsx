@@ -17,7 +17,6 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { trackToolOutput } from '#/lib/analytics'
 import { ImageFormatPicker, getImageFormatLabel } from '#/tools/image/ImageFormatPicker'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   canvasToBlob,
@@ -30,6 +29,7 @@ import {
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   getRecentFileRelayMeta,
   useRelayedFiles,
@@ -108,8 +108,6 @@ interface BgRemoverCopy {
   dropOverlayTitle: string
   demoBefore: string
   demoAfter: string
-  demoCardTitle: string
-  demoDragBadge: string
   samplesCardTitle: string
   sampleLabels: Record<DemoSampleId, string>
   useSampleBtn: string
@@ -159,8 +157,6 @@ const COPY: Record<LocaleId, BgRemoverCopy> = {
     dropOverlayTitle: 'Release to open image',
     demoBefore: 'Before',
     demoAfter: 'After',
-    demoCardTitle: 'Remove Background',
-    demoDragBadge: 'Drag',
     samplesCardTitle: 'Try a Sample',
     sampleLabels: { portrait: 'Portrait', cat: 'Pet', latte: 'Object' },
     useSampleBtn: 'Edit this photo',
@@ -217,8 +213,6 @@ const COPY: Record<LocaleId, BgRemoverCopy> = {
     dropOverlayTitle: '松手即可载入图片',
     demoBefore: '原图',
     demoAfter: '去背后',
-    demoCardTitle: '智能去背景',
-    demoDragBadge: '左右拖动',
     samplesCardTitle: '点选示例图',
     sampleLabels: { portrait: '人像', cat: '宠物', latte: '物体' },
     useSampleBtn: '用这张进入编辑',
@@ -272,8 +266,6 @@ const COPY: Record<LocaleId, BgRemoverCopy> = {
     dropOverlayTitle: 'ドロップして画像を開く',
     demoBefore: '元画像',
     demoAfter: '切り抜き',
-    demoCardTitle: '背景透過プレビュー',
-    demoDragBadge: 'ドラッグ比較',
     samplesCardTitle: 'サンプルで試す',
     sampleLabels: { portrait: '人物', cat: 'ペット', latte: 'アイテム' },
     useSampleBtn: 'この画像で編集',
@@ -328,7 +320,7 @@ const COPY: Record<LocaleId, BgRemoverCopy> = {
 export function ImageBgRemoverTool() {
   const copy = useLocalizedCopy(COPY)
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 

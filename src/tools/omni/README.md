@@ -4,13 +4,13 @@
 
 ## Directory Layout
 
-- `types.ts` — Public contracts (`OmniTextDetector`, `OmniAsyncTextDetector`, `OmniFileRouteRule`, `OmniToolAction`).
+- `types.ts` — Public contracts (`OmniTextDetector`, `OmniFileRouteRule`, `OmniToolAction`).
 - `registry.ts` — Priority registry with per-plugin `try / catch` fault isolation.
 - `utils.ts` — Shared formatting and decoding helpers (`formatByteSize`, `formatLocalDate`, `resolveLocalizedText`, etc.).
 - `detectors/textDetectors.ts` — Built-in synchronous text & instant-compute plugins.
 - `detectors/fileRoutes.ts` — Built-in file family routing plugins.
 - `detectors/index.ts` — Idempotent bootstrapper (`ensureBuiltinOmniDetectors`).
-- `contentSniffer.ts` — Stable public facade (`sniffText`, `sniffTextAsync`, `sniffFiles`).
+- `contentSniffer.ts` — Stable public facade (`sniffText`, `sniffFiles`).
 - `payloadRelay.ts` — Cross-route text/file handoff bus (`useRelayedText`, `useRelayedFiles`, plus `peekPending*` for automatic workspace fallback).
 - `omniRouter.ts` — Action execution & navigation helper.
 
@@ -19,7 +19,7 @@
 Append a plugin object in `detectors/textDetectors.ts` or register at runtime via `registerTextDetector(...)`:
 
 ```ts
-import { registerTextDetector } from '#/tools/omni/contentSniffer'
+import { registerTextDetector } from '#/tools/omni/registry'
 
 registerTextDetector({
   id: 'pem-cert',
@@ -79,17 +79,4 @@ Every tool already receives a zero-config fallback banner (`RelayedPayloadBar`) 
 useRelayedText('my-tool-id', setInput)
 // or for file-based tools:
 useRelayedFiles('my-tool-id', (files) => handleFiles(files))
-```
-
-## 4. Future Async / AI Intent Detector Hook
-
-For Chrome Prompt API (`window.ai`), WebGPU classifiers, or WebMCP intent routing, register an async plugin without changing the sync pipeline:
-
-```ts
-registerAsyncTextDetector({
-  id: 'browser-ai-intent',
-  priority: 10,
-  modes: ['paste'],
-  detect: async (ctx, signal) => { /* ... */ return null },
-})
 ```

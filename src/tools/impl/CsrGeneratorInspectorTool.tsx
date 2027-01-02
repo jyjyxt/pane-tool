@@ -1700,7 +1700,6 @@ interface CopyBundle {
   loadSampleBtn: string
   uploadCsrBtn: string
   clearBtn: string
-  inspectorPlaceholder: string
   parseErrorTitle: string
   verifyEyebrow: string
   verifyTitle: string
@@ -1738,7 +1737,6 @@ interface CopyBundle {
   pubKeyExponent: string
   sigDetailsTitle: string
   sigBytesLabel: string
-  sigHexPreview: string
   extPanelEyebrow: string
   extPanelTitle: string
   extSanTitle: string
@@ -1832,7 +1830,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     loadSampleBtn: 'Load Sample CSR',
     uploadCsrBtn: 'Upload .csr / .pem',
     clearBtn: 'Clear',
-    inspectorPlaceholder: '-----BEGIN CERTIFICATE REQUEST-----\nMIIB...\n-----END CERTIFICATE REQUEST-----',
     parseErrorTitle: 'Unable to parse PKCS#10 CSR',
     verifyEyebrow: 'CRYPTOGRAPHIC VERIFICATION & AUDIT',
     verifyTitle: 'Signature Status & Security Checklist',
@@ -1870,7 +1867,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     pubKeyExponent: 'RSA Exponent',
     sigDetailsTitle: 'Signature Block',
     sigBytesLabel: 'Signature Length',
-    sigHexPreview: 'Signature Hex Preview',
     extPanelEyebrow: 'PKCS#9 EXTENSION REQUEST (1.2.840.113549.1.9.14)',
     extPanelTitle: 'Parsed X.509 Extensions & Attributes',
     extSanTitle: 'Subject Alternative Names (2.5.29.17)',
@@ -1962,7 +1958,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     loadSampleBtn: '加载示例 CSR',
     uploadCsrBtn: '上传 .csr / .pem',
     clearBtn: '清空',
-    inspectorPlaceholder: '-----BEGIN CERTIFICATE REQUEST-----\nMIIB...\n-----END CERTIFICATE REQUEST-----',
     parseErrorTitle: '无法解析 PKCS#10 CSR',
     verifyEyebrow: '密码学验签与合规检查',
     verifyTitle: '签名校验状态与安全清单',
@@ -2000,7 +1995,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     pubKeyExponent: 'RSA 公钥指数',
     sigDetailsTitle: '签名数据块',
     sigBytesLabel: '签名字节长度',
-    sigHexPreview: '签名十六进制预览',
     extPanelEyebrow: 'PKCS#9 扩展请求 (1.2.840.113549.1.9.14)',
     extPanelTitle: '已解析的 X.509 扩展与属性',
     extSanTitle: '主题备用名称 SAN (2.5.29.17)',
@@ -2092,7 +2086,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     loadSampleBtn: 'サンプル CSR を読込',
     uploadCsrBtn: '.csr / .pem を選択',
     clearBtn: 'クリア',
-    inspectorPlaceholder: '-----BEGIN CERTIFICATE REQUEST-----\nMIIB...\n-----END CERTIFICATE REQUEST-----',
     parseErrorTitle: 'PKCS#10 CSR の解析に失敗しました',
     verifyEyebrow: '暗号署名検証・セキュリティ監査',
     verifyTitle: '署名ステータス＆セキュリティチェックリスト',
@@ -2130,7 +2123,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     pubKeyExponent: 'RSA 公開指数',
     sigDetailsTitle: '署名ブロック',
     sigBytesLabel: '署名バイト長',
-    sigHexPreview: '署名 16進プレビュー',
     extPanelEyebrow: 'PKCS#9 拡張リクエスト (1.2.840.113549.1.9.14)',
     extPanelTitle: '解析済み X.509 拡張＆属性',
     extSanTitle: 'サブジェクト代替名 SAN (2.5.29.17)',

@@ -35,7 +35,7 @@ import {
 import type { MagickEngineStatus } from './magickWasmDriver'
 import { VolvelleFormatWheel } from './VolvelleFormatWheel'
 
-export const CONVERTER_DEMO_DRAG_MIME = 'application/x-panetool-converter-demo'
+const CONVERTER_DEMO_DRAG_MIME = 'application/x-panetool-converter-demo'
 export const CONVERTER_QUEUE_ITEM_DRAG_MIME =
   'application/x-panetool-converter-item'
 
@@ -393,7 +393,7 @@ const FORMAT_CATEGORIES: readonly ConverterFormatCategory[] = [
   'icon',
 ]
 
-export interface ConverterRotaryDialProps {
+interface ConverterRotaryDialProps {
   accept: string
   activeFormat: ConverterOutputFormat
   wheelFormats: readonly ConverterOutputFormat[]

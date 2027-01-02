@@ -4,7 +4,7 @@
  * tool switches and reloads — zero cloud upload.
  */
 
-export interface ShelfTextItem {
+interface ShelfTextItem {
   id: string
   kind: 'text'
   label: string
@@ -14,7 +14,7 @@ export interface ShelfTextItem {
   createdAt: number
 }
 
-export interface ShelfFileItem {
+interface ShelfFileItem {
   id: string
   kind: 'file'
   label: string

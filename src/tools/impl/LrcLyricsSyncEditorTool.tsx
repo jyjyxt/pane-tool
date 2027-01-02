@@ -149,7 +149,6 @@ interface CopyBundle {
   statSpanOffset: string
   statNoAudio: string
   statSyncedPct: (pct: number) => string
-  statAvgSpan: (sec: string) => string
   statOffsetSub: (ms: number) => string
   karaokeEyebrow: string
   karaokeTitle: string
@@ -196,10 +195,8 @@ interface CopyBundle {
   applyRawPreserve: string
   stripTagsInRaw: string
   removeEmptyInRaw: string
-  colIndex: string
   colTime: string
   colLyric: string
-  colActions: string
   seekToLineTitle: string
   nudgeTitle: (ms: number) => string
   nudgeDisabledTitle: string
@@ -267,7 +264,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statSpanOffset: 'Avg Interval / Offset',
     statNoAudio: 'No track',
     statSyncedPct: (pct) => `${pct}% timestamped`,
-    statAvgSpan: (sec) => `${sec}s avg cue span`,
     statOffsetSub: (ms) => `Header offset ${ms >= 0 ? `+${ms}` : ms} ms`,
     karaokeEyebrow: 'Real-Time Stage',
     karaokeTitle: 'Live Karaoke Preview',
@@ -318,10 +314,8 @@ const COPY: Record<LocaleId, CopyBundle> = {
     applyRawPreserve: 'Update Text (Keep Timestamps)',
     stripTagsInRaw: 'Strip [mm:ss.xx] Tags',
     removeEmptyInRaw: 'Remove Empty Lines',
-    colIndex: '#',
     colTime: 'Timestamp [mm:ss.xx]',
     colLyric: 'Lyric Line',
-    colActions: 'Nudge & Edit',
     seekToLineTitle: 'Jump audio to this timestamp',
     nudgeTitle: (ms) => `Nudge timestamp by ${ms > 0 ? `+${ms}` : ms} ms`,
     nudgeDisabledTitle: 'Stamp this line first to nudge its timestamp',
@@ -389,7 +383,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statSpanOffset: '平均句距 / 偏移',
     statNoAudio: '未加载音频',
     statSyncedPct: (pct) => `已打轴 ${pct}%`,
-    statAvgSpan: (sec) => `平均每句 ${sec} 秒`,
     statOffsetSub: (ms) => `标签偏移 ${ms >= 0 ? `+${ms}` : ms} ms`,
     karaokeEyebrow: '实时舞台预览',
     karaokeTitle: '卡拉OK 歌词同步舞台',
@@ -438,10 +431,8 @@ const COPY: Record<LocaleId, CopyBundle> = {
     applyRawPreserve: '仅更新歌词（保留时间戳）',
     stripTagsInRaw: '去除时间标签',
     removeEmptyInRaw: '去除空行',
-    colIndex: '#',
     colTime: '时间戳 [mm:ss.xx]',
     colLyric: '歌词文本',
-    colActions: '微调与操作',
     seekToLineTitle: '跳转到此行时间播放',
     nudgeTitle: (ms) => `时间戳微调 ${ms > 0 ? `+${ms}` : ms} ms`,
     nudgeDisabledTitle: '请先为此行打上时间戳再微调',
@@ -511,7 +502,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     statSpanOffset: '平均間隔 / オフセット',
     statNoAudio: '未読込',
     statSyncedPct: (pct) => `${pct}% タイムスタンプ済`,
-    statAvgSpan: (sec) => `平均 ${sec}秒 / 行`,
     statOffsetSub: (ms) => `ヘッダー補正 ${ms >= 0 ? `+${ms}` : ms} ms`,
     karaokeEyebrow: 'リアルタイムステージ',
     karaokeTitle: 'ライブ・カラオケプレビュー',
@@ -562,10 +552,8 @@ const COPY: Record<LocaleId, CopyBundle> = {
     applyRawPreserve: '歌詞のみ更新（時刻を維持）',
     stripTagsInRaw: '時間タグを除去',
     removeEmptyInRaw: '空行を削除',
-    colIndex: '#',
     colTime: 'タイムスタンプ [mm:ss.xx]',
     colLyric: '歌詞テキスト',
-    colActions: '微調整・編集',
     seekToLineTitle: 'このタイムスタンプへシーク',
     nudgeTitle: (ms) => `タイムスタンプを ${ms > 0 ? `+${ms}` : ms} ms 調整`,
     nudgeDisabledTitle: '先にこの行へタイムスタンプを打刻してください',

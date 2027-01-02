@@ -37,7 +37,7 @@ import {
 } from '#/tools/contributors'
 import type { ToolCategoryId } from '#/tools/types'
 
-export type CoCreationCategory =
+type CoCreationCategory =
   | ToolCategoryId
   | 'workflows'
   | 'airpane'
@@ -48,7 +48,7 @@ type SubmittableKind = Exclude<ContributionKind, 'code'>
 const PROFILE_STORAGE_KEY = 'panetool:co-creation-profile:v1'
 const TELEGRAM_COMMUNITY_URL = 'https://t.me/+i8FQUwBJl6ZmMzdl'
 const COLLAPSE_THRESHOLD = 6
-export const CO_CREATION_SECTION_ID = 'pt-co-creation'
+const CO_CREATION_SECTION_ID = 'pt-co-creation'
 const CO_CREATION_INPUT_ID = 'pt-co-creation-input'
 
 /**

@@ -316,7 +316,6 @@ interface Copy {
   clear: string
   optionsEyebrow: string
   optionsTitle: string
-  platformLabel: string
   defaultStatusLabel: string
   domainLabel: string
   canonicalLabel: string
@@ -345,7 +344,6 @@ const COPY: Record<LocaleId, Copy> = {
     clear: 'Clear',
     optionsEyebrow: 'TARGET SERVER & FLAGS',
     optionsTitle: 'Output Options',
-    platformLabel: 'Target Platform',
     defaultStatusLabel: 'Default HTTP Status',
     domainLabel: 'Primary Domain',
     canonicalLabel: 'WWW Canonicalization',
@@ -377,7 +375,6 @@ const COPY: Record<LocaleId, Copy> = {
     clear: '清空',
     optionsEyebrow: '目标平台与策略',
     optionsTitle: '生成配置选项',
-    platformLabel: '目标服务器 / 托管平台',
     defaultStatusLabel: '默认状态码',
     domainLabel: '主域名',
     canonicalLabel: 'WWW 规范化跳转',
@@ -409,7 +406,6 @@ const COPY: Record<LocaleId, Copy> = {
     clear: 'クリア',
     optionsEyebrow: '出力先とオプション',
     optionsTitle: 'プラットフォーム設定',
-    platformLabel: '出力プラットフォーム',
     defaultStatusLabel: '既定ステータス',
     domainLabel: 'メインドメイン',
     canonicalLabel: 'www 正規化',

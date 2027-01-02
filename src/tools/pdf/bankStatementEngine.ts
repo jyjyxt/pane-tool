@@ -6,7 +6,7 @@ export {
   serializeTransactionsToTsv,
 } from './bankStatementExporters'
 
-export interface RawToken {
+interface RawToken {
   text: string
   x: number
   y: number
@@ -53,17 +53,17 @@ export interface BankParseOptions {
   reverseOrder?: boolean
 }
 
-export type BalanceAuditStatus = 'ok' | 'mismatch' | 'unknown'
+type BalanceAuditStatus = 'ok' | 'mismatch' | 'unknown'
 
-export type RowFieldKind = 'date' | 'desc' | 'debit' | 'credit' | 'balance'
+type RowFieldKind = 'date' | 'desc' | 'debit' | 'credit' | 'balance'
 
-export interface RowFieldSpan {
+interface RowFieldSpan {
   kind: RowFieldKind
   leftPct: number
   widthPct: number
 }
 
-export interface RowSourceBox {
+interface RowSourceBox {
   topPct: number
   heightPct: number
   leftPct: number
@@ -87,7 +87,7 @@ export interface BankTransactionRow {
   sourceBox?: RowSourceBox
 }
 
-export interface BankStatementResult {
+interface BankStatementResult {
   fileName: string
   pageCount: number
   openingBalance: number | null
@@ -198,7 +198,7 @@ function matchLeadingDate(text: string): { date: string; rest: string; leadingSe
   return null
 }
 
-export function parseMoneyToken(
+function parseMoneyToken(
   raw: string,
   decimalCommaEuropean = false,
   allowPlainInteger = false,
@@ -754,11 +754,11 @@ export async function renderPdfPageCanvas(
   }
 }
 
-export interface BalanceAuditOptions {
+interface BalanceAuditOptions {
   reverseOrder?: boolean | 'auto'
 }
 
-export interface BalanceAuditSummary {
+interface BalanceAuditSummary {
   rows: BankTransactionRow[]
   totalInflow: number
   totalOutflow: number

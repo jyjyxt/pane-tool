@@ -85,7 +85,6 @@ interface CopyBundle {
   unitLabel: string
   unitKm: string
   unitMi: string
-  distanceLabel: string
   customDistLabel: string
   hours: string
   minutes: string
@@ -132,7 +131,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     unitLabel: 'Split Unit',
     unitKm: 'Kilometers (min/km)',
     unitMi: 'Miles (min/mi)',
-    distanceLabel: 'Race Distance',
     customDistLabel: 'Distance (km)',
     hours: 'Hours',
     minutes: 'Minutes',
@@ -189,7 +187,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     unitLabel: '分段单位',
     unitKm: '公里（分/公里）',
     unitMi: '英里（分/英里）',
-    distanceLabel: '赛事距离预设',
     customDistLabel: '自定义距离 (km)',
     hours: '小时',
     minutes: '分钟',
@@ -246,7 +243,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     unitLabel: 'スプリット単位',
     unitKm: 'キロメートル (分/km)',
     unitMi: 'マイル (分/mi)',
-    distanceLabel: 'レース距離',
     customDistLabel: '距離 (km)',
     hours: '時間',
     minutes: '分',

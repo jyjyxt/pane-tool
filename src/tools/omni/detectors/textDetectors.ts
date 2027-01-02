@@ -1239,14 +1239,7 @@ const BUILTIN_TEXT_DETECTORS: readonly OmniTextDetector[] = [
           locale,
         ),
         primaryCopyValue: converted.primaryCopy,
-        actions: [
-          action(
-            'unit-converter',
-            { en: 'Unit Converter', 'zh-CN': '全能单位换算', ja: '単位変換' },
-            trimmed,
-            locale,
-          ),
-        ],
+        actions: [],
       }
     },
   },

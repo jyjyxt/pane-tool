@@ -4,7 +4,7 @@
 
 export const WAVEFORM_BUCKETS = 640
 
-export function extractPeaksFromChannel(
+function extractPeaksFromChannel(
   data: Float32Array,
   bucketCount = WAVEFORM_BUCKETS,
 ): Float32Array {
@@ -53,11 +53,11 @@ export function extractPeaksFromAudioBuffer(
   return peaks
 }
 
-export function midiToHz(midi: number): number {
+function midiToHz(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12)
 }
 
-export function encodeStereoWav16(
+function encodeStereoWav16(
   left: Float32Array,
   right: Float32Array,
   sampleRate: number,

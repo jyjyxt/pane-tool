@@ -9,7 +9,6 @@
  *   PBKDF2-SHA256 so mistyping does not prematurely burn the drop.
  * - Optional 6-char pickup code attachment: wraps the 256-bit master key locally with
  *   PBKDF2-SHA256(code, pickupSalt) and indexes by SHA-256(code) without re-uploading payload.
- * - Legacy v1 links and v1 pickup drops remain fully decryptable for backward compatibility.
  */
 
 const textEncoder = new TextEncoder()
@@ -22,13 +21,6 @@ const V2_MAGIC = [0x50, 0x54, 0x44, 0x32] as const // "PTD2"
 export const MAX_DROP_PAYLOAD_BYTES = 5 * 1024 * 1024 // 5 MB
 export const MAX_DROP_FILES = 5
 
-export interface DropPayloadEnvelope {
-  v: 1
-  text: string
-  label?: string
-  createdAt: number
-}
-
 export interface DropFileEntry {
   name: string
   type: string
@@ -36,8 +28,8 @@ export interface DropFileEntry {
   bytes: Uint8Array
 }
 
-export interface DecryptedDropContent {
-  version: 1 | 2
+interface DecryptedDropContent {
+  version: 2
   text: string
   label?: string
   files: DropFileEntry[]
@@ -99,7 +91,7 @@ export function formatPickupCode(code: string): string {
   return clean.length > 3 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean
 }
 
-export type ParsedDropInput =
+type ParsedDropInput =
   | { type: 'burn'; id: string; keyFragment: string }
   | { type: 'pickup'; code: string }
 
@@ -208,20 +200,6 @@ export async function deriveBurnPassVerifier(params: {
   return derivePassphraseVerifier(`${params.keyFragment}::${pass}`, saltBytes)
 }
 
-export async function derivePickupPassVerifier(params: {
-  code: string
-  salt: string
-  passphrase: string
-}): Promise<string> {
-  const cleanCode = normalizePickupCode(params.code)
-  const saltBytes = fromBase64Url(params.salt)
-  const pass = params.passphrase.trim()
-  return derivePassphraseVerifier(
-    `panetool:pickup:key:v1:${cleanCode}::${pass}`,
-    saltBytes,
-  )
-}
-
 async function importRawAesKey(rawKeyBytes: Uint8Array): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',
@@ -236,7 +214,7 @@ async function importRawAesKey(rawKeyBytes: Uint8Array): Promise<CryptoKey> {
  * Packs text + binary files into a single opaque v2 Uint8Array:
  * [4B magic "PTD2"][4B uint32 BE headerLen][UTF-8 JSON header][concatenated file bytes]
  */
-export function packEnvelopeV2(params: {
+function packEnvelopeV2(params: {
   text: string
   label?: string
   files: DropFileEntry[]
@@ -278,7 +256,7 @@ export function packEnvelopeV2(params: {
   return out
 }
 
-export function unpackEnvelopeV2(packed: Uint8Array): DecryptedDropContent {
+function unpackEnvelopeV2(packed: Uint8Array): DecryptedDropContent {
   if (
     packed.byteLength < 10 ||
     packed[0] !== V2_MAGIC[0] ||
@@ -489,79 +467,4 @@ export async function unwrapKeyWithPickupCode(params: {
     wrappedBytes as BufferSource,
   )
   return toBase64Url(new Uint8Array(rawKey))
-}
-
-// =============================================================================
-// Legacy v1 decryptors (preserved for backward compatibility with existing links)
-// =============================================================================
-
-export async function decryptBurnSecret(params: {
-  ciphertext: string
-  iv: string
-  keyFragment: string
-  salt?: string | null
-  passphrase?: string
-}): Promise<DropPayloadEnvelope> {
-  const ivBytes = fromBase64Url(params.iv)
-  const cipherBytes = fromBase64Url(params.ciphertext)
-  const pass = params.passphrase?.trim() ?? ''
-
-  let aesKey: CryptoKey
-  if (params.salt) {
-    const saltBytes = fromBase64Url(params.salt)
-    aesKey = await deriveAesKeyFromMaterial(`${params.keyFragment}::${pass}`, saltBytes)
-  } else {
-    const rawKey = fromBase64Url(params.keyFragment)
-    aesKey = await importRawAesKey(rawKey)
-  }
-
-  const decrypted = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: ivBytes as BufferSource },
-    aesKey,
-    cipherBytes as BufferSource,
-  )
-  const parsed = JSON.parse(textDecoder.decode(decrypted)) as Partial<DropPayloadEnvelope>
-  if (typeof parsed.text !== 'string') {
-    throw new Error('Invalid decrypted secret payload')
-  }
-  return {
-    v: 1,
-    text: parsed.text,
-    label: typeof parsed.label === 'string' ? parsed.label : undefined,
-    createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : Date.now(),
-  }
-}
-
-export async function decryptPickupSecret(params: {
-  code: string
-  ciphertext: string
-  iv: string
-  salt: string
-  passphrase?: string
-}): Promise<DropPayloadEnvelope> {
-  const cleanCode = normalizePickupCode(params.code)
-  const ivBytes = fromBase64Url(params.iv)
-  const saltBytes = fromBase64Url(params.salt)
-  const cipherBytes = fromBase64Url(params.ciphertext)
-  const pass = params.passphrase?.trim() ?? ''
-
-  const aesKey = await deriveAesKeyFromMaterial(
-    `panetool:pickup:key:v1:${cleanCode}::${pass}`,
-    saltBytes,
-  )
-  const decrypted = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: ivBytes as BufferSource },
-    aesKey,
-    cipherBytes as BufferSource,
-  )
-  const parsed = JSON.parse(textDecoder.decode(decrypted)) as Partial<DropPayloadEnvelope>
-  if (typeof parsed.text !== 'string') {
-    throw new Error('Invalid decrypted pickup payload')
-  }
-  return {
-    v: 1,
-    text: parsed.text,
-    label: typeof parsed.label === 'string' ? parsed.label : undefined,
-    createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : Date.now(),
-  }
 }

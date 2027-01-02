@@ -3,7 +3,7 @@ import { useI18n } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { detectWebpSupport } from './imageUtils'
 
-export type StandardImageFormat = 'image/png' | 'image/jpeg' | 'image/webp'
+type StandardImageFormat = 'image/png' | 'image/jpeg' | 'image/webp'
 
 const DEFAULT_FORMATS: readonly StandardImageFormat[] = [
   'image/png',

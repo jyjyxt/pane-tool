@@ -41,9 +41,7 @@ function lazyEngine<TModule extends Record<string, unknown>, TKey extends keyof 
 /**
  * Runtime Engine Registry.
  *
- * Maps a bounded set of `engineId`s to code-split React runtime implementations.
- * Multiple ToolSpecs (including future parameterized / declarative tools) can share
- * the same engine while passing distinct serializable `engineConfig` presets.
+ * Maps each `engineId` to its code-split React runtime implementation.
  */
 export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'ab-test-significance-calc': lazyEngine(
@@ -385,10 +383,6 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
     'FitFileToolkitTool',
   ),
   'text-diff': lazyEngine(() => import('./impl/DiffChecker'), 'DiffChecker'),
-  'formula-calculator': lazyEngine(
-    () => import('./impl/FormulaCalculatorTool'),
-    'FormulaCalculatorTool',
-  ),
   'fortune-stick-picker': lazyEngine(
     () => import('./impl/FortuneStickPickerTool'),
     'FortuneStickPickerTool',
@@ -987,10 +981,6 @@ export const ENGINE_REGISTRY: Record<string, LazyEngineEntry> = {
   'unicode-inspector': lazyEngine(
     () => import('./impl/UnicodeInspectorTool'),
     'UnicodeInspectorTool',
-  ),
-  'unit-converter': lazyEngine(
-    () => import('./impl/UnitConverterTool'),
-    'UnitConverterTool',
   ),
   'url-parser': lazyEngine(() => import('./impl/UrlTool'), 'UrlTool'),
   'user-agent-parser': lazyEngine(

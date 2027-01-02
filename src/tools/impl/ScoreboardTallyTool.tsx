@@ -233,7 +233,6 @@ interface Copy {
   fullscreen: string
   exitFullscreen: string
   wakeActive: string
-  leaderStat: string
   totalStat: string
   eventsStat: string
   winnerBanner: (names: string, score: number) => string
@@ -271,7 +270,6 @@ const COPY: Record<LocaleId, Copy> = {
     fullscreen: 'Fullscreen',
     exitFullscreen: 'Exit',
     wakeActive: 'Awake',
-    leaderStat: 'Leader',
     totalStat: 'Total',
     eventsStat: 'Events',
     winnerBanner: (names, score) => `${names} reached the target (${score} pts)!`,
@@ -308,7 +306,6 @@ const COPY: Record<LocaleId, Copy> = {
     fullscreen: '全屏',
     exitFullscreen: '退出全屏',
     wakeActive: '防熄屏',
-    leaderStat: '领先',
     totalStat: '总分',
     eventsStat: '计分',
     winnerBanner: (names, score) => `恭喜 ${names} 达到目标分（${score} 分）！`,
@@ -345,7 +342,6 @@ const COPY: Record<LocaleId, Copy> = {
     fullscreen: '全画面',
     exitFullscreen: '終了',
     wakeActive: 'スリープ防止',
-    leaderStat: 'トップ',
     totalStat: '合計',
     eventsStat: '記録',
     winnerBanner: (names, score) => `${names} が目標スコア（${score} 点）に到達しました！`,

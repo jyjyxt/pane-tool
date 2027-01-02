@@ -153,7 +153,7 @@ export function listToolPresets(toolId: string): ToolPresetRecord[] {
     .sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)) || b.updatedAt - a.updatedAt)
 }
 
-export function getToolPresetById(presetId: string): ToolPresetRecord | null {
+function getToolPresetById(presetId: string): ToolPresetRecord | null {
   return listAllPresets().find((p) => p.id === presetId) ?? null
 }
 

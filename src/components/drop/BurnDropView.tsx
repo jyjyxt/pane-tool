@@ -53,12 +53,9 @@ import {
   type DropFileEntry,
   MAX_DROP_FILES,
   MAX_DROP_PAYLOAD_BYTES,
-  decryptBurnSecret,
   decryptEnvelopeV2,
-  decryptPickupSecret,
   deriveBurnPassVerifier,
   derivePickupLookupId,
-  derivePickupPassVerifier,
   encryptEnvelopeV2,
   formatPickupCode,
   generatePickupCode,
@@ -120,7 +117,7 @@ interface CreatedEnvelopeState {
 interface PeekedDropMeta {
   id: string
   kind: 'burn' | 'pickup' | 'raw'
-  payloadFormat?: 'v1' | 'v2' | 'raw'
+  payloadFormat?: 'v2' | 'raw'
   salt?: string | null
   hasPassphrase: boolean
   hasPassVerifier?: boolean
@@ -828,10 +825,9 @@ export function BurnDropView({
         }
       }
 
-      const isV2 = meta.payloadFormat === 'v2'
-      const isBurnLike = isV2 || meta.kind === 'burn'
+      const isEncrypted = meta.kind !== 'raw'
 
-      if (isBurnLike) {
+      if (isEncrypted) {
         if (!keyFrag) {
           if (!isStale()) setOpenError(copy.missingFragmentErr)
           return false
@@ -842,26 +838,13 @@ export function BurnDropView({
         }
       }
 
-      if (meta.kind === 'pickup' && !isWebCryptoAvailable()) {
-        if (!isStale()) setOpenError(copy.cryptoUnavailableErr)
-        return false
-      }
-
       let passVerifier: string | undefined
-      if (meta.hasPassphrase && meta.hasPassVerifier && meta.salt) {
-        if (isBurnLike) {
-          passVerifier = await deriveBurnPassVerifier({
-            keyFragment: keyFrag,
-            salt: meta.salt,
-            passphrase: passInput,
-          })
-        } else if (meta.kind === 'pickup') {
-          passVerifier = await derivePickupPassVerifier({
-            code: meta.pickupCode ?? lookupCodeInput,
-            salt: meta.salt,
-            passphrase: passInput,
-          })
-        }
+      if (isEncrypted && meta.hasPassphrase && meta.hasPassVerifier && meta.salt) {
+        passVerifier = await deriveBurnPassVerifier({
+          keyFragment: keyFrag,
+          salt: meta.salt,
+          passphrase: passInput,
+        })
       }
 
       const claimToken = getOrCreateClaimToken(meta.id)
@@ -993,15 +976,11 @@ export function BurnDropView({
         }
       }
 
-      // Legacy v1 / raw JSON response path
+      // Plaintext raw curl response path
       let data: {
-        id?: string
-        kind: 'burn' | 'pickup' | 'raw'
+        kind: 'raw'
         ciphertext: string
-        iv: string
-        salt?: string | null
         burned: boolean
-        ackRequired?: boolean
         remainingReads: number
       }
       try {
@@ -1015,7 +994,6 @@ export function BurnDropView({
       }
       if (isStale()) return false
 
-      const claimedId = data.id || meta.id
       if (data.kind === 'raw') {
         pendingClaimRef.current = null
         setCanRetryNetwork(false)
@@ -1034,79 +1012,10 @@ export function BurnDropView({
         return true
       }
 
-      try {
-        if (data.kind === 'burn') {
-          const envelope = await decryptBurnSecret({
-            ciphertext: data.ciphertext,
-            iv: data.iv,
-            keyFragment: keyFrag,
-            salt: data.salt,
-            passphrase: passInput,
-          })
-          if (isStale()) return false
-          pendingClaimRef.current = null
-          setCanRetryNetwork(false)
-          if (data.ackRequired) {
-            sendClaimAck(claimedId, claimToken)
-          }
-          scrubbedKeyCache.delete(meta.id)
-          scrubDropUrlToCleanRoot()
-          revokeRevealedUrls()
-          setRevealed({
-            text: envelope.text,
-            label: envelope.label,
-            files: [],
-            burned: data.burned,
-            remainingReads: data.remainingReads,
-            kind: 'burn',
-          })
-        } else {
-          const envelope = await decryptPickupSecret({
-            code: meta.pickupCode ?? lookupCodeInput,
-            ciphertext: data.ciphertext,
-            iv: data.iv,
-            salt: data.salt ?? '',
-            passphrase: passInput,
-          })
-          if (isStale()) return false
-          pendingClaimRef.current = null
-          setCanRetryNetwork(false)
-          if (data.ackRequired) {
-            sendClaimAck(claimedId, claimToken)
-          }
-          scrubDropUrlToCleanRoot()
-          revokeRevealedUrls()
-          setRevealed({
-            text: envelope.text,
-            label: envelope.label,
-            files: [],
-            burned: data.burned,
-            remainingReads: data.remainingReads,
-            kind: 'pickup',
-          })
-        }
-        setWipedScreen(false)
-        setPeekMeta(null)
-        setOpenPassphrase('')
-        trackToolOutput('complete', 'drop')
-        return true
-      } catch {
-        if (isStale()) return false
-        if (data.ackRequired) {
-          sendClaimAck(claimedId, claimToken)
-        }
-        pendingClaimRef.current = null
-        setCanRetryNetwork(false)
-        setOpenError(copy.wrongPassErr)
-        if (data.burned) {
-          setPeekMeta(null)
-        } else {
-          setPeekMeta((prev) =>
-            prev ? { ...prev, remainingReads: data.remainingReads } : null,
-          )
-        }
-        return false
-      }
+      pendingClaimRef.current = null
+      setCanRetryNetwork(false)
+      setOpenError(copy.notFoundErr)
+      return false
     },
     [
       buildRevealedFiles,
@@ -1119,7 +1028,6 @@ export function BurnDropView({
       copy.wrongPassErr,
       copy.wrongPassRetryErr,
       getOrCreateClaimToken,
-      lookupCodeInput,
       revokeRevealedUrls,
       sendClaimAck,
     ],

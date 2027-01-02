@@ -8,7 +8,7 @@ import { trackToolOutput } from '#/lib/analytics'
 import { stageFileRelay } from '#/tools/omni/payloadRelay'
 import { createPdfFileFromBytes } from './pdfSharedUtils'
 
-export type PdfRelayTargetId =
+type PdfRelayTargetId =
   | 'pdf-page-organizer'
   | 'pdf-compress'
   | 'pdf-redact'

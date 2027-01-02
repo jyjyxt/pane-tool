@@ -22,20 +22,20 @@ export interface SamplePreset {
   lines: Array<{ timeMs: number | null; text: string }>
 }
 
-export interface ParsedLyricsResult {
+interface ParsedLyricsResult {
   lines: LyricLine[]
   meta: Partial<LrcMetadata>
   format: ExportFormat
   strippedWordTags: boolean
 }
 
-export interface TimedCue {
+interface TimedCue {
   startMs: number
   endMs: number
   text: string
 }
 
-export interface KaraokeState {
+interface KaraokeState {
   activeIndices: number[]
   activeIds: Set<string>
   firstActiveIndex: number
@@ -43,9 +43,9 @@ export interface KaraokeState {
   progress: number
 }
 
-export const MAX_TIMESTAMP_MS = 359_999_999
-export const MAX_OFFSET_MS = 600_000
-export const BILINGUAL_TOLERANCE_MS = 50
+const MAX_TIMESTAMP_MS = 359_999_999
+const MAX_OFFSET_MS = 600_000
+const BILINGUAL_TOLERANCE_MS = 50
 
 const LRC_TIME_TAG_GLOBAL = /\[(\d{1,4}):(\d{2})(?:[.:](\d{1,4}))?\]/g
 const LRC_TIME_TAG_TEST = /\[\d{1,4}:\d{2}(?:[.:]\d{1,4})?\]/
@@ -69,7 +69,7 @@ export function pad2(n: number): string {
   return String(Math.max(0, Math.floor(n))).padStart(2, '0')
 }
 
-export function pad3(n: number): string {
+function pad3(n: number): string {
   if (!Number.isFinite(n)) return '000'
   return String(Math.max(0, Math.floor(n))).padStart(3, '0')
 }
@@ -95,7 +95,7 @@ export function formatLrcTimestamp(ms: number): string {
   return `${pad2(min)}:${pad2(sec)}.${pad2(cs)}`
 }
 
-export function formatSrtTime(ms: number, sep: ',' | '.'): string {
+function formatSrtTime(ms: number, sep: ',' | '.'): string {
   // Round total ms first (via clampTimestampMs) to prevent :60 / .1000 rollover
   const clamped = clampTimestampMs(ms)
   const hours = Math.floor(clamped / 3_600_000)
@@ -145,7 +145,7 @@ export function parseTimestampInput(raw: string): number | null {
   return null
 }
 
-export function parseLrcTimeTag(minStr: string, secStr: string, fracStr?: string): number {
+function parseLrcTimeTag(minStr: string, secStr: string, fracStr?: string): number {
   const mins = Number.parseInt(minStr, 10) || 0
   const secs = Number.parseInt(secStr, 10) || 0
   const ms = parseFracToMs(fracStr)
@@ -163,7 +163,7 @@ export function stripLrcTags(line: string): string {
     .trim()
 }
 
-export function stripSubtitleMarkup(text: string): { text: string; strippedWordTags: boolean } {
+function stripSubtitleMarkup(text: string): { text: string; strippedWordTags: boolean } {
   const strippedWordTags = VTT_WORD_TAG_TEST.test(text)
   const cleaned = text
     .replace(VTT_WORD_TAG_GLOBAL, '')
@@ -176,7 +176,7 @@ export function stripSubtitleMarkup(text: string): { text: string; strippedWordT
    UNIFIED LRC HEADER / BODY EXTRACTION & MULTI-FORMAT IMPORTER
    ============================================================================ */
 
-export function extractLrcHeadersAndBody(content: string): {
+function extractLrcHeadersAndBody(content: string): {
   meta: Partial<LrcMetadata>
   bodyLines: string[]
   sawHeader: boolean
@@ -420,7 +420,7 @@ export function serializeLrc(lines: LyricLine[], meta: LrcMetadata): string {
   return out.join('\n')
 }
 
-export function getTimedCuesForExport(
+function getTimedCuesForExport(
   lines: LyricLine[],
   durationSec: number,
   offsetMs: number,

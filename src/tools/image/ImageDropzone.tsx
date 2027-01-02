@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ToolButton, cn } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { resolveCurrentRelayTargetId } from './imageRelay'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   getRecentFileRelayMeta,
   useRelayedFiles,
@@ -120,7 +120,7 @@ export function ImageDropzone({
   const resolvedSubtitle = subtitle ?? copy.defaultSubtitle
   const inputRef = useRef<HTMLInputElement>(null)
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = consumeRelay && (relayScope ? relayScope.isPrimaryStage : true)
 

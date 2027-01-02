@@ -657,7 +657,7 @@ export function ToolWorkspace({
         {/* Zero-config fallback bar for relayed Omni payloads on tools without native auto-fill */}
         <RelayedPayloadBar toolId={tool.id} />
 
-        {/* Active Tool Engine (code-split per engine, parameterized by spec.engineConfig) */}
+        {/* Active Tool Engine (code-split per engine) */}
         <div
           ref={primaryStageRef}
           data-pt-primary-stage="true"
@@ -679,11 +679,7 @@ export function ToolWorkspace({
               }
             >
               <ToolRelayScopeProvider toolId={tool.id} isPrimaryStage>
-                <ToolEngine
-                  key={`${tool.id}-${engineResetKey}`}
-                  toolId={tool.id}
-                  config={tool.engineConfig}
-                />
+                <ToolEngine key={`${tool.id}-${engineResetKey}`} />
               </ToolRelayScopeProvider>
             </Suspense>
           ) : (

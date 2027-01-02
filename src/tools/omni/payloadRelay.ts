@@ -41,7 +41,7 @@ export interface FileRelayPayload {
   createdAt: number
 }
 
-export interface RecentConsumedRelayMeta {
+interface RecentConsumedRelayMeta {
   kind: 'text' | 'file'
   count: number
   fromToolId?: string

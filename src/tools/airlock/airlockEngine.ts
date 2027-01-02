@@ -42,7 +42,7 @@ export interface AirlockVaultEntry {
   count: number
 }
 
-export interface AirlockMatchSpan {
+interface AirlockMatchSpan {
   start: number
   end: number
   original: string

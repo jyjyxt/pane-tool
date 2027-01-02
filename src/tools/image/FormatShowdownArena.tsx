@@ -135,7 +135,7 @@ const SHOWDOWN_COPY: Record<LocaleId, ShowdownCopy> = {
   },
 }
 
-export interface FormatShowdownArenaProps {
+interface FormatShowdownArenaProps {
   source: DecodedSourceImage
   baseOptions: ConversionOptions
   activeFormat: ConverterOutputFormat

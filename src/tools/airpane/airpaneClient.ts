@@ -106,18 +106,18 @@ export interface AirPanePersistedSession {
   everConnected?: boolean
 }
 
-export interface AirPaneJoinOptions {
+interface AirPaneJoinOptions {
   clientId?: string
   previousToken?: string
 }
 
-export interface AirPaneRestoreOptions {
+interface AirPaneRestoreOptions {
   maxAttempts?: number
   handshakeTimeoutMs?: number
   silentFallback?: boolean
 }
 
-export interface AirPaneSendTaskInput {
+interface AirPaneSendTaskInput {
   id: string
   fileKey: string
   file: File
@@ -126,7 +126,7 @@ export interface AirPaneSendTaskInput {
   fromScanner?: boolean
 }
 
-export type AirPaneSendOutcome =
+type AirPaneSendOutcome =
   | 'completed'
   | 'paused'
   | 'interrupted'
@@ -134,7 +134,7 @@ export type AirPaneSendOutcome =
   | 'cancelled'
   | 'failed'
 
-export interface AirPaneCallbacks {
+interface AirPaneCallbacks {
   onStateChange: (state: AirPaneConnectionState, detail?: string) => void
   onRoomReady: (roomId: string, expiresAt: number) => void
   onPeerInfo: (peer: AirPanePeerInfo) => void

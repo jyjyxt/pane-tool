@@ -26,7 +26,7 @@ export function isShadowPuppetScene(value: string): value is ShadowPuppetScene {
   return value === 'pine' || value === 'lotus' || value === 'rain'
 }
 
-export interface ShadowPuppetClockProps {
+interface ShadowPuppetClockProps {
   timeZone: string
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean

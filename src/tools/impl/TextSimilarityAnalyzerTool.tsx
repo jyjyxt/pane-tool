@@ -170,9 +170,6 @@ interface CopyBundle {
   clearBtn: string
   inputATitle: string
   inputBTitle: string
-  placeholderA: string
-  placeholderB: string
-  optionsTitle: string
   optionsEyebrow: string
   ignoreCase: string
   ignorePunct: string
@@ -216,9 +213,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     clearBtn: 'Clear Both',
     inputATitle: 'Document A (Reference / Original)',
     inputBTitle: 'Document B (Candidate / Revision)',
-    placeholderA: 'Paste original or reference text here...',
-    placeholderB: 'Paste revised, generated, or compared text here...',
-    optionsTitle: 'Tokenization & Normalization',
     optionsEyebrow: 'HYBRID LATIN WORD + CJK CHARACTER TOKENIZER',
     ignoreCase: 'Case-insensitive',
     ignorePunct: 'Ignore punctuation',
@@ -260,9 +254,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     clearBtn: '清空两边',
     inputATitle: '文本 A（原文 / 基准稿）',
     inputBTitle: '文本 B（待测稿 / 改写稿）',
-    placeholderA: '粘贴原文、基准文档或参考答案...',
-    placeholderB: '粘贴改写稿、AI 生成结果或待查重文本...',
-    optionsTitle: '分词与归一化设置',
     optionsEyebrow: '英文按词 + 中日韩按字智能混合分词',
     ignoreCase: '忽略英文大小写',
     ignorePunct: '忽略标点符号',
@@ -304,9 +295,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     clearBtn: '両方クリア',
     inputATitle: 'テキスト A（原文・基準）',
     inputBTitle: 'テキスト B（比較対象・リライト）',
-    placeholderA: '原文または基準テキストを貼り付け...',
-    placeholderB: '比較対象・生成結果テキストを貼り付け...',
-    optionsTitle: 'トークン化＆正規化オプション',
     optionsEyebrow: '欧文単語＋CJK 文字ハイブリッド分割',
     ignoreCase: '大文字・小文字を無視',
     ignorePunct: '句読点・記号を無視',

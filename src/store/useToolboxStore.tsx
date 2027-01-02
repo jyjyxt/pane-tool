@@ -100,7 +100,7 @@ const DEFAULT_RECENT = [
  * Intentionally decoupled from the full tool catalog so the client never needs
  * all tool definitions in memory (supports scaling to 10k+ tools seamlessly).
  */
-export interface CustomPackInput {
+interface CustomPackInput {
   name: string
   tagline?: string
   icon: CustomPackIconId

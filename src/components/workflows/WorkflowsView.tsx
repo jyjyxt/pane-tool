@@ -30,7 +30,6 @@ import {
   LocalFolderActionButtons,
   useLocalFolderSupport,
 } from '#/tools/image/LocalFolderBatchControls'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import {
   FORMAT_META,
   createSampleImageFile,
@@ -57,6 +56,7 @@ import {
 import { createStoreZip } from '#/tools/image/zipUtils'
 import { extractDroppedFiles } from '#/tools/omni/dropFiles'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
@@ -139,7 +139,7 @@ export function WorkflowsView({
   const previewRunIdRef = useRef(0)
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 

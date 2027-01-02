@@ -1595,7 +1595,6 @@ interface CopyBundle {
   inTextParenthetical: string
   inTextNarrative: string
   inTextLabel: string
-  downloadFile: string
   bibEyebrow: string
   bibTitle: string
   bibStyleLabel: string
@@ -1705,7 +1704,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     inTextParenthetical: 'Parenthetical',
     inTextNarrative: 'Narrative',
     inTextLabel: 'In-Text',
-    downloadFile: 'Download',
     bibEyebrow: 'BATCH MANAGER · LOCALSTORAGE',
     bibTitle: 'Working Bibliography List',
     bibStyleLabel: 'Active Style',
@@ -1829,7 +1827,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     inTextParenthetical: '括号引用',
     inTextNarrative: '叙事引用',
     inTextLabel: '文中引用',
-    downloadFile: '下载',
     bibEyebrow: '多条文献批量管理 · 本地持久化',
     bibTitle: '参考文献工作台',
     bibStyleLabel: '统一输出格式',
@@ -1953,7 +1950,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     inTextParenthetical: '括弧内引用',
     inTextNarrative: '文中引用',
     inTextLabel: '本文中',
-    downloadFile: '保存',
     bibEyebrow: '一括管理 · ローカル保存',
     bibTitle: '参考文献リストマネージャー',
     bibStyleLabel: '出力スタイル',
@@ -2957,7 +2953,7 @@ export function CitationBibliographyGenTool() {
                           <CopyButton
                             value={card.rendered.inText.parenthetical}
                             label=""
-                            className="!px-1.5 !py-0.5"
+                            className="px-1.5 py-0.5"
                           />
                         </span>
                         {card.rendered.inText.narrative && (
@@ -2976,7 +2972,7 @@ export function CitationBibliographyGenTool() {
                             <CopyButton
                               value={card.rendered.inText.narrative}
                               label=""
-                              className="!px-1.5 !py-0.5"
+                              className="px-1.5 py-0.5"
                             />
                           </span>
                         )}

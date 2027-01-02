@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -19,18 +19,6 @@ const VALID_CATEGORIES = new Set([
 ])
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-async function listJsonFiles(dir) {
-  if (!existsSync(dir)) return []
-  const entries = await readdir(dir, { withFileTypes: true })
-  const out = []
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) out.push(...(await listJsonFiles(full)))
-    else if (entry.isFile() && entry.name.endsWith('.json')) out.push(full)
-  }
-  return out.sort()
-}
-
 async function getEngineIds() {
   const src = await readFile(path.join(ROOT_DIR, 'src/tools/engines.ts'), 'utf8')
   const match = src.match(/ENGINE_REGISTRY[\s\S]*?=\s*\{([\s\S]*?)\n\}/)
@@ -48,23 +36,15 @@ async function main() {
   const warnings = []
   const engineIds = await getEngineIds()
 
-  const baseSpecs = JSON.parse(
+  const specs = JSON.parse(
     await readFile(path.join(ROOT_DIR, 'src/tools/catalog/specs.json'), 'utf8'),
   )
-  const specs = [...baseSpecs]
-  for (const file of await listJsonFiles(path.join(ROOT_DIR, 'data/specs'))) {
-    const parsed = JSON.parse(await readFile(file, 'utf8'))
-    specs.push(...(Array.isArray(parsed) ? parsed : parsed.tools || []))
-  }
 
   const i18n = { en: {}, 'zh-CN': {}, ja: {} }
   for (const locale of LOCALES) {
     const baseFile = path.join(ROOT_DIR, `src/i18n/toolCatalog/${locale}.json`)
     if (existsSync(baseFile)) {
       Object.assign(i18n[locale], JSON.parse(await readFile(baseFile, 'utf8')))
-    }
-    for (const file of await listJsonFiles(path.join(ROOT_DIR, `data/i18n/${locale}`))) {
-      Object.assign(i18n[locale], JSON.parse(await readFile(file, 'utf8')))
     }
   }
 

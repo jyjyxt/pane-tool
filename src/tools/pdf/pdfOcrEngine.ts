@@ -9,7 +9,7 @@ export interface OcrProgress {
   pagePct: number // 0..100
 }
 
-export interface PdfOcrPageResult {
+interface PdfOcrPageResult {
   pageNumber: number
   text: string
   confidence: number

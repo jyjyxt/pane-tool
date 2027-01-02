@@ -357,7 +357,6 @@ interface ToolCopy {
   weekOfYearLabel: string
   globalWeekLabel: string
   dateRangeLabel: string
-  chapterLabel: string
   statusLived: string
   statusCurrentWeek: string
   statusFutureWeek: string
@@ -394,7 +393,6 @@ interface ToolCopy {
   unitM: string
   unitS: string
   decadeAxis: string
-  weekAxis: string
 }
 
 const COPY: Record<LocaleId, ToolCopy> = {
@@ -479,7 +477,6 @@ const COPY: Record<LocaleId, ToolCopy> = {
     weekOfYearLabel: 'Wk',
     globalWeekLabel: 'Week #',
     dateRangeLabel: 'Range',
-    chapterLabel: 'Chapter',
     statusLived: 'Lived',
     statusCurrentWeek: 'This Week',
     statusFutureWeek: 'Ahead',
@@ -522,7 +519,6 @@ const COPY: Record<LocaleId, ToolCopy> = {
     unitM: 'm',
     unitS: 's',
     decadeAxis: 'AGE',
-    weekAxis: 'WEEK OF YEAR →',
   },
   'zh-CN': {
     calendarEyebrow: '实时时间刻度',
@@ -605,7 +601,6 @@ const COPY: Record<LocaleId, ToolCopy> = {
     weekOfYearLabel: '第',
     globalWeekLabel: '累计周次',
     dateRangeLabel: '日期区间',
-    chapterLabel: '人生阶段',
     statusLived: '已度过',
     statusCurrentWeek: '当前周',
     statusFutureWeek: '未来周',
@@ -648,7 +643,6 @@ const COPY: Record<LocaleId, ToolCopy> = {
     unitM: '分',
     unitS: '秒',
     decadeAxis: '年龄',
-    weekAxis: '年度第 1–52 周 →',
   },
   ja: {
     calendarEyebrow: 'リアルタイム時間計測',
@@ -731,7 +725,6 @@ const COPY: Record<LocaleId, ToolCopy> = {
     weekOfYearLabel: '第',
     globalWeekLabel: '通算週',
     dateRangeLabel: '期間',
-    chapterLabel: 'ステージ',
     statusLived: '経過済み',
     statusCurrentWeek: '今週',
     statusFutureWeek: 'これから',
@@ -774,7 +767,6 @@ const COPY: Record<LocaleId, ToolCopy> = {
     unitM: '分',
     unitS: '秒',
     decadeAxis: '年齢',
-    weekAxis: '年の第1〜52週 →',
   },
 }
 
@@ -2964,7 +2956,7 @@ export function LifeYearProgressTool() {
                     <code className="pt-mono text-xs text-[var(--pt-ink)]">
                       {card.textBar}
                     </code>
-                    <CopyButton value={card.textBar} size="sm" className="!px-1.5 !py-0.5" />
+                    <CopyButton value={card.textBar} size="sm" className="px-1.5 py-0.5" />
                   </div>
                 </div>
               </div>

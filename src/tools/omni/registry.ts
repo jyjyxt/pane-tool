@@ -1,6 +1,5 @@
 import type { LocaleId } from '#/i18n/types'
 import type {
-  OmniAsyncTextDetector,
   OmniDetectMode,
   OmniFileDetection,
   OmniFileRouteRule,
@@ -37,11 +36,9 @@ import { formatByteSize } from './utils'
  */
 
 const textDetectors = new Map<string, OmniTextDetector>()
-const asyncTextDetectors = new Map<string, OmniAsyncTextDetector>()
 const fileRoutes = new Map<string, OmniFileRouteRule>()
 
 let sortedTextCache: OmniTextDetector[] | null = null
-let sortedAsyncCache: OmniAsyncTextDetector[] | null = null
 let sortedFileCache: OmniFileRouteRule[] | null = null
 
 let fallbackFileRoute: OmniFileRouteRule | null = null
@@ -51,15 +48,6 @@ function getSortedTextDetectors(): OmniTextDetector[] {
     sortedTextCache = Array.from(textDetectors.values()).sort((a, b) => b.priority - a.priority)
   }
   return sortedTextCache
-}
-
-function getSortedAsyncDetectors(): OmniAsyncTextDetector[] {
-  if (!sortedAsyncCache) {
-    sortedAsyncCache = Array.from(asyncTextDetectors.values()).sort(
-      (a, b) => b.priority - a.priority,
-    )
-  }
-  return sortedAsyncCache
 }
 
 function getSortedFileRoutes(): OmniFileRouteRule[] {
@@ -81,18 +69,6 @@ export function registerTextDetector(detector: OmniTextDetector): () => void {
   }
 }
 
-/** Register (or replace by `id`) an async / AI text detector. Returns an unregister fn. */
-export function registerAsyncTextDetector(detector: OmniAsyncTextDetector): () => void {
-  asyncTextDetectors.set(detector.id, detector)
-  sortedAsyncCache = null
-  return () => {
-    if (asyncTextDetectors.get(detector.id) === detector) {
-      asyncTextDetectors.delete(detector.id)
-      sortedAsyncCache = null
-    }
-  }
-}
-
 /** Register (or replace by `id`) a file family routing rule. Returns an unregister fn. */
 export function registerFileRoute(rule: OmniFileRouteRule): () => void {
   fileRoutes.set(rule.id, rule)
@@ -108,14 +84,6 @@ export function registerFileRoute(rule: OmniFileRouteRule): () => void {
 /** Set the fallback file route used for mixed or unrecognized files. */
 export function setFallbackFileRoute(rule: OmniFileRouteRule): void {
   fallbackFileRoute = rule
-}
-
-export function listTextDetectors(): readonly OmniTextDetector[] {
-  return getSortedTextDetectors()
-}
-
-export function listFileRoutes(): readonly OmniFileRouteRule[] {
-  return getSortedFileRoutes()
 }
 
 export function runTextDetectors(
@@ -136,30 +104,6 @@ export function runTextDetectors(
       if (match) return match
     } catch {
       // Isolate individual detector errors so Omni remains resilient
-    }
-  }
-  return null
-}
-
-export async function runAsyncTextDetectors(
-  raw: string,
-  locale: LocaleId,
-  options?: { mode?: OmniDetectMode; signal?: AbortSignal },
-): Promise<OmniTextDetection | null> {
-  const trimmed = raw.trim()
-  if (!trimmed) return null
-  const mode = options?.mode ?? 'search'
-  const ctx: OmniTextDetectContext = { raw, trimmed, locale, mode }
-
-  for (const detector of getSortedAsyncDetectors()) {
-    if (options?.signal?.aborted) return null
-    const allowedModes = detector.modes ?? ['search', 'paste']
-    if (!allowedModes.includes(mode)) continue
-    try {
-      const match = await detector.detect(ctx, options?.signal)
-      if (match) return match
-    } catch {
-      // Isolate async detector errors
     }
   }
   return null

@@ -12,13 +12,13 @@ import {
 
 export type TeletextPageId = '100' | '101' | '200' | '300'
 
-export const TELETEXT_PAGES: readonly TeletextPageId[] = ['100', '101', '200', '300']
+const TELETEXT_PAGES: readonly TeletextPageId[] = ['100', '101', '200', '300']
 
 export function isTeletextPageId(value: string): value is TeletextPageId {
   return TELETEXT_PAGES.includes(value as TeletextPageId)
 }
 
-export interface TeletextClockProps {
+interface TeletextClockProps {
   timeZone: string
   scale: 'compact' | 'large' | 'giant'
   isFullscreen: boolean

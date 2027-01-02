@@ -45,7 +45,7 @@ export interface AlarmDialStageCopy {
   alarmPinAria: (timeStr: string, label: string) => string
 }
 
-export interface AlarmDialStageProps {
+interface AlarmDialStageProps {
   now: Date | null
   alarms: readonly DialAlarmMarker[]
   draftTime: string // HH:MM

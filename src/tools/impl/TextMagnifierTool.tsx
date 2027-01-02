@@ -206,7 +206,6 @@ const PRESETS: Record<LocaleId, readonly (PresetItem & { label: string })[]> = {
 
 interface MagnifierCopy {
   inputTitle: string
-  inputEyebrow: string
   inputPlaceholder: string
   stagePlaceholder: string
   fullscreen: string
@@ -217,7 +216,6 @@ interface MagnifierCopy {
   speak: string
   stopSpeak: string
   savePhrase: string
-  savedToast: string
   presetsLabel: string
   modeLarge: string
   modeInspect: string
@@ -236,7 +234,6 @@ interface MagnifierCopy {
   customBg: string
   customFg: string
   swapColors: string
-  contrastLabel: string
   typographySection: string
   fontFamily: string
   fontSans: string
@@ -260,15 +257,9 @@ interface MagnifierCopy {
   exportLandscape: string
   exportPortrait: string
   savedTitle: string
-  savedEmpty: string
   clearSaved: string
-  statChars: string
-  statLines: string
-  statFontSize: string
-  statContrast: string
   shortcutsHint: string
   doubleClickHint: string
-  tapHudHint: string
   editInline: string
   doneEdit: string
   cycleTheme: string
@@ -290,7 +281,6 @@ interface MagnifierCopy {
 const COPY: Record<LocaleId, MagnifierCopy> = {
   en: {
     inputTitle: 'Text to Enlarge',
-    inputEyebrow: 'Type or Paste',
     inputPlaceholder: 'Type a few words, phone number, Wi-Fi password, or address to display huge...',
     stagePlaceholder: 'Type above to magnify text',
     fullscreen: 'Fullscreen',
@@ -301,7 +291,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     speak: 'Read Aloud',
     stopSpeak: 'Stop',
     savePhrase: 'Pin Phrase',
-    savedToast: 'Pinned',
     presetsLabel: 'Quick examples',
     modeLarge: 'Large Type',
     modeInspect: 'Char Index',
@@ -320,7 +309,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     customBg: 'Background',
     customFg: 'Text Color',
     swapColors: 'Swap',
-    contrastLabel: 'Contrast',
     typographySection: 'Typography & Layout',
     fontFamily: 'Typeface',
     fontSans: 'Sans',
@@ -344,15 +332,9 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     exportLandscape: 'Landscape PNG (1920×1080)',
     exportPortrait: 'Portrait PNG (1080×1920)',
     savedTitle: 'Pinned Phrases',
-    savedEmpty: 'Pin frequently shown phone numbers, Wi-Fi passwords, or addresses for 1-tap display.',
     clearSaved: 'Clear All',
-    statChars: 'Characters',
-    statLines: 'Lines',
-    statFontSize: 'Auto Size',
-    statContrast: 'WCAG Ratio',
     shortcutsHint: 'Shortcuts: F = Fullscreen · +/- = Zoom · R = Flip 180° · I = Char Index · Esc = Exit',
     doubleClickHint: 'Double-click stage for fullscreen',
-    tapHudHint: 'Tap stage to toggle controls · Esc to exit',
     editInline: 'Edit',
     doneEdit: 'Done',
     cycleTheme: 'Theme',
@@ -379,7 +361,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
   },
   'zh-CN': {
     inputTitle: '输入要放大的文字',
-    inputEyebrow: '即打即放大',
     inputPlaceholder: '输入几个字、电话号码、Wi-Fi 密码、门牌号或短句，立刻全屏放大方便别人看...',
     stagePlaceholder: '在上方输入文字，即可自动放大展示',
     fullscreen: '全屏展示',
@@ -390,7 +371,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     speak: '朗读',
     stopSpeak: '停止',
     savePhrase: '存为常用',
-    savedToast: '已收藏',
     presetsLabel: '快速示例',
     modeLarge: '满屏大字',
     modeInspect: '防看错逐字',
@@ -409,7 +389,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     customBg: '背景色',
     customFg: '文字色',
     swapColors: '反色',
-    contrastLabel: '对比度',
     typographySection: '字体与版式',
     fontFamily: '字体风格',
     fontSans: '黑体',
@@ -433,15 +412,9 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     exportLandscape: '导出横屏 PNG (1920×1080)',
     exportPortrait: '导出竖屏 PNG (1080×1920)',
     savedTitle: '常用大字卡片',
-    savedEmpty: '可以把常用电话、Wi-Fi 密码或地址存为常用卡片，需要给别人看时一键调出。',
     clearSaved: '清空常用',
-    statChars: '字符数',
-    statLines: '行数',
-    statFontSize: '当前字号',
-    statContrast: '对比度',
     shortcutsHint: '快捷键：F 全屏 · +/- 缩放 · R 倒置180° · I 逐字编号 · Esc 退出全屏',
     doubleClickHint: '双击大字区域可一键全屏',
-    tapHudHint: '轻触画面显示/隐藏操作栏 · Esc 退出',
     editInline: '改字',
     doneEdit: '完成',
     cycleTheme: '换配色',
@@ -468,7 +441,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
   },
   ja: {
     inputTitle: '拡大する文字を入力',
-    inputEyebrow: '即時拡大表示',
     inputPlaceholder: '短い言葉、電話番号、Wi-Fi パスワード、住所などを入力して画面いっぱいに表示...',
     stagePlaceholder: '上に文字を入力すると大きく表示されます',
     fullscreen: '全画面表示',
@@ -479,7 +451,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     speak: '読み上げ',
     stopSpeak: '停止',
     savePhrase: '定番保存',
-    savedToast: '保存済',
     presetsLabel: 'サンプル',
     modeLarge: '大文字表示',
     modeInspect: '1文字番号',
@@ -498,7 +469,6 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     customBg: '背景色',
     customFg: '文字色',
     swapColors: '色反転',
-    contrastLabel: 'コントラスト',
     typographySection: 'フォント・レイアウト',
     fontFamily: '書体',
     fontSans: 'ゴシック',
@@ -522,15 +492,9 @@ const COPY: Record<LocaleId, MagnifierCopy> = {
     exportLandscape: '横長 PNG (1920×1080)',
     exportPortrait: '縦長 PNG (1080×1920)',
     savedTitle: 'よく使うフレーズ',
-    savedEmpty: '電話番号や Wi-Fi パスワードを保存しておくと、ワンタップで大きく見せられます。',
     clearSaved: 'すべて削除',
-    statChars: '文字数',
-    statLines: '行数',
-    statFontSize: '現在サイズ',
-    statContrast: 'WCAG 比',
     shortcutsHint: 'ショートカット: F 全画面 · +/- 拡大縮小 · R 180°反転 · I 1文字番号 · Esc 終了',
     doubleClickHint: '表示エリアをダブルクリックで全画面',
-    tapHudHint: '画面タップで操作バー切替 · Esc で終了',
     editInline: '編集',
     doneEdit: '完了',
     cycleTheme: '配色',

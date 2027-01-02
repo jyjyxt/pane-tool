@@ -17,15 +17,6 @@ import type {
   DoodleSvgPath,
 } from './doodleQrRender'
 
-export {
-  buildDoodleQrSvg,
-  renderDoodleQrArtToCanvas,
-  type DoodleGenerateInput,
-  type DoodleGenerateResult,
-  type DoodleQrArt,
-  type DoodleSvgPath,
-} from './doodleQrRender'
-
 /* ============================================================================
  * 1. DETERMINISTIC PRNG & GEOMETRY HELPERS
  * ========================================================================== */

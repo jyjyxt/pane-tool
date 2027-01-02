@@ -589,7 +589,7 @@ function drawTypoCrossOut(
   ctx.restore()
 }
 
-export interface RenderAssets {
+interface RenderAssets {
   fonts: FontSlot[]
   customPaperImage?: HTMLImageElement | null
 }

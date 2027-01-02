@@ -12,7 +12,6 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import {
   canvasToBlob,
   downloadBlob,
@@ -22,6 +21,7 @@ import {
 import { createStoreZip } from '#/tools/image/zipUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
@@ -298,7 +298,7 @@ export function ImageSpriteTool() {
   const [loadingSample, setLoadingSample] = useState(false)
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 

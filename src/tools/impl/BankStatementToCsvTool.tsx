@@ -190,7 +190,6 @@ interface CopyBundle {
   readingLabel: (name: string) => string
   readingMultiLabel: (count: number) => string
   errPdf: string
-  errEncrypted: string
   errNotPdf: string
   passwordPromptTitle: string
   passwordPromptHint: string
@@ -206,7 +205,6 @@ interface CopyBundle {
   inspectPdfShow: string
   inspectPdfHide: string
   rulesBtn: string
-  rulesTitle: string
   optMergeDesc: string
   optEuroDecimal: string
   optInvertSign: string
@@ -301,7 +299,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     readingLabel: (name) => `Reading ${name}…`,
     readingMultiLabel: (n) => `Reading ${n} statements…`,
     errPdf: 'Unable to parse this PDF. Please ensure it is a valid PDF with selectable text.',
-    errEncrypted: 'This PDF is password-protected.',
     errNotPdf: 'Please drop or select a .pdf bank statement file.',
     passwordPromptTitle: 'Password-Protected Statement PDF',
     passwordPromptHint:
@@ -319,7 +316,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     inspectPdfShow: 'Inspect PDF',
     inspectPdfHide: 'Hide PDF',
     rulesBtn: 'Rules',
-    rulesTitle: 'Parsing Rules',
     optMergeDesc: 'Merge multi-line descriptions',
     optEuroDecimal: 'European decimal comma (1.234,56)',
     optInvertSign: 'Swap Debit / Credit signs',
@@ -437,7 +433,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     readingLabel: (name) => `正在解析 ${name}…`,
     readingMultiLabel: (n) => `正在解析 ${n} 份对账单…`,
     errPdf: '无法解析该 PDF，请确认文件有效且包含可选中文本层。',
-    errEncrypted: '该 PDF 设有打开密码。',
     errNotPdf: '请拖入或选择 .pdf 格式的银行对账单文件。',
     passwordPromptTitle: '需要密码才能解锁该对账单 PDF',
     passwordPromptHint: '请输入 PDF 打开密码以解锁并解析该对账单。',
@@ -454,7 +449,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     inspectPdfShow: '原件对照',
     inspectPdfHide: '收起原件',
     rulesBtn: '解析规则',
-    rulesTitle: '解析规则微调',
     optMergeDesc: '自动合并跨行折行摘要',
     optEuroDecimal: '欧式小数逗号格式 (1.234,56)',
     optInvertSign: '反转借贷 / 支出收入方向',
@@ -572,7 +566,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     readingLabel: (name) => `${name} を解析中…`,
     readingMultiLabel: (n) => `${n} 件の明細を解析中…`,
     errPdf: 'PDF を解析できませんでした。テキスト層を含む有効な PDF か確認してください。',
-    errEncrypted: 'この PDF はパスワードで保護されています。',
     errNotPdf: '.pdf 形式の銀行明細ファイルを選択またはドロップしてください。',
     passwordPromptTitle: 'パスワード保護された明細 PDF',
     passwordPromptHint:
@@ -590,7 +583,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     inspectPdfShow: 'PDF 照合',
     inspectPdfHide: 'PDF を隠す',
     rulesBtn: 'ルール',
-    rulesTitle: '抽出ルール設定',
     optMergeDesc: '複数行の摘要を自動結合',
     optEuroDecimal: '欧州カンマ小数形式 (1.234,56)',
     optInvertSign: '出金・入金の符号を反転',

@@ -154,7 +154,7 @@ interface SectorNode {
   wasmDot: SVGCircleElement | null
 }
 
-export interface VolvelleFormatWheelProps {
+interface VolvelleFormatWheelProps {
   formats: readonly ConverterOutputFormat[]
   activeFormat: ConverterOutputFormat
   hoveredFormat: ConverterOutputFormat | null

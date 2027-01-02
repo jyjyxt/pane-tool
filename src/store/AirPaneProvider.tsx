@@ -114,7 +114,7 @@ export interface AirPaneIncomingAlert {
   createdAt: number
 }
 
-export type DesktopNotifyPermission = 'default' | 'granted' | 'denied' | 'unsupported'
+type DesktopNotifyPermission = 'default' | 'granted' | 'denied' | 'unsupported'
 
 interface StoredPairedKey {
   pairKey: string
@@ -393,7 +393,7 @@ function writePersistedSession(
   }
 }
 
-export interface AirPaneContextValue {
+interface AirPaneContextValue {
   localInfo: AirPanePeerInfo
   localAlias: string
   setLocalAlias: (alias: string) => void

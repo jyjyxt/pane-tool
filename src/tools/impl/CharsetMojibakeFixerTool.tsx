@@ -329,7 +329,6 @@ interface Copy {
   hasErrors: string
   mojibakeEyebrow: string
   mojibakeTitle: string
-  mojibakePlaceholder: string
   rescueEyebrow: string
   rescueTitle: string
   rescueEmpty: string
@@ -362,7 +361,6 @@ const COPY: Record<LocaleId, Copy> = {
     hasErrors: 'Invalid bytes',
     mojibakeEyebrow: 'PASTE GARBLED TEXT',
     mojibakeTitle: 'Mojibake Recovery Lab',
-    mojibakePlaceholder: 'Paste garbled text like "ä¸­æ–‡ä¹±ç " or "CafÃ©" to test byte re-interpretation...',
     rescueEyebrow: 'CANDIDATE RECOVERIES',
     rescueTitle: 'Ranked Decoding Hypotheses',
     rescueEmpty:
@@ -394,7 +392,6 @@ const COPY: Record<LocaleId, Copy> = {
     hasErrors: '含错误字节',
     mojibakeEyebrow: '粘贴已乱码的字符串',
     mojibakeTitle: '乱码逆向恢复工坊',
-    mojibakePlaceholder: '粘贴诸如 "ä¸­æ–‡ä¹±ç " 或 "CafÃ©" 等跨平台乱码文本，自动尝试逆向字节重解...',
     rescueEyebrow: '候选恢复结果',
     rescueTitle: '按可读性排序的修复方案',
     rescueEmpty:
@@ -426,7 +423,6 @@ const COPY: Record<LocaleId, Copy> = {
     hasErrors: '不正バイトあり',
     mojibakeEyebrow: '文字化け文字列を貼り付け',
     mojibakeTitle: '文字化け逆変換ラボ',
-    mojibakePlaceholder: '「æ—¥æœ¬èªž」や「CafÃ©」のような文字化けテキストを貼り付けてください...',
     rescueEyebrow: '修復候補',
     rescueTitle: 'スコア順の復元結果',
     rescueEmpty:

@@ -10,7 +10,6 @@ import type {
   ToolGuide,
 } from './types'
 
-export { EN_GUIDE_META }
 export type { CategoryGuide, GuideMetaBundle, LocalizedToolGuide, ToolGuide }
 
 const metaBundleCache = new Map<LocaleId, GuideMetaBundle>([['en', EN_GUIDE_META]])

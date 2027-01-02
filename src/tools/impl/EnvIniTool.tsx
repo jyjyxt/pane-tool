@@ -245,7 +245,7 @@ function findSeparatorIndex(line: string, allowColon: boolean): number {
   return Math.min(eqIdx, colonIdx)
 }
 
-export function parseEnvOrIni(raw: string): ParsedEnv {
+function parseEnvOrIni(raw: string): ParsedEnv {
   const flat: Record<string, string> = Object.create(null)
   const root: Record<string, string> = Object.create(null)
   const sections: Record<string, Record<string, string>> = Object.create(null)

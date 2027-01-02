@@ -74,20 +74,6 @@ export interface OmniTextDetector {
 }
 
 /**
- * Optional asynchronous detector extension point (e.g. Chrome Prompt API `window.ai`,
- * WebGPU local classifier, or WebMCP intent router).
- */
-export interface OmniAsyncTextDetector {
-  id: string
-  priority: number
-  modes?: readonly OmniDetectMode[]
-  detect: (
-    ctx: OmniTextDetectContext,
-    signal?: AbortSignal,
-  ) => Promise<OmniTextDetection | null>
-}
-
-/**
  * Declarative file-classification & tool-routing plugin.
  * Register new file families (e.g. fonts, archives, parquet, subtitles) via `registerFileRoute(...)`.
  */

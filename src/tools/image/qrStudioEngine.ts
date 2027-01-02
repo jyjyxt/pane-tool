@@ -82,7 +82,7 @@ export type QuickBadgeId =
   | 'sparkle'
   | 'shield'
 
-export interface GalleryArtwork {
+interface GalleryArtwork {
   id: GalleryArtId
   url: string
   name: { en: string; 'zh-CN': string; ja: string }
@@ -139,7 +139,7 @@ export const QR_GALLERY_ARTWORKS: readonly GalleryArtwork[] = [
   },
 ]
 
-export const SUBJECT_MASK_GRID = 64
+const SUBJECT_MASK_GRID = 64
 
 export function createSubjectMask(): Float32Array {
   return new Float32Array(SUBJECT_MASK_GRID * SUBJECT_MASK_GRID)
@@ -337,13 +337,13 @@ export interface QrDesignConfig {
   frameText: string
 }
 
-export interface QrMatrixData {
+interface QrMatrixData {
   size: number
   version: number
   isDark: (r: number, c: number) => boolean
 }
 
-export interface QrSafetyMetrics {
+interface QrSafetyMetrics {
   matrixSize: number
   version: number
   ecMaxPct: number
@@ -770,7 +770,7 @@ const QR_MAX_BYTES_BY_EC: Record<QrErrorLevel, number> = {
   H: 1273,
 }
 
-export function getPayloadByteLength(payload: string): number {
+function getPayloadByteLength(payload: string): number {
   if (!payload) return 0
   if (typeof TextEncoder !== 'undefined') {
     return new TextEncoder().encode(payload).length
@@ -1533,7 +1533,7 @@ function drawCrossStitchModule(
   ctx.restore()
 }
 
-export interface RenderQrExtras {
+interface RenderQrExtras {
   showXRay?: boolean
   subjectMask?: Float32Array | null
   showSubjectBrushOverlay?: boolean

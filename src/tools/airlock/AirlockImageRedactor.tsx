@@ -15,7 +15,7 @@ import {
   type LoadedImage,
 } from '#/tools/image/imageUtils'
 
-export type RedactBrushMode = 'mosaic' | 'blur' | 'solid'
+type RedactBrushMode = 'mosaic' | 'blur' | 'solid'
 
 interface RedactRect {
   x: number

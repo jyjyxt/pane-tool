@@ -1949,8 +1949,6 @@ interface Copy {
   rowsCols: (rows: number, cols: number) => string
   emptyDataset: string
   parseErrorPrefix: string
-  inputPlaceholderLeft: string
-  inputPlaceholderRight: string
   rulesEyebrow: string
   rulesTitle: string
   keyModeLabel: string
@@ -2082,8 +2080,6 @@ const COPY: Record<LocaleId, Copy> = {
     rowsCols: (r, c) => `${r} rows × ${c} cols`,
     emptyDataset: 'Empty',
     parseErrorPrefix: 'Parse error:',
-    inputPlaceholderLeft: 'Paste CSV, TSV, or JSON array for Before / Base — or upload a local file…',
-    inputPlaceholderRight: 'Paste CSV, TSV, or JSON array for After / Target — or upload a local file…',
     rulesEyebrow: 'Matching & Tolerance',
     rulesTitle: 'Primary Key & Comparison Rules',
     keyModeLabel: 'Row Matching Mode',
@@ -2218,8 +2214,6 @@ const COPY: Record<LocaleId, Copy> = {
     rowsCols: (r, c) => `${r} 行 × ${c} 列`,
     emptyDataset: '空',
     parseErrorPrefix: '解析错误：',
-    inputPlaceholderLeft: '粘贴或上传变更前（基准）的 CSV / TSV / JSON 数组…',
-    inputPlaceholderRight: '粘贴或上传变更后（目标）的 CSV / TSV / JSON 数组…',
     rulesEyebrow: '主键匹配与容差规则',
     rulesTitle: '主键选择与对比选项',
     keyModeLabel: '行匹配模式',
@@ -2353,8 +2347,6 @@ const COPY: Record<LocaleId, Copy> = {
     rowsCols: (r, c) => `${r} 行 × ${c} 列`,
     emptyDataset: '空',
     parseErrorPrefix: '解析エラー:',
-    inputPlaceholderLeft: '変更前（ベース）の CSV / TSV / JSON 配列を貼り付けるかファイルを読み込み…',
-    inputPlaceholderRight: '変更後（ターゲット）の CSV / TSV / JSON 配列を貼り付けるかファイルを読み込み…',
     rulesEyebrow: 'キー照合＆許容誤差',
     rulesTitle: '主キー設定と比較ルール',
     keyModeLabel: '行マッチング方式',

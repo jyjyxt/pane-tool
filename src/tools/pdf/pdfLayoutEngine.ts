@@ -1,8 +1,8 @@
-export type PdfBBox = [number, number, number, number] // [left, bottom, right, top] in PDF points
+type PdfBBox = [number, number, number, number] // [left, bottom, right, top] in PDF points
 
 export type HiddenReason = 'tiny_font' | 'off_page' | 'invisible_render' | 'white_text'
 
-export interface HiddenTextFinding {
+interface HiddenTextFinding {
   id: string
   page: number
   text: string
@@ -29,7 +29,7 @@ export interface LayoutElement {
   fontSize: number
 }
 
-export interface PageParseResult {
+interface PageParseResult {
   page: number
   width: number
   height: number
@@ -1017,7 +1017,7 @@ function classifyGroupToElements(
   return elements
 }
 
-export function renderMarkdownFromPages(
+function renderMarkdownFromPages(
   pages: readonly PageParseResult[],
   includePageBreaks: boolean,
 ): string {
@@ -1044,7 +1044,7 @@ export function renderMarkdownFromPages(
   return sections.join(includePageBreaks ? '\n\n---\n\n' : '\n\n').trim()
 }
 
-export function renderHtmlFromPages(pages: readonly PageParseResult[]): string {
+function renderHtmlFromPages(pages: readonly PageParseResult[]): string {
   const parts: string[] = ['<article class="panetool-pdf-extract">']
   for (const p of pages) {
     parts.push(`  <section data-page="${p.page}" data-width="${p.width}" data-height="${p.height}">`)

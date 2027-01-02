@@ -152,7 +152,6 @@ interface CopyBundle {
   modes: Record<Mode, string>
   wakeInputLabel: string
   sleepInputLabel: string
-  sleepNowBtn: string
   onsetLabel: string
   cycleLenLabel: string
   clockFormatLabel: string
@@ -204,7 +203,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     },
     wakeInputLabel: 'Target Wake-Up Time',
     sleepInputLabel: 'Target Bedtime',
-    sleepNowBtn: 'Use Current Time (Sleep Now)',
     onsetLabel: 'Fall-Asleep Latency (min)',
     cycleLenLabel: 'Cycle Length (min)',
     clockFormatLabel: 'Clock Display',
@@ -254,7 +252,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     },
     wakeInputLabel: '目标起床时间',
     sleepInputLabel: '计划上床时间',
-    sleepNowBtn: '设为现在（立刻去睡）',
     onsetLabel: '入睡所需时间（分钟）',
     cycleLenLabel: '单个周期时长（分钟）',
     clockFormatLabel: '时间制式',
@@ -304,7 +301,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     },
     wakeInputLabel: '目標起床時刻',
     sleepInputLabel: '就寝予定時刻',
-    sleepNowBtn: '現在時刻に設定（今から寝る）',
     onsetLabel: '入眠までの時間（分）',
     cycleLenLabel: '1 サイクルの長さ（分）',
     clockFormatLabel: '時刻表記',

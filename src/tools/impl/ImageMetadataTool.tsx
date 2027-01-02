@@ -28,7 +28,6 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { BatchQueueBar } from '#/tools/image/BatchQueueBar'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   canvasToBlob,
@@ -45,6 +44,7 @@ import {
 } from '#/tools/image/imageUtils'
 import type { ImageMetadataReport, LoadedImage } from '#/tools/image/imageUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   getRecentFileRelayMeta,
   useRelayedFiles,
@@ -641,7 +641,7 @@ export function ImageMetadataTool() {
   copyRef.current = copy
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 

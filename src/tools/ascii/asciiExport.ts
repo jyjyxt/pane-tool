@@ -203,7 +203,7 @@ export function composeBannerLines(options: {
   return result
 }
 
-export function hexToRgb(hex: string): [number, number, number] {
+function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '').trim()
   const full =
     clean.length === 3

@@ -69,7 +69,6 @@ import type {
   LayoutMode,
   StitchSizeMode,
 } from '#/tools/image/collageLayout'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import {
   FORMAT_META,
   canvasToBlob,
@@ -80,6 +79,7 @@ import {
   revokeLoadedImage,
 } from '#/tools/image/imageUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
@@ -642,7 +642,7 @@ export function ImageCollageTool() {
   const estimateRunRef = useRef(0)
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = items.length === 0 && (relayScope ? relayScope.isPrimaryStage : true)
 

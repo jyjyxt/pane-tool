@@ -170,11 +170,11 @@ const TOOL_ICON_MAP: Record<ToolIconName, LucideIcon> = {
   'zoom-in': ZoomIn,
 }
 
-export function getToolIconComponent(name: string): LucideIcon {
+function getToolIconComponent(name: string): LucideIcon {
   return TOOL_ICON_MAP[name as ToolIconName] ?? Sparkles
 }
 
-export interface ToolIconProps extends LucideProps {
+interface ToolIconProps extends LucideProps {
   name: ToolIconName | string
 }
 

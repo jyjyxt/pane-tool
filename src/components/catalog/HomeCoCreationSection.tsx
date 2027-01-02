@@ -35,7 +35,7 @@ import {
 } from '#/tools/contributors'
 
 const TELEGRAM_COMMUNITY_URL = 'https://t.me/+i8FQUwBJl6ZmMzdl'
-export const HOME_WISH_SECTION_ID = 'pt-home-wish'
+const HOME_WISH_SECTION_ID = 'pt-home-wish'
 const HOME_WISH_INPUT_ID = 'pt-home-wish-input'
 
 /**

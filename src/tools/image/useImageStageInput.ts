@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
 } from '#/tools/omni/payloadRelay'
-import { resolveCurrentRelayTargetId } from './imageRelay'
 import { createSampleImageFile } from './imageUtils'
 import type { ChangeEvent, DragEvent } from 'react'
 
@@ -74,7 +74,7 @@ export function useImageStageInput({
   onFilesRef.current = onFiles
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = !hasImage && (relayScope ? relayScope.isPrimaryStage : true)
 

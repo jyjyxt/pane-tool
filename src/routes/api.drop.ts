@@ -13,7 +13,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { createFileRoute } from '@tanstack/react-router'
 
 type DropKind = 'burn' | 'pickup' | 'raw'
-type PayloadFormat = 'v1' | 'v2' | 'raw'
+type PayloadFormat = 'v2' | 'raw'
 
 interface DropRow {
   id: string
@@ -48,8 +48,8 @@ interface ReceiptRow {
   expires_at: number
 }
 
-const MAX_BODY_BYTES = 96 * 1024 // Legacy v1 JSON text cap
 const MAX_RAW_TEXT_BYTES = 64 * 1024
+const MAX_JSON_BODY_BYTES = MAX_RAW_TEXT_BYTES + 4096
 const MAX_V2_CIPHERTEXT_BYTES = Math.floor(5.5 * 1024 * 1024) // Covers 5 MB payload + metadata + GCM tag
 const MAX_TOTAL_BLOB_BYTES = 200 * 1024 * 1024 // 200 MB active encrypted blob budget
 const MAX_ITEMS = 2000
@@ -132,7 +132,7 @@ function getDropDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS drop_items (
       id TEXT PRIMARY KEY,
       kind TEXT NOT NULL,
-      payload_format TEXT NOT NULL DEFAULT 'v1',
+      payload_format TEXT NOT NULL DEFAULT 'v2',
       ciphertext TEXT NOT NULL,
       blob_name TEXT,
       iv TEXT NOT NULL,
@@ -186,7 +186,7 @@ function getDropDb(): DatabaseSync {
     db.exec('ALTER TABLE drop_items ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0')
   }
   if (!colNames.has('payload_format')) {
-    db.exec("ALTER TABLE drop_items ADD COLUMN payload_format TEXT NOT NULL DEFAULT 'v1'")
+    db.exec("ALTER TABLE drop_items ADD COLUMN payload_format TEXT NOT NULL DEFAULT 'v2'")
   }
   if (!colNames.has('blob_name')) {
     db.exec('ALTER TABLE drop_items ADD COLUMN blob_name TEXT')
@@ -751,7 +751,7 @@ export const Route = createFileRoute('/api/drop')({
         return jsonResponse({
           id: item.id,
           kind: item.kind,
-          payloadFormat: item.payload_format || 'v1',
+          payloadFormat: item.payload_format,
           salt: item.salt,
           hasPassphrase: Boolean(item.has_passphrase),
           hasPassVerifier: Boolean(item.pass_verifier),
@@ -908,9 +908,9 @@ export const Route = createFileRoute('/api/drop')({
           })
         }
 
-        // Standard JSON actions: create (v1 / raw), attach_pickup, claim, delete
+        // Standard JSON actions: create (raw), attach_pickup, claim, ack, delete
         const contentLength = Number(request.headers.get('content-length') ?? '0')
-        if (contentLength > MAX_BODY_BYTES + 4096) {
+        if (contentLength > MAX_JSON_BODY_BYTES) {
           return jsonResponse({ error: 'Payload exceeds limit' }, 413)
         }
 
@@ -921,7 +921,7 @@ export const Route = createFileRoute('/api/drop')({
           return jsonResponse({ error: 'Invalid request body' }, 400)
         }
 
-        if (Buffer.byteLength(rawText, 'utf8') > MAX_BODY_BYTES + 4096) {
+        if (Buffer.byteLength(rawText, 'utf8') > MAX_JSON_BODY_BYTES) {
           return jsonResponse({ error: 'Payload exceeds limit' }, 413)
         }
 
@@ -954,8 +954,9 @@ export const Route = createFileRoute('/api/drop')({
           }
 
           const kindRaw = body.kind
-          const kind: DropKind =
-            kindRaw === 'pickup' ? 'pickup' : kindRaw === 'raw' ? 'raw' : 'burn'
+          if (kindRaw !== 'raw') {
+            return jsonResponse({ error: 'Use binary v2 upload for encrypted drops' }, 400)
+          }
 
           const requestedReads =
             typeof body.maxReads === 'number' && Number.isFinite(body.maxReads)
@@ -967,155 +968,55 @@ export const Route = createFileRoute('/api/drop')({
             typeof body.ttlMs === 'number' && Number.isFinite(body.ttlMs)
               ? Math.floor(body.ttlMs)
               : 10 * 60 * 1000
-          const maxTtl = kind === 'raw' ? MAX_RAW_TTL_MS : MAX_E2EE_TTL_MS
-          const ttlMs = Math.max(MIN_TTL_MS, Math.min(maxTtl, requestedTtlMs))
+          const ttlMs = Math.max(MIN_TTL_MS, Math.min(MAX_RAW_TTL_MS, requestedTtlMs))
           const expiresAt = now + ttlMs
           const deleteToken = generateDeleteToken()
 
-          if (kind === 'raw') {
-            const plainText = typeof body.text === 'string' ? body.text : ''
-            const plainBytes = Buffer.byteLength(plainText, 'utf8')
-            if (!plainText.trim()) {
-              return jsonResponse({ error: 'Text content is required' }, 400)
-            }
-            if (plainBytes > MAX_RAW_TEXT_BYTES) {
-              return jsonResponse({ error: 'Plaintext exceeds 64 KB limit' }, 413)
-            }
-
-            const insertStmt = db.prepare(
-              `INSERT OR IGNORE INTO drop_items
-                (id, kind, payload_format, ciphertext, iv, salt, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
-               VALUES (?, 'raw', 'raw', ?, '', NULL, 0, ?, ?, ?, ?, ?, ?)`,
-            )
-
-            let rawCode = ''
-            let storedId = ''
-            for (let attempt = 0; attempt < 20; attempt++) {
-              const candidate = generateRandomId(6, CODE_ALPHABET)
-              const id = `raw_${candidate}`
-              const res = insertStmt.run(
-                id,
-                plainText,
-                maxReads,
-                maxReads,
-                plainBytes,
-                deleteToken,
-                now,
-                expiresAt,
-              )
-              if (Number(res.changes) === 1) {
-                rawCode = candidate
-                storedId = id
-                break
-              }
-            }
-
-            if (!rawCode) {
-              return jsonResponse({ error: 'Failed to allocate pickup code' }, 503)
-            }
-
-            return jsonResponse({
-              id: storedId,
-              code: rawCode,
-              kind: 'raw',
-              maxReads,
-              remainingReads: maxReads,
-              expiresAt,
-              deleteToken,
-            })
+          const plainText = typeof body.text === 'string' ? body.text : ''
+          const plainBytes = Buffer.byteLength(plainText, 'utf8')
+          if (!plainText.trim()) {
+            return jsonResponse({ error: 'Text content is required' }, 400)
           }
-
-          // Legacy v1 JSON E2EE mode ('burn' or 'pickup')
-          const ciphertext = typeof body.ciphertext === 'string' ? body.ciphertext.trim() : ''
-          const iv = typeof body.iv === 'string' ? body.iv.trim() : ''
-          const salt = typeof body.salt === 'string' ? body.salt.trim().slice(0, 96) : null
-          const hasPassphrase = body.hasPassphrase ? 1 : 0
-          const passVerifier =
-            hasPassphrase && typeof body.passVerifier === 'string' && body.passVerifier.trim()
-              ? body.passVerifier.trim().slice(0, 96)
-              : null
-          const sizeBytes =
-            typeof body.sizeBytes === 'number' && Number.isFinite(body.sizeBytes)
-              ? Math.max(0, Math.min(MAX_BODY_BYTES, Math.floor(body.sizeBytes)))
-              : Buffer.byteLength(ciphertext, 'utf8')
-
-          if (!ciphertext || !iv || iv.length > 64) {
-            return jsonResponse({ error: 'Missing encrypted payload or IV' }, 400)
-          }
-          if (Buffer.byteLength(ciphertext, 'utf8') > MAX_BODY_BYTES) {
-            return jsonResponse({ error: 'Encrypted payload exceeds limit' }, 413)
+          if (plainBytes > MAX_RAW_TEXT_BYTES) {
+            return jsonResponse({ error: 'Plaintext exceeds 64 KB limit' }, 413)
           }
 
           const insertStmt = db.prepare(
             `INSERT OR IGNORE INTO drop_items
-              (id, kind, payload_format, ciphertext, iv, salt, pass_verifier, failed_attempts, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
-             VALUES (?, ?, 'v1', ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
+              (id, kind, payload_format, ciphertext, iv, salt, has_passphrase, remaining_reads, max_reads, size_bytes, delete_token, created_at, expires_at)
+             VALUES (?, 'raw', 'raw', ?, '', NULL, 0, ?, ?, ?, ?, ?, ?)`,
           )
 
-          if (kind === 'pickup') {
-            const clientLookupId = normalizeLookupId(body.lookupId)
-            if (!clientLookupId || clientLookupId.length < 12) {
-              return jsonResponse({ error: 'Invalid pickup lookup identifier' }, 400)
-            }
-            const res = insertStmt.run(
-              clientLookupId,
-              'pickup',
-              ciphertext,
-              iv,
-              salt,
-              passVerifier,
-              hasPassphrase,
-              maxReads,
-              maxReads,
-              sizeBytes,
-              deleteToken,
-              now,
-              expiresAt,
-            )
-            if (Number(res.changes) === 0) {
-              return jsonResponse({ error: 'Pickup code collision, please retry' }, 409)
-            }
-            return jsonResponse({
-              id: clientLookupId,
-              kind: 'pickup',
-              maxReads,
-              remainingReads: maxReads,
-              expiresAt,
-              deleteToken,
-            })
-          }
-
-          let createdId = ''
+          let rawCode = ''
+          let storedId = ''
           for (let attempt = 0; attempt < 20; attempt++) {
-            const candidate = generateRandomId(10, ID_ALPHABET)
+            const candidate = generateRandomId(6, CODE_ALPHABET)
+            const id = `raw_${candidate}`
             const res = insertStmt.run(
-              candidate,
-              'burn',
-              ciphertext,
-              iv,
-              salt,
-              passVerifier,
-              hasPassphrase,
+              id,
+              plainText,
               maxReads,
               maxReads,
-              sizeBytes,
+              plainBytes,
               deleteToken,
               now,
               expiresAt,
             )
             if (Number(res.changes) === 1) {
-              createdId = candidate
+              rawCode = candidate
+              storedId = id
               break
             }
           }
 
-          if (!createdId) {
-            return jsonResponse({ error: 'Failed to allocate secret link' }, 503)
+          if (!rawCode) {
+            return jsonResponse({ error: 'Failed to allocate pickup code' }, 503)
           }
 
           return jsonResponse({
-            id: createdId,
-            kind: 'burn',
+            id: storedId,
+            code: rawCode,
+            kind: 'raw',
             maxReads,
             remainingReads: maxReads,
             expiresAt,
@@ -1232,7 +1133,7 @@ export const Route = createFileRoute('/api/drop')({
           return jsonResponse({
             id: claimed.item.id,
             kind: claimed.item.kind,
-            payloadFormat: claimed.item.payload_format || 'v1',
+            payloadFormat: claimed.item.payload_format,
             ciphertext: claimed.item.ciphertext,
             iv: claimed.item.iv,
             salt: claimed.item.salt,

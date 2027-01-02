@@ -26,7 +26,7 @@ export const DEFAULT_PERMISSIONS: PdfPermissions = {
   allowAssemble: false,
 }
 
-export interface PdfEncryptOptions {
+interface PdfEncryptOptions {
   userPassword: string
   ownerPassword: string
   permissions: PdfPermissions
@@ -645,7 +645,7 @@ export async function encryptPdfBytes(
   return doc.save({ useObjectStreams: false })
 }
 
-export type DecryptErrorCode = 'WRONG_PASSWORD' | 'UNSUPPORTED_AES256' | 'INVALID_PDF'
+type DecryptErrorCode = 'WRONG_PASSWORD' | 'UNSUPPORTED_AES256' | 'INVALID_PDF'
 
 export class PdfDecryptError extends Error {
   code: DecryptErrorCode

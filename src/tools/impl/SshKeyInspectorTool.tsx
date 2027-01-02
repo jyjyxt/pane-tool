@@ -340,7 +340,6 @@ interface Copy {
   inspectEyebrow: string
   inspectTitle: string
   inputLabel: string
-  inputPlaceholder: string
   loadSample: string
   algStat: string
   bitsStat: string
@@ -366,7 +365,6 @@ const COPY: Record<LocaleId, Copy> = {
     inspectEyebrow: 'B-17 · OpenSSH Wire Format',
     inspectTitle: 'SSH Public Key Inspector',
     inputLabel: 'Paste OpenSSH Public Key (ssh-ed25519 / ssh-rsa / ecdsa-sha2-nistp256)',
-    inputPlaceholder: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host',
     loadSample: 'Load Sample',
     algStat: 'Algorithm',
     bitsStat: 'Key Size',
@@ -390,7 +388,6 @@ const COPY: Record<LocaleId, Copy> = {
     inspectEyebrow: 'B-17 · OpenSSH 公钥解析',
     inspectTitle: 'SSH 公钥指纹校验器',
     inputLabel: '粘贴 OpenSSH 公钥（支持 ssh-ed25519 / ssh-rsa / ecdsa-sha2-nistp256）',
-    inputPlaceholder: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host',
     loadSample: '加载示例公钥',
     algStat: '密钥算法',
     bitsStat: '密钥位数',
@@ -414,7 +411,6 @@ const COPY: Record<LocaleId, Copy> = {
     inspectEyebrow: 'B-17 · OpenSSH 鍵解析',
     inspectTitle: 'SSH 公開鍵＆フィンガープリント解析',
     inputLabel: 'OpenSSH 公開鍵を貼り付け（ssh-ed25519 / ssh-rsa / ecdsa-sha2-nistp256）',
-    inputPlaceholder: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host',
     loadSample: 'サンプル読込',
     algStat: 'アルゴリズム',
     bitsStat: '鍵長',

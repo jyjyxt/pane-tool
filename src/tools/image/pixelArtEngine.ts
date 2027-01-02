@@ -17,9 +17,9 @@ export type PixelDitherAlgo =
 
 export type DownsampleMode = 'crisp' | 'smooth' | 'nearest'
 
-export type PixelPaletteMode = 'adaptive' | string
+type PixelPaletteMode = 'adaptive' | string
 
-export interface PixelPalettePreset {
+interface PixelPalettePreset {
   id: string
   label: string
   colors: readonly string[]
@@ -66,7 +66,7 @@ export interface PixelArtResult {
   renderMs: number
 }
 
-export interface PixelStylePreset {
+interface PixelStylePreset {
   id: string
   swatch: readonly [string, string, string]
   patch: Partial<PixelArtOptions>
@@ -349,7 +349,7 @@ function linearToSrgbByte(c: number): number {
   return Math.max(0, Math.min(255, Math.round(s * 255)))
 }
 
-export function rgbBytesToOklab(
+function rgbBytesToOklab(
   rByte: number,
   gByte: number,
   bByte: number,
@@ -369,7 +369,7 @@ export function rgbBytesToOklab(
   ]
 }
 
-export function oklabToRgbBytes(
+function oklabToRgbBytes(
   L: number,
   a: number,
   b: number,
@@ -389,7 +389,7 @@ export function oklabToRgbBytes(
   return [linearToSrgbByte(r), linearToSrgbByte(g), linearToSrgbByte(bl)]
 }
 
-export function hexToRgbBytes(hex: string): [number, number, number] {
+function hexToRgbBytes(hex: string): [number, number, number] {
   const clean = hex.replace('#', '').trim()
   const full =
     clean.length === 3
@@ -403,7 +403,7 @@ export function hexToRgbBytes(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-export function rgbBytesToHex(r: number, g: number, b: number): string {
+function rgbBytesToHex(r: number, g: number, b: number): string {
   return (
     '#' +
     [r, g, b]

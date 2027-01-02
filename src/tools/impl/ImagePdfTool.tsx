@@ -22,7 +22,6 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -37,6 +36,7 @@ import {
 import type { LoadedImage } from '#/tools/image/imageUtils'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   getRecentFileRelayMeta,
   useRelayedFiles,
@@ -103,15 +103,10 @@ interface PdfCopy {
   satPaperHint: string
   satModeTitle: string
   satModeHint: string
-  demoImagesBadge: string
-  demoPdfBadge: string
   demoSwitchTooltip: string
   sizeA4Short: string
   sizeLetterShort: string
   sizeFitShort: string
-  sizeA4: string
-  sizeLetter: string
-  sizeFit: string
   pageSizeLabel: string
   orientationLabel: string
   orientAuto: string
@@ -161,15 +156,10 @@ const COPY: Record<LocaleId, PdfCopy> = {
     satPaperHint: 'Paper size & margins',
     satModeTitle: 'Direction & DPI',
     satModeHint: 'Auto-detected on drop',
-    demoImagesBadge: '2 Photos · JPG / PNG',
-    demoPdfBadge: 'PDF Document',
     demoSwitchTooltip: 'Switch conversion direction',
     sizeA4Short: 'A4',
     sizeLetterShort: 'Letter',
     sizeFitShort: 'Fit',
-    sizeA4: 'A4 (210 × 297 mm)',
-    sizeLetter: 'US Letter (8.5 × 11 in)',
-    sizeFit: 'Fit to Each Image',
     pageSizeLabel: 'Page Size',
     orientationLabel: 'Page Orientation',
     orientAuto: 'Auto per Image',
@@ -217,15 +207,10 @@ const COPY: Record<LocaleId, PdfCopy> = {
     satPaperHint: '尺寸与页边距实时生效',
     satModeTitle: '转换方向与清晰度',
     satModeHint: '拖入文件时也会自动切换',
-    demoImagesBadge: '多张图片 · JPG / PNG',
-    demoPdfBadge: '标准 PDF 文档',
     demoSwitchTooltip: '点击切换转换方向',
     sizeA4Short: 'A4',
     sizeLetterShort: 'Letter',
     sizeFitShort: '自适应',
-    sizeA4: '标准 A4（210 × 297 mm）',
-    sizeLetter: '美标 Letter（8.5 × 11 in）',
-    sizeFit: '自适应每张图片尺寸',
     pageSizeLabel: '纸张尺寸',
     orientationLabel: '页面方向',
     orientAuto: '按图片横竖自动匹配',
@@ -273,15 +258,10 @@ const COPY: Record<LocaleId, PdfCopy> = {
     satPaperHint: 'サイズと余白を指定',
     satModeTitle: '変換モード・解像度',
     satModeHint: 'ファイル種別を自動判定',
-    demoImagesBadge: '複数画像 · JPG / PNG',
-    demoPdfBadge: 'PDF ドキュメント',
     demoSwitchTooltip: '変換方向を切り替え',
     sizeA4Short: 'A4',
     sizeLetterShort: 'Letter',
     sizeFitShort: '原寸',
-    sizeA4: 'A4 (210 × 297 mm)',
-    sizeLetter: 'US Letter (8.5 × 11 in)',
-    sizeFit: '各画像サイズに合わせる',
     pageSizeLabel: '用紙サイズ',
     orientationLabel: '用紙の向き',
     orientAuto: '画像に合わせて自動',
@@ -320,7 +300,7 @@ export function ImagePdfTool() {
   copyRef.current = copy
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 

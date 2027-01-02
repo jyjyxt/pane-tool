@@ -1,4 +1,4 @@
-export interface SvgOptimizeOptions {
+interface SvgOptimizeOptions {
   removeComments: boolean
   removeMetadata: boolean
   removeDimensions: boolean
@@ -9,7 +9,7 @@ export interface SvgOptimizeOptions {
   overrideStroke: string | null
 }
 
-export interface SvgOptimizeResult {
+interface SvgOptimizeResult {
   svg: string
   originalBytes: number
   optimizedBytes: number
@@ -554,7 +554,7 @@ export function svgToReactJsx(svg: string, componentName = 'SvgIcon'): string {
   return `import type { SVGProps } from 'react'\n\nexport function ${safeName}(props: SVGProps<SVGSVGElement>) {\n  return (\n    ${body}\n  )\n}\n`
 }
 
-export interface TraceToSvgOptions {
+interface TraceToSvgOptions {
   maxDimension: number
   colors: number
   minRegionPixels: number
@@ -564,7 +564,7 @@ export interface TraceToSvgOptions {
   ignoreWhiteBg: boolean
 }
 
-export interface TraceToSvgResult {
+interface TraceToSvgResult {
   svg: string
   width: number
   height: number

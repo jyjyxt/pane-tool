@@ -401,7 +401,7 @@ export function normalizeHexColor(raw: string, fallback = '#FFFFFF'): string {
   return parseHexColor(raw) ?? fallback
 }
 
-export function normalizeMime(mime: string | undefined | null): string {
+function normalizeMime(mime: string | undefined | null): string {
   const lower = (mime || '').toLowerCase().trim()
   if (lower === 'image/jpg') return 'image/jpeg'
   if (lower === 'image/vnd.microsoft.icon' || lower === 'image/ico') {

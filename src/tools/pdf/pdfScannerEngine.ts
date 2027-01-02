@@ -106,7 +106,7 @@ export async function loadPdfJs() {
   return pdfjsLib
 }
 
-export interface RenderedPdfPage {
+interface RenderedPdfPage {
   canvas: HTMLCanvasElement
   widthPt: number
   heightPt: number

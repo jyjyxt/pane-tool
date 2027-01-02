@@ -4,7 +4,7 @@ export function pad2(value: number): string {
   return String(Math.max(0, Math.floor(value))).padStart(2, '0')
 }
 
-export function pad3(value: number): string {
+function pad3(value: number): string {
   return String(Math.max(0, Math.floor(value))).padStart(3, '0')
 }
 

@@ -86,7 +86,7 @@ export interface FitFileMeta {
   profileVersion: string
 }
 
-export type FitIssueSeverity = 'error' | 'warning' | 'info'
+type FitIssueSeverity = 'error' | 'warning' | 'info'
 
 export interface FitDiagnosticIssue {
   code:

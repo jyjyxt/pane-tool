@@ -230,7 +230,7 @@ function collectParagraphElements(root: Element): CollectedParagraph[] {
   return results
 }
 
-export interface DocxParseResult {
+interface DocxParseResult {
   blocks: ParagraphBlock[]
   plainText: string
   paragraphCount: number

@@ -39,7 +39,7 @@ export interface CollageItem {
   caption: string
 }
 
-export interface TemplateSlot {
+interface TemplateSlot {
   x: number // 0..1
   y: number // 0..1
   w: number // 0..1
@@ -61,7 +61,7 @@ export interface GradientPreset {
   angle: number
 }
 
-export interface PlacedCell {
+interface PlacedCell {
   itemIndex: number
   itemId: string
   x: number
@@ -101,7 +101,7 @@ export interface CollageLayoutConfig {
   opaqueExport: boolean
 }
 
-export interface ComputedLayout {
+interface ComputedLayout {
   logicalW: number
   logicalH: number
   finalW: number
@@ -371,7 +371,7 @@ export function pickRecommendedTemplateId(itemCount: number): string {
   return '9-grid-3x3'
 }
 
-export function getOrientedDims(item: CollageItem): { w: number; h: number } {
+function getOrientedDims(item: CollageItem): { w: number; h: number } {
   const rawW = Math.max(1, item.image.width)
   const rawH = Math.max(1, item.image.height)
   if (item.rotation === 90 || item.rotation === 270) {
@@ -380,7 +380,7 @@ export function getOrientedDims(item: CollageItem): { w: number; h: number } {
   return { w: rawW, h: rawH }
 }
 
-export function getTrimmedDims(
+function getTrimmedDims(
   item: CollageItem,
   axis: 'vertical' | 'horizontal' | 'none',
   trimStartPct: number,

@@ -59,7 +59,6 @@ interface InspectorCopy {
   decodable: string
   yes: string
   no: string
-  tagsEyebrow: string
   tagsTitle: string
   noTags: string
   sheetEyebrow: string
@@ -96,7 +95,6 @@ const INSPECTOR_COPY: Record<LocaleId, InspectorCopy> = {
     decodable: 'WebCodecs Decode',
     yes: 'Supported',
     no: 'Fallback Needed',
-    tagsEyebrow: 'Embedded Metadata',
     tagsTitle: 'Container Tags',
     noTags: 'No descriptive metadata tags found in container.',
     sheetEyebrow: 'Contact Sheet',
@@ -131,7 +129,6 @@ const INSPECTOR_COPY: Record<LocaleId, InspectorCopy> = {
     decodable: 'WebCodecs 解码',
     yes: '原生支持',
     no: '需兼容引擎',
-    tagsEyebrow: '内嵌元数据',
     tagsTitle: '容器标签信息',
     noTags: '该视频容器内未包含描述性元数据标签。',
     sheetEyebrow: '缩略图拼图',
@@ -166,7 +163,6 @@ const INSPECTOR_COPY: Record<LocaleId, InspectorCopy> = {
     decodable: 'WebCodecs デコード',
     yes: '対応',
     no: '互換エンジン必要',
-    tagsEyebrow: 'メタデータタグ',
     tagsTitle: 'コンテナタグ',
     noTags: 'コンテナ内にメタデータタグは含まれていません。',
     sheetEyebrow: 'コンタクトシート',

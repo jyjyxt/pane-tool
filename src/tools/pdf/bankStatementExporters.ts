@@ -6,7 +6,7 @@ const FORMULA_PREFIX_RE = /^[\t\r ]*[=+\-@]/
  * Neutralizes spreadsheet formula injection on text cells (date, description, filename, etc.)
  * without touching numeric columns (so negative numbers like -184.35 remain numeric).
  */
-export function neutralizeFormulaCell(val: string): string {
+function neutralizeFormulaCell(val: string): string {
   return FORMULA_PREFIX_RE.test(val) ? `'${val}` : val
 }
 

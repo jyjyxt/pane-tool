@@ -67,7 +67,7 @@ async function loadMessages(locale: LocaleId): Promise<Messages> {
   return promise
 }
 
-export function isLocaleId(value: string | null | undefined): value is LocaleId {
+function isLocaleId(value: string | null | undefined): value is LocaleId {
   return value === 'en' || value === 'zh-CN' || value === 'ja'
 }
 

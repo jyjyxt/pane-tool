@@ -88,14 +88,12 @@ import type {
   ResizeMode,
 } from '#/tools/image/imageConverterEngine'
 import '#/tools/image/imageConverterMotion.css'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import {
   detectAvifSupport,
   detectWebpSupport,
   downloadBlob,
   formatBytes,
 } from '#/tools/image/imageUtils'
-import type { OutputImageFormat } from '#/tools/image/imageUtils'
 import {
   isFileSystemAccessSupported,
   pickLocalDirectory,
@@ -108,18 +106,12 @@ import {
 } from '#/tools/image/magickWasmDriver'
 import { createStoreZip } from '#/tools/image/zipUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
 } from '#/tools/omni/payloadRelay'
 import { AnimatedMetricValue } from '#/tools/pdf/AnimatedMetricValue'
-import type { ToolEngineProps } from '#/tools/types'
-
-export interface ImageConverterEngineConfig {
-  defaultFormat?: OutputImageFormat | ConverterOutputFormat
-  defaultQuality?: number
-  defaultScale?: number
-}
 
 type WorkbenchMode = 'studio' | 'blitz' | 'hotfolder'
 type ItemStatus = 'pending' | 'converting' | 'done' | 'error'
@@ -1010,9 +1002,7 @@ function loadInitialWheelFormats(): ConverterOutputFormat[] {
   return [...DEFAULT_WHEEL_FORMATS]
 }
 
-export function ImageConverterTool({
-  config,
-}: ToolEngineProps<ImageConverterEngineConfig>) {
+export function ImageConverterTool() {
   const copy = useLocalizedCopy(CONVERTER_COPY)
   const copyRef = useRef(copy)
   copyRef.current = copy
@@ -1033,14 +1023,12 @@ export function ImageConverterTool({
   )
 
   // Core conversion settings (100% preserved & always directly accessible)
-  const [targetFormat, setTargetFormat] = useState<ConverterOutputFormat>(
-    config?.defaultFormat ?? 'image/webp',
-  )
-  const [quality, setQuality] = useState(config?.defaultQuality ?? 88)
+  const [targetFormat, setTargetFormat] = useState<ConverterOutputFormat>('image/webp')
+  const [quality, setQuality] = useState(88)
   const [targetMaxKbDraft, setTargetMaxKbDraft] = useState('')
   const [autoDownscaleForTarget, setAutoDownscaleForTarget] = useState(true)
   const [resizeMode, setResizeMode] = useState<ResizeMode>('scale')
-  const [scale, setScale] = useState(config?.defaultScale ?? 1)
+  const [scale, setScale] = useState(1)
   const [maxEdgePreset, setMaxEdgePreset] = useState<MaxEdgePreset>('0')
   const [customMaxEdgeDraft, setCustomMaxEdgeDraft] = useState('1600')
   const [matteColor, setMatteColor] = useState('#FFFFFF')
@@ -1102,7 +1090,7 @@ export function ImageConverterTool({
 
   // Relay scope (preserves cross-tool relay & Omni-bar routing!)
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 
@@ -2075,19 +2063,7 @@ export function ImageConverterTool({
   }
 
   const meta = CONVERTER_FORMAT_META[targetFormat]
-  const scaleOptions = useMemo(() => {
-    const base: number[] = [...SCALE_PRESETS]
-    if (
-      config?.defaultScale &&
-      Number.isFinite(config.defaultScale) &&
-      config.defaultScale > 0 &&
-      !base.includes(config.defaultScale)
-    ) {
-      base.push(config.defaultScale)
-      base.sort((a, b) => a - b)
-    }
-    return base
-  }, [config?.defaultScale])
+  const scaleOptions = SCALE_PRESETS
 
   const showSingleDownload =
     readyItems.length === 1 || (items.length === 1 && readyItems.length === 0)

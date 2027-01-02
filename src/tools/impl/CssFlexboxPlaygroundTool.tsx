@@ -255,7 +255,6 @@ interface Copy {
   addItem: string
   reset: string
   itemEyebrow: string
-  itemTitle: string
   itemLabel: string
   duplicateItem: string
   removeItem: string
@@ -276,7 +275,6 @@ const COPY: Record<LocaleId, Copy> = {
     addItem: 'Add Item',
     reset: 'Reset',
     itemEyebrow: 'SELECTED ITEM',
-    itemTitle: 'Child Overrides',
     itemLabel: 'Label',
     duplicateItem: 'Duplicate',
     removeItem: 'Delete',
@@ -295,7 +293,6 @@ const COPY: Record<LocaleId, Copy> = {
     addItem: '新增子项',
     reset: '重置',
     itemEyebrow: '选中子项 (CHILD)',
-    itemTitle: '单项覆写属性',
     itemLabel: '子项名称',
     duplicateItem: '复制子项',
     removeItem: '删除',
@@ -314,7 +311,6 @@ const COPY: Record<LocaleId, Copy> = {
     addItem: 'アイテム追加',
     reset: 'リセット',
     itemEyebrow: '選択中アイテム (CHILD)',
-    itemTitle: '子要素オーバーライド',
     itemLabel: 'ラベル',
     duplicateItem: '複製',
     removeItem: '削除',

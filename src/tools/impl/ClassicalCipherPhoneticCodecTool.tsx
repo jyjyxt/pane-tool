@@ -2393,7 +2393,7 @@ export function ClassicalCipherPhoneticCodecTool() {
       {/* =====================================================================
           MODE NAVIGATION BAR
          ===================================================================== */}
-      <ToolPanel className="!p-2.5 sm:!p-3">
+      <ToolPanel className="p-2.5 sm:p-3">
         <div
           role="tablist"
           aria-label="Cipher & Phonetic Workbench Modes"

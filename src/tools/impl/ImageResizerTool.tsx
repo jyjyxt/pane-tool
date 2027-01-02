@@ -25,7 +25,6 @@ import {
   ImageFormatPicker,
   getImageFormatLabel,
 } from '#/tools/image/ImageFormatPicker'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   canvasToBlob,
@@ -38,25 +37,15 @@ import {
 } from '#/tools/image/imageUtils'
 import type { LoadedImage } from '#/tools/image/imageUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   getRecentFileRelayMeta,
   useRelayedFiles,
   useToolRelayScope,
 } from '#/tools/omni/payloadRelay'
-import type { ToolEngineProps } from '#/tools/types'
 
 type FitMode = 'stretch' | 'contain' | 'cover'
 type ExportFmt = 'image/png' | 'image/jpeg' | 'image/webp'
-
-export interface ImageResizerEngineConfig {
-  defaultWidth?: number
-  defaultHeight?: number
-  lockRatio?: boolean
-  defaultFitMode?: FitMode
-  defaultFormat?: ExportFmt
-  defaultQuality?: number
-  preservePresetOnUpload?: boolean
-}
 
 type SocialPresetId = 'fullHd' | 'youtube' | 'og' | 'igSquare' | 'story' | 'avatar'
 
@@ -269,22 +258,18 @@ function clampProportional(w: number, h: number): { w: number; h: number } {
   }
 }
 
-export function ImageResizerTool({
-  config,
-}: ToolEngineProps<ImageResizerEngineConfig> = {}) {
+export function ImageResizerTool() {
   const copy = useLocalizedCopy(RESIZER_COPY)
   const copyRef = useRef(copy)
   copyRef.current = copy
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 
-  const hasPresetSize =
-    typeof config?.defaultWidth === 'number' || typeof config?.defaultHeight === 'number'
-  const initW = clampDim(config?.defaultWidth ?? 1200)
-  const initH = clampDim(config?.defaultHeight ?? 630)
+  const initW = 1200
+  const initH = 630
 
   const [batch, setBatch] = useState<LoadedImage[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
@@ -294,13 +279,13 @@ export function ImageResizerTool({
   const [height, setHeight] = useState(initH)
   const [widthDraft, setWidthDraft] = useState(String(initW))
   const [heightDraft, setHeightDraft] = useState(String(initH))
-  const [userPickedPreset, setUserPickedPreset] = useState(hasPresetSize)
-  const [lockRatio, setLockRatio] = useState(config?.lockRatio ?? !hasPresetSize)
-  const [fitMode, setFitMode] = useState<FitMode>(config?.defaultFitMode ?? 'cover')
+  const [userPickedPreset, setUserPickedPreset] = useState(false)
+  const [lockRatio, setLockRatio] = useState(true)
+  const [fitMode, setFitMode] = useState<FitMode>('cover')
   const [bgColor, setBgColor] = useState('#FFFFFF')
   const [pixelArt, setPixelArt] = useState(false)
-  const [format, setFormat] = useState<ExportFmt>(config?.defaultFormat ?? 'image/png')
-  const [quality, setQuality] = useState(config?.defaultQuality ?? 90)
+  const [format, setFormat] = useState<ExportFmt>('image/png')
+  const [quality, setQuality] = useState(90)
   const [optionsOpen, setOptionsOpen] = useState(false)
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -352,7 +337,7 @@ export function ImageResizerTool({
         setBatch((prev) => [...prev, ...loaded])
         if (wasEmpty) {
           setActiveIndex(0)
-          if (!(config?.preservePresetOnUpload ?? userPickedPreset)) {
+          if (!userPickedPreset) {
             const fitted = clampProportional(loaded[0].width, loaded[0].height)
             applyDimensions(fitted.w, fitted.h)
             setLockRatio(true)
@@ -361,7 +346,7 @@ export function ImageResizerTool({
       }
       setLoadError(errors.length > 0 ? errors.join('; ') : null)
     },
-    [applyDimensions, config?.preservePresetOnUpload, relayTargetId, userPickedPreset],
+    [applyDimensions, relayTargetId, userPickedPreset],
   )
 
   const handleFilesRef = useRef(handleFiles)

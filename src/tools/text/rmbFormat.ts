@@ -2,7 +2,7 @@ const CN_DIGITS = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌'
 const CN_RADICES = ['', '拾', '佰', '仟']
 const CN_BIG_RADICES = ['', '万', '亿', '兆']
 
-export interface ParsedRmbAmount {
+interface ParsedRmbAmount {
   negative: boolean
   intBig: bigint
   intStr: string

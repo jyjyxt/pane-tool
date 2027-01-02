@@ -436,11 +436,9 @@ const SVG_FONT_STYLE = [
 interface LocalizedCopy {
   presetsLabel: string
   presets: Record<PresetId, { name: string; tag: string }>
-  chartTypesLabel: string
   chartTypes: Record<ChartType, string>
   previewTitle: string
   previewEyebrow: string
-  aspectLabel: string
   exportSvg: string
   exportPng: string
   copySvg: string
@@ -536,7 +534,6 @@ const COPY: Record<LocaleId, LocalizedCopy> = {
       skills: { name: 'Team Skill Matrix', tag: 'Radar' },
       market: { name: 'Market Share Breakdown', tag: 'Donut' },
     },
-    chartTypesLabel: 'Chart Type',
     chartTypes: {
       bar: 'Vertical Bar',
       'stacked-bar': 'Stacked Bar',
@@ -547,7 +544,6 @@ const COPY: Record<LocaleId, LocalizedCopy> = {
     },
     previewTitle: 'Live Chart Preview',
     previewEyebrow: 'Vector Canvas · Interactive Hover',
-    aspectLabel: 'Ratio',
     exportSvg: 'SVG',
     exportPng: '2× PNG',
     copySvg: 'Copy SVG',
@@ -656,7 +652,6 @@ const COPY: Record<LocaleId, LocalizedCopy> = {
       skills: { name: '团队能力雷达', tag: '雷达' },
       market: { name: '市场份额分布', tag: '环形' },
     },
-    chartTypesLabel: '图表类型',
     chartTypes: {
       bar: '纵向柱状图',
       'stacked-bar': '堆叠柱状图',
@@ -667,7 +662,6 @@ const COPY: Record<LocaleId, LocalizedCopy> = {
     },
     previewTitle: '实时图表预览',
     previewEyebrow: '矢量画布 · 悬停数据提示',
-    aspectLabel: '比例',
     exportSvg: '下载 SVG',
     exportPng: '2× PNG',
     copySvg: '复制 SVG',
@@ -776,7 +770,6 @@ const COPY: Record<LocaleId, LocalizedCopy> = {
       skills: { name: 'チームスキル比較', tag: 'レーダー' },
       market: { name: '市場シェア内訳', tag: 'ドーナツ' },
     },
-    chartTypesLabel: 'チャート種類',
     chartTypes: {
       bar: '縦棒グラフ',
       'stacked-bar': '積み上げ棒',
@@ -787,7 +780,6 @@ const COPY: Record<LocaleId, LocalizedCopy> = {
     },
     previewTitle: 'リアルタイムプレビュー',
     previewEyebrow: 'ベクター描画 · ホバー詳細表示',
-    aspectLabel: '比率',
     exportSvg: 'SVG 保存',
     exportPng: '2× PNG',
     copySvg: 'SVG コピー',

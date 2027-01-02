@@ -1866,7 +1866,6 @@ interface PlannerCopy {
   taskColumnHeader: string
   todayPill: string
   clickToInspectHint: string
-  inspectorTitle: string
   inspectorEmpty: string
   criticalBadge: string
   floatBadge: (slack: number, wd: boolean) => string
@@ -1875,7 +1874,6 @@ interface PlannerCopy {
   nudgeStart: string
   nudgeDuration: string
   nudgeProgress: string
-  switchType: string
   editorEyebrow: string
   editorTitle: string
   addTask: string
@@ -1963,7 +1961,6 @@ const PLANNER_COPY: Record<LocaleId, PlannerCopy> = {
     taskColumnHeader: 'Task / Track',
     todayPill: 'TODAY',
     clickToInspectHint: 'Click any bar or diamond to inspect and nudge dates',
-    inspectorTitle: 'Selected Bar Inspector',
     inspectorEmpty: 'Click any task bar or milestone in the chart above to nudge dates, duration, or progress.',
     criticalBadge: 'Critical · 0 slack',
     floatBadge: (s, wd) => `+${s}${wd ? 'wd' : 'd'} float`,
@@ -1972,7 +1969,6 @@ const PLANNER_COPY: Record<LocaleId, PlannerCopy> = {
     nudgeStart: 'Start',
     nudgeDuration: 'Duration',
     nudgeProgress: 'Progress',
-    switchType: 'Type',
     editorEyebrow: 'SCHEDULE DATA',
     editorTitle: 'Tasks & Milestones Editor',
     addTask: 'Add Task',
@@ -2067,7 +2063,6 @@ const PLANNER_COPY: Record<LocaleId, PlannerCopy> = {
     taskColumnHeader: '任务 / 分组',
     todayPill: '今日',
     clickToInspectHint: '点击任意任务条或里程碑菱形即可快速微调日期与工期',
-    inspectorTitle: '当前选中项检视条',
     inspectorEmpty: '点击上方甘特图中的任意任务条或里程碑，即可直接微调开始日期、工期和完成进度。',
     criticalBadge: '关键路径 · 0 浮动',
     floatBadge: (s, wd) => `+${s}${wd ? '工作日' : '天'} 浮动`,
@@ -2076,7 +2071,6 @@ const PLANNER_COPY: Record<LocaleId, PlannerCopy> = {
     nudgeStart: '开始日期',
     nudgeDuration: '工期',
     nudgeProgress: '进度',
-    switchType: '类型',
     editorEyebrow: '排期明细',
     editorTitle: '任务与里程碑编辑器',
     addTask: '新增任务',
@@ -2170,7 +2164,6 @@ const PLANNER_COPY: Record<LocaleId, PlannerCopy> = {
     taskColumnHeader: 'タスク / トラック',
     todayPill: '今日',
     clickToInspectHint: 'バーまたは菱形をクリックして開始日・期間を微調整',
-    inspectorTitle: '選択中バー インスペクタ',
     inspectorEmpty: '上のチャートでタスクバーやマイルストーンをクリックすると、開始日・期間・進捗を素早く調整できます。',
     criticalBadge: 'クリティカル · 余裕 0',
     floatBadge: (s, wd) => `+${s}${wd ? '営業日' : '日'} 余裕`,
@@ -2179,7 +2172,6 @@ const PLANNER_COPY: Record<LocaleId, PlannerCopy> = {
     nudgeStart: '開始日',
     nudgeDuration: '期間',
     nudgeProgress: '進捗',
-    switchType: '種別',
     editorEyebrow: 'スケジュールデータ',
     editorTitle: 'タスク＆マイルストーン編集',
     addTask: 'タスク追加',

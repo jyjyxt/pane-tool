@@ -162,7 +162,7 @@ function getPaperGrainTile(): HTMLCanvasElement {
   return canvas
 }
 
-export interface CompositionMetrics {
+interface CompositionMetrics {
   originX: number
   originY: number
   cellSize: number

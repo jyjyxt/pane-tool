@@ -1,4 +1,4 @@
-export type AirPanePlatform = 'desktop' | 'mobile'
+type AirPanePlatform = 'desktop' | 'mobile'
 
 export interface AirPanePeerInfo {
   name: string
@@ -169,7 +169,7 @@ export type AirPaneControlMessage =
       pairKey: string
     }
 
-export interface BinaryChunkHeader {
+interface BinaryChunkHeader {
   id: string
   index: number
 }
@@ -226,7 +226,7 @@ export function decodeBinaryChunk(
   }
 }
 
-export function extractSdpFingerprint(sdp: string | undefined | null): string | null {
+function extractSdpFingerprint(sdp: string | undefined | null): string | null {
   if (!sdp) return null
   const match = sdp.match(/a=fingerprint:\S+\s+([0-9A-Fa-f:]+)/)
   return match ? match[1].toUpperCase() : null

@@ -93,7 +93,7 @@ const FOLDER_CTRL_COPY: Record<
   },
 }
 
-export interface LocalFolderBatchProps {
+interface LocalFolderBatchProps {
   itemCount: number
   /** Produce output { name, blob } for each queued item (0..itemCount-1) */
   processQueuedItem: (index: number) => Promise<{ name: string; blob: Blob } | null>

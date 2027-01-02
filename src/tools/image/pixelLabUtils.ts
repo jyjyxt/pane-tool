@@ -648,7 +648,7 @@ export function simulateColorBlindCanvas(
   return c
 }
 
-export interface ImageHistogramData {
+interface ImageHistogramData {
   r: number[]
   g: number[]
   b: number[]

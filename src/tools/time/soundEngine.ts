@@ -1,5 +1,5 @@
 export type SoundPresetId = 'chime' | 'bell' | 'digital' | 'soft' | 'arpeggio'
-export type CueKind = 'tick' | 'go' | 'rest' | 'done'
+type CueKind = 'tick' | 'go' | 'rest' | 'done'
 export type AmbientSoundKind = 'off' | 'brown' | 'rain' | 'wind'
 
 let sharedAudioCtx: AudioContext | null = null
@@ -378,7 +378,7 @@ export function playCountdownTick(secondsLeft: number, volume = 0.35): void {
   }
 }
 
-export type ChronoPusherKind = 'start' | 'stop' | 'lap' | 'reset'
+type ChronoPusherKind = 'start' | 'stop' | 'lap' | 'reset'
 
 /**
  * Procedural mechanical chronograph pusher acoustics:

@@ -167,8 +167,6 @@ export interface DropCopySchema {
   // Plain-language trust explainer
   howHeading: string
   howSteps: ReadonlyArray<{ title: string; desc: string }>
-  specsEyebrow: string
-  specsTitle: string
   specs: ReadonlyArray<{ label: string; value: string }>
   faqEyebrow: string
   faqTitle: string
@@ -390,8 +388,6 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
         desc: '单次查看在下载中途断网会自动短锁 60 秒供当前设备重试；一旦解密完成或被你撤回，服务器立刻物理删除不留备份。',
       },
     ],
-    specsEyebrow: '规格与安全保障',
-    specsTitle: '常见问题与使用边界',
     specs: [
       { label: '本地加密', value: 'AES-256-GCM · 密钥仅在 # 链接片段' },
       { label: '单次上限', value: '文字 + 最多 5 个文件 · 合计 5 MB' },
@@ -641,8 +637,6 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
         desc: 'Final downloads hold a 60s single-session retry lock against mobile drops, then permanently unlink the encrypted blob the instant decryption completes.',
       },
     ],
-    specsEyebrow: 'Specs & Limits',
-    specsTitle: 'Zero-Knowledge Sharing at a Glance',
     specs: [
       { label: 'Encryption', value: 'AES-256-GCM · Key stays in URL #fragment' },
       { label: 'Payload Limit', value: 'Text + up to 5 files · 5 MB max' },
@@ -889,8 +883,6 @@ export const DROP_COPY: Record<LocaleId, DropCopySchema> = {
         desc: '1回限定でもダウンロード中断時は60秒間この端末専用で再試行でき、復号完了と同時にディスクから完全削除されます。',
       },
     ],
-    specsEyebrow: '仕様と上限',
-    specsTitle: 'ゼロ知識共有の主な仕様',
     specs: [
       { label: 'ローカル暗号化', value: 'AES-256-GCM · 鍵は URL # 以降のみ' },
       { label: '容量上限', value: 'テキスト＋最大 5 ファイル · 合計 5 MB' },

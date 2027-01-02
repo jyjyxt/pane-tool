@@ -12,7 +12,7 @@ import { useSpringNumber } from '#/tools/time/useSpring'
 
 export type DialUnit = 'min' | 'sec'
 
-export interface TimerDialStageProps {
+interface TimerDialStageProps {
   remainingMs: number
   totalMs: number
   running: boolean

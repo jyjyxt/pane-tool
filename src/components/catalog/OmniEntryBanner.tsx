@@ -160,7 +160,7 @@ const OMNI_DESK_COPY: Record<
 }
 
 const DEMO_UTM_LINK =
-  'https://panetool.com/launch?utm_source=linkedin&utm_medium=social&utm_campaign=spring_launch'
+  'https://panetool.com/?utm_source=linkedin&utm_medium=social&utm_campaign=spring_launch'
 
 /**
  * Multi-line interactive Live Omni Workbench mounted directly inside the homepage hero.

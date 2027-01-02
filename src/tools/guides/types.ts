@@ -11,12 +11,12 @@ export interface CategoryGuide {
   specs: readonly CapabilityItem[]
 }
 
-export interface ToolFaqItem {
+interface ToolFaqItem {
   question: string
   answer: string
 }
 
-export interface ToolCredit {
+interface ToolCredit {
   label: string
   name: string
   href: string
@@ -41,7 +41,7 @@ export interface ToolGuide {
   faq?: readonly ToolFaqItem[]
 }
 
-export interface GuideLabels {
+interface GuideLabels {
   capabilitiesEyebrow: string
   capabilitiesTitle: string
   howToEyebrow: string

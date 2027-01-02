@@ -32,7 +32,7 @@ export type BuiltinWorkspacePackId =
 export type WorkspacePackId = BuiltinWorkspacePackId | (string & {})
 
 export const SHARED_PREVIEW_PACK_ID = '__shared_preview__'
-export const CUSTOM_PACK_ID_PREFIX = 'custom-'
+const CUSTOM_PACK_ID_PREFIX = 'custom-'
 export const MAX_CUSTOM_PACKS = 24
 export const MAX_TOOLS_PER_CUSTOM_PACK = 200
 export const MAX_CUSTOM_PACK_NAME_LENGTH = 40
@@ -89,7 +89,7 @@ export function isCustomPackIconId(value: unknown): value is CustomPackIconId {
   )
 }
 
-export function getCustomPackIcon(iconId: CustomPackIconId | undefined): LucideIcon {
+function getCustomPackIcon(iconId: CustomPackIconId | undefined): LucideIcon {
   if (iconId && CUSTOM_PACK_ICON_MAP.has(iconId)) {
     return CUSTOM_PACK_ICON_MAP.get(iconId)!
   }
@@ -111,7 +111,7 @@ export interface CustomWorkspacePackRecord {
   updatedAt: number
 }
 
-export interface WorkspacePackLocalizedCopy {
+interface WorkspacePackLocalizedCopy {
   name: string
   shortName: string
   tagline: string
@@ -233,7 +233,7 @@ export function generateCustomPackId(): string {
   return `${CUSTOM_PACK_ID_PREFIX}${Date.now().toString(36)}-${rand}`
 }
 
-export function isCustomPackId(value: unknown): value is string {
+function isCustomPackId(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     value.startsWith(CUSTOM_PACK_ID_PREFIX) &&
@@ -309,7 +309,7 @@ export function buildWorkspacePackShareUrl(pack: WorkspacePack): string {
   return origin ? url.toString() : `${url.pathname}${url.search}`
 }
 
-export interface ParsedSharedPackParams {
+interface ParsedSharedPackParams {
   name: string
   tagline: string
   icon: CustomPackIconId
@@ -577,7 +577,7 @@ export const WORKSPACE_PACKS: readonly WorkspacePack[] = [
   }),
 ] as const
 
-export const WORKSPACE_PACK_BY_ID: ReadonlyMap<
+const WORKSPACE_PACK_BY_ID: ReadonlyMap<
   BuiltinWorkspacePackId,
   WorkspacePack
 > = new Map(

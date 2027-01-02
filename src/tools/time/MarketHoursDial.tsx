@@ -19,7 +19,7 @@ export interface MarketDialBar {
   kind: 'regular' | 'pre' | 'after'
 }
 
-export interface MarketDialRing {
+interface MarketDialRing {
   id: string
   shortCode: string
   label: string
@@ -27,7 +27,7 @@ export interface MarketDialRing {
   displayBars: MarketDialBar[]
 }
 
-export interface MarketHoursDialProps {
+interface MarketHoursDialProps {
   rings: readonly MarketDialRing[]
   focusedId: string
   /** Current or simulated display time in minutes [0, 1440) */

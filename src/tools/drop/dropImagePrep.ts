@@ -9,7 +9,7 @@
 
 import { replaceExtension } from '#/tools/image/imageUtils'
 
-export const DROP_IMAGE_MAX_DIM = 2048
+const DROP_IMAGE_MAX_DIM = 2048
 const WATERMARK_MAX_LEN = 64
 
 export type RedactionMode = 'mosaic' | 'solid'
@@ -23,7 +23,7 @@ export interface RedactionStroke {
   points: Array<{ x: number; y: number }>
 }
 
-export interface PreparedDropImage {
+interface PreparedDropImage {
   blob: Blob
   name: string
   type: string

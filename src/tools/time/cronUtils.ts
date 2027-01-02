@@ -1,4 +1,4 @@
-export const MONTH_NAMES: Record<string, number> = {
+const MONTH_NAMES: Record<string, number> = {
   JAN: 1,
   FEB: 2,
   MAR: 3,
@@ -13,7 +13,7 @@ export const MONTH_NAMES: Record<string, number> = {
   DEC: 12,
 }
 
-export const DOW_NAMES: Record<string, number> = {
+const DOW_NAMES: Record<string, number> = {
   SUN: 0,
   MON: 1,
   TUE: 2,
@@ -108,7 +108,7 @@ export function parseCronField(
   return out.size > 0 ? out : null
 }
 
-export interface ParsedCronSchedule {
+interface ParsedCronSchedule {
   mins: Set<number>
   hours: Set<number>
   doms: Set<number>

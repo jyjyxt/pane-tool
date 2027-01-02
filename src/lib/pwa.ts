@@ -17,7 +17,7 @@ interface WindowWithPwa extends Window {
   launchQueue?: LaunchQueueLike
 }
 
-export interface SharedInboxPayload {
+interface SharedInboxPayload {
   files: File[]
   text: string
   createdAt: number

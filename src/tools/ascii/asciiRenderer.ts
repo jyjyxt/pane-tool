@@ -16,7 +16,7 @@ export type FontSourceId = 'auto' | 'pixel' | 'sans' | 'serif' | 'mono'
 export type SizePreset = 'compact' | 'normal' | 'large'
 export type AlignMode = 'left' | 'center' | 'right'
 
-export interface RenderAsciiOptions {
+interface RenderAsciiOptions {
   text: string
   style: AsciiStyleId
   fontSource: FontSourceId
@@ -27,7 +27,7 @@ export interface RenderAsciiOptions {
   italicTilt: boolean
 }
 
-export interface AsciiRenderResult {
+interface AsciiRenderResult {
   lines: string[]
   engineUsed: 'pixel' | 'slant' | 'canvas'
   maxCols: number
@@ -93,7 +93,7 @@ export function getLineCellWidth(line: string): number {
   return width
 }
 
-export function hasNonAsciiOrUnsupported(text: string, table: Record<string, string[]>): boolean {
+function hasNonAsciiOrUnsupported(text: string, table: Record<string, string[]>): boolean {
   for (const ch of text) {
     if (ch === '\n' || ch === '\r') continue
     const upper = ch.toUpperCase()

@@ -1,4 +1,4 @@
-export interface ParsedToolCodeQuery {
+interface ParsedToolCodeQuery {
   /** Canonical padded code, e.g. "V-04" or "V-24" */
   canonical: string
   /** Compact lowercase form as typed without separator, e.g. "v4", "v04", "v24" */

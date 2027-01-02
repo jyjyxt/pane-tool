@@ -99,7 +99,7 @@ export interface VideoJobResult {
   fallbackReason?: string
 }
 
-export interface VideoTrackProbe {
+interface VideoTrackProbe {
   id: number
   codec: string | null
   codecDetail: string | null
@@ -116,7 +116,7 @@ export interface VideoTrackProbe {
   canDecode: boolean
 }
 
-export interface AudioTrackProbe {
+interface AudioTrackProbe {
   id: number
   codec: string | null
   codecDetail: string | null

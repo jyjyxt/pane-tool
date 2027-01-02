@@ -11,7 +11,7 @@ import { useSyncExternalStore } from 'react'
  * `⌘\` / `⌘.` on macOS / iPadOS / iOS.
  */
 
-export interface ShortcutLabels {
+interface ShortcutLabels {
   /** Whether the current device runs an Apple OS (macOS / iPadOS / iOS) */
   readonly isApple: boolean
   /** Primary command modifier: `⌘` on Apple platforms, `Ctrl` elsewhere */
@@ -62,7 +62,7 @@ interface NavigatorWithUAData extends Navigator {
  * Detects whether the current browser is running on an Apple platform
  * (macOS, iPadOS, or iOS). Returns `false` during SSR or on Windows/Linux/Android.
  */
-export function detectApplePlatform(): boolean {
+function detectApplePlatform(): boolean {
   if (typeof navigator === 'undefined') return false
 
   const nav = navigator as NavigatorWithUAData
@@ -90,7 +90,7 @@ const getServerAppleSnapshot = () => false
  * SSR-safe React hook returning `true` on Apple platforms (macOS / iPadOS / iOS)
  * and `false` on Windows / Linux / Android (and during SSR to avoid hydration mismatch).
  */
-export function useIsApplePlatform(): boolean {
+function useIsApplePlatform(): boolean {
   return useSyncExternalStore(
     subscribeNoop,
     detectApplePlatform,
@@ -98,7 +98,7 @@ export function useIsApplePlatform(): boolean {
   )
 }
 
-export function getShortcutLabels(isApple: boolean): ShortcutLabels {
+function getShortcutLabels(isApple: boolean): ShortcutLabels {
   return isApple ? APPLE_SHORTCUT_LABELS : STANDARD_SHORTCUT_LABELS
 }
 

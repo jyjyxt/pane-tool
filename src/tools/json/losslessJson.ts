@@ -1,9 +1,9 @@
-export interface JsonObjectEntry {
+interface JsonObjectEntry {
   key: string
   value: JsonNode
 }
 
-export type JsonNode =
+type JsonNode =
   | { type: 'object'; entries: JsonObjectEntry[] }
   | { type: 'array'; items: JsonNode[] }
   | { type: 'string'; value: string }
@@ -11,26 +11,26 @@ export type JsonNode =
   | { type: 'boolean'; value: boolean }
   | { type: 'null' }
 
-export interface JsonInspection {
+interface JsonInspection {
   keys: number
   depth: number
   unsafeNumbers: number
   duplicateKeys: number
 }
 
-export interface ParseJsonOptions {
+interface ParseJsonOptions {
   /** Maximum container nesting depth allowed (defaults to 2048). */
   maxDepth?: number
 }
 
-export interface FormatJsonOptions {
+interface FormatJsonOptions {
   /** Number of spaces (0..10) or indent string (e.g. `'\t'`, max 10 chars). */
   indent?: number | string
   /** Sort object keys in strict UTF-16 code-unit alphabetical order. */
   sortKeys?: boolean
 }
 
-export interface JsonErrorExcerpt {
+interface JsonErrorExcerpt {
   before: string
   at: string
   after: string
@@ -267,7 +267,7 @@ function normalizeFiniteNonZeroDecimal(raw: string): NormalizedDecimal {
  * `Infinity`/`null`, underflow to `0`, negative zero `-0`, integers outside
  * `±Number.MAX_SAFE_INTEGER`, or decimals whose precision is rounded in float64).
  */
-export function isIeee754LossyNumber(raw: string): boolean {
+function isIeee754LossyNumber(raw: string): boolean {
   const num = Number(raw)
   if (!Number.isFinite(num)) return true
   if (Object.is(num, -0)) return true

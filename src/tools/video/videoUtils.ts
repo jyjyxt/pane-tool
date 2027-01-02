@@ -82,7 +82,7 @@ export function ensureEven(value: number, min = 2): number {
   return rounded % 2 === 0 ? rounded : rounded + 1
 }
 
-export interface TargetVideoBitrateInput {
+interface TargetVideoBitrateInput {
   targetMb: number
   durationSec: number
   audioBps?: number
@@ -93,7 +93,7 @@ export interface TargetVideoBitrateInput {
   sourceCapRatio?: number
 }
 
-export interface TargetVideoBitrateResult {
+interface TargetVideoBitrateResult {
   /** Final video bitrate in bps (clamped to [minBps, maxBps] and capped below source bitrate when provided). */
   videoBitrate: number
   /** Uncapped video bitrate implied strictly by targetMb & durationSec before source/min/max clamping. */

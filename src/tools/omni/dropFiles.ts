@@ -1,8 +1,8 @@
-export const MAX_DROPPED_FILES = 200
+const MAX_DROPPED_FILES = 200
 
 const MAX_TEXT_RELAY_BYTES = 5 * 1024 * 1024
 
-export interface DroppedFileEntry {
+interface DroppedFileEntry {
   file: File
   relativePath: string
 }

@@ -20,7 +20,7 @@ const CRC_TABLE = new Uint16Array([
   0xa001, 0x6c00, 0x7800, 0xb400, 0x5000, 0x9c01, 0x8801, 0x4400,
 ])
 
-export function computeFitCrc(bytes: Uint8Array, start = 0, end = bytes.length): number {
+function computeFitCrc(bytes: Uint8Array, start = 0, end = bytes.length): number {
   let crc = 0
   for (let i = start; i < end; i++) {
     const b = bytes[i]
@@ -115,11 +115,11 @@ const GLOBAL_MESG_NAMES: Record<number, string> = {
   216: 'time_in_zone',
 }
 
-export function getSportName(id: number): string {
+function getSportName(id: number): string {
   return SPORT_OPTIONS.find((s) => s.id === id)?.name ?? `Sport #${id}`
 }
 
-export function getManufacturerName(id: number): string {
+function getManufacturerName(id: number): string {
   return MANUFACTURER_OPTIONS.find((m) => m.id === id)?.name ?? `Manufacturer #${id}`
 }
 
@@ -340,7 +340,7 @@ function readFieldValue(
   }
 }
 
-export function computeSummaryFromRecords(
+function computeSummaryFromRecords(
   records: FitRecordPoint[],
   sportId: number,
   subSportId = 0,

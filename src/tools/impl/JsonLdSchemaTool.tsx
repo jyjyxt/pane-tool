@@ -879,7 +879,7 @@ export function JsonLdSchemaTool() {
                         size="sm"
                         disabled={crumbs.length <= 1}
                         onClick={() => setCrumbs((prev) => prev.filter((_, i) => i !== idx))}
-                        className="!px-1.5"
+                        className="px-1.5"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </ToolButton>

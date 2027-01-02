@@ -119,18 +119,7 @@ export interface ToolSeoConfig {
   canonicalId?: string
 }
 
-/**
- * Props accepted by any tool runtime engine component.
- * Existing custom tools taking no props remain assignable to this contract.
- */
-export interface ToolEngineProps<TConfig = Record<string, unknown>> {
-  toolId?: string
-  config?: TConfig
-}
-
-export type ToolEngineComponent<TConfig = Record<string, unknown>> = ComponentType<
-  ToolEngineProps<TConfig>
->
+export type ToolEngineComponent = ComponentType
 
 /**
  * Lightweight tool representation for catalog cards, search results, related strips, and sitemaps.
@@ -142,7 +131,6 @@ export interface ToolSummary {
   shortName: string
   description: string
   category: ToolCategoryId
-  family?: string
   keywords?: string[]
   iconName: ToolIconName
   featured?: boolean
@@ -157,7 +145,6 @@ export interface ToolSummary {
 export interface ToolDetail extends ToolSummary {
   keywords: string[]
   engineId: string
-  engineConfig?: Record<string, unknown>
   relatedIds?: string[]
 }
 

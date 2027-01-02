@@ -12,9 +12,9 @@ import { cn } from '#/components/ui/Primitives'
 import { useTheme } from '#/themes/ThemeProvider'
 import { useSpringNumber } from '#/tools/time/useSpring'
 
-export type ToneDialMode = 'tone' | 'sweep' | 'binaural'
+type ToneDialMode = 'tone' | 'sweep' | 'binaural'
 
-export interface AudioFrequencyDialProps {
+interface AudioFrequencyDialProps {
   mode: ToneDialMode
   frequency: number
   liveFreq: number

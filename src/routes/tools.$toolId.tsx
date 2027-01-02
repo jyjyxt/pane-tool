@@ -81,28 +81,9 @@ function ToolNotFound({ data }: { data?: unknown }) {
 function ToolDetailPage() {
   const { toolId } = Route.useParams()
   const { tool, relatedTools, guideEntry } = Route.useLoaderData()
-  const { messages } = useI18n()
 
   if (!tool) {
-    return (
-      <ToolPanel
-        eyebrow={messages.workspace.notFoundEyebrow}
-        title={messages.workspace.notFoundTitle}
-        headingLevel="h1"
-      >
-        <p className="text-sm text-[var(--pt-ink-soft)]">
-          {messages.workspace.notFoundMessage(toolId)}
-        </p>
-        <div className="mt-4">
-          <Link
-            to="/"
-            className="pt-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs"
-          >
-            {messages.common.backToCatalog}
-          </Link>
-        </div>
-      </ToolPanel>
-    )
+    return <ToolNotFound data={{ toolId }} />
   }
 
   return (

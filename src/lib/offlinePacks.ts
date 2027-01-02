@@ -15,18 +15,18 @@ import type {
   ToolSummary,
 } from '#/tools/types'
 
-export const PACK_CACHE_NAME = 'panetool-packs-v1'
+const PACK_CACHE_NAME = 'panetool-packs-v1'
 const STATIC_CACHE_NAME = 'panetool-static-v1'
 const MANIFEST_URL = '/offline-packs/manifest.json'
 const STORAGE_KEY = 'panetool:offline-packs:v1'
 const FETCH_CONCURRENCY = 4
 
-export interface OfflineAssetSize {
+interface OfflineAssetSize {
   raw: number
   gzip: number
 }
 
-export interface OfflinePackEntry {
+interface OfflinePackEntry {
   id: BuiltinWorkspacePackId
   version: string
   toolIds: string[]
@@ -38,7 +38,7 @@ export interface OfflinePackEntry {
   partialOfflineTools: string[]
 }
 
-export interface OfflinePackManifest {
+interface OfflinePackManifest {
   schemaVersion: number
   buildId: string
   generatedAt: string
@@ -49,7 +49,7 @@ export interface OfflinePackManifest {
   assetSizes: Record<string, OfflineAssetSize>
 }
 
-export interface InstalledPackRecord {
+interface InstalledPackRecord {
   packId: BuiltinWorkspacePackId
   version: string
   catalogUrl: string
@@ -57,14 +57,14 @@ export interface InstalledPackRecord {
   cachedUrls: string[]
 }
 
-export interface PackDownloadProgress {
+interface PackDownloadProgress {
   completed: number
   total: number
   downloadedBytes: number
   totalBytes: number
 }
 
-export interface PackRuntimeStatus {
+interface PackRuntimeStatus {
   id: BuiltinWorkspacePackId
   pack: OfflinePackEntry
   isInstalled: boolean
@@ -108,7 +108,7 @@ function emit(): void {
   }
 }
 
-export function isOfflineCacheSupported(): boolean {
+function isOfflineCacheSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
     'caches' in window &&
@@ -347,7 +347,7 @@ async function cleanupOrphanedPackAssets(candidateUrls: readonly string[]): Prom
   }
 }
 
-export async function installOrUpdateOfflinePack(
+async function installOrUpdateOfflinePack(
   packId: BuiltinWorkspacePackId,
 ): Promise<boolean> {
   ensureInitialized()
@@ -450,14 +450,14 @@ export async function installOrUpdateOfflinePack(
   }
 }
 
-export function cancelOfflinePackDownload(packId: BuiltinWorkspacePackId): void {
+function cancelOfflinePackDownload(packId: BuiltinWorkspacePackId): void {
   const ctrl = activeDownloads.get(packId)
   if (ctrl) {
     ctrl.abort()
   }
 }
 
-export async function removeOfflinePack(packId: BuiltinWorkspacePackId): Promise<void> {
+async function removeOfflinePack(packId: BuiltinWorkspacePackId): Promise<void> {
   ensureInitialized()
   cancelOfflinePackDownload(packId)
   const existing = installedRecords[packId]
@@ -475,7 +475,7 @@ export async function removeOfflinePack(packId: BuiltinWorkspacePackId): Promise
   emit()
 }
 
-export async function refreshOfflinePacksManifest(): Promise<void> {
+async function refreshOfflinePacksManifest(): Promise<void> {
   ensureInitialized()
   await fetchManifestInternal()
 }

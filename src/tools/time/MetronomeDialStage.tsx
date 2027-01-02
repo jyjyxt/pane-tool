@@ -15,7 +15,7 @@ import { useSpringNumber } from '#/tools/time/useSpring'
 
 export type MetronomeBeatLevel = 'accent' | 'normal' | 'mute'
 
-export interface MetronomeDialStageProps {
+interface MetronomeDialStageProps {
   bpm: number
   minBpm?: number
   maxBpm?: number

@@ -26,13 +26,13 @@ export interface CropInsetsPct {
   left: number
 }
 
-export interface ResizeOptions {
+interface ResizeOptions {
   paper: PaperSizeId
   orientation: OrientationMode
   marginPt: number
 }
 
-export interface NupOptions {
+interface NupOptions {
   layout: NupGridId
   paper: PaperSizeId
   orientation: OrientationMode
@@ -138,7 +138,7 @@ export async function resizePdfPages(
  * Computes saddle-stitch booklet imposition sheet pairs (0-based indices; -1 = padded blank page).
  * Example for 4 pages: Sheet 1 front = [3, 0], back = [1, 2].
  */
-export function buildBookletPairs(pageCount: number): Array<[number, number]> {
+function buildBookletPairs(pageCount: number): Array<[number, number]> {
   const totalSlots = Math.max(4, Math.ceil(pageCount / 4) * 4)
   const pairs: Array<[number, number]> = []
   let left = 0

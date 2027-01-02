@@ -2,7 +2,7 @@ import type { LocaleId } from '#/i18n/types'
 
 export type ContributionKind = 'idea' | 'bug' | 'ux' | 'code'
 
-export type RewardPayoutStatus = 'pending' | 'sent'
+type RewardPayoutStatus = 'pending' | 'sent'
 
 export interface ToolContributorCredit {
   /** Stable unique ID within this tool's credit list */
@@ -52,7 +52,7 @@ export interface ToolContributorCredit {
   toolPageOnly?: boolean
 }
 
-export interface CoffeeThankYouStatus {
+interface CoffeeThankYouStatus {
   /** Whether the small $30 coffee thank-you round is currently open */
   active: boolean
   /** Round label shown on /feedback */
@@ -108,7 +108,7 @@ export const COFFEE_THANK_YOU_STATUS: CoffeeThankYouStatus = {
   payoutWindowDays: 3,
 }
 
-export interface RecentToolCreditItem {
+interface RecentToolCreditItem {
   toolId: string
   href: string
   credit: ToolContributorCredit
@@ -449,7 +449,7 @@ export function getToolCredits(toolId: string): readonly ToolContributorCredit[]
   return TOOL_CONTRIBUTORS[toolId] ?? []
 }
 
-export function resolveToolHref(toolId: string): string {
+function resolveToolHref(toolId: string): string {
   if (toolId === 'workflows') return '/workflows'
   if (toolId === 'airpane') return '/airpane'
   if (toolId === 'airlock') return '/airlock'
@@ -586,7 +586,7 @@ const SOCIAL_LINK_HOSTS = new Set([
   'line.me',
 ])
 
-export function isSocialContributorUrl(raw?: string): boolean {
+function isSocialContributorUrl(raw?: string): boolean {
   const host = getContributorUrlHost(raw)?.toLowerCase()
   if (!host) return false
   if (SOCIAL_LINK_HOSTS.has(host)) return true
@@ -606,11 +606,11 @@ const ARC_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
 const ARC_TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/
 const ARC_EXPLORER_ORIGIN = 'https://explorer.arc.io'
 
-export function isArcAddress(value?: string): value is string {
+function isArcAddress(value?: string): value is string {
   return typeof value === 'string' && ARC_ADDRESS_RE.test(value.trim())
 }
 
-export function isArcTxHash(value?: string): value is string {
+function isArcTxHash(value?: string): value is string {
   return typeof value === 'string' && ARC_TX_HASH_RE.test(value.trim())
 }
 
@@ -620,7 +620,7 @@ export function formatShortHex(hex: string): string {
   return `${trimmed.slice(0, 6)}…${trimmed.slice(-4)}`
 }
 
-export interface CreditPayoutInfo {
+interface CreditPayoutInfo {
   status: RewardPayoutStatus | null
   address: string | null
   addressUrl: string | null

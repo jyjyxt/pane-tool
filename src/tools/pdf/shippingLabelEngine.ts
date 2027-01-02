@@ -21,7 +21,7 @@ export interface NormalizedCropBox {
   bottom: number
 }
 
-export interface ThermalPaperSpec {
+interface ThermalPaperSpec {
   id: ThermalPaperId
   label: string
   widthPt: number

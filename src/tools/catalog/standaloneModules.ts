@@ -1,6 +1,6 @@
 import type { LocaleId } from '#/i18n/types'
 
-export type StandaloneModuleRoute =
+type StandaloneModuleRoute =
   | '/airpane'
   | '/workflows'
   | '/airlock'
@@ -15,7 +15,7 @@ export interface StandaloneModuleSearchEntry {
   copy: Record<LocaleId, { name: string; shortName: string; description: string }>
 }
 
-export const STANDALONE_MODULES: readonly StandaloneModuleSearchEntry[] = [
+const STANDALONE_MODULES: readonly StandaloneModuleSearchEntry[] = [
   {
     id: 'airpane',
     to: '/airpane',

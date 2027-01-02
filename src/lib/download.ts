@@ -1,6 +1,6 @@
 import { trackToolOutput } from '#/lib/analytics'
 
-export interface DownloadOptions {
+interface DownloadOptions {
   /** Prepend `panetool-` unless the filename already starts with `panetool-`. Default: false. */
   brand?: boolean
   /** Append a local `YYYYMMDD-HHmmss` timestamp (plus `-ms` on same-second collision) unless already stamped. Default: true. */
@@ -36,7 +36,7 @@ function splitFilename(filename: string): { stem: string; ext: string } {
  * collision-free local timestamp (`YYYYMMDD-HHmmss`, plus `-ms` on same-second
  * repeat downloads) so browsers do not append ` (1)`.
  */
-export function formatDownloadFilename(
+function formatDownloadFilename(
   filename: string,
   options?: DownloadOptions,
 ): string {

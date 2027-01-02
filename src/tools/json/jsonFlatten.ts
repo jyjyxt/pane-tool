@@ -1,6 +1,6 @@
 export type ArrayMode = 'dot-index' | 'bracket' | 'keep'
 
-export interface FlattenCollisionEntry {
+interface FlattenCollisionEntry {
   path: string
   valuePreview: string
 }
@@ -16,14 +16,14 @@ export interface AmbiguousKeyWarning {
   reason: 'delimiter' | 'bracket' | 'both'
 }
 
-export interface FlattenOptions {
+interface FlattenOptions {
   delimiter: string
   arrayMode: ArrayMode
   maxDepth: number
   escapeKeys: boolean
 }
 
-export interface FlattenResult {
+interface FlattenResult {
   flat: Record<string, unknown>
   collisions: FlattenCollision[]
   ambiguousKeys: AmbiguousKeyWarning[]
@@ -38,18 +38,18 @@ export interface UnflattenCollision {
   overwritingPreview: string
 }
 
-export interface UnflattenOptions {
+interface UnflattenOptions {
   delimiter: string
   unescapeKeys: boolean
 }
 
-export interface UnflattenResult {
+interface UnflattenResult {
   nested: unknown
   collisions: UnflattenCollision[]
   escapeChar: string
 }
 
-export interface PathSegment {
+interface PathSegment {
   key: string
   fromBracket: boolean
 }
@@ -68,14 +68,14 @@ export function defineOwnProp(obj: Record<string, unknown>, key: string, value: 
   })
 }
 
-export function getEscapeChar(delimiter: string): string {
+function getEscapeChar(delimiter: string): string {
   for (const candidate of ESCAPE_CANDIDATES) {
     if (!delimiter.includes(candidate)) return candidate
   }
   return '\\'
 }
 
-export function escapeKeySegment(segment: string, delimiter: string): string {
+function escapeKeySegment(segment: string, delimiter: string): string {
   const esc = getEscapeChar(delimiter)
   const delimFirst = delimiter[0] ?? '.'
   let out = ''
@@ -90,7 +90,7 @@ export function escapeKeySegment(segment: string, delimiter: string): string {
   return out
 }
 
-export function formatSourcePath(segments: ReadonlyArray<string | number>): string {
+function formatSourcePath(segments: ReadonlyArray<string | number>): string {
   if (segments.length === 0) return '$'
   let out = '$'
   for (const seg of segments) {
@@ -99,7 +99,7 @@ export function formatSourcePath(segments: ReadonlyArray<string | number>): stri
   return out
 }
 
-export function formatValuePreview(value: unknown): string {
+function formatValuePreview(value: unknown): string {
   let raw: string
   try {
     raw = JSON.stringify(value) ?? String(value)
@@ -213,7 +213,7 @@ export function flattenJson(input: unknown, options: FlattenOptions): FlattenRes
   }
 }
 
-export function parsePathSegments(key: string, delimiter: string, unescapeKeys: boolean): PathSegment[] {
+function parsePathSegments(key: string, delimiter: string, unescapeKeys: boolean): PathSegment[] {
   const delim = delimiter || '.'
   if (key.length === 0) {
     return [{ key: '', fromBracket: false }]

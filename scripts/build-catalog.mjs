@@ -25,17 +25,11 @@ const VALID_CATEGORY_SET = new Set(VALID_CATEGORIES)
 function parseArgs(argv) {
   const opts = {
     out: DEFAULT_OUT_PATH,
-    extraSpecsDir: null,
-    extraI18nDir: null,
-    extraGuidesDir: null,
     quiet: false,
   }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--out' && argv[i + 1]) opts.out = path.resolve(argv[++i])
-    else if (arg === '--extra-specs' && argv[i + 1]) opts.extraSpecsDir = path.resolve(argv[++i])
-    else if (arg === '--extra-i18n' && argv[i + 1]) opts.extraI18nDir = path.resolve(argv[++i])
-    else if (arg === '--extra-guides' && argv[i + 1]) opts.extraGuidesDir = path.resolve(argv[++i])
     else if (arg === '--quiet') opts.quiet = true
   }
   return opts
@@ -73,32 +67,12 @@ async function extractRegisteredEngineIds() {
   return ids
 }
 
-async function loadAllSpecs(extraSpecsDir) {
+async function loadAllSpecs() {
   const basePath = path.join(ROOT_DIR, 'src/tools/catalog/specs.json')
-  const baseSpecs = JSON.parse(await readFile(basePath, 'utf8'))
-  const allSpecs = [...baseSpecs]
-
-  const shardDirs = [path.join(ROOT_DIR, 'data/specs')]
-  if (extraSpecsDir) shardDirs.push(extraSpecsDir)
-
-  for (const dir of shardDirs) {
-    const files = await listFilesRecursive(dir, '.json')
-    for (const file of files) {
-      const parsed = JSON.parse(await readFile(file, 'utf8'))
-      if (Array.isArray(parsed)) {
-        allSpecs.push(...parsed)
-      } else if (parsed && Array.isArray(parsed.tools)) {
-        allSpecs.push(...parsed.tools)
-      } else {
-        throw new Error(`Invalid spec shard format in ${file}`)
-      }
-    }
-  }
-
-  return allSpecs
+  return JSON.parse(await readFile(basePath, 'utf8'))
 }
 
-async function loadAllTranslations(extraI18nDir) {
+async function loadAllTranslations() {
   const byLocale = { en: {}, 'zh-CN': {}, ja: {} }
 
   for (const locale of LOCALES) {
@@ -106,23 +80,12 @@ async function loadAllTranslations(extraI18nDir) {
     if (existsSync(baseFile)) {
       Object.assign(byLocale[locale], JSON.parse(await readFile(baseFile, 'utf8')))
     }
-
-    const dirs = [path.join(ROOT_DIR, `data/i18n/${locale}`)]
-    if (extraI18nDir) dirs.push(path.join(extraI18nDir, locale))
-
-    for (const dir of dirs) {
-      const files = await listFilesRecursive(dir, '.json')
-      for (const file of files) {
-        const parsed = JSON.parse(await readFile(file, 'utf8'))
-        Object.assign(byLocale[locale], parsed)
-      }
-    }
   }
 
   return byLocale
 }
 
-async function loadAllGuides(extraGuidesDir) {
+async function loadAllGuides() {
   const guides = new Map()
 
   const tsDir = path.join(ROOT_DIR, 'src/tools/guides/tools')
@@ -132,28 +95,6 @@ async function loadAllGuides(extraGuidesDir) {
     const mod = await import(pathToFileURL(file).href)
     if (mod?.default) {
       guides.set(toolId, mod.default)
-    }
-  }
-
-  const jsonDirs = [path.join(ROOT_DIR, 'data/guides')]
-  if (extraGuidesDir) jsonDirs.push(extraGuidesDir)
-
-  for (const dir of jsonDirs) {
-    const files = await listFilesRecursive(dir, '.json')
-    for (const file of files) {
-      const parsed = JSON.parse(await readFile(file, 'utf8'))
-      if (parsed && typeof parsed === 'object') {
-        if ('en' in parsed && ('zh-CN' in parsed || 'ja' in parsed)) {
-          const toolId = path.basename(file, '.json')
-          guides.set(toolId, parsed)
-        } else {
-          for (const [toolId, entry] of Object.entries(parsed)) {
-            if (entry && typeof entry === 'object') {
-              guides.set(toolId, entry)
-            }
-          }
-        }
-      }
     }
   }
 
@@ -280,7 +221,6 @@ function buildSearchBlob(spec, translations) {
     spec.id,
     ...buildCodeAliases(spec.code),
     spec.category,
-    spec.family || '',
     spec.name,
     spec.shortName,
     spec.description,
@@ -299,9 +239,9 @@ export async function buildCatalogDatabase(options = {}) {
   const outPath = options.out || DEFAULT_OUT_PATH
   const registeredEngines = await extractRegisteredEngineIds()
   const [specs, translationsByLocale, guidesMap] = await Promise.all([
-    loadAllSpecs(options.extraSpecsDir),
-    loadAllTranslations(options.extraI18nDir),
-    loadAllGuides(options.extraGuidesDir),
+    loadAllSpecs(),
+    loadAllTranslations(),
+    loadAllGuides(),
   ])
 
   const seenIds = new Set()
@@ -359,12 +299,10 @@ export async function buildCatalogDatabase(options = {}) {
         short_name TEXT NOT NULL,
         description TEXT NOT NULL,
         category TEXT NOT NULL,
-        family TEXT,
         keywords_json TEXT NOT NULL,
         icon_name TEXT NOT NULL,
         featured INTEGER NOT NULL DEFAULT 0,
         engine_id TEXT NOT NULL,
-        engine_config_json TEXT,
         related_ids_json TEXT,
         seo_json TEXT,
         indexable INTEGER NOT NULL DEFAULT 1,
@@ -400,12 +338,12 @@ export async function buildCatalogDatabase(options = {}) {
 
     const insertTool = db.prepare(`
       INSERT INTO tools (
-        id, seq, code, name, short_name, description, category, family,
-        keywords_json, icon_name, featured, engine_id, engine_config_json,
+        id, seq, code, name, short_name, description, category,
+        keywords_json, icon_name, featured, engine_id,
         related_ids_json, seo_json, indexable, lastmod, translations_json, search_blob
       ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?
       )
     `)
@@ -483,12 +421,10 @@ export async function buildCatalogDatabase(options = {}) {
         spec.shortName,
         spec.description,
         spec.category,
-        spec.family || null,
         JSON.stringify(spec.keywords || []),
         spec.iconName,
         featured,
         spec.engineId,
-        spec.engineConfig ? JSON.stringify(spec.engineConfig) : null,
         spec.relatedIds ? JSON.stringify(spec.relatedIds) : null,
         spec.seo ? JSON.stringify(spec.seo) : null,
         indexable,
@@ -526,7 +462,6 @@ export async function buildCatalogDatabase(options = {}) {
         shortName: spec.shortName,
         description: spec.description,
         category: spec.category,
-        ...(spec.family ? { family: spec.family } : {}),
         iconName: spec.iconName,
         ...(featured ? { featured: true } : {}),
         ...(spec.seo ? { seo: spec.seo } : {}),
@@ -560,7 +495,6 @@ export async function buildCatalogDatabase(options = {}) {
     db.exec(`
       COMMIT;
       CREATE INDEX idx_tools_category_seq ON tools(category, seq);
-      CREATE INDEX idx_tools_family_seq ON tools(family, seq);
       CREATE INDEX idx_tools_featured_seq ON tools(featured, seq);
       CREATE INDEX idx_tools_indexable_category_seq ON tools(indexable, category, seq);
       INSERT INTO tools_fts(tools_fts) VALUES('optimize');

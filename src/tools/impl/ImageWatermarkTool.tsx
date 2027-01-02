@@ -33,7 +33,6 @@ import {
   ImageFormatPicker,
   getImageFormatLabel,
 } from '#/tools/image/ImageFormatPicker'
-import { resolveCurrentRelayTargetId } from '#/tools/image/imageRelay'
 import { ImageRelayBar } from '#/tools/image/ImageRelayBar'
 import {
   FORMAT_META,
@@ -47,6 +46,7 @@ import {
 } from '#/tools/image/imageUtils'
 import type { LoadedImage, OutputImageFormat } from '#/tools/image/imageUtils'
 import {
+  resolveCurrentToolRouteId,
   clearRecentFileRelayMeta,
   getRecentFileRelayMeta,
   useRelayedFiles,
@@ -191,10 +191,7 @@ interface ImageWatermarkCopy {
   textShort: string
   logoShort: string
   quickTextPlaceholder: string
-  presetsLabel: string
   presets: Record<PresetId, string>
-  textStampTab: string
-  logoTab: string
   watermarkTextLabel: string
   watermarkTextPlaceholder: string
   watermarkTextHint: string
@@ -269,15 +266,12 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     textShort: 'Text',
     logoShort: 'Logo',
     quickTextPlaceholder: '© Your Brand',
-    presetsLabel: 'Quick Presets',
     presets: {
       corner: 'Corner Brand',
       proof: 'Diagonal Proof',
       badge: 'Subtle Badge',
       center: 'Center Stamp',
     },
-    textStampTab: 'Text Stamp',
-    logoTab: 'Image / Logo',
     watermarkTextLabel: 'Watermark Text (multi-line)',
     watermarkTextPlaceholder: '© Your Brand\nDO NOT REPOST',
     watermarkTextHint: 'Press Enter for multiple lines',
@@ -373,15 +367,12 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     textShort: '文字',
     logoShort: 'Logo',
     quickTextPlaceholder: '输入水印文字…',
-    presetsLabel: '一键风格预设',
     presets: {
       corner: '角落品牌',
       proof: '全图防盗',
       badge: '半透底框',
       center: '居中印章',
     },
-    textStampTab: '文字水印',
-    logoTab: '图片 / Logo',
     watermarkTextLabel: '水印文字（支持换行多行）',
     watermarkTextPlaceholder: '© 你的品牌名\n仅供预览 请勿盗图',
     watermarkTextHint: '回车可输入多行文字',
@@ -477,15 +468,12 @@ const IMAGE_WATERMARK_COPY: Record<LocaleId, ImageWatermarkCopy> = {
     textShort: '文字',
     logoShort: 'ロゴ',
     quickTextPlaceholder: '透かし文字を入力…',
-    presetsLabel: 'クイックプリセット',
     presets: {
       corner: '角ブランド',
       proof: '全面保護タイル',
       badge: '背景バッジ',
       center: '中央スタンプ',
     },
-    textStampTab: 'テキスト透かし',
-    logoTab: '画像 / ロゴ',
     watermarkTextLabel: '透かしテキスト（複数行対応）',
     watermarkTextPlaceholder: '© ブランド名\n無断転載禁止',
     watermarkTextHint: 'Enter で改行できます',
@@ -557,7 +545,7 @@ export function ImageWatermarkTool() {
   copyRef.current = copy
 
   const relayScope = useToolRelayScope()
-  const [fallbackRouteId] = useState(() => resolveCurrentRelayTargetId())
+  const [fallbackRouteId] = useState(() => resolveCurrentToolRouteId())
   const relayTargetId = relayScope ? relayScope.toolId : fallbackRouteId
   const relayEnabled = relayScope ? relayScope.isPrimaryStage : true
 

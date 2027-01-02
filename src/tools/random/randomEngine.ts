@@ -131,7 +131,7 @@ export interface DiceRollDie {
   isCritMin: boolean
 }
 
-export interface DiceTermResult {
+interface DiceTermResult {
   sign: 1 | -1
   kind: 'dice' | 'constant'
   label: string

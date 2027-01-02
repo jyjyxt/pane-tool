@@ -55,7 +55,7 @@ export interface ImageRecipe {
   }
 }
 
-export interface RecipePresetItem {
+interface RecipePresetItem {
   id: string
   copy: Record<
     LocaleId,
@@ -658,7 +658,7 @@ function buildCanvasFilterString(filter: ImageRecipe['filter']): string {
   return parts.length > 0 ? parts.join(' ') : 'none'
 }
 
-export interface RecipeRunResult {
+interface RecipeRunResult {
   blob: Blob
   name: string
   width: number

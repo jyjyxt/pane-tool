@@ -62,8 +62,6 @@ interface CropperCopy {
   heightLabel: string
   circleMaskToggle: string
   outputFormatLabel: string
-  formatPng: string
-  formatWebp: string
   formatJpeg: (circleMask: boolean) => string
   croppedResultAlt: string
 }
@@ -84,8 +82,6 @@ const CROPPER_COPY: Record<LocaleId, CropperCopy> = {
     heightLabel: 'Height (px)',
     circleMaskToggle: 'Circular avatar mask (PNG/WebP)',
     outputFormatLabel: 'Output Format',
-    formatPng: 'PNG (Lossless + Alpha)',
-    formatWebp: 'WebP (Compact + Alpha)',
     formatJpeg: (circleMask) =>
       `JPEG${circleMask ? ' (disabled for circle mask)' : ''}`,
     croppedResultAlt: 'Cropped result',
@@ -105,8 +101,6 @@ const CROPPER_COPY: Record<LocaleId, CropperCopy> = {
     heightLabel: '高度 (px)',
     circleMaskToggle: '圆形头像遮罩（PNG/WebP）',
     outputFormatLabel: '输出格式',
-    formatPng: 'PNG（无损 + 透明通道）',
-    formatWebp: 'WebP（小体积 + 透明通道）',
     formatJpeg: (circleMask) =>
       `JPEG${circleMask ? '（圆形遮罩不可用）' : ''}`,
     croppedResultAlt: '裁剪预览',
@@ -126,8 +120,6 @@ const CROPPER_COPY: Record<LocaleId, CropperCopy> = {
     heightLabel: '高さ (px)',
     circleMaskToggle: '円形アバターマスク（PNG/WebP）',
     outputFormatLabel: '出力形式',
-    formatPng: 'PNG（可逆圧縮 + 透過）',
-    formatWebp: 'WebP（軽量 + 透過）',
     formatJpeg: (circleMask) =>
       `JPEG${circleMask ? '（円形マスク時は選択不可）' : ''}`,
     croppedResultAlt: '切り抜き結果',

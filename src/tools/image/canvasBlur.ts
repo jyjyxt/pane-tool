@@ -92,7 +92,7 @@ function boxBlurVertical(
  * Applies a 3-pass separable box blur (closely approximating a Gaussian blur
  * with sigma ~= radiusPx) directly to an ImageData buffer in place.
  */
-export function blurImageData(imageData: ImageData, radiusPx: number): void {
+function blurImageData(imageData: ImageData, radiusPx: number): void {
   const { width: w, height: h, data } = imageData
   const radius = Math.max(1, Math.round(radiusPx))
   if (w < 2 && h < 2) return

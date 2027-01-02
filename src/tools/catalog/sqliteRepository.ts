@@ -36,25 +36,23 @@ interface RawToolRow {
   short_name: string
   description: string
   category: string
-  family: string | null
   keywords_json?: string
   icon_name: string
   featured: number
   engine_id?: string
-  engine_config_json?: string | null
   related_ids_json?: string | null
   seo_json: string | null
   translations_json: string
 }
 
 const SUMMARY_COLUMNS = `
-  id, seq, code, name, short_name, description, category, family,
+  id, seq, code, name, short_name, description, category,
   icon_name, featured, seo_json, translations_json
 `
 
 const DETAIL_COLUMNS = `
-  id, seq, code, name, short_name, description, category, family,
-  keywords_json, icon_name, featured, engine_id, engine_config_json,
+  id, seq, code, name, short_name, description, category,
+  keywords_json, icon_name, featured, engine_id,
   related_ids_json, seo_json, translations_json
 `
 
@@ -132,7 +130,6 @@ function mapSummaryRow(row: RawToolRow): ToolSummary {
     shortName: row.short_name,
     description: row.description,
     category: row.category as ToolCategoryId,
-    ...(row.family ? { family: row.family } : {}),
     iconName: row.icon_name as ToolIconName,
     ...(row.featured ? { featured: true } : {}),
     ...(seo ? { seo } : {}),
@@ -143,9 +140,6 @@ function mapSummaryRow(row: RawToolRow): ToolSummary {
 function mapDetailRow(row: RawToolRow): ToolDetail {
   const summary = mapSummaryRow(row)
   const keywords = row.keywords_json ? (JSON.parse(row.keywords_json) as string[]) : []
-  const engineConfig = row.engine_config_json
-    ? (JSON.parse(row.engine_config_json) as Record<string, unknown>)
-    : undefined
   const relatedIds = row.related_ids_json
     ? (JSON.parse(row.related_ids_json) as string[])
     : undefined
@@ -154,7 +148,6 @@ function mapDetailRow(row: RawToolRow): ToolDetail {
     ...summary,
     keywords,
     engineId: row.engine_id || row.id,
-    ...(engineConfig ? { engineConfig } : {}),
     ...(relatedIds ? { relatedIds } : {}),
   }
 }
@@ -250,14 +243,13 @@ function getRelatedToolsSync(
   const db = getDb()
   const current = db
     .prepare(
-      'SELECT id, seq, category, family, related_ids_json FROM tools WHERE id = ?',
+      'SELECT id, seq, category, related_ids_json FROM tools WHERE id = ?',
     )
     .get(toolId) as
     | {
         id: string
         seq: number
         category: string
-        family: string | null
         related_ids_json: string | null
       }
     | undefined
@@ -281,22 +273,7 @@ function getRelatedToolsSync(
     }
   }
 
-  // 2. Same family variants
-  if (results.length < limit && current.family) {
-    const familyRows = db
-      .prepare(
-        `SELECT ${SUMMARY_COLUMNS} FROM tools
-         WHERE family = ? AND id != ?
-         ORDER BY ABS(seq - ?), seq
-         LIMIT ?`,
-      )
-      .all(current.family, toolId, current.seq, limit) as unknown as RawToolRow[]
-    for (const row of familyRows) {
-      pushSummary(mapSummaryRow(row))
-    }
-  }
-
-  // 3. Bidirectional circular category neighbors so flagship tools at the start
+  // 2. Bidirectional circular category neighbors so flagship tools at the start
   //    of each category receive just as many incoming links as middle/end tools.
   if (results.length < limit) {
     const needed = limit - results.length
@@ -513,7 +490,7 @@ function listToolsSync(params: ListToolsParams = {}): CatalogPageResult {
           const rows = db
             .prepare(
               `SELECT t.id, t.seq, t.code, t.name, t.short_name, t.description,
-                      t.category, t.family, t.icon_name,
+                      t.category, t.icon_name,
                       t.featured, t.seo_json, t.translations_json
                FROM tools_fts
                JOIN tools t ON t.id = tools_fts.tool_id
@@ -691,7 +668,7 @@ export const sqliteCatalogRepository: ServerCatalogRepository = {
     const rows = db
       .prepare(
         `SELECT t.id, t.seq, t.code, t.name, t.short_name, t.description, t.category,
-                t.family, t.icon_name, t.featured, t.seo_json, t.translations_json,
+                t.icon_name, t.featured, t.seo_json, t.translations_json,
                 g.guide_json
          FROM tools t
          LEFT JOIN tool_guides g ON g.tool_id = t.id

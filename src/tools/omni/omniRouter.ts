@@ -3,7 +3,7 @@ import { stageFileRelay, stageTextRelay } from './payloadRelay'
 
 const MAX_TEXT_FILE_BYTES = 5 * 1024 * 1024
 
-export interface OmniNavigator {
+interface OmniNavigator {
   (
     opts:
       | { to: '/workflows' }

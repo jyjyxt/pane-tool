@@ -30,7 +30,7 @@ export const DEFAULT_DETECTOR_RULES: DetectorRules = {
   privateKey: true,
 }
 
-export interface DetectionMatch {
+interface DetectionMatch {
   start: number
   end: number
   kind: EntityKind
@@ -40,7 +40,7 @@ export interface DetectionMatch {
   replacement: string
 }
 
-export interface VaultEntry {
+interface VaultEntry {
   kind: EntityKind
   replacement: string
   primaryRaw: string
@@ -48,7 +48,7 @@ export interface VaultEntry {
   count: number
 }
 
-export interface RedactionResult {
+interface RedactionResult {
   sanitized: string
   matches: DetectionMatch[]
   vault: VaultEntry[]
@@ -102,7 +102,7 @@ export function luhnValid(digits: string): boolean {
   return sum % 10 === 0
 }
 
-export function isValidIpv6(candidate: string): boolean {
+function isValidIpv6(candidate: string): boolean {
   if (candidate === '::' || candidate.includes(':::')) return false
   const halves = candidate.split('::')
   if (halves.length > 2) return false
@@ -137,7 +137,7 @@ export function isValidIpv6(candidate: string): boolean {
   return total >= 1 && total < 8
 }
 
-export function decodeBase58ByteLength(str: string): number {
+function decodeBase58ByteLength(str: string): number {
   if (str.length === 0) return -1
   const bytes: number[] = [0]
   for (let i = 0; i < str.length; i++) {
@@ -167,7 +167,7 @@ export function decodeBase58ByteLength(str: string): number {
 const SOLANA_LABEL_RE =
   /(?:sol(?:ana)?|wallet|pubkey|public[_\s]?key|mint|spl|token[_\s]?account|owner|recipient|treasury)[*_`"' \t]*[:=\-–—]?[*_`"' \t]*$/i
 
-export function isLikelySolanaAddress(raw: string, precedingContext: string): boolean {
+function isLikelySolanaAddress(raw: string, precedingContext: string): boolean {
   if (raw.length < 32 || raw.length > 44) return false
   // Pure hex strings (MD5, SHA-1, partial SHA-256) are not Solana Base58 addresses
   if (/^[0-9a-fA-F]+$/.test(raw)) return false
@@ -191,7 +191,7 @@ const HASH_CONTEXT_RE =
 const PRIVKEY_LABEL_RE =
   /(?:priv(?:ate)?[_\s]?key|secret(?:[_\s]?key)?|wallet[_\s]?key|signing[_\s]?key|signer[_\s]?key|deployer[_\s]?key|seed|mnemonic|pk)[*_`"' \t]*[:=\-–—]?[*_`"' \t]*$/i
 
-export function isLikelyPrivateKeyHex(raw: string, precedingContext: string): boolean {
+function isLikelyPrivateKeyHex(raw: string, precedingContext: string): boolean {
   const hex = raw.startsWith('0x') || raw.startsWith('0X') ? raw.slice(2) : raw
   if (hex.length !== 64) return false
 
@@ -212,7 +212,7 @@ export function isLikelyPrivateKeyHex(raw: string, precedingContext: string): bo
   return distinctChars >= 6
 }
 
-export function canonicalizePhone(raw: string): string {
+function canonicalizePhone(raw: string): string {
   const trimmed = raw.trim()
   const hasPlus = trimmed.startsWith('+')
   const digits = trimmed.replace(/\D/g, '')
@@ -239,7 +239,7 @@ export function canonicalizePhone(raw: string): string {
   return hasPlus ? `+${digits}` : digits
 }
 
-export function partialMask(raw: string, kind: EntityKind): string {
+function partialMask(raw: string, kind: EntityKind): string {
   if (kind === 'email') {
     const atIndex = raw.indexOf('@')
     if (atIndex > 0) {

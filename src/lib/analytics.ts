@@ -1,11 +1,11 @@
-export const GTM_ID = 'GTM-NVJQZSH4'
-export const GTM_SCRIPT_SRC = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`
+const GTM_ID = 'GTM-NVJQZSH4'
+const GTM_SCRIPT_SRC = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`
 export const GTM_NOSCRIPT_SRC = `https://www.googletagmanager.com/ns.html?id=${GTM_ID}`
 
-export const GA_MEASUREMENT_ID =
+const GA_MEASUREMENT_ID =
   (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim() || ''
 
-export const GA_DIRECT_SCRIPT_SRC = GA_MEASUREMENT_ID
+const GA_DIRECT_SCRIPT_SRC = GA_MEASUREMENT_ID
   ? `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID)}`
   : ''
 
@@ -37,7 +37,7 @@ let analyticsScriptsLoaded = false
 const OFFICIAL_ANALYTICS_HOSTS = new Set(['panetool.com', 'www.panetool.com'])
 const LOCAL_ANALYTICS_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]'])
 
-export function isLocalHostname(hostname: string): boolean {
+function isLocalHostname(hostname: string): boolean {
   const host = hostname.trim().toLowerCase()
   if (!host) return true
   return (
@@ -55,7 +55,7 @@ export function isLocalHostname(hostname: string): boolean {
  * mode, on localhost/loopback hosts, and whenever `SELF_HOSTED=true` /
  * `PANETOOL_DISABLE_ANALYTICS=true`.
  */
-export function isAnalyticsAllowed(): boolean {
+function isAnalyticsAllowed(): boolean {
   if (import.meta.env.DEV) {
     return false
   }
@@ -107,7 +107,7 @@ export function normalizePagePath(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/'
 }
 
-export type ToolOutputAction =
+type ToolOutputAction =
   | 'copy'
   | 'download'
   | 'share'
@@ -117,7 +117,7 @@ export type ToolOutputAction =
   | 'p2p'
   | 'complete'
 
-export type ToolInteractAction = 'input' | 'paste' | 'file' | 'click'
+type ToolInteractAction = 'input' | 'paste' | 'file' | 'click'
 
 let lastTrackedPagePath = ''
 const reportedOutputsForVisit = new Set<string>()

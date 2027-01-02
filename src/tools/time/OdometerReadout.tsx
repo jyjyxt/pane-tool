@@ -42,7 +42,7 @@ function OdometerPair({ value }: { value: number }) {
   )
 }
 
-export interface OdometerReadoutProps {
+interface OdometerReadoutProps {
   displayMs: number
   alwaysHours: boolean
   activeUnit: DialUnit

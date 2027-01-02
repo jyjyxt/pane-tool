@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export interface SpringOptions {
+interface SpringOptions {
   /** Spring stiffness (higher = snappier). Default: 300 */
   stiffness?: number
   /** Viscous damping (lower = more bounce). Default: 26 */

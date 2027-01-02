@@ -5,7 +5,7 @@ import { useTheme } from '#/themes/ThemeProvider'
 import { pad2 } from '#/tools/time/timeFormat'
 import { useSpringNumber } from '#/tools/time/useSpring'
 
-export interface ChronographDialStageProps {
+interface ChronographDialStageProps {
   elapsedMs: number
   currentLapSplitMs: number
   lapCount: number

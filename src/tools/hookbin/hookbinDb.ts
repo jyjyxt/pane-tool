@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-export interface HookBinRow {
+interface HookBinRow {
   bin_id: string
   manage_token: string
   response_status: number
@@ -32,12 +32,12 @@ export interface HookEventRow {
 
 export const HOOKBIN_TTL_MS = 30 * 60 * 1000
 export const HOOKBIN_MAX_LIFETIME_MS = 2 * 60 * 60 * 1000
-export const HOOKBIN_MAX_BINS = 500
+const HOOKBIN_MAX_BINS = 500
 export const HOOKBIN_MAX_EVENTS_PER_BIN = 30
 export const HOOKBIN_MAX_BODY_BYTES = 64 * 1024
 export const HOOKBIN_MAX_MOCK_BODY_BYTES = 8 * 1024
 export const HOOKBIN_MAX_INBOUND_PER_MIN = 60
-export const HOOKBIN_MAX_CREATES_PER_MIN = 10
+const HOOKBIN_MAX_CREATES_PER_MIN = 10
 
 const PURGE_MIN_INTERVAL_MS = 10 * 1000
 const RATE_WINDOW_MS = 60 * 1000

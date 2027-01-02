@@ -511,7 +511,6 @@ interface CopyBundle {
   uploadBtn: string
   inputTitle: string
   inputEyebrow: string
-  inputPlaceholder: string
   statFormat: string
   statBytes: string
   statNodes: string
@@ -520,7 +519,6 @@ interface CopyBundle {
   treeEyebrow: string
   hexTitle: string
   hexEyebrow: string
-  selectedNodeInfo: string
   headerLegend: string
   valueLegend: string
   copyJson: string
@@ -547,7 +545,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     uploadBtn: 'Load Binary File',
     inputTitle: 'ASN.1 DER / PEM / Base64 / Hex Input',
     inputEyebrow: 'ITU-T X.690 TAG-LENGTH-VALUE (TLV) PARSER',
-    inputPlaceholder: 'Paste PEM, Base64, or Hexadecimal ASN.1 DER bytes...',
     statFormat: 'Detected Input',
     statBytes: 'Total Bytes',
     statNodes: 'TLV Nodes',
@@ -556,7 +553,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     treeEyebrow: 'CLICK ANY NODE TO HIGHLIGHT HEADER & VALUE BYTES IN HEX INSPECTOR',
     hexTitle: 'Synchronized Hex & ASCII Byte Map',
     hexEyebrow: 'BLUE = TAG + LENGTH HEADER · ACCENT = VALUE PAYLOAD',
-    selectedNodeInfo: 'Selected Node',
     headerLegend: 'Header (Tag+Len)',
     valueLegend: 'Value Bytes',
     copyJson: 'Copy JSON AST',
@@ -581,7 +577,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     uploadBtn: '加载二进制文件',
     inputTitle: 'ASN.1 DER / PEM / Base64 / Hex 输入',
     inputEyebrow: 'ITU-T X.690 递归 TLV 字节结构解析器',
-    inputPlaceholder: '粘贴 PEM、Base64 或十六进制 ASN.1 DER 数据…',
     statFormat: '识别格式',
     statBytes: '总字节数',
     statNodes: 'TLV 节点数',
@@ -590,7 +585,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     treeEyebrow: '点击任意节点，右侧十六进制视图将联动高亮其头部与负载字节区间',
     hexTitle: '联动十六进制与 ASCII 字节图谱',
     hexEyebrow: '蓝框 = Tag + Length 头部 · 高亮 = Value 负载字节',
-    selectedNodeInfo: '当前选中节点',
     headerLegend: '头部 (Tag+Len)',
     valueLegend: '内容负载 (Value)',
     copyJson: '复制 JSON 结构',
@@ -615,7 +609,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     uploadBtn: 'バイナリ読込',
     inputTitle: 'ASN.1 DER / PEM / Base64 / Hex 入力',
     inputEyebrow: 'ITU-T X.690 再帰 TLV パーサー',
-    inputPlaceholder: 'PEM・Base64・16進数 ASN.1 DER を貼り付け…',
     statFormat: '検出形式',
     statBytes: '総バイト数',
     statNodes: 'TLV ノード数',
@@ -624,7 +617,6 @@ const COPY: Record<LocaleId, CopyBundle> = {
     treeEyebrow: 'ノードをクリックすると右側の 16進ダンプでヘッダと値の範囲をハイライト',
     hexTitle: '連動 16進ダンプ＆ASCII バイトマップ',
     hexEyebrow: '青 = Tag+Length ヘッダ · アクセント = Value ペイロード',
-    selectedNodeInfo: '選択ノード',
     headerLegend: 'ヘッダ (Tag+Len)',
     valueLegend: '値バイト (Value)',
     copyJson: 'JSON AST コピー',

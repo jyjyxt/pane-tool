@@ -29,7 +29,7 @@ export interface WriteRegion {
 }
 
 /** Normalized 0..1 corner point [x, y] */
-export interface QuadPoint {
+interface QuadPoint {
   x: number
   y: number
 }
@@ -232,7 +232,7 @@ export interface PaginatedPage {
   typoCount: number
 }
 
-export interface StylePreset {
+interface StylePreset {
   id: string
   label: { en: string; 'zh-CN': string; ja: string }
   description: { en: string; 'zh-CN': string; ja: string }

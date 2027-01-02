@@ -11,7 +11,7 @@
  * 4. Composite all perturbed strokes onto a target glyph canvas and draw it onto the page.
  */
 
-export interface StrokePerturbConfig {
+interface StrokePerturbConfig {
   offsetSigma: number // px at current render scale
   rotateSigmaRad: number // radians
   scaleSigma: number // e.g. 0.045

@@ -6,9 +6,9 @@
  * every individual tool component.
  */
 
-export type FieldKind = 'text' | 'textarea' | 'select' | 'checkbox' | 'radio' | 'switch' | 'range' | 'number' | 'color'
+type FieldKind = 'text' | 'textarea' | 'select' | 'checkbox' | 'radio' | 'switch' | 'range' | 'number' | 'color'
 
-export interface CapturedFieldEntry {
+interface CapturedFieldEntry {
   key: string
   kind: FieldKind
   role: 'param' | 'input'
@@ -198,7 +198,7 @@ export function captureToolFormSnapshot(container: HTMLElement): ToolFormSnapsho
   }
 }
 
-export function setReactControlledValue(
+function setReactControlledValue(
   el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   nextValue: string,
 ): boolean {
@@ -223,7 +223,7 @@ export function setReactControlledValue(
   return true
 }
 
-export function setReactCheckboxValue(el: HTMLInputElement, nextChecked: boolean): boolean {
+function setReactCheckboxValue(el: HTMLInputElement, nextChecked: boolean): boolean {
   if (el.checked === nextChecked) return false
   el.click()
   return true

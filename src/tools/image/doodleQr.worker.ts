@@ -1,8 +1,5 @@
-import {
-  type DoodleGenerateInput,
-  type DoodleGenerateResult,
-  generateDoodleQrArt,
-} from './doodleQrEngine'
+import { generateDoodleQrArt } from './doodleQrEngine'
+import type { DoodleGenerateInput, DoodleGenerateResult } from './doodleQrRender'
 
 export interface DoodleWorkerRequest extends DoodleGenerateInput {
   runId: number

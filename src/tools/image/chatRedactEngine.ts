@@ -61,7 +61,7 @@ export interface SpeakerProfile {
   count: number
 }
 
-export interface StructureScanResult {
+interface StructureScanResult {
   detectedPlatform: ResolvedPlatform
   isDarkTheme: boolean
   bgColor: RGB
@@ -101,7 +101,7 @@ export const SPEAKER_PALETTE: ReadonlyArray<{
   { badge: 'H', emoji: '🐸', bgHex: '#84CC16', fgHex: '#111827' },
 ]
 
-export const SELF_SPEAKER_PRESET = {
+const SELF_SPEAKER_PRESET = {
   badge: 'ME',
   emoji: '😎',
   bgHex: '#1E293B',

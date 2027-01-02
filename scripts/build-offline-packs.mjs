@@ -125,7 +125,6 @@ function mapSummaryRow(row) {
     shortName: row.short_name,
     description: row.description,
     category: row.category,
-    ...(row.family ? { family: row.family } : {}),
     iconName: row.icon_name,
     ...(row.featured ? { featured: true } : {}),
     ...(seo ? { seo } : {}),
@@ -136,13 +135,11 @@ function mapSummaryRow(row) {
 function mapDetailRow(row) {
   const summary = mapSummaryRow(row)
   const keywords = row.keywords_json ? JSON.parse(row.keywords_json) : []
-  const engineConfig = row.engine_config_json ? JSON.parse(row.engine_config_json) : undefined
   const relatedIds = row.related_ids_json ? JSON.parse(row.related_ids_json) : undefined
   return {
     ...summary,
     keywords,
     engineId: row.engine_id || row.id,
-    ...(engineConfig ? { engineConfig } : {}),
     ...(relatedIds ? { relatedIds } : {}),
   }
 }
@@ -155,8 +152,8 @@ function loadCatalogData(dbPath) {
   try {
     const allRows = db
       .prepare(
-        `SELECT id, seq, code, name, short_name, description, category, family,
-                keywords_json, icon_name, featured, engine_id, engine_config_json,
+        `SELECT id, seq, code, name, short_name, description, category,
+                keywords_json, icon_name, featured, engine_id,
                 related_ids_json, seo_json, translations_json
          FROM tools
          ORDER BY seq ASC`,
