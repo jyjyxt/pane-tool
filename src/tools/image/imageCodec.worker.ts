@@ -242,7 +242,7 @@ function loadOxipng(): Promise<OxipngApi> {
       import('@jsquash/oxipng/codec/pkg/squoosh_oxipng.js'),
       import('@jsquash/oxipng/codec/pkg/squoosh_oxipng_bg.wasm?url'),
     ])
-    await mod.default(wasmUrl.default)
+    await mod.default({ module_or_path: wasmUrl.default })
     return {
       optimise: mod.optimise,
       optimise_raw: mod.optimise_raw,

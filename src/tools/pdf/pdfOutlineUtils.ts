@@ -1,4 +1,4 @@
-import type { PDFDocument } from 'pdf-lib'
+import type { PDFDocument } from '@cantoo/pdf-lib'
 import { loadPdfJsLib } from './pdfSharedUtils'
 
 export interface PdfOutlineEntry {
@@ -40,7 +40,7 @@ export async function addTopLevelOutlines(
   )
   if (valid.length === 0) return
 
-  const { PDFArray, PDFDict, PDFHexString, PDFName, PDFNumber } = await import('pdf-lib')
+  const { PDFArray, PDFDict, PDFHexString, PDFName, PDFNumber } = await import('@cantoo/pdf-lib')
   const ctx = pdfDoc.context
 
   const outlinesDict = PDFDict.withContext(ctx)

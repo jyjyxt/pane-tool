@@ -589,14 +589,12 @@ async function scanQrFromImageFile(file: File): Promise<string> {
     if (!ctx) throw new Error('Canvas unavailable')
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const { default: jsQR } = await import('jsqr')
-    const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
-      inversionAttempts: 'attemptBoth',
-    })
-    if (!decoded?.data) {
+    const { decodeQrFromImageData } = await import('#/tools/image/qrDecoder')
+    const decoded = await decodeQrFromImageData(imgData)
+    if (!decoded?.text) {
       throw new Error('NO_QR_FOUND')
     }
-    return decoded.data
+    return decoded.text
   } finally {
     URL.revokeObjectURL(url)
   }

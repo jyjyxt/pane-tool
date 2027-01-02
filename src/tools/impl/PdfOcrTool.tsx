@@ -174,7 +174,7 @@ export function PdfOcrTool() {
     setResult(null)
     setLockedPending(null)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       let doc
       try {
         doc = await PDFDocument.load(bytes, { ignoreEncryption: false })

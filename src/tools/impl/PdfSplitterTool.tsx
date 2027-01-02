@@ -81,7 +81,7 @@ function parseRangeToSet(expr: string, maxPages: number): Set<number> {
 }
 
 async function generateDemoPdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const reg = await doc.embedFont(StandardFonts.Helvetica)
@@ -333,7 +333,7 @@ export function PdfSplitterTool() {
     setStatusMsg(null)
     setBusy(true)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
       const count = doc.getPageCount()
       if (count <= 0) {
@@ -483,7 +483,7 @@ export function PdfSplitterTool() {
     setStatusMsg(null)
     setErrorMsg(null)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
       const base = stripPdfExt(fileName)
 
@@ -1141,7 +1141,7 @@ export function PdfSplitterTool() {
             getPdfFile={async () => {
               if (!pdfBytes) return null
               if (mode === 'extract' && selectedPages.size > 0 && selectedPages.size < totalPages) {
-                const { PDFDocument } = await import('pdf-lib')
+                const { PDFDocument } = await import('@cantoo/pdf-lib')
                 const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
                 const out = await PDFDocument.create()
                 const sorted = Array.from(selectedPages).sort((a, b) => a - b)

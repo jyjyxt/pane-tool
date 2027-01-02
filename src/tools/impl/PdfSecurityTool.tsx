@@ -216,7 +216,7 @@ const COPY: Record<
 }
 
 async function generateSecurityDemoPdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const reg = await doc.embedFont(StandardFonts.Helvetica)
@@ -258,7 +258,7 @@ async function unlockAes256ViaPdfJs(bytes: Uint8Array, password: string): Promis
   const task = pdfjs.getDocument({ data: bytes.slice(), password })
   const pdf = await task.promise
   try {
-    const { PDFDocument } = await import('pdf-lib')
+    const { PDFDocument } = await import('@cantoo/pdf-lib')
     const outDoc = await PDFDocument.create()
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i)

@@ -423,7 +423,7 @@ export function PdfPageOrganizerTool() {
     const addedPages: PageItem[] = []
 
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       for (const entry of entries) {
         let doc
         try {
@@ -520,7 +520,7 @@ export function PdfPageOrganizerTool() {
     setErrorMsg(null)
     setBusy(true)
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+      const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.create()
       const fontBold = await doc.embedFont(StandardFonts.HelveticaBold)
       const fontReg = await doc.embedFont(StandardFonts.Helvetica)
@@ -674,7 +674,7 @@ export function PdfPageOrganizerTool() {
   }
 
   const buildPdfForPages = async (targetPages: PageItem[]): Promise<Uint8Array> => {
-    const { PDFDocument, degrees } = await import('pdf-lib')
+    const { PDFDocument, degrees } = await import('@cantoo/pdf-lib')
     const outDoc = await PDFDocument.create()
     const loadedDocs = new Map<string, Awaited<ReturnType<typeof PDFDocument.load>>>()
 

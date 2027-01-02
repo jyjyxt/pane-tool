@@ -81,7 +81,7 @@ export async function compressPdfBytes(
   onProgress?: (done: number, total: number) => void,
   signal?: AbortSignal,
 ): Promise<CompressResult> {
-  const { PDFDocument, PDFName } = await import('pdf-lib')
+  const { PDFDocument, PDFName } = await import('@cantoo/pdf-lib')
 
   if (options.preset === 'lossless') {
     const doc = await PDFDocument.load(sourceBytes, { ignoreEncryption: false })
@@ -177,7 +177,7 @@ export async function compressPdfBytes(
 
 /** Generates a 3-page demo PDF containing uncompressed PNG artwork so compression savings are clearly visible. */
 export async function generateCompressDemoPdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const reg = await doc.embedFont(StandardFonts.Helvetica)

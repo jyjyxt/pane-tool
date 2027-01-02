@@ -316,7 +316,7 @@ export async function buildThermalLabelsPdf(
   pages: readonly LabelPageItem[],
   options: ThermalExportOptions,
 ): Promise<{ bytes: Uint8Array; exportedCount: number }> {
-  const { PDFDocument, degrees } = await import('pdf-lib')
+  const { PDFDocument, degrees } = await import('@cantoo/pdf-lib')
   const outDoc = await PDFDocument.create()
   outDoc.setProducer('PaneTool Thermal Shipping Label Cropper')
 
@@ -506,7 +506,7 @@ export async function buildThermalLabelsPdf(
  *  Page 2: portrait carrier label in top-left quadrant) so sellers can test instantly.
  */
 export async function generateSampleShippingLabelPdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const font = await doc.embedFont(StandardFonts.Helvetica)
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)

@@ -53,7 +53,7 @@ export async function runPdfOcr(
   })
 
   try {
-    const { PDFDocument } = await import('pdf-lib')
+    const { PDFDocument } = await import('@cantoo/pdf-lib')
     const mergedDoc = await PDFDocument.create()
     const pages: PdfOcrPageResult[] = []
 
@@ -134,7 +134,7 @@ export async function runPdfOcr(
 
 /** Generates a 1-page rasterized (image-only, unselectable) scanned receipt demo PDF for testing OCR. */
 export async function generateScannedDemoPdf(): Promise<Uint8Array> {
-  const { PDFDocument } = await import('pdf-lib')
+  const { PDFDocument } = await import('@cantoo/pdf-lib')
   const canvas = document.createElement('canvas')
   canvas.width = 1100
   canvas.height = 1420

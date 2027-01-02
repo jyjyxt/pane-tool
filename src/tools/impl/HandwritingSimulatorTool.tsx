@@ -21,7 +21,7 @@ import {
   Type,
   Upload,
 } from 'lucide-react'
-import { PDFDocument } from 'pdf-lib'
+import { PDFDocument } from '@cantoo/pdf-lib'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   StatTile,

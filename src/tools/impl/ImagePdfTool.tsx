@@ -541,7 +541,7 @@ export function ImagePdfTool() {
       }
 
       // Build a realistic 2-page A4 sample PDF in-browser using pdf-lib
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       const pdfDoc = await PDFDocument.create()
       for (const f of sampleImages) {
         const loaded = await loadImageFromFile(f)
@@ -588,7 +588,7 @@ export function ImagePdfTool() {
     setBuildingPdf(true)
     setError(null)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       const pdfDoc = await PDFDocument.create()
 
       for (const item of queue) {

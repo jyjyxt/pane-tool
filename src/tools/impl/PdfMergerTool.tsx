@@ -345,7 +345,7 @@ async function buildSamplePdf(
   pages: string[],
   accent: [number, number, number],
 ): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold)
   const fontReg = await doc.embedFont(StandardFonts.Helvetica)
@@ -448,7 +448,7 @@ export function PdfMergerTool() {
     setErrorMsg(null)
     setStatusMsg(null)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       const added: PdfItem[] = []
       const failedNames: string[] = []
 
@@ -557,7 +557,7 @@ export function PdfMergerTool() {
 
   const buildMergedBytes = async (): Promise<{ bytes: Uint8Array; pages: number; finalName: string } | null> => {
     if (items.length === 0 || totals.selectedPages === 0 || totals.hasError) return null
-    const { PDFDocument, degrees } = await import('pdf-lib')
+    const { PDFDocument, degrees } = await import('@cantoo/pdf-lib')
     const merged = await PDFDocument.create()
     if (docTitle.trim()) {
       merged.setTitle(docTitle.trim())

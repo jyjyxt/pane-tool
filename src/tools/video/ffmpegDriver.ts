@@ -15,8 +15,8 @@ import {
 import { buildOutputFilename, ensureEven } from './videoUtils'
 
 const FFMPEG_CORE_CDNS = [
-  'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm',
-  'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm',
+  'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/esm',
+  'https://unpkg.com/@ffmpeg/core@0.13.0/dist/esm',
 ] as const
 
 let cachedInstance: FFmpeg | null = null

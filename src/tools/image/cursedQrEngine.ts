@@ -1182,30 +1182,13 @@ export function buildMatrixSvg(
 }
 
 /* ============================================================================
- * LIVE LOCAL jsQR VERIFICATION (Single & Dual Perspective Simulation)
+ * LIVE LOCAL ZXING-WASM VERIFICATION (Single & Dual Perspective Simulation)
  * ========================================================================== */
-
-let cachedJsQr:
-  | ((
-      data: Uint8ClampedArray,
-      width: number,
-      height: number,
-      options?: { inversionAttempts?: 'dontInvert' | 'onlyInvert' | 'attemptBoth' },
-    ) => { data: string } | null)
-  | null = null
-
-async function loadJsQr() {
-  if (!cachedJsQr) {
-    const mod = await import('jsqr')
-    cachedJsQr = mod.default
-  }
-  return cachedJsQr
-}
 
 export async function verifyCanvasWithJsQr(
   sourceCanvas: HTMLCanvasElement,
 ): Promise<string | null> {
-  const jsQR = await loadJsQr()
+  const { decodeQrFromImageData } = await import('./qrDecoder')
   const scanSize = Math.min(640, sourceCanvas.width)
   const tmp = document.createElement('canvas')
   tmp.width = scanSize
@@ -1216,10 +1199,8 @@ export async function verifyCanvasWithJsQr(
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(sourceCanvas, 0, 0, scanSize, scanSize)
   const imgData = ctx.getImageData(0, 0, scanSize, scanSize)
-  const hit = jsQR(imgData.data, scanSize, scanSize, {
-    inversionAttempts: 'attemptBoth',
-  })
-  return hit?.data ?? null
+  const hit = await decodeQrFromImageData(imgData)
+  return hit?.text ?? null
 }
 
 /**

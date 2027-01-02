@@ -5,8 +5,8 @@ import {
   Stamp,
   Upload,
 } from 'lucide-react'
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
-import type { PDFFont } from 'pdf-lib'
+import { PDFDocument, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib'
+import type { PDFFont } from '@cantoo/pdf-lib'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   StatTile,

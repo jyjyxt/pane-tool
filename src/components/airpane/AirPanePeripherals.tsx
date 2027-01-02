@@ -1,4 +1,3 @@
-import jsQR from 'jsqr'
 import {
   Archive,
   Camera,
@@ -886,11 +885,14 @@ export function AirPaneBarcodeScanner() {
                   if (ctx) {
                     ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height)
                     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-                    const code = jsQR(imgData.data, imgData.width, imgData.height, {
-                      inversionAttempts: 'dontInvert',
+                    const { decodeBarcodesFromImageData } = await import('#/tools/image/qrDecoder')
+                    const hits = await decodeBarcodesFromImageData(imgData, {
+                      tryInvert: false,
+                      tryHarder: false,
+                      maxNumberOfSymbols: 1,
                     })
-                    if (code?.data) {
-                      emitScan(code.data, 'qr_code')
+                    if (hits[0]?.text) {
+                      emitScan(hits[0].text, hits[0].format.toLowerCase())
                     }
                   }
                 }
@@ -943,9 +945,10 @@ export function AirPaneBarcodeScanner() {
       if (ctx) {
         ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-        const qr = jsQR(imgData.data, imgData.width, imgData.height)
-        if (qr?.data) {
-          emitScan(qr.data, 'qr_code')
+        const { decodeBarcodesFromImageData } = await import('#/tools/image/qrDecoder')
+        const hits = await decodeBarcodesFromImageData(imgData, { maxNumberOfSymbols: 1 })
+        if (hits[0]?.text) {
+          emitScan(hits[0].text, hits[0].format.toLowerCase())
         }
       }
       bitmap.close()

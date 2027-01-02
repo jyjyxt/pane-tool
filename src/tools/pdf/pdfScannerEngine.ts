@@ -478,7 +478,7 @@ export async function buildScannedPdf(
   options: ScanEffectOptions,
   onProgress?: (current: number, total: number) => void,
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
-  const [pdfjsLib, { PDFDocument }] = await Promise.all([loadPdfJs(), import('pdf-lib')])
+  const [pdfjsLib, { PDFDocument }] = await Promise.all([loadPdfJs(), import('@cantoo/pdf-lib')])
   const loadingTask = pdfjsLib.getDocument({ data: pdfBytes.slice() })
   try {
     const srcDoc = await loadingTask.promise
@@ -535,7 +535,7 @@ export async function flattenPdfToStaticPages(
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const dpi = options?.dpi ?? 200
   const jpegQuality = options?.jpegQuality ?? 0.92
-  const [pdfjsLib, { PDFDocument }] = await Promise.all([loadPdfJs(), import('pdf-lib')])
+  const [pdfjsLib, { PDFDocument }] = await Promise.all([loadPdfJs(), import('@cantoo/pdf-lib')])
   const loadingTask = pdfjsLib.getDocument({ data: pdfBytes.slice() })
   try {
     const srcDoc = await loadingTask.promise
@@ -584,7 +584,7 @@ export async function flattenPdfToStaticPages(
  * the Look Scanned simulator in 1 click.
  */
 export async function generateSampleContractPdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const font = await doc.embedFont(StandardFonts.Helvetica)
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)

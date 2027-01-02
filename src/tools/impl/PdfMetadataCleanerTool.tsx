@@ -357,7 +357,7 @@ export function PdfMetadataCleanerTool() {
     setErrorMsg(null)
     setStatusMsg(null)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.load(bytes, {
         ignoreEncryption: true,
         updateMetadata: false,
@@ -440,7 +440,7 @@ export function PdfMetadataCleanerTool() {
     setBusy(true)
     setErrorMsg(null)
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+      const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.create()
       const font = await doc.embedFont(StandardFonts.Helvetica)
       const bold = await doc.embedFont(StandardFonts.HelveticaBold)
@@ -555,7 +555,7 @@ export function PdfMetadataCleanerTool() {
     setErrorMsg(null)
     setStatusMsg(null)
     try {
-      const { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream } = await import('pdf-lib')
+      const { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.load(pdfBytes, {
         ignoreEncryption: true,
         updateMetadata: false,

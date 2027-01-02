@@ -1,5 +1,5 @@
 import { Download, FileDown, ImagePlus, Printer, RotateCw, Trash2, Upload } from 'lucide-react'
-import { PDFDocument } from 'pdf-lib'
+import { PDFDocument } from '@cantoo/pdf-lib'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, Dispatch, SetStateAction } from 'react'
 import {

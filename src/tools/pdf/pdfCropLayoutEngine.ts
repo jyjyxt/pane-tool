@@ -54,7 +54,7 @@ export async function cropPdfPages(
   sourceBytes: Uint8Array,
   insets: CropInsetsPct,
 ): Promise<Uint8Array> {
-  const { PDFDocument } = await import('pdf-lib')
+  const { PDFDocument } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.load(sourceBytes, { ignoreEncryption: false })
 
   const clamp = (v: number) => Math.max(0, Math.min(0.45, Number.isFinite(v) ? v : 0))
@@ -109,7 +109,7 @@ export async function resizePdfPages(
   sourceBytes: Uint8Array,
   options: ResizeOptions,
 ): Promise<Uint8Array> {
-  const { PDFDocument } = await import('pdf-lib')
+  const { PDFDocument } = await import('@cantoo/pdf-lib')
   const srcDoc = await PDFDocument.load(sourceBytes, { ignoreEncryption: false })
   const outDoc = await PDFDocument.create()
 
@@ -167,7 +167,7 @@ export async function buildNupPdf(
   sourceBytes: Uint8Array,
   options: NupOptions,
 ): Promise<Uint8Array> {
-  const { PDFDocument, rgb } = await import('pdf-lib')
+  const { PDFDocument, rgb } = await import('@cantoo/pdf-lib')
   const srcDoc = await PDFDocument.load(sourceBytes, { ignoreEncryption: false })
   const outDoc = await PDFDocument.create()
 
@@ -246,7 +246,7 @@ export async function buildNupPdf(
 }
 
 export async function generateLayoutDemoPdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const reg = await doc.embedFont(StandardFonts.Helvetica)

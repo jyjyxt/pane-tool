@@ -1803,7 +1803,7 @@ export function QrCodeTool() {
       setScanStatus('scanning')
 
       try {
-        const { default: jsQR } = await import('jsqr')
+        const { decodeQrFromImageData } = await import('#/tools/image/qrDecoder')
         if (scanRunIdRef.current !== myScan) return
 
         const probe = document.createElement('canvas')
@@ -1830,12 +1830,10 @@ export function QrCodeTool() {
         fCtx.drawImage(probe, camPad, camPad)
 
         const imgData = fCtx.getImageData(0, 0, flat.width, flat.height)
-        const decoded = jsQR(imgData.data, flat.width, flat.height, {
-          inversionAttempts: 'attemptBoth',
-        })
+        const decoded = await decodeQrFromImageData(imgData)
         if (scanRunIdRef.current !== myScan) return
 
-        if (decoded && decoded.data === expectedPayload) {
+        if (decoded && decoded.text === expectedPayload) {
           setScanStatus(safety.contrastLevel === 'low' || config.margin === 0 ? 'warn' : 'verified')
         } else {
           setScanStatus('failed')

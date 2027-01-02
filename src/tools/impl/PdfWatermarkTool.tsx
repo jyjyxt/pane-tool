@@ -132,7 +132,7 @@ function drawWatermarkOverlay(
 }
 
 async function createSamplePdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const reg = await doc.embedFont(StandardFonts.Helvetica)
@@ -350,7 +350,7 @@ export function PdfWatermarkTool() {
     setStatusMsg(null)
     setBusy(true)
     try {
-      const { PDFDocument } = await import('pdf-lib')
+      const { PDFDocument } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
       const count = doc.getPageCount()
       if (count <= 0) {
@@ -442,7 +442,7 @@ export function PdfWatermarkTool() {
     setStatusMsg(null)
     setErrorMsg(null)
     try {
-      const { PDFDocument, degrees } = await import('pdf-lib')
+      const { PDFDocument, degrees } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
       const pages = doc.getPages()
       const stampCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>()

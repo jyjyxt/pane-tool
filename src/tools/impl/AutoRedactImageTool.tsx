@@ -704,35 +704,31 @@ export function AutoRedactImageTool() {
 
       if (!qrDetected) {
         try {
-          const { default: jsQR } = await import('jsqr')
+          const { decodeAllQrFromImageData } = await import('#/tools/image/qrDecoder')
           if (imageGenerationRef.current !== scanGen) return
           const imgData = tCtx.getImageData(0, 0, image.width, image.height)
-          const qr = jsQR(imgData.data, imgData.width, imgData.height)
-          if (qr?.location) {
-            const pts = [
-              qr.location.topLeftCorner,
-              qr.location.topRightCorner,
-              qr.location.bottomLeftCorner,
-              qr.location.bottomRightCorner,
-            ]
-            const minX = Math.min(...pts.map((p) => p.x))
-            const minY = Math.min(...pts.map((p) => p.y))
-            const maxX = Math.max(...pts.map((p) => p.x))
-            const maxY = Math.max(...pts.map((p) => p.y))
+          const qrs = await decodeAllQrFromImageData(imgData)
+          if (imageGenerationRef.current !== scanGen) return
+          for (const qr of qrs) {
+            if (!qr.points.length) continue
+            const minX = Math.min(...qr.points.map((p) => p.x))
+            const minY = Math.min(...qr.points.map((p) => p.y))
+            const maxX = Math.max(...qr.points.map((p) => p.x))
+            const maxY = Math.max(...qr.points.map((p) => p.y))
             detected.push({
               id: `qr-${seq++}`,
               x: minX,
               y: minY,
               w: maxX - minX,
               h: maxY - minY,
-              text: qr.data || 'QR Code',
+              text: qr.text || 'QR Code',
               category: 'qr',
               redacted: rules.qr,
               source: 'qr',
             })
           }
         } catch {
-          // ignore jsQR errors
+          // ignore ZXing errors
         }
       }
 

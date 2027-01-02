@@ -2890,19 +2890,19 @@ export async function decodeQrFromImageElement(
     }
   }
 
-  const { default: jsQR } = await import('jsqr')
+  const { decodeQrFromImageData } = await import('./qrDecoder')
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
 
-  const scanRegion = (
+  const scanRegion = async (
     sx: number,
     sy: number,
     sw: number,
     sh: number,
     maxDim: number,
     matte: string,
-  ): string | null => {
+  ): Promise<string | null> => {
     const scale = Math.min(1, maxDim / Math.max(1, sw, sh))
     const dw = Math.max(1, Math.min(1600, Math.round(sw * scale)))
     const dh = Math.max(1, Math.min(1600, Math.round(sh * scale)))
@@ -2912,20 +2912,18 @@ export async function decodeQrFromImageElement(
     ctx.fillRect(0, 0, dw, dh)
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh)
     const imgData = ctx.getImageData(0, 0, dw, dh)
-    const decoded = jsQR(imgData.data, dw, dh, {
-      inversionAttempts: 'attemptBoth',
-    })
-    return decoded?.data?.trim() ? decoded.data.trim() : null
+    const decoded = await decodeQrFromImageData(imgData)
+    return decoded?.text?.trim() ? decoded.text.trim() : null
   }
 
   // Pass 1: Full image at high resolution (white matte, then black matte for white-on-transparent PNGs)
   const hit1 =
-    scanRegion(0, 0, safeW, safeH, 1400, '#ffffff') ??
-    scanRegion(0, 0, safeW, safeH, 1400, '#000000')
+    (await scanRegion(0, 0, safeW, safeH, 1400, '#ffffff')) ??
+    (await scanRegion(0, 0, safeW, safeH, 1400, '#000000'))
   if (hit1) return hit1
 
   // Pass 2: Downscaled full image (smooths JPEG artifacts / high-DPI screenshots)
-  const hit2 = scanRegion(0, 0, safeW, safeH, 800, '#ffffff')
+  const hit2 = await scanRegion(0, 0, safeW, safeH, 800, '#ffffff')
   if (hit2) return hit2
 
   // Pass 3: Central crop (WeChat/Telegram/social saved cards place the QR code in the middle)
@@ -2933,18 +2931,18 @@ export async function decodeQrFromImageElement(
   const cropH = Math.max(1, Math.round(safeH * 0.68))
   const cropX = Math.max(0, Math.floor((safeW - cropW) / 2))
   const cropY = Math.max(0, Math.floor((safeH - cropH) / 2))
-  const hit3 = scanRegion(cropX, cropY, cropW, cropH, 960, '#ffffff')
+  const hit3 = await scanRegion(cropX, cropY, cropW, cropH, 960, '#ffffff')
   if (hit3) return hit3
 
   // Pass 4 & 5: Quiet-zone padded high-contrast binarization for colored/rounded-dot
   // social QRs (e.g. blue WeChat cards, Telegram gradient/dark QRs, WhatsApp/LINE cards)
-  const scanBinarized = (
+  const scanBinarized = async (
     sx: number,
     sy: number,
     sw: number,
     sh: number,
     invertedDarkTheme: boolean,
-  ): string | null => {
+  ): Promise<string | null> => {
     const targetSide = 640
     const pad = 72
     const scale = Math.min(1, targetSide / Math.max(1, sw, sh))
@@ -2975,14 +2973,14 @@ export async function decodeQrFromImageElement(
       d[i + 2] = v
       d[i + 3] = 255
     }
-    const decoded = jsQR(d, cw, ch, { inversionAttempts: 'dontInvert' })
-    return decoded?.data?.trim() ? decoded.data.trim() : null
+    const decoded = await decodeQrFromImageData(imgData, { tryInvert: false })
+    return decoded?.text?.trim() ? decoded.text.trim() : null
   }
 
   return (
-    scanBinarized(0, 0, safeW, safeH, false) ??
-    scanBinarized(cropX, cropY, cropW, cropH, false) ??
-    scanBinarized(0, 0, safeW, safeH, true) ??
-    scanBinarized(cropX, cropY, cropW, cropH, true)
+    (await scanBinarized(0, 0, safeW, safeH, false)) ??
+    (await scanBinarized(cropX, cropY, cropW, cropH, false)) ??
+    (await scanBinarized(0, 0, safeW, safeH, true)) ??
+    (await scanBinarized(cropX, cropY, cropW, cropH, true))
   )
 }

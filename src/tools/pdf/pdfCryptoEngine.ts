@@ -4,7 +4,7 @@
  * - Losslessly decrypts/unlocks R=2, R=3, and R=4 encrypted PDFs back to clean vector PDFs.
  * - Inspects encryption metadata (version, revision, algorithm, permissions) on any PDF.
  */
-import type { PDFDocument, PDFObject } from 'pdf-lib'
+import type { PDFDocument, PDFObject } from '@cantoo/pdf-lib'
 
 export interface PdfPermissions {
   allowPrint: boolean
@@ -379,8 +379,8 @@ function bytesEqual(a: Uint8Array, b: Uint8Array, len: number): boolean {
 /** Decode raw bytes stored inside a pdf-lib PDFString or PDFHexString. */
 function pdfStringToRawBytes(
   obj: PDFObject,
-  PDFStringCtor: typeof import('pdf-lib').PDFString,
-  PDFHexStringCtor: typeof import('pdf-lib').PDFHexString,
+  PDFStringCtor: typeof import('@cantoo/pdf-lib').PDFString,
+  PDFHexStringCtor: typeof import('@cantoo/pdf-lib').PDFHexString,
 ): Uint8Array | null {
   if (obj instanceof PDFHexStringCtor) {
     return hexToBytes(obj.asString())
@@ -396,7 +396,7 @@ function pdfStringToRawBytes(
  * Inspects a PDF's encryption metadata without modifying it.
  */
 export async function inspectPdfSecurity(pdfBytes: Uint8Array): Promise<PdfSecurityInfo> {
-  const { PDFDict, PDFDocument, PDFName, PDFNumber } = await import('pdf-lib')
+  const { PDFDict, PDFDocument, PDFName, PDFNumber } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true })
   const encryptObj = doc.context.trailerInfo.Encrypt
   const encryptDict = encryptObj ? doc.context.lookup(encryptObj) : undefined
@@ -481,7 +481,7 @@ export async function inspectPdfSecurity(pdfBytes: Uint8Array): Promise<PdfSecur
 
 async function verifyStandardPassword(doc: PDFDocument, password: string): Promise<boolean> {
   const { PDFArray, PDFBool, PDFDict, PDFHexString, PDFName, PDFNumber, PDFString } =
-    await import('pdf-lib')
+    await import('@cantoo/pdf-lib')
   const encryptDict = doc.context.lookup(doc.context.trailerInfo.Encrypt)
   if (!(encryptDict instanceof PDFDict)) return true
 
@@ -542,7 +542,7 @@ export async function encryptPdfBytes(
     PDFNumber,
     PDFRawStream,
     PDFString,
-  } = await import('pdf-lib')
+  } = await import('@cantoo/pdf-lib')
 
   // Re-serialize first with useObjectStreams: false so every indirect object is top-level
   const baseDoc = await PDFDocument.load(sourceBytes, { ignoreEncryption: false })
@@ -673,7 +673,7 @@ export async function decryptPdfBytesLossless(
     PDFRawStream,
     PDFRef,
     PDFString,
-  } = await import('pdf-lib')
+  } = await import('@cantoo/pdf-lib')
 
   let doc: PDFDocument
   try {

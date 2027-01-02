@@ -897,20 +897,16 @@ export function ChatScreenshotRedactTool() {
 
       if (!qrFound) {
         try {
-          const { default: jsQR } = await import('jsqr')
+          const { decodeAllQrFromImageData } = await import('#/tools/image/qrDecoder')
           if (ocrRunIdRef.current !== myOcrRun || runIdRef.current !== startImageRun) return
-          const qr = jsQR(imgData.data, imgData.width, imgData.height)
-          if (qr?.location) {
-            const pts = [
-              qr.location.topLeftCorner,
-              qr.location.topRightCorner,
-              qr.location.bottomLeftCorner,
-              qr.location.bottomRightCorner,
-            ]
-            const minX = Math.min(...pts.map((p) => p.x))
-            const minY = Math.min(...pts.map((p) => p.y))
-            const maxX = Math.max(...pts.map((p) => p.x))
-            const maxY = Math.max(...pts.map((p) => p.y))
+          const qrs = await decodeAllQrFromImageData(imgData)
+          if (ocrRunIdRef.current !== myOcrRun || runIdRef.current !== startImageRun) return
+          for (const qr of qrs) {
+            if (!qr.points.length) continue
+            const minX = Math.min(...qr.points.map((p) => p.x))
+            const minY = Math.min(...qr.points.map((p) => p.y))
+            const maxX = Math.max(...qr.points.map((p) => p.x))
+            const maxY = Math.max(...qr.points.map((p) => p.y))
             hits.push({
               id: `qr-${Date.now()}-${seq++}`,
               kind: 'qr',
@@ -920,13 +916,13 @@ export function ChatScreenshotRedactTool() {
               h: maxY - minY,
               shape: 'rounded',
               redacted: true,
-              label: qr.data ? `QR: ${qr.data.slice(0, 24)}` : 'QR Code',
+              label: qr.text ? `QR: ${qr.text.slice(0, 24)}` : 'QR Code',
               confidence: 0.95,
               source: 'qr',
             })
           }
         } catch {
-          // ignore jsQR failures
+          // ignore ZXing failures
         }
       }
 

@@ -19,6 +19,7 @@ const config = defineConfig({
       '@jsquash/oxipng',
       '@jsquash/qoi',
       '@jsquash/webp',
+      'zxing-wasm',
     ],
   },
   environments: {

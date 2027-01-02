@@ -31,14 +31,14 @@ interface QrReaderCopy {
   noCodeFound: string
   openLink: string
   engineNative: string
-  engineJsQr: string
+  engineZxing: string
   loadError: string
 }
 
 const COPY: Record<LocaleId, QrReaderCopy> = {
   en: {
     dropTitle: 'Drop, browse, or paste (⌘V / Ctrl+V) any QR or barcode image',
-    dropSub: 'Supports QR codes, EAN/UPC, Code 128, PDF417 (BarcodeDetector + jsQR)',
+    dropSub: 'Supports QR codes, EAN/UPC, Code 128, PDF417 (BarcodeDetector + ZXing WASM)',
     sampleQrBtn: 'Test with Sample QR',
     engineLabel: 'Decoder Engine',
     supportedLabel: 'Supported Symbologies',
@@ -47,12 +47,12 @@ const COPY: Record<LocaleId, QrReaderCopy> = {
     noCodeFound: 'No QR code or barcode detected in this image. Try cropping closer to the code or improving contrast.',
     openLink: 'Open URL',
     engineNative: 'Native BarcodeDetector',
-    engineJsQr: 'jsQR Decoder',
+    engineZxing: 'ZXing WASM Decoder',
     loadError: 'Unable to load image',
   },
   'zh-CN': {
     dropTitle: '拖入、选择或直接粘贴（⌘V / Ctrl+V）含二维码或条形码的截图',
-    dropSub: '自动识别二维码与常见条形码（原生 BarcodeDetector + jsQR 双引擎兜底）',
+    dropSub: '自动识别二维码与常见条形码（原生 BarcodeDetector + ZXing WASM 双引擎）',
     sampleQrBtn: '生成测试二维码体验',
     engineLabel: '解码引擎',
     supportedLabel: '支持码制',
@@ -61,12 +61,12 @@ const COPY: Record<LocaleId, QrReaderCopy> = {
     noCodeFound: '未在图片中检测到二维码或条形码，可先裁剪放大二维码区域后重试。',
     openLink: '打开链接',
     engineNative: '原生 BarcodeDetector 引擎',
-    engineJsQr: 'jsQR 解码引擎',
+    engineZxing: 'ZXing WASM 解码引擎',
     loadError: '无法读取图片',
   },
   ja: {
     dropTitle: 'QRコードやバーコード画像をドロップ・選択・貼り付け (⌘V / Ctrl+V)',
-    dropSub: 'QRコード・バーコード対応（BarcodeDetector API＋jsQR フォールバック）',
+    dropSub: 'QRコード・バーコード対応（BarcodeDetector API＋ZXing WASM フォールバック）',
     sampleQrBtn: 'サンプルQRで試す',
     engineLabel: 'デコーダエンジン',
     supportedLabel: '対応コード形式',
@@ -75,7 +75,7 @@ const COPY: Record<LocaleId, QrReaderCopy> = {
     noCodeFound: 'QRコードまたはバーコードを検出できませんでした。対象付近をトリミングしてお試しください。',
     openLink: 'リンクを開く',
     engineNative: 'ネイティブ BarcodeDetector',
-    engineJsQr: 'jsQR デコーダー',
+    engineZxing: 'ZXing WASM デコーダー',
     loadError: '画像を読み込めませんでした',
   },
 }
@@ -126,7 +126,7 @@ export function ImageQrReaderTool() {
   const scanImage = useCallback(
     async (loaded: LoadedImage, runId: number) => {
       const found: DecodedCode[] = []
-      let engine = copy.engineJsQr
+      let engine = copy.engineZxing
 
       // Try native BarcodeDetector first (supports QR + 1D barcodes like EAN/Code128/UPC)
       const BD = (
@@ -154,7 +154,7 @@ export function ImageQrReaderTool() {
         }
       }
 
-      // Always fallback to pure-JS jsQR if native returned nothing
+      // Fallback to ZXing-CPP WASM (full 1D + 2D symbologies) if native returned nothing
       if (found.length === 0) {
         const c = document.createElement('canvas')
         const maxDim = 1400
@@ -163,32 +163,31 @@ export function ImageQrReaderTool() {
         c.height = Math.max(1, Math.round(loaded.height * scale))
         const ctx = c.getContext('2d', { willReadFrequently: true })
         if (ctx) {
-          const { default: jsQR } = await import('jsqr')
+          const { decodeBarcodesFromImageData } = await import('#/tools/image/qrDecoder')
           if (runId !== runIdRef.current) return
-          const decodeWithMatte = (matte: string) => {
+          const decodeWithMatte = async (matte: string) => {
             ctx.fillStyle = matte
             ctx.fillRect(0, 0, c.width, c.height)
             ctx.drawImage(loaded.element, 0, 0, c.width, c.height)
             const imgData = ctx.getImageData(0, 0, c.width, c.height)
-            return jsQR(imgData.data, imgData.width, imgData.height, {
-              inversionAttempts: 'attemptBoth',
-            })
+            return decodeBarcodesFromImageData(imgData)
           }
-          const qr = decodeWithMatte('#ffffff') ?? decodeWithMatte('#000000')
-          if (qr) {
+          let hits = await decodeWithMatte('#ffffff')
+          if (runId !== runIdRef.current) return
+          if (hits.length === 0) {
+            hits = await decodeWithMatte('#000000')
+            if (runId !== runIdRef.current) return
+          }
+          if (hits.length > 0) {
             const inv = 1 / scale
-            const loc = qr.location
-            found.push({
-              format: 'QR_CODE',
-              value: qr.data,
-              points: [
-                { x: loc.topLeftCorner.x * inv, y: loc.topLeftCorner.y * inv },
-                { x: loc.topRightCorner.x * inv, y: loc.topRightCorner.y * inv },
-                { x: loc.bottomRightCorner.x * inv, y: loc.bottomRightCorner.y * inv },
-                { x: loc.bottomLeftCorner.x * inv, y: loc.bottomLeftCorner.y * inv },
-              ],
-            })
-            engine = copy.engineJsQr
+            for (const hit of hits) {
+              found.push({
+                format: hit.format.toUpperCase(),
+                value: hit.text,
+                points: hit.points.map((p) => ({ x: p.x * inv, y: p.y * inv })),
+              })
+            }
+            engine = copy.engineZxing
           }
         }
       }
@@ -197,7 +196,7 @@ export function ImageQrReaderTool() {
       setResults(found)
       setEngineUsed(engine)
     },
-    [copy.engineJsQr, copy.engineNative],
+    [copy.engineZxing, copy.engineNative],
   )
 
   const handleFiles = useCallback(
@@ -381,7 +380,7 @@ export function ImageQrReaderTool() {
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {hasNativeDetector && <ToolBadge>{copy.engineNative}</ToolBadge>}
-                  <ToolBadge>{copy.engineJsQr}</ToolBadge>
+                  <ToolBadge>{copy.engineZxing}</ToolBadge>
                 </div>
               </div>
 

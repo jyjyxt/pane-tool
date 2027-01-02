@@ -135,7 +135,7 @@ export async function exportRedactedPdf(
   options: RedactExportOptions,
   onProgress?: (done: number, total: number) => void,
 ): Promise<Uint8Array> {
-  const { PDFDocument, PDFName } = await import('pdf-lib')
+  const { PDFDocument, PDFName } = await import('@cantoo/pdf-lib')
   const srcDoc = await PDFDocument.load(sourceBytes, { ignoreEncryption: false })
   const outDoc = await PDFDocument.create()
 
@@ -225,7 +225,7 @@ export async function exportRedactedPdf(
 }
 
 export async function generateRedactDemoPdf(): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
   const doc = await PDFDocument.create()
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const reg = await doc.embedFont(StandardFonts.Helvetica)

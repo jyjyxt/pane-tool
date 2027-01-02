@@ -626,7 +626,7 @@ export function PrintableGridPaperPdfTool() {
   const handleDownloadPdf = async () => {
     setExporting(true)
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+      const { PDFDocument, StandardFonts, rgb } = await import('@cantoo/pdf-lib')
       const doc = await PDFDocument.create()
       doc.setTitle(`PaneTool Printable ${template} (${paperSize.toUpperCase()})`)
       doc.setCreator('PaneTool')
