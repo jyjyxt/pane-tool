@@ -17,6 +17,7 @@ import {
 } from '#/tools/video/VideoEngineBar'
 import { VideoOutputCard } from '#/tools/video/VideoOutputCard'
 import { VideoTimelineRange } from '#/tools/video/VideoTimelineRange'
+import { VideoTrimmerPreview } from '#/tools/video/VideoTrimmerPreview'
 import type { VideoContainerFormat } from '#/tools/video/types'
 import { useLoadedVideo } from '#/tools/video/useLoadedVideo'
 import { runVideoJob, useVideoJob } from '#/tools/video/videoPipeline'
@@ -337,47 +338,7 @@ export function VideoTrimmerTool() {
                 </span>
               </div>
 
-              {/* Stylized dark cinema monitor + trim handle rail */}
-              <div
-                className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#111318] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/55">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
-                    CLIP PREVIEW
-                  </span>
-                  <span>00:12.40</span>
-                </div>
-
-                {/* Center Upload Cue */}
-                <div className="flex flex-col items-center justify-center gap-1.5 py-2">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-transform duration-200 group-hover:scale-105 group-hover:border-[var(--pt-accent)] group-hover:bg-[var(--pt-accent)] group-hover:text-[var(--pt-accent-ink)]">
-                    <Upload className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-semibold text-white/85">
-                    {copy.deckDropHint}
-                  </span>
-                </div>
-
-                {/* Visual IN / OUT Trim Bracket */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/60">
-                    <span>IN 00:02.40</span>
-                    <span>OUT 00:14.80</span>
-                  </div>
-                  <div className="relative h-6 w-full overflow-hidden rounded bg-white/10">
-                    {/* Dimmed trimmed-out ends */}
-                    <div className="absolute inset-y-0 left-0 w-[18%] bg-black/55" />
-                    <div className="absolute inset-y-0 right-0 w-[22%] bg-black/55" />
-                    {/* Active selected bracket */}
-                    <div className="absolute inset-y-0 left-[18%] right-[22%] border-y-2 border-[var(--pt-accent)] bg-[var(--pt-accent)]/25">
-                      <span className="absolute inset-y-0 left-0 w-1.5 bg-[var(--pt-accent)]" />
-                      <span className="absolute inset-y-0 right-0 w-1.5 bg-[var(--pt-accent)]" />
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <VideoTrimmerPreview dropHint={copy.deckDropHint} />
 
               <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>MP4 · WEBM · MOV · MKV</span>

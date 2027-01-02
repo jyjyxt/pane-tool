@@ -24,6 +24,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { PdfMergerPreview } from '#/tools/pdf/PdfMergerPreview'
 import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
 import { addTopLevelOutlines } from '#/tools/pdf/pdfOutlineUtils'
 import { stripPdfExt } from '#/tools/pdf/pdfSharedUtils'
@@ -702,44 +703,10 @@ export function PdfMergerTool() {
                 </span>
               </div>
 
-              <div
-                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                <div className="grid flex-1 grid-cols-3 items-center gap-3">
-                  {[
-                    { idx: '#1', name: '01-proposal.pdf', pages: '1–2' },
-                    { idx: '#2', name: '02-budget.pdf', pages: 'odd' },
-                    { idx: '#3', name: '03-appendix.pdf', pages: 'all' },
-                  ].map((doc) => (
-                    <div
-                      key={doc.idx}
-                      className="flex h-full max-h-[126px] flex-col justify-between rounded border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5 shadow-sm transition-transform group-hover:-translate-y-0.5"
-                    >
-                      <div className="flex items-center justify-between pt-mono text-[0.75rem] font-bold">
-                        <span className="text-[var(--pt-accent)]">{doc.idx}</span>
-                        <span className="rounded bg-[var(--pt-surface-alt)] px-1 text-[0.75rem] text-[var(--pt-ink-muted)]">
-                          {doc.pages}
-                        </span>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="h-1.5 w-full rounded bg-[var(--pt-border-strong)]" />
-                        <div className="h-1.5 w-3/4 rounded bg-[var(--pt-border)]" />
-                      </div>
-                      <span className="truncate pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">
-                        {doc.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  <span className="truncate">{copy.dropTitle}</span>
-                  <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
-                    {copy.pickFiles} →
-                  </span>
-                </div>
-              </div>
+              <PdfMergerPreview
+                dropTitle={copy.dropTitle}
+                pickFiles={copy.pickFiles}
+              />
             </button>
 
             {/* CENTER BUS */}

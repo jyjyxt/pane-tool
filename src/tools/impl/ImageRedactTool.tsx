@@ -9,6 +9,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
+import { ImageRedactPreview } from '#/tools/image/ImageRedactPreview'
 import {
   ImageFormatPicker,
   getImageFormatLabel,
@@ -508,66 +509,12 @@ export function ImageRedactTool() {
                 </span>
               </div>
 
-              <div
-                className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-white/10 bg-[#151821] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                {/* Stylized sensitive card with live mask bar */}
-                <div className="flex items-center gap-3">
-                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-sky-400/70 to-indigo-600/80">
-                    {effect === 'mosaic' && (
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          backgroundImage:
-                            'repeating-conic-gradient(rgba(255,255,255,0.28) 0% 25%, rgba(15,23,42,0.45) 0% 50%)',
-                          backgroundSize: `${Math.max(6, Math.round(intensity / 2))}px ${Math.max(6, Math.round(intensity / 2))}px`,
-                        }}
-                      />
-                    )}
-                    {effect === 'blur' && (
-                      <div className="absolute inset-0 bg-white/25 backdrop-blur-md" />
-                    )}
-                    {effect === 'solid' && (
-                      <div className="absolute inset-0" style={{ backgroundColor: solidColor }} />
-                    )}
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <div className="relative h-4 w-3/4 overflow-hidden rounded bg-white/15 px-2 pt-mono text-[0.75rem] leading-4 text-white/75">
-                      <span>+1 (415) 890-4421</span>
-                      <div
-                        className="absolute inset-0 transition-all"
-                        style={
-                          effect === 'solid'
-                            ? { backgroundColor: solidColor }
-                            : effect === 'blur'
-                              ? {
-                                  backdropFilter: `blur(${Math.max(3, Math.round(intensity / 3))}px)`,
-                                  backgroundColor: 'rgba(255,255,255,0.18)',
-                                }
-                              : {
-                                  backgroundImage:
-                                    'repeating-conic-gradient(rgba(226,232,240,0.65) 0% 25%, rgba(30,41,59,0.78) 0% 50%)',
-                                  backgroundSize: `${Math.max(6, Math.round(intensity / 2.2))}px ${Math.max(6, Math.round(intensity / 2.2))}px`,
-                                }
-                        }
-                      />
-                    </div>
-                    <div className="h-2.5 w-1/2 rounded bg-white/15" />
-                  </div>
-                </div>
-
-                {/* Live masked stripe */}
-                <div className="relative flex h-9 items-center justify-center rounded border border-dashed border-[var(--pt-accent)]/70 bg-white/5 px-3">
-                  <span className="pt-mono text-xs font-semibold text-white/85">
-                    {stage.stageCopy.dropOrPasteHint}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between pt-mono text-[0.75rem] text-white/50">
-                  <span>{copy.dragHint}</span>
-                </div>
-              </div>
+              <ImageRedactPreview
+                effect={effect}
+                intensity={intensity}
+                solidColor={solidColor}
+                dropHint={stage.stageCopy.dropOrPasteHint}
+              />
 
               <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>PNG · JPEG · WEBP</span>

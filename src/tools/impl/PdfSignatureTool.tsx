@@ -39,6 +39,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob, downloadDataUrl } from '#/lib/download'
 import { stageFileRelay, useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { PdfSignaturePreview } from '#/tools/pdf/PdfSignaturePreview'
 import {
   SCANNER_PRESETS,
   buildScannedPdf,
@@ -2045,43 +2046,10 @@ export function PdfSignatureTool() {
                 </span>
               </div>
 
-              <div
-                className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-[var(--pt-border)] bg-[#23262d] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                <div className="flex h-full w-[78%] flex-col justify-between rounded-[2px] bg-white p-3.5 shadow-lg">
-                  <div className="space-y-1.5">
-                    <div className="h-2 w-2/3 rounded-sm bg-slate-800" />
-                    <div className="h-1.5 w-full rounded-sm bg-slate-300" />
-                    <div className="h-1.5 w-5/6 rounded-sm bg-slate-300" />
-                  </div>
-
-                  {/* Signature & Official Seal Box */}
-                  <div className="grid grid-cols-2 gap-2.5 pt-2">
-                    <div className="flex flex-col justify-end rounded border border-slate-200 bg-slate-50 p-2">
-                      <span
-                        className="font-serif text-base italic leading-none"
-                        style={{ color: drawColor }}
-                      >
-                        Alex Morgan
-                      </span>
-                      <div className="mt-1 h-px w-full bg-slate-400" />
-                      <span className="mt-0.5 pt-mono text-[0.75rem] text-slate-400">SIGNATURE</span>
-                    </div>
-                    <div className="flex items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 p-2">
-                      <div
-                        className="flex h-11 w-11 items-center justify-center rounded-full border-2 pt-mono text-[0.75rem] font-extrabold"
-                        style={{
-                          borderColor: typeColor === '#111827' ? '#DC2626' : typeColor,
-                          color: typeColor === '#111827' ? '#DC2626' : typeColor,
-                        }}
-                      >
-                        SEAL
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <PdfSignaturePreview
+                drawColor={drawColor}
+                typeColor={typeColor}
+              />
 
               <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{copy.dropTitle}</span>

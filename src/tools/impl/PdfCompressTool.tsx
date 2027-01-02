@@ -20,6 +20,7 @@ import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
+import { PdfCompressPreview } from '#/tools/pdf/PdfCompressPreview'
 import { PdfPasswordGate } from '#/tools/pdf/PdfPasswordGate'
 import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
 import {
@@ -366,26 +367,10 @@ export function PdfCompressTool() {
                   LOSSLESS · DPI · JPEG
                 </span>
               </div>
-              <div
-                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                <div className="my-auto flex items-center justify-center gap-4">
-                  <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 text-center">
-                    <div className="pt-mono text-[0.75rem] text-[var(--pt-ink-muted)]">INPUT</div>
-                    <div className="pt-mono text-lg font-extrabold text-[var(--pt-ink)]">8.4 MB</div>
-                  </div>
-                  <Gauge className="h-6 w-6 text-[var(--pt-accent)]" />
-                  <div className="rounded-lg border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] px-4 py-3 text-center">
-                    <div className="pt-mono text-[0.75rem] text-[var(--pt-accent)]">OUTPUT</div>
-                    <div className="pt-mono text-lg font-extrabold text-[var(--pt-accent)]">1.6 MB</div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  <span className="truncate">{c.dropTitle}</span>
-                  <span className="shrink-0 font-semibold text-[var(--pt-accent)]">{c.pickPdf} →</span>
-                </div>
-              </div>
+              <PdfCompressPreview
+                dropTitle={c.dropTitle}
+                pickPdf={c.pickPdf}
+              />
             </button>
 
             <div className="flex flex-col items-center gap-2 px-1">

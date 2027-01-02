@@ -22,6 +22,7 @@ import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
 import { useRelayedFiles } from '#/tools/omni/payloadRelay'
 import { PdfRelayBar, createPdfFileFromBytes } from '#/tools/pdf/PdfRelayBar'
+import { PdfSplitterPreview } from '#/tools/pdf/PdfSplitterPreview'
 import { extractTopLevelOutlines, type PdfOutlineEntry } from '#/tools/pdf/pdfOutlineUtils'
 import {
   buildPdfZipArchive,
@@ -681,66 +682,14 @@ export function PdfSplitterTool() {
                 </span>
               </div>
 
-              <div
-                className="flex aspect-[16/10] w-full flex-col justify-between border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                {/* 6 miniature pages reacting live to mode */}
-                <div className="grid flex-1 grid-cols-6 items-center gap-2">
-                  {[1, 2, 3, 4, 5, 6].map((p) => {
-                    const isPicked =
-                      mode !== 'extract' || p === 1 || p === 2 || p === 3 || p === 5
-                    const groupIdx =
-                      mode === 'every-n'
-                        ? Math.floor((p - 1) / Math.max(1, everyN))
-                        : mode === 'burst'
-                          ? p - 1
-                          : 0
-                    const showCutBefore =
-                      p > 1 &&
-                      ((mode === 'burst') ||
-                        (mode === 'every-n' && (p - 1) % Math.max(1, everyN) === 0))
-
-                    return (
-                      <div key={p} className="relative flex flex-col items-center gap-1">
-                        {showCutBefore && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute -left-1.5 inset-y-0 border-l-2 border-dashed border-[var(--pt-accent)]"
-                          />
-                        )}
-                        <div
-                          className={`flex aspect-[3/4] w-full flex-col justify-between rounded border p-1.5 transition-all ${
-                            isPicked
-                              ? 'border-[var(--pt-accent)] bg-[var(--pt-surface)] shadow-sm'
-                              : 'border-[var(--pt-border)] bg-[var(--pt-surface)]/50 opacity-45'
-                          }`}
-                        >
-                          <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-ink-muted)]">
-                            P{p}
-                          </span>
-                          <div className="space-y-1">
-                            <div className="h-1 w-full rounded-sm bg-[var(--pt-border-strong)]" />
-                            <div className="h-1 w-3/4 rounded-sm bg-[var(--pt-border)]" />
-                          </div>
-                          {mode !== 'extract' && (
-                            <span className="pt-mono text-[0.75rem] font-bold text-[var(--pt-accent)]">
-                              #{groupIdx + 1}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
-                  <span className="truncate">{copy.dropTitle}</span>
-                  <span className="shrink-0 font-semibold text-[var(--pt-accent)]">
-                    {copy.pickPdf} →
-                  </span>
-                </div>
-              </div>
+              <PdfSplitterPreview
+                mode={
+                  mode === 'extract' || mode === 'burst' ? mode : 'every-n'
+                }
+                everyN={everyN}
+                dropTitle={copy.dropTitle}
+                pickPdf={copy.pickPdf}
+              />
             </button>
 
             {/* CENTER BUS */}

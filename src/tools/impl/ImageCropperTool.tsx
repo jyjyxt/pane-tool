@@ -9,6 +9,7 @@ import {
 } from '#/components/ui/Primitives'
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
+import { ImageCropperPreview } from '#/tools/image/ImageCropperPreview'
 import { CheckerboardStage, ImageDropzone } from '#/tools/image/ImageDropzone'
 import {
   ImageFormatPicker,
@@ -354,8 +355,6 @@ export function ImageCropperTool() {
     sampleUrl: '/demo/tools/resizer-studio.webp',
   })
 
-  const previewAspectRatio = ASPECT_MAP[aspect] ?? 4 / 3
-
   return (
     <div
       className="relative flex flex-1 flex-col gap-4"
@@ -405,39 +404,11 @@ export function ImageCropperTool() {
                 </span>
               </div>
 
-              <div
-                className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border border-white/10 bg-[#141720] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                <img
-                  src="/demo/tools/resizer-studio.webp"
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-                />
-                {/* Live morphing rule-of-thirds frame */}
-                <div
-                  className="relative flex max-h-full max-w-full items-center justify-center overflow-hidden border-2 border-[var(--pt-accent)] shadow-[0_0_0_9999px_rgba(12,15,22,0.42)] transition-all duration-200"
-                  style={{
-                    aspectRatio: `${previewAspectRatio}`,
-                    height: previewAspectRatio >= 1 ? '76%' : '88%',
-                    borderRadius: circleMask ? '9999px' : '2px',
-                  }}
-                >
-                  <img
-                    src="/demo/tools/resizer-studio.webp"
-                    alt=""
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                  />
-                  <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-45">
-                    {Array.from({ length: 9 }).map((_, idx) => (
-                      <div key={idx} className="border border-white/50" />
-                    ))}
-                  </div>
-                  <span className="z-10 rounded bg-black/70 px-2 py-0.5 pt-mono text-[0.75rem] font-bold text-white">
-                    {circleMask ? '1:1 ●' : aspect === 'free' ? copy.aspectFree : aspect}
-                  </span>
-                </div>
-              </div>
+              <ImageCropperPreview
+                aspect={aspect}
+                circleMask={circleMask}
+                aspectFreeLabel={copy.aspectFree}
+              />
 
               <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span className="truncate">{stage.stageCopy.dropOrPasteHint}</span>

@@ -21,6 +21,7 @@ import {
 import { useLocalizedCopy } from '#/i18n/I18nProvider'
 import type { LocaleId } from '#/i18n/types'
 import { downloadBlob } from '#/lib/download'
+import { AudioWaveformTrimmerPreview } from '#/tools/audio/AudioWaveformTrimmerPreview'
 import { useAudioStageInput } from '#/tools/audio/useAudioStageInput'
 
 function formatTime(sec: number): string {
@@ -310,11 +311,6 @@ const COPY: Record<
     errEmptyOutput: '出力する音声が残っていません。選択範囲を狭めるか「中抜きモード」をオフにしてください。',
   },
 }
-
-const DECK_PREVIEW_BARS = [
-  0.22, 0.36, 0.54, 0.42, 0.68, 0.82, 0.58, 0.74, 0.92, 0.64, 0.48, 0.86, 0.95, 0.72, 0.6, 0.88,
-  0.76, 0.52, 0.66, 0.84, 0.7, 0.44, 0.58, 0.38, 0.28, 0.2,
-]
 
 export function AudioWaveformTrimmerTool() {
   const copy = useLocalizedCopy(COPY)
@@ -739,47 +735,14 @@ export function AudioWaveformTrimmerTool() {
                 </span>
               </div>
 
-              <div
-                className="flex aspect-[16/10] w-full flex-col justify-between border border-white/10 bg-[#12151e] p-4"
-                style={{ borderRadius: 'var(--pt-radius-input)' }}
-              >
-                <div className="flex w-full items-center justify-between pt-mono text-[0.75rem] text-white/55">
-                  <span>
-                    FADE {fadeInSec.toFixed(1)}s / {fadeOutSec.toFixed(1)}s
-                  </span>
-                  <span>
-                    {gainDb > 0 ? `+${gainDb}` : gainDb} dB{normalize ? ' · NORM' : ''}
-                  </span>
-                </div>
-
-                <div className="relative flex h-20 w-full items-center justify-between gap-1 px-2">
-                  <div
-                    className={`pointer-events-none absolute inset-y-0 left-[18%] right-[18%] border-x-2 ${
-                      invertKeep
-                        ? 'border-red-500 bg-red-500/15'
-                        : 'border-[var(--pt-accent)] bg-[var(--pt-accent)]/15'
-                    }`}
-                  />
-                  {DECK_PREVIEW_BARS.map((amp, i) => {
-                    const inSel = i >= 5 && i <= 20
-                    const active = invertKeep ? !inSel : inSel
-                    return (
-                      <span
-                        key={i}
-                        className="w-1.5 rounded-full transition-colors"
-                        style={{
-                          height: `${Math.round(amp * 100)}%`,
-                          backgroundColor: active ? 'var(--pt-accent)' : 'rgba(255,255,255,0.24)',
-                        }}
-                      />
-                    )
-                  })}
-                </div>
-
-                <div className="text-center pt-mono text-[0.75rem] text-white/60">
-                  {stage.stageCopy.dropHint}
-                </div>
-              </div>
+              <AudioWaveformTrimmerPreview
+                invertKeep={invertKeep}
+                fadeInSec={fadeInSec}
+                fadeOutSec={fadeOutSec}
+                gainDb={gainDb}
+                normalize={normalize}
+                dropHint={stage.stageCopy.dropHint}
+              />
 
               <div className="mt-3 flex items-center justify-between pt-mono text-xs text-[var(--pt-ink-muted)]">
                 <span>16-BIT PCM WAV · FADE & GAIN</span>

@@ -62,6 +62,34 @@ export const SHOWCASE_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const CURVE_X_EASE = 'cubic-bezier(0.25, 0.9, 0.3, 1.03)'
 const CURVE_Y_EASE = 'cubic-bezier(0.55, 0, 0.2, 1)'
 
+export function lerp(from: number, to: number, t: number): number {
+  return from + (to - from) * t
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3)
+}
+
+export async function tween(
+  scene: ShowcaseScene,
+  durationMs: number,
+  onUpdate: (progress: number) => void,
+  easing: (t: number) => number = easeOutCubic,
+): Promise<void> {
+  if (durationMs <= 0) {
+    onUpdate(easing(1))
+    return
+  }
+  const start = performance.now()
+  for (;;) {
+    const raw = Math.min(1, (performance.now() - start) / durationMs)
+    onUpdate(easing(raw))
+    if (raw >= 1) return
+    await new Promise<number>((resolve) => window.requestAnimationFrame(resolve))
+    await scene.wait(0)
+  }
+}
+
 const CURSOR_SCALE = 26 / 24
 const HOTSPOTS: Record<ShowcaseCursorKind, ShowcasePoint> = {
   arrow: { x: 5, y: 3 },
