@@ -497,7 +497,6 @@ export function ToolWorkspace({
 
   return (
     <div
-      data-pt-tool-workspace="true"
       className={splitOpen ? 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start' : 'space-y-3 sm:space-y-4'}
     >
       <div

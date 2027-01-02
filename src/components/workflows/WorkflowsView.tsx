@@ -602,7 +602,7 @@ export function WorkflowsView({
       <div className="pt-top-rule" />
 
       {/* Compact Header */}
-      <header className="pt-panel px-3.5 py-3 sm:px-5 sm:py-3.5">
+      <header data-pt-tool-panel="true" className="pt-panel px-3.5 py-3 sm:px-5 sm:py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="pt-icon-box flex h-10 w-10 shrink-0 items-center justify-center">
@@ -684,7 +684,7 @@ export function WorkflowsView({
       {/* STATE 1: Clean Centered Empty Landing Stage */}
       {!source ? (
         <section className="space-y-4">
-          <div className="pt-panel p-5 sm:p-7">
+          <div data-pt-tool-panel="true" className="pt-panel p-5 sm:p-7">
             <div
               onClick={() => fileInputRef.current?.click()}
               role="button"
@@ -866,7 +866,7 @@ export function WorkflowsView({
         /* STATE 2: Active One-Screen Batch Workspace */
         <section className="space-y-4">
           {/* Compact Preset Pill Strip + Add/Clear */}
-          <div className="pt-panel flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
+          <div data-pt-tool-panel="true" className="pt-panel flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {BUILTIN_RECIPE_PRESETS.map((preset) => {
                 const pCopy = preset.copy[locale]
@@ -962,7 +962,7 @@ export function WorkflowsView({
 
             {/* Right Column: Sticky Live Preview + Unified Export + Batch Filmstrip */}
             <div className="space-y-3.5 xl:sticky xl:top-20">
-              <div className="pt-panel overflow-hidden">
+              <div data-pt-tool-panel="true" className="pt-panel overflow-hidden">
                 {/* Single-row Telemetry + Primary Export Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--pt-border-subtle)] px-3.5 py-2.5">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">

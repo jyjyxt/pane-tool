@@ -1464,6 +1464,7 @@ export function ChatScreenshotRedactTool() {
             onDragOver={handleDropDragOver}
             onDragLeave={handleDropDragLeave}
             onDrop={handleDropFileOrDemo}
+            data-pt-tool-panel="true"
             className={cn(
               'pt-panel relative overflow-hidden rounded-2xl p-4 transition-all sm:p-5',
               isDropActive && 'pt-chat-drop-active border-[var(--pt-accent)]',
@@ -1679,7 +1680,7 @@ export function ChatScreenshotRedactTool() {
           className={cn('space-y-4', isDropActive && 'rounded-2xl ring-2 ring-[var(--pt-accent)]')}
         >
           {/* Top Compact Command Bar */}
-          <div className="pt-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+          <div data-pt-tool-panel="true" className="pt-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
             {/* Platform Switcher Pills */}
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-alt)] p-0.5">
@@ -2080,7 +2081,7 @@ export function ChatScreenshotRedactTool() {
 
             {/* RIGHT: Inspector & Style Studio Dock */}
             <div className="space-y-4 lg:sticky lg:top-4">
-              <div className="pt-panel overflow-hidden rounded-2xl">
+              <div data-pt-tool-panel="true" className="pt-panel overflow-hidden rounded-2xl">
                 {/* Inspector Tabs */}
                 <div className="grid grid-cols-3 border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)]/60 p-1">
                   {(
@@ -2437,7 +2438,7 @@ export function ChatScreenshotRedactTool() {
               </div>
 
               {/* Clean Export Panel */}
-              <div className="pt-panel space-y-3 rounded-2xl p-4">
+              <div data-pt-tool-panel="true" className="pt-panel space-y-3 rounded-2xl p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--pt-ink)]">
                     {t.formatLabel}

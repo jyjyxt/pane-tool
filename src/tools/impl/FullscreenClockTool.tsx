@@ -1568,6 +1568,7 @@ export function FullscreenClockTool() {
                 }
               : undefined
           }
+          data-pt-tool-panel={!fullscreen.isFullscreen ? 'true' : undefined}
           className={cn(
             fullscreen.isFullscreen
               ? isFullBleedStyle

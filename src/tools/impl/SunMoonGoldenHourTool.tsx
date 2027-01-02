@@ -1319,7 +1319,7 @@ export function SunMoonGoldenHourTool() {
       </ToolPanel>
 
       {/* Expandable Full Twilight Schedule (keeps primary stage inside desktop first screen) */}
-      <section className="pt-panel overflow-hidden">
+      <section data-pt-tool-panel="true" className="pt-panel overflow-hidden">
         <button
           type="button"
           aria-expanded={twilightOpen}

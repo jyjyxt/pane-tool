@@ -460,6 +460,7 @@ export function OmniEntryBanner() {
   return (
     <div
       data-pt-dropzone="omni-desk"
+      data-pt-tool-panel="true"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -486,7 +487,7 @@ export function OmniEntryBanner() {
       )}
 
       {/* Top Instrument Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] bg-[var(--pt-surface-alt)] px-3.5 py-2 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:border-b sm:border-[var(--pt-border-subtle)] sm:bg-[var(--pt-surface-alt)] sm:px-4 sm:py-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
             className="inline-flex shrink-0 items-center gap-1 bg-[var(--pt-accent)] px-2 py-0.5 pt-mono text-[0.75rem] font-bold tracking-wider text-[var(--pt-accent-ink)] uppercase"
@@ -544,7 +545,7 @@ export function OmniEntryBanner() {
       </div>
 
       {/* Spacious Multi-Line Workbench Pad */}
-      <div className="p-3 sm:p-3.5">
+      <div className="py-1 sm:p-3.5">
         <textarea
           ref={textareaRef}
           rows={4}
@@ -635,7 +636,7 @@ export function OmniEntryBanner() {
 
       {/* Inline Live Results Drawer */}
       {hasActiveResult && (
-        <div className="border-t border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] p-3.5 sm:p-4">
+        <div className="mt-2 border-t border-[var(--pt-border)] pt-3 sm:mt-0 sm:bg-[var(--pt-surface-elevated)] sm:p-4">
           {fileDetection ? (
             <OmniFileResultCard
               detection={fileDetection}

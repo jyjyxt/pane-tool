@@ -929,6 +929,7 @@ export function ConverterRotaryDial({
         onDragOver={handleStageDragOver}
         onDragLeave={handleStageDragLeave}
         onDrop={(e) => extractIncomingDrop(e)}
+        data-pt-tool-panel="true"
         className={`pt-panel space-y-3 p-3.5 transition-colors ${
           isDragOverStage ? 'border-[var(--pt-accent)]' : ''
         }`}
@@ -1068,6 +1069,7 @@ export function ConverterRotaryDial({
       onDragOver={handleStageDragOver}
       onDragLeave={handleStageDragLeave}
       onDrop={(e) => extractIncomingDrop(e)}
+      data-pt-tool-panel="true"
       className="pt-panel @container space-y-3.5 overflow-hidden p-3.5 sm:p-4"
     >
       {renderHiddenFileInput}

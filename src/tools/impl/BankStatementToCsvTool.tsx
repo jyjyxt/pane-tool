@@ -2051,7 +2051,7 @@ export function BankStatementToCsvTool() {
           {/* ====================================================================
               LOADED WORKSPACE: Compact Collapsed File Bar + Actions
              ==================================================================== */}
-          <div className="pt-panel p-3 sm:px-4 sm:py-3">
+          <div data-pt-tool-panel="true" className="pt-panel p-3 sm:px-4 sm:py-3">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               {/* Collapsed Statement Chips */}
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">

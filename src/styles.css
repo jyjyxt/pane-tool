@@ -116,12 +116,12 @@ select,
   }
 }
 
-/* Mobile (< sm): flatten outer ToolPanels inside tool workspaces so narrow screens
-   don't waste width on redundant card borders and double horizontal padding
-   (<main> already provides px-3). Dark contrast panels (.pt-panel-dark) and
-   desktop/tablet (>= 640px) themes stay untouched. */
+/* Mobile (< sm): flatten outer ToolPanels across tool workspaces, Omni Desk, and
+   standalone pages so narrow screens don't waste width on redundant card borders
+   and double horizontal padding (<main> already provides px-3). Dark contrast
+   panels (.pt-panel-dark), catalog cards, and tablet/desktop (>= 640px) stay intact. */
 @media (max-width: 639px) {
-  [data-theme][data-color-mode] [data-pt-tool-workspace='true'] [data-pt-tool-panel='true'] {
+  [data-theme][data-color-mode] .pt-main-canvas [data-pt-tool-panel='true'] {
     background-color: transparent;
     background-image: none;
     border-width: 0;
@@ -131,18 +131,18 @@ select,
     padding-right: 0;
   }
 
-  [data-theme][data-color-mode] [data-pt-tool-workspace='true'] [data-pt-tool-panel='true']::before,
-  [data-theme][data-color-mode] [data-pt-tool-workspace='true'] [data-pt-tool-panel='true']::after {
+  [data-theme][data-color-mode] .pt-main-canvas [data-pt-tool-panel='true']::before,
+  [data-theme][data-color-mode] .pt-main-canvas [data-pt-tool-panel='true']::after {
     display: none;
   }
 
-  [data-theme][data-color-mode] [data-pt-tool-workspace='true'] header[data-pt-tool-panel='true'] {
+  [data-theme][data-color-mode] .pt-main-canvas header[data-pt-tool-panel='true'] {
     padding-top: 0.25rem;
     padding-bottom: 0.625rem;
     border-bottom: 1px solid var(--pt-border-subtle);
   }
 
-  [data-theme][data-color-mode] [data-pt-tool-workspace='true'] [data-pt-tool-panel='true'] + [data-pt-tool-panel='true'] {
+  [data-theme][data-color-mode] .pt-main-canvas [data-pt-tool-panel='true'] + [data-pt-tool-panel='true'] {
     border-top: 1px solid var(--pt-border-subtle);
     padding-top: 1rem;
   }

@@ -2303,7 +2303,7 @@ export function QrCodeTool() {
       />
 
       {/* Top Curated QR Art Presets + Surprise Me Ribbon */}
-      <div className="pt-panel rounded-2xl px-4 py-3">
+      <div data-pt-tool-panel="true" className="pt-panel rounded-2xl px-4 py-3">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--pt-ink-soft)] uppercase">
             <Sparkles className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
@@ -2363,7 +2363,7 @@ export function QrCodeTool() {
       {/* Main 2-Column Interactive Studio */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(350px,0.88fr)] lg:items-start">
         {/* LEFT: Always-Visible Quick Content Bar + 3-Tab Designer Console */}
-        <div className="pt-panel overflow-hidden rounded-2xl">
+        <div data-pt-tool-panel="true" className="pt-panel overflow-hidden rounded-2xl">
           {/* Quick Content / Link Bar (supports direct QR image drop or 1-click import) */}
           <div
             onDragOver={(e) => {
