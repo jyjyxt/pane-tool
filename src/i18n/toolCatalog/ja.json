@@ -1225,13 +1225,15 @@
     ]
   },
   "markdown-live-editor": {
-    "name": "Markdown リアルタイムプレビュー & HTML 出力",
-    "shortName": "Markdown 編集",
-    "description": "GFM テーブル・チェックリスト・コードブロック対応の 2ペイン Markdown エディタ。HTML 変換や .md/.html 保存も可能。",
+    "name": "Markdown → X Articles・WeChat 記事変換",
+    "shortName": "MD → X / 記事",
+    "description": "Markdown を X Articles・WeChat 公式アカウント（6 種のインラインテーマ＋脚注）・Notion へそのまま貼り付けられるリッチテキストに変換します。",
     "keywords": [
       "markdown",
-      "マークダウン",
-      "プレビュー",
+      "x articles",
+      "wechat",
+      "マークダウン変換",
+      "リッチテキスト",
       "html変換",
       "エディタ"
     ]

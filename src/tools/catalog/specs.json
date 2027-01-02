@@ -7020,24 +7020,27 @@
   {
     "id": "markdown-live-editor",
     "code": "F-04",
-    "name": "Markdown Live Editor & HTML Exporter",
-    "shortName": "Markdown Live",
-    "description": "Split-pane Markdown editor with live GFM tables, checklists, code blocks, reading-time metrics, and .md / .html export.",
+    "name": "Markdown to X Articles & WeChat Formatter",
+    "shortName": "MD → X / WeChat",
+    "description": "Convert Markdown into paste-ready rich text for X Articles, WeChat Official Accounts (6 inline-CSS themes, footnotes, mobile preview), Notion, and HTML.",
     "category": "text",
     "keywords": [
       "markdown",
+      "markdown to x articles",
+      "markdown to wechat",
+      "md2wechat",
+      "markdown to rich text",
+      "wechat html formatter",
       "md editor",
-      "markdown preview",
       "markdown to html",
-      "gfm",
-      "readme",
-      "writer"
+      "gfm"
     ],
     "iconName": "file-text",
     "featured": true,
     "engineId": "markdown-live-editor",
     "seo": {
-      "titleOverride": "Online Markdown Editor & HTML Live Preview | PaneTool"
+      "titleOverride": "Markdown to X Articles & WeChat Formatter | PaneTool",
+      "descriptionOverride": "Convert Markdown into paste-ready rich text for X Articles, WeChat Official Accounts (6 inline-CSS themes + footnotes), Notion, and HTML. 100% local."
     }
   },
   {

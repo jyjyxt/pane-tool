@@ -505,9 +505,9 @@
     "description": "Parse any browser or crawler User-Agent string into browser, engine, OS, device class, and inspect your live browser environment."
   },
   "markdown-live-editor": {
-    "name": "Markdown Live Editor & HTML Exporter",
-    "shortName": "Markdown Live",
-    "description": "Split-pane Markdown editor with live GFM tables, checklists, code blocks, reading-time metrics, and .md / .html export."
+    "name": "Markdown to X Articles & WeChat Formatter",
+    "shortName": "MD → X / WeChat",
+    "description": "Convert Markdown into paste-ready rich text for X Articles, WeChat Official Accounts (6 inline-CSS themes, footnotes, mobile preview), Notion, and HTML."
   },
   "text-line-tools": {
     "name": "Text Line Deduplicator, Sorter & Filter",

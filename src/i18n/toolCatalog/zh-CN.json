@@ -1352,16 +1352,19 @@
     ]
   },
   "markdown-live-editor": {
-    "name": "Markdown 实时双栏预览与 HTML 导出",
-    "shortName": "Markdown 预览",
-    "description": "本地双栏 Markdown 编辑器，支持 GFM 表格、待办勾选、代码块实时渲染、字数/阅读时长统计及 .md / .html 导出。",
+    "name": "Markdown 转 X 文章与微信公众号排版",
+    "shortName": "MD 转公众号/X",
+    "description": "一键将 Markdown 转为可直接粘贴到 X Articles、微信公众号（6 套内联主题、外链脚注、手机预览）、飞书与 Notion 的富文本，同时支持 HTML 导出。",
     "keywords": [
-      "markdown",
-      "md编辑器",
-      "markdown预览",
-      "markdown转html",
-      "写作",
-      "readme"
+      "markdown转公众号",
+      "markdown转微信",
+      "md2wechat",
+      "markdown转x文章",
+      "x articles排版",
+      "微信公众号排版",
+      "markdown富文本",
+      "markdown编辑器",
+      "markdown转html"
     ]
   },
   "text-line-tools": {
