@@ -35,6 +35,7 @@ export function ToolPanel({
 
   return (
     <section
+      data-pt-tool-panel={!dark ? 'true' : undefined}
       className={cn(
         dark ? 'pt-panel-dark' : 'pt-panel',
         'min-w-0 px-3 py-3.5 sm:p-5',

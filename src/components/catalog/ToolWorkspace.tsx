@@ -496,15 +496,19 @@ export function ToolWorkspace({
     !splitOpen && DESKTOP_VIEWPORT_STAGE_TOOL_IDS.has(tool.id)
 
   return (
-    <div className={splitOpen ? 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start' : 'space-y-4'}>
+    <div
+      data-pt-tool-workspace="true"
+      className={splitOpen ? 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start' : 'space-y-3 sm:space-y-4'}
+    >
       <div
         data-pt-split-pane={splitOpen ? 'true' : undefined}
-        className="min-w-0 space-y-4"
+        className="min-w-0 space-y-3 sm:space-y-4"
       >
         {/* Theme-styled Top Rule */}
         <div className="pt-top-rule" />
 
         <header
+          data-pt-tool-panel="true"
           className={cn(
             'pt-panel px-3 py-2.5 sm:px-5',
             splitOpen ? 'sm:py-3' : 'sm:py-3 lg:py-2.5',
@@ -723,7 +727,7 @@ export function ToolWorkspace({
         {/* Related Tools (below Co-Creation / 一起打磨 to maximize above-the-fold tool space) */}
         {!splitOpen && visibleRelatedTools.length > 0 && (
           <section aria-label={relatedSectionTitle}>
-            <div className="pt-panel px-3 py-3 sm:px-5 sm:py-4">
+            <div data-pt-tool-panel="true" className="pt-panel px-3 py-3 sm:px-5 sm:py-4">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="pt-label">{relatedSectionTitle}</span>
                 <Link

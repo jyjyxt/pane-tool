@@ -692,17 +692,16 @@ export function MarkdownEditorTool() {
             }
           }}
           className={cn(
-            'flex min-h-[420px] flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] transition-colors lg:h-[calc(100svh-17.5rem)] lg:min-h-[560px]',
+            'flex min-h-[300px] flex-col overflow-hidden rounded-[var(--pt-radius-input)] border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] transition-colors sm:min-h-[420px] lg:h-[calc(100svh-17.5rem)] lg:min-h-[560px]',
             dragOver && 'border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent)]/25',
           )}
-          style={{ borderRadius: 'var(--pt-radius-input)' }}
         >
           <textarea
             value={markdown}
             onChange={(e) => setMarkdown(e.target.value)}
             placeholder={copy.placeholder}
             spellCheck={false}
-            className="pt-mono w-full flex-1 resize-none bg-transparent p-5 text-sm leading-7 text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-muted)] focus:outline-none"
+            className="pt-mono w-full flex-1 resize-none bg-transparent p-3.5 text-sm leading-7 text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-muted)] focus:outline-none sm:p-5"
           />
 
           <div className="flex items-center justify-between border-t border-[var(--pt-border)] px-3.5 py-2 text-[0.75rem] text-[var(--pt-ink-muted)]">
@@ -726,13 +725,12 @@ export function MarkdownEditorTool() {
           </div>
         </div>
 
-        {/* Right: Clean destination preview sheet (harmonized with PaneTool theme surface) */}
+        {/* Right: Clean destination preview sheet (borderless on mobile to avoid double padding) */}
         <div
-          className="flex min-h-[420px] flex-col overflow-hidden border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] text-[var(--pt-ink)] lg:h-[calc(100svh-17.5rem)] lg:min-h-[560px]"
-          style={{ borderRadius: 'var(--pt-radius-input)' }}
+          className="flex min-h-[340px] flex-col overflow-hidden border-t border-[var(--pt-border)] pt-3 text-[var(--pt-ink)] sm:min-h-[420px] sm:rounded-[var(--pt-radius-input)] sm:border sm:bg-[var(--pt-surface-elevated)] sm:pt-0 lg:h-[calc(100svh-17.5rem)] lg:min-h-[560px]"
         >
           {target === 'wechat' && (
-            <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--pt-border)] bg-[var(--pt-surface-alt)] px-3 py-1.5">
+            <div className="flex items-center gap-1 overflow-x-auto pb-2 sm:border-b sm:border-[var(--pt-border)] sm:bg-[var(--pt-surface-alt)] sm:px-3 sm:py-1.5">
               {WECHAT_THEMES.map((t) => {
                 const active = wechatTheme === t.id
                 return (
@@ -761,11 +759,13 @@ export function MarkdownEditorTool() {
           <div
             className={cn(
               'flex-1 overflow-auto',
-              target === 'wechat' ? 'bg-[var(--pt-surface-alt)] p-4 sm:p-5' : 'p-6',
+              target === 'wechat'
+                ? 'py-2 sm:bg-[var(--pt-surface-alt)] sm:p-5'
+                : 'py-2 sm:p-6',
             )}
           >
             {!hasContent ? (
-              <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-3 text-center">
+              <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 text-center sm:min-h-[420px]">
                 <button
                   type="button"
                   onClick={() => setMarkdown(SAMPLE_MD[locale])}
@@ -775,7 +775,7 @@ export function MarkdownEditorTool() {
                 </button>
               </div>
             ) : target === 'wechat' ? (
-              <article className="mx-auto max-w-[440px] rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-elevated)] px-6 py-7">
+              <article className="sm:mx-auto sm:max-w-[440px] sm:rounded-xl sm:border sm:border-[var(--pt-border)] sm:bg-[var(--pt-surface-elevated)] sm:px-6 sm:py-7">
                 {showSplitTitle && rendered.extractedTitle && (
                   <header className="mb-5 flex items-start justify-between gap-2 border-b border-[var(--pt-border)] pb-4">
                     <div className="text-[20px] font-bold leading-snug text-[var(--pt-ink)]">
