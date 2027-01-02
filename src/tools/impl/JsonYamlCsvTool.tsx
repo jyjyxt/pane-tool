@@ -199,6 +199,7 @@ export function JsonYamlCsvTool() {
 
   return (
     <ToolPanel
+      className="flex flex-1 flex-col"
       eyebrow={copy.eyebrow}
       title={copy.title}
       actions={
@@ -212,7 +213,7 @@ export function JsonYamlCsvTool() {
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="flex flex-1 flex-col gap-4">
         <div className="max-w-xs">
           <ToolField label={copy.direction}>
             <ToolSelect
@@ -226,25 +227,26 @@ export function JsonYamlCsvTool() {
           </ToolField>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ToolField label={copy.source}>
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+          <ToolField label={copy.source} className="lg:min-h-0">
             <ToolTextarea
               rows={12}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={SAMPLES[mode]}
+              className="lg:flex-1 lg:min-h-[360px] lg:resize-none"
             />
           </ToolField>
 
-          <ToolField label={copy.convertedOutput}>
+          <ToolField label={copy.convertedOutput} className="lg:min-h-0">
             {result.error ? (
-              <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs text-[var(--pt-danger)]">
+              <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs text-[var(--pt-danger)] lg:flex-1">
                 {result.error}
               </div>
             ) : (
               <CodeOutput
                 value={result.output}
-                className="max-h-[320px] min-h-[272px] overflow-y-auto"
+                className="min-h-[272px] overflow-y-auto lg:flex-1 lg:min-h-[360px] lg:max-h-[calc(100svh-22rem)]"
               />
             )}
           </ToolField>

@@ -362,8 +362,9 @@ export function FullwidthHalfwidthTool() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-1 flex-col">
       <ToolPanel
+        className="flex flex-1 flex-col"
         eyebrow={copy.eyebrow}
         title={copy.title}
         actions={
@@ -387,7 +388,7 @@ export function FullwidthHalfwidthTool() {
           </div>
         }
       >
-        <div className="space-y-4">
+        <div className="flex flex-1 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
               <ToolButton
@@ -477,26 +478,27 @@ export function FullwidthHalfwidthTool() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ToolField label={copy.inputLabel}>
+          <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+            <ToolField label={copy.inputLabel} className="lg:min-h-0">
               <ToolTextarea
                 rows={8}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={SAMPLE_TEXT}
-                className="pt-mono text-sm"
+                className="pt-mono text-sm lg:flex-1 lg:min-h-[300px] lg:resize-none"
               />
             </ToolField>
 
             <ToolField
               label={copy.outputLabel}
+              className="lg:min-h-0"
               actions={<CopyButton value={output} />}
             >
               <ToolTextarea
                 rows={8}
                 readOnly
                 value={output}
-                className="pt-mono text-sm"
+                className="pt-mono text-sm lg:flex-1 lg:min-h-[300px] lg:resize-none"
               />
             </ToolField>
           </div>

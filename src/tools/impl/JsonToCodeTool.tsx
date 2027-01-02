@@ -588,8 +588,9 @@ export function JsonToCodeTool() {
   }, [input, lang, rootName])
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col">
       <ToolPanel
+        className="flex flex-1 flex-col"
         eyebrow={copy.eyebrow}
         title={copy.title}
         actions={
@@ -630,17 +631,21 @@ export function JsonToCodeTool() {
           </p>
         )}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ToolField label={copy.inputLabel}>
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+          <ToolField label={copy.inputLabel} className="lg:min-h-0">
             <ToolTextarea
-              rows={14}
+              rows={12}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={SAMPLE_JSON}
+              className="lg:flex-1 lg:min-h-[360px] lg:resize-none"
             />
           </ToolField>
-          <ToolField label={copy.outputLabel}>
-            <CodeOutput value={result.code} className="min-h-[320px]" />
+          <ToolField label={copy.outputLabel} className="lg:min-h-0">
+            <CodeOutput
+              value={result.code}
+              className="min-h-[280px] overflow-y-auto lg:flex-1 lg:min-h-[360px] lg:max-h-[calc(100svh-22rem)]"
+            />
           </ToolField>
         </div>
       </ToolPanel>

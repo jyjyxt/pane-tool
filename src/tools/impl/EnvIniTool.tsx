@@ -378,8 +378,9 @@ export function EnvIniTool() {
   }, [parsedLeft, parsedRight])
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col">
       <ToolPanel
+        className="flex flex-1 flex-col"
         eyebrow={copy.eyebrow}
         title={copy.title}
         actions={
@@ -458,17 +459,21 @@ export function EnvIniTool() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <ToolField label={copy.envInputLabel}>
+            <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+              <ToolField label={copy.envInputLabel} className="lg:min-h-0">
                 <ToolTextarea
                   rows={12}
                   value={leftInput}
                   onChange={(e) => setLeftInput(e.target.value)}
                   placeholder={SAMPLE_ENV}
+                  className="lg:flex-1 lg:min-h-[320px] lg:resize-none"
                 />
               </ToolField>
-              <ToolField label={copy.outputLabel}>
-                <CodeOutput value={convertedOutput} className="min-h-[280px]" />
+              <ToolField label={copy.outputLabel} className="lg:min-h-0">
+                <CodeOutput
+                  value={convertedOutput}
+                  className="min-h-[280px] overflow-y-auto lg:flex-1 lg:min-h-[320px] lg:max-h-[calc(100svh-24rem)]"
+                />
               </ToolField>
             </div>
           </>

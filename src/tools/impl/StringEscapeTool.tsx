@@ -224,8 +224,9 @@ export function StringEscapeTool() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col">
       <ToolPanel
+        className="flex flex-1 flex-col"
         eyebrow={copy.eyebrow}
         title={copy.title}
         actions={
@@ -269,17 +270,21 @@ export function StringEscapeTool() {
           </ToolField>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ToolField label={copy.inputLabel}>
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+          <ToolField label={copy.inputLabel} className="lg:min-h-0">
             <ToolTextarea
               rows={9}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={SAMPLE_TEXT}
+              className="lg:flex-1 lg:min-h-[360px] lg:resize-none"
             />
           </ToolField>
-          <ToolField label={copy.outputLabel}>
-            <CodeOutput value={output} className="min-h-[212px]" />
+          <ToolField label={copy.outputLabel} className="lg:min-h-0">
+            <CodeOutput
+              value={output}
+              className="min-h-[212px] lg:flex-1 lg:min-h-[360px] lg:max-h-[calc(100svh-22rem)] lg:overflow-y-auto"
+            />
           </ToolField>
         </div>
       </ToolPanel>

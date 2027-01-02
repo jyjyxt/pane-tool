@@ -221,8 +221,9 @@ export function TextLineTools() {
   }, [input, dedupe, ignoreCase, trimLines, removeBlank, addNumbers, sortMode, filterText, filterMode, prefix, suffix, joiner])
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col">
       <ToolPanel
+        className="flex flex-1 flex-col"
         eyebrow={copy.eyebrow}
         title={copy.title}
         actions={
@@ -302,17 +303,21 @@ export function TextLineTools() {
           </ToolField>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ToolField label={copy.inputLabel}>
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+          <ToolField label={copy.inputLabel} className="lg:min-h-0">
             <ToolTextarea
               rows={12}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={SAMPLE_LINES}
+              className="lg:flex-1 lg:min-h-[300px] lg:resize-none"
             />
           </ToolField>
-          <ToolField label={copy.outputLabel}>
-            <CodeOutput value={result.output} className="min-h-[280px]" />
+          <ToolField label={copy.outputLabel} className="lg:min-h-0">
+            <CodeOutput
+              value={result.output}
+              className="min-h-[260px] overflow-y-auto lg:flex-1 lg:min-h-[300px] lg:max-h-[calc(100svh-26rem)]"
+            />
           </ToolField>
         </div>
       </ToolPanel>

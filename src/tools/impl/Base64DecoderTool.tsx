@@ -19,7 +19,6 @@ const DECODER_COPY: Record<
   LocaleId,
   {
     eyebrowDecode: string
-    titleDecode: string
     switchToEncoder: string
     loadSample: string
     clear: string
@@ -38,7 +37,6 @@ const DECODER_COPY: Record<
 > = {
   en: {
     eyebrowDecode: 'UTF-8 Decoder',
-    titleDecode: 'Base64 → Text',
     switchToEncoder: 'Go to Encoder',
     loadSample: 'Sample',
     clear: 'Clear',
@@ -56,7 +54,6 @@ const DECODER_COPY: Record<
   },
   'zh-CN': {
     eyebrowDecode: 'UTF-8 解码',
-    titleDecode: 'Base64 → 文本',
     switchToEncoder: '前往编码器',
     loadSample: '示例',
     clear: '清空',
@@ -74,7 +71,6 @@ const DECODER_COPY: Record<
   },
   ja: {
     eyebrowDecode: 'UTF-8 デコード',
-    titleDecode: 'Base64 → テキスト',
     switchToEncoder: 'エンコーダーへ',
     loadSample: 'サンプル',
     clear: 'クリア',
@@ -179,12 +175,21 @@ export function Base64DecoderTool() {
           : null
 
   return (
-    <div className="space-y-4">
-      <ToolPanel
-        eyebrow={copy.eyebrowDecode}
-        title={copy.titleDecode}
-        actions={
-          <>
+    <div className="flex flex-1 flex-col gap-3">
+      <ToolPanel className="flex flex-1 flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pt-border-subtle)] pb-3">
+          <div className="flex min-h-[26px] flex-wrap items-center gap-1.5">
+            {variantLabel && !result.error ? (
+              <>
+                <ToolBadge tone="accent">{variantLabel}</ToolBadge>
+                <ToolBadge tone="neutral">{copy.bytesBadge(result.byteLength)}</ToolBadge>
+                <ToolBadge tone="neutral">{copy.charsBadge(result.value.length)}</ToolBadge>
+              </>
+            ) : (
+              <span className="pt-label">{copy.eyebrowDecode}</span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/tools/$toolId"
               params={{ toolId: 'base64-encoder' }}
@@ -196,55 +201,49 @@ export function Base64DecoderTool() {
             <ToolButton variant="ghost" size="sm" onClick={() => setInput(SAMPLE_BASE64)}>
               {copy.loadSample}
             </ToolButton>
-            <ToolButton variant="ghost" size="sm" onClick={() => setInput('')}>
+            <ToolButton variant="ghost" size="sm" onClick={() => setInput('')} disabled={!input}>
               {copy.clear}
             </ToolButton>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          {variantLabel && !result.error && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ToolBadge tone="accent">{variantLabel}</ToolBadge>
-              <ToolBadge tone="neutral">{copy.bytesBadge(result.byteLength)}</ToolBadge>
-              <ToolBadge tone="neutral">{copy.charsBadge(result.value.length)}</ToolBadge>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ToolField label={copy.base64String}>
-              <ToolTextarea
-                rows={7}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={SAMPLE_BASE64}
-              />
-            </ToolField>
-
-            <ToolField label={copy.decodedText}>
-              {result.error ? (
-                <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] p-3 pt-mono text-xs text-[var(--pt-danger)]">
-                  {result.error}
-                </div>
-              ) : (
-                <CodeOutput value={result.value} className="min-h-[168px]" />
-              )}
-            </ToolField>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--pt-border-subtle)] pt-3 text-xs text-[var(--pt-ink-muted)]">
-            <FileSearch className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
-            <span>{copy.binaryTipPrefix}</span>
-            <Link
-              to="/tools/$toolId"
-              params={{ toolId: 'base64-file-inspector' }}
-              className="font-semibold text-[var(--pt-accent)] underline underline-offset-2 hover:opacity-80"
-            >
-              {copy.binaryTipLink}
-            </Link>
           </div>
         </div>
+
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+          <ToolField label={copy.base64String} className="lg:min-h-0">
+            <ToolTextarea
+              rows={8}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={SAMPLE_BASE64}
+              className="lg:flex-1 lg:min-h-[420px] lg:resize-none"
+            />
+          </ToolField>
+
+          <ToolField label={copy.decodedText} className="lg:min-h-0">
+            {result.error ? (
+              <div className="border border-[var(--pt-danger)] bg-[var(--pt-surface-elevated)] p-3.5 pt-mono text-xs text-[var(--pt-danger)] lg:flex-1">
+                {result.error}
+              </div>
+            ) : (
+              <CodeOutput
+                value={result.value}
+                className="min-h-[200px] lg:flex-1 lg:min-h-[420px] lg:max-h-[calc(100svh-20rem)] lg:overflow-y-auto"
+              />
+            )}
+          </ToolField>
+        </div>
       </ToolPanel>
+
+      <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-[var(--pt-ink-muted)]">
+        <FileSearch className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+        <span>{copy.binaryTipPrefix}</span>
+        <Link
+          to="/tools/$toolId"
+          params={{ toolId: 'base64-file-inspector' }}
+          className="font-semibold text-[var(--pt-accent)] underline underline-offset-2 hover:opacity-80"
+        >
+          {copy.binaryTipLink}
+        </Link>
+      </div>
     </div>
   )
 }

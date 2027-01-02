@@ -250,8 +250,9 @@ export function JsonFormatter() {
       parseState.inspection.duplicateKeys > 0)
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col">
       <ToolPanel
+        className="flex flex-1 flex-col"
         eyebrow={copy.eyebrow}
         title={copy.title}
         actions={
@@ -274,7 +275,7 @@ export function JsonFormatter() {
           </>
         }
       >
-        <div className="space-y-4">
+        <div className="flex flex-1 flex-col gap-4">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-44 max-w-full">
               <ToolField label={copy.indentation}>
@@ -337,22 +338,24 @@ export function JsonFormatter() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ToolField label={copy.rawInput}>
+          <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+            <ToolField label={copy.rawInput} className="lg:min-h-0">
               <ToolTextarea
                 ref={inputRef}
-                rows={14}
+                rows={12}
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
                 value={raw}
                 onChange={(e) => setRaw(e.target.value)}
                 placeholder={SAMPLE_JSON}
+                className="lg:flex-1 lg:min-h-[360px] lg:resize-none"
               />
             </ToolField>
 
             <ToolField
               label={copy.formattedOutput}
+              className="lg:min-h-0"
               actions={
                 parseState.error ? (
                   <ToolBadge tone="danger">{copy.invalidBadge}</ToolBadge>
@@ -410,7 +413,7 @@ export function JsonFormatter() {
                 <CodeOutput
                   value={formatted.output}
                   copyable={false}
-                  className="max-h-[380px] min-h-[316px] overflow-y-auto"
+                  className="min-h-[280px] overflow-y-auto lg:flex-1 lg:min-h-[360px] lg:max-h-[calc(100svh-22rem)]"
                 />
               )}
             </ToolField>
