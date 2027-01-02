@@ -22,6 +22,28 @@ const guide: LocalizedToolGuide = {
         value: 'Slide forward or backward in 15-minute steps to check exactly which markets will be open at any planned trade or release timestamp',
       },
     ],
+    steps: [
+      'Check live Open, Pre-Market, After-Hours, Lunch Break, and Closed countdown badges across 12 stock and Forex markets.',
+      'Switch the reference timezone (Local, New York, London, Tokyo, Hong Kong, or UTC) to read all trading hours in one frame.',
+      'Drag the ±12h time-shift scrubber to simulate any upcoming release or session overlap, or copy the schedule table.',
+    ],
+    faq: [
+      {
+        question: 'Does the US stock market timer automatically adjust for Daylight Saving Time (DST)?',
+        answer:
+          'Yes. Every exchange—including NYSE/NASDAQ, London, Frankfurt, and Sydney—uses native browser IANA timezone rules so summer and winter DST shifts update automatically.',
+      },
+      {
+        question: 'Are US pre-market, after-hours, and Asian stock exchange lunch breaks included?',
+        answer:
+          'Yes. NYSE/NASDAQ display pre-market (04:00–09:30 ET) and after-hours (16:00–20:00 ET) states, and Tokyo, Hong Kong, Shanghai/Shenzhen, and Singapore accurately reflect midday lunch breaks.',
+      },
+      {
+        question: 'How do I spot the London–New York Forex liquidity overlap?',
+        answer:
+          'Look at the 24-hour overlap density bar at the top—it highlights peak 30-minute buckets where Europe and US markets trade simultaneously.',
+      },
+    ],
   },
   'zh-CN': {
     summary:
@@ -44,6 +66,28 @@ const guide: LocalizedToolGuide = {
         value: '无需换算时差，拖动滑块即可模拟任意时刻全球各大市场的开闭市状态与参考时区时段表，并支持一键复制',
       },
     ],
+    steps: [
+      '直接查看美股、港股、A 股、日欧股市与四大外汇盘口的实时开市/休市/午休倒计时。',
+      '切换参考时区（本地、纽约、伦敦、东京、香港或 UTC），统一对照全球交易时间。',
+      '拖动 ±12 小时时间推演滑块预览任意时刻的开盘重叠窗口，并可一键复制时段表。',
+    ],
+    faq: [
+      {
+        question: '美股冬令时和夏令时切换会自动更新吗？',
+        answer:
+          '会的。所有交易所均按浏览器内置 IANA 时区规则实时换算，欧美与澳洲夏冬令时切换无需手动调整。',
+      },
+      {
+        question: '支持显示美股盘前盘后以及 A 股/港股/日股午间休市吗？',
+        answer:
+          '支持。美股完整标识盘前与盘后时段，沪深 A 股、港股、东交所与新交所均准确标注午间休市与下午复盘倒计时。',
+      },
+      {
+        question: '怎么看欧盘和美盘的重叠高流动性时段？',
+        answer:
+          '直接看顶部的 24 小时市场重叠密度条，颜色最深的半小时区间即全球同时开市最多的黄金重叠窗口。',
+      },
+    ],
   },
   ja: {
     summary:
@@ -64,6 +108,23 @@ const guide: LocalizedToolGuide = {
       {
         label: '±12時間タイムシフトシミュレーター',
         value: 'スライダーを動かすだけで任意の予定時刻に開いている市場・次の開場/閉場カウントダウンを即確認',
+      },
+    ],
+    steps: [
+      '米国株・東証・欧州・アジア株式と 4 大 FX セッションの開場・昼休み・閉場カウントダウンを確認します。',
+      '基準タイムゾーン（現地・NY・ロンドン・東京・UTC 等）を切り替えて全市場の時間帯を比較できます。',
+      '±12 時間スライダーで予定時刻の重複セッションを確認したり、一覧をコピーできます。',
+    ],
+    faq: [
+      {
+        question: '米国株や欧州市場のサマータイム（夏時間・冬時間）に自動対応していますか？',
+        answer:
+          'はい。IANA タイムゾーン規則に基づき自動計算されるため、夏時間・冬時間の切り替わり時も手動設定は不要です。',
+      },
+      {
+        question: '米国株のプレ・アフター市場や東証の昼休みにも対応していますか？',
+        answer:
+          'はい。NYSE/NASDAQ の時間外取引および東証・香港・上海・シンガポールの昼休み時間帯も正確に反映されます。',
       },
     ],
   },

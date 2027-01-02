@@ -507,11 +507,11 @@ export function ToolWorkspace({
 
   return (
     <div
-      className={splitOpen ? 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start' : 'space-y-3 sm:space-y-4'}
+      className={splitOpen ? 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start' : 'space-y-2.5 sm:space-y-4'}
     >
       <div
         data-pt-split-pane={splitOpen ? 'true' : undefined}
-        className="min-w-0 space-y-3 sm:space-y-4"
+        className="min-w-0 space-y-2.5 sm:space-y-4"
       >
         {/* Theme-styled Top Rule */}
         <div className="pt-top-rule" />
@@ -519,14 +519,14 @@ export function ToolWorkspace({
         <header
           data-pt-tool-panel="true"
           className={cn(
-            'pt-panel px-3 py-2.5 sm:px-5',
+            'pt-panel px-3 py-2 sm:px-5',
             splitOpen ? 'sm:py-3' : 'sm:py-3 lg:py-2.5',
           )}
         >
-          {/* Metadata, Tool Identity & Action Toolbar (2 rows on mobile/split, single row on desktop) */}
+          {/* Metadata, Tool Identity & Action Toolbar (compact 2 rows on mobile, single row on desktop) */}
           <div
             className={cn(
-              'flex flex-wrap items-center justify-between gap-x-3 gap-y-2',
+              'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-x-3 sm:gap-y-2',
               !splitOpen && 'lg:flex-nowrap',
             )}
           >
@@ -547,7 +547,7 @@ export function ToolWorkspace({
                 <li aria-hidden="true" className="text-[var(--pt-ink-muted)]">
                   /
                 </li>
-                <li>
+                <li className="hidden sm:list-item">
                   <ToolBadge tone="accent">{tool.code}</ToolBadge>
                 </li>
                 <li>
@@ -613,8 +613,8 @@ export function ToolWorkspace({
                 aria-label={enhanceCopy.autoCopy}
                 title={enhanceCopy.autoCopyTitle}
                 className={cn(
-                  'pt-tab inline-flex min-h-[30px] cursor-pointer items-center justify-center gap-1 py-1 text-xs leading-tight font-semibold transition-colors',
-                  autoCopyOn ? 'px-2' : 'min-w-[30px] px-1.5',
+                  'pt-tab min-h-[30px] cursor-pointer items-center justify-center gap-1 py-1 text-xs leading-tight font-semibold transition-colors',
+                  autoCopyOn ? 'inline-flex px-2' : 'hidden min-w-[30px] px-1.5 sm:inline-flex',
                 )}
               >
                 <Zap className={cn('h-3.5 w-3.5 shrink-0', autoCopyOn && 'fill-current')} />
@@ -630,7 +630,10 @@ export function ToolWorkspace({
                 aria-pressed={splitOpen}
                 aria-label={splitOpen ? enhanceCopy.splitPaneClose : enhanceCopy.splitPane}
                 title={enhanceCopy.splitPaneTitle(shortcuts.split)}
-                className="pt-tab inline-flex min-h-[30px] cursor-pointer items-center justify-center gap-1 px-2 py-1 text-xs leading-tight font-semibold transition-colors"
+                className={cn(
+                  'pt-tab min-h-[30px] cursor-pointer items-center justify-center gap-1 px-2 py-1 text-xs leading-tight font-semibold transition-colors',
+                  splitOpen ? 'inline-flex' : 'hidden xl:inline-flex',
+                )}
               >
                 <Columns2 className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">

@@ -22,6 +22,28 @@ const guide: LocalizedToolGuide = {
         value: 'Includes E-Commerce Query with Fragments, Checkout Mutation, SDL Schema, and Schema Introspection query',
       },
     ],
+    steps: [
+      'Paste any GraphQL query, mutation, fragment, or SDL schema—or load one of the 4 built-in presets.',
+      'Switch between 2-space/4-space pretty formatting and single-line minification, and review static warnings for undeclared variables or unused fragments.',
+      'Optionally add Variables JSON and an endpoint URL to copy a ready-to-run HTTP POST JSON body or cURL command.',
+    ],
+    faq: [
+      {
+        question: 'Does this GraphQL formatter support SDL schemas as well as queries and mutations?',
+        answer:
+          'Yes. It formats and minifies GraphQL Queries, Mutations, Subscriptions, inline and named Fragments, directives, and SDL type definitions.',
+      },
+      {
+        question: 'What static checks does the GraphQL validator perform?',
+        answer:
+          'It audits undeclared $variables used in arguments, declared variables that are never referenced, unused named fragments, and maximum selection nesting depth.',
+      },
+      {
+        question: 'Is it safe to paste internal or production GraphQL queries here?',
+        answer:
+          'Yes. Formatting, minification, linting, and cURL payload generation run 100% locally in your browser with zero network requests.',
+      },
+    ],
   },
   'zh-CN': {
     summary:
@@ -44,6 +66,28 @@ const guide: LocalizedToolGuide = {
         value: '内置带 Fragment 商品查询、下单 Mutation、SDL Schema 定义与 Schema 内省查询模板',
       },
     ],
+    steps: [
+      '粘贴任意 GraphQL Query、Mutation、Fragment 或 SDL Schema，也可加载内置 4 套示例。',
+      '选择 2/4 空格格式化或单行压缩，并查看未声明变量、未使用片段与嵌套深度审计提示。',
+      '按需填入 Variables JSON 与接口地址，一键复制标准 HTTP POST 请求体或 cURL 命令。',
+    ],
+    faq: [
+      {
+        question: '除了查询语句，也支持格式化 GraphQL SDL Schema 吗？',
+        answer:
+          '支持。涵盖 Query、Mutation、Subscription、Fragment、指令以及完整的 SDL 类型定义格式化与单行压缩。',
+      },
+      {
+        question: '静态审计能查出哪些常见问题？',
+        answer:
+          '可自动标记未声明却引用的 $变量、声明未使用的变量、未被引用的 Fragment，并统计查询最大嵌套深度。',
+      },
+      {
+        question: '粘贴公司内网或生产环境 GraphQL 语句安全吗？',
+        answer:
+          '完全安全。解析、格式化与 cURL 拼装均在浏览器本地完成，不会向任何服务器发送内容。',
+      },
+    ],
   },
   ja: {
     summary:
@@ -64,6 +108,23 @@ const guide: LocalizedToolGuide = {
       {
         label: '4 種の実践サンプル搭載',
         value: 'Fragment 付きクエリ、チェックアウト Mutation、SDL スキーマ、イントロスペクションをワンクリック読込',
+      },
+    ],
+    steps: [
+      'GraphQL クエリ、ミューテーション、フラグメント、または SDL スキーマを貼り付けます。',
+      '2/4 スペース整形と 1 行ミニファイを切り替え、未宣言変数や未使用フラグメントの警告を確認します。',
+      '必要に応じて Variables JSON を追加し、HTTP POST ボディや cURL コマンドをコピーします。',
+    ],
+    faq: [
+      {
+        question: 'Query だけでなく GraphQL SDL スキーマも整形できますか？',
+        answer:
+          'はい。Query・Mutation・Subscription・Fragment・ディレクティブ・SDL 型定義すべてに対応しています。',
+      },
+      {
+        question: '入力した社内向け GraphQL クエリは外部送信されますか？',
+        answer:
+          'いいえ。整形・圧縮・静的チェック・cURL 生成まですべてブラウザ内でローカル実行されます。',
       },
     ],
   },

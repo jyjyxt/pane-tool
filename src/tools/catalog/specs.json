@@ -245,7 +245,8 @@
     "iconName": "pipette",
     "engineId": "image-palette",
     "seo": {
-      "titleOverride": "Image Color Palette Extractor (From Image) | PaneTool"
+      "titleOverride": "Image Color Palette Extractor (From Image) | PaneTool",
+      "descriptionOverride": "Free image color palette extractor & pixel eyedropper. Extract dominant color palettes from any photo and copy HEX, RGB, CSS variables, Tailwind, or JSON."
     }
   },
   {
@@ -440,7 +441,8 @@
     "iconName": "message-square-text",
     "engineId": "image-meme",
     "seo": {
-      "titleOverride": "Free Meme Caption Generator & Online Maker | PaneTool"
+      "titleOverride": "Free Meme Caption Generator & Online Maker | PaneTool",
+      "descriptionOverride": "Free online meme caption generator & maker. Add classic outlined Impact text, modern white header bars, or cinema subtitles to any image with zero watermark."
     }
   },
   {
@@ -3654,7 +3656,8 @@
       "color-contrast-matrix"
     ],
     "seo": {
-      "titleOverride": "Color Wheel Online — Interactive Hex Picker | PaneTool"
+      "titleOverride": "Color Wheel Online — Interactive Hex Picker | PaneTool",
+      "descriptionOverride": "Free interactive color wheel online & HEX picker. Build complementary, analogous & triadic color harmonies on RGB or RYB wheels with WCAG checks & CSS export."
     }
   },
   {
@@ -6031,7 +6034,8 @@
       "har-archive-analyzer"
     ],
     "seo": {
-      "titleOverride": "Nginx, JSONL & Syslog Parser & Timeline | PaneTool"
+      "titleOverride": "Nginx, JSONL & Syslog Parser & Timeline | PaneTool",
+      "descriptionOverride": "Free online log parser & analyzer for Nginx, Apache, JSONL, Logfmt, and Syslog. Filter by level, inspect timelines & Top IPs, and export CSV/JSON locally."
     }
   },
   {
@@ -7837,7 +7841,8 @@
     "featured": true,
     "engineId": "fullscreen-clock",
     "seo": {
-      "titleOverride": "Fullscreen Digital & Flip Clock Online | PaneTool"
+      "titleOverride": "Fullscreen Digital & Flip Clock Online | PaneTool",
+      "descriptionOverride": "Free fullscreen flip clock & digital clock online with Wake Lock. Choose flip, digital, editorial, analog, or Shadow Puppet Theatre styles in your browser."
     }
   },
   {

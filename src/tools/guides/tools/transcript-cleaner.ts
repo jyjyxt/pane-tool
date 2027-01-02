@@ -22,6 +22,28 @@ const guide: LocalizedToolGuide = {
         value: 'Filter to a single speaker or rename generic labels (e.g. Speaker 1 → Host) and export to plain text or Markdown',
       },
     ],
+    steps: [
+      'Paste raw YouTube, Zoom, Teams, or podcast transcripts—or drop an .srt / .vtt subtitle file directly onto the input box.',
+      'Toggle cleanup rules (strip timestamps, sequence numbers, HTML/ASS tags, duplicate lines, or spoken fillers) and pick a paragraph merge mode.',
+      'Filter or rename speakers if needed, then copy clean text or export as TXT / Markdown.',
+    ],
+    faq: [
+      {
+        question: 'How do I convert an SRT or VTT subtitle file to clean plain text without timestamps?',
+        answer:
+          'Drop or paste your .srt or .vtt file into the cleaner—timestamps, cue numbers, and styling tags are stripped automatically and lines are merged into readable paragraphs.',
+      },
+      {
+        question: 'Can it remove duplicate lines from auto-generated YouTube captions?',
+        answer:
+          'Yes. Enable duplicate-line stripping to collapse rolling overlap cues common in YouTube auto-captions and live meeting transcripts.',
+      },
+      {
+        question: 'Are private Zoom or internal meeting transcripts uploaded anywhere?',
+        answer:
+          'Never. All parsing, speaker renaming, filler stripping, and TXT/Markdown export run 100% locally in your browser.',
+      },
+    ],
   },
   'zh-CN': {
     summary:
@@ -44,6 +66,28 @@ const guide: LocalizedToolGuide = {
         value: '可只导出某位发言人的内容，或将 Speaker 1/2 批量替换为真实姓名并导出 TXT / Markdown',
       },
     ],
+    steps: [
+      '直接粘贴 YouTube、Zoom、飞书会议记录，或拖入 .srt / .vtt 字幕文件。',
+      '按需勾选去除时间戳、序号、样式标签、连续重复句与口癖词，并选择段落合并方式。',
+      '如有需要可筛选或批量重命名发言人，最后一键复制或导出 TXT / Markdown。',
+    ],
+    faq: [
+      {
+        question: '怎么把 SRT 或 VTT 字幕文件转成不含时间戳的纯文本？',
+        answer:
+          '直接将 .srt 或 .vtt 文件拖入或粘贴进输入框，工具会自动剔除编号、时间码与样式标签，并按停顿或发言人合并为自然段。',
+      },
+      {
+        question: '能清理 YouTube 自动字幕里经常出现的重复行吗？',
+        answer:
+          '可以。开启重复行去重即可自动合并滚动字幕造成的相邻重复片段。',
+      },
+      {
+        question: '公司内部会议纪要放进来会被上传吗？',
+        answer:
+          '完全不会。所有字幕与会议文本清洗均在本地浏览器内存中完成，零网络上传。',
+      },
+    ],
   },
   ja: {
     summary:
@@ -64,6 +108,23 @@ const guide: LocalizedToolGuide = {
       {
         label: '話者フィルタ＆一括リネーム',
         value: '特定話者の抽出や「Speaker 1 → 司会」の一括置換に対応し、TXT / Markdown で保存可能',
+      },
+    ],
+    steps: [
+      'SRT・WebVTT 字幕ファイルや Zoom・YouTube の文字起こしを貼り付けまたはドロップします。',
+      'タイムスタンプ・連番・重複行・フィラー除去と段落マージ方式を選択します。',
+      '必要に応じて話者フィルタや一括リネームを行い、TXT / Markdown でコピーまたは保存します。',
+    ],
+    faq: [
+      {
+        question: 'SRT / VTT 字幕からタイムスタンプだけを一括削除できますか？',
+        answer:
+          'はい。ファイルをドロップまたは貼り付けるだけで、時間コード・連番・装飾タグを自動除去して読みやすい文章へ整形します。',
+      },
+      {
+        question: '社内の会議ログを貼り付けても外部送信されませんか？',
+        answer:
+          'はい。解析・整形・書き出しのすべてがブラウザ内で完結し、サーバーへ送信されることはありません。',
       },
     ],
   },
